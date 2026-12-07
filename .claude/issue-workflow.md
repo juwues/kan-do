@@ -91,7 +91,7 @@ Changes here are expensive or fragile; they raise the tech-check rating and get 
 - persisted data shape, `PERSISTED_KEYS`, desktop data file and its guard (`src-tauri/`)
 - the frozen `custom-forest` palette; DESIGN.md principles, named rules and tokens
 - anything that moves visual-regression baselines (`tests/e2e/snapshots/`)
-- E2E per risk area (#446): there is no full-suite tier per PR. `.claude/hooks/e2e-gate.json` maps each area above (and shared test and build infrastructure) to the specs that exercise it (`area` names the reason); a new risk area or a new file in one gets its `map` rule in the same PR (a guard test fails on an unmapped file). Specify names the specs at risk in the spec's "E2E at risk" line; the builder lists them as `E2E-specs:`; the reviewer checks that line against the diff and adds what is missing
+- E2E per risk area (#446): there is no full-suite tier per PR. `.claude/hooks/e2e-gate.json` maps each area above (and shared test and build infrastructure) to the specs that exercise it (`area` names the reason); a new risk area or a new file in one gets its `map` rule in the same PR (a guard test fails on an unmapped file). Specify names the specs at risk in the spec's "E2E at risk" line (also specs that measure geometry right after the changed action, e.g. a card moved by a sort glide, and, for a look on a component, the `tests/config` ratchets and e2e specs that pin it: `rg` the component name and its font size before choosing where the look lives, 15 min, #1099; 4 min, #1111); the builder lists them as `E2E-specs:`; the reviewer checks that line against the diff and adds what is missing
 
 ## Branches
 

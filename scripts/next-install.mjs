@@ -136,7 +136,7 @@ async function main() {
   })
   child.unref()
   closeSync(fd)
-  console.log(`Kan-do Next build started in the background (${opts.ref}); a notification follows. Log: ${logPath}`)
+  console.log(`Kan-do Next build started in the background (${opts.ref}); a notification follows. Log: ${logPath}. Done when the log has a line starting \`report: \` (or the notification says the build failed).`)
 }
 
 main().catch((error) => {
