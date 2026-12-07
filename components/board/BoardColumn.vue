@@ -217,6 +217,7 @@ import {
 import { useTasksStore } from "~/store/tasks";
 import { useBoardStore } from "~/store/board";
 import { useBoardDragState } from "~/composables/useBoardDragState";
+import { useBoardGlide } from "~/composables/useBoardGlide";
 import { useStackExpansion } from "~/composables/useStackExpansion";
 import { useStackMotion } from "~/composables/useStackMotion";
 import { useDeletedGaps } from "~/composables/useDeletedGaps";
@@ -229,6 +230,7 @@ const { t } = useI18n();
 const tasksStore = useTasksStore();
 const boardStore = useBoardStore();
 const { dragState } = useBoardDragState();
+const { around } = useBoardGlide();
 const { basePath, isAll, place } = useBoardPlace();
 const allLocation = boardPlaceLocation('all');
 
@@ -343,8 +345,9 @@ const columnSorting = computed(() => {
   return boardStore.columnByTaskStatus(props.taskStatus)?.sorting;
 });
 
+// A new sort option that reorders the cards glides them to their new places (#1111, `useBoardGlide`); the cards that stay put do not move
 const handleSortingChange = (field: SortField, direction: SortDirection) => {
-  boardStore.setColumnSorting(props.taskStatus, field, direction);
+  void around(() => boardStore.setColumnSorting(props.taskStatus, field, direction));
 };
 
 /**

@@ -284,6 +284,8 @@ test.describe('Board Sorting', () => {
     await page.getByRole('menuitemcheckbox', { name: /Erstellt.*neueste zuerst/ }).click();
     
     await expect(openColumn.locator('.task-wrapper').nth(0)).toContainText('Task Open 2');
+    // The re-sort glides the cards to their places (#1111): measure them where they ended up, not mid-glide
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
 
     // Drag Task 2 (top) to below Task 1
     const dragItem = openColumn.locator('.task-wrapper[data-task-id="task-open-2"]');
