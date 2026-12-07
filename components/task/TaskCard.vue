@@ -11,6 +11,7 @@
 - Shows the timebox as the progress chip (#388) after the source icon, which is absent on a one-source board (#584, #471): a light grey chip with the spent share outside
   Jetzt, a bar in Jetzt that spans the whole footer, over the dots and the priority badge; while that bar shows, the source icon is hidden and the badge group at the footer's end fades out (#879, it stays announced); every footer item is 24 px high (#879); the card has no progress ring
   (the task sheet keeps its own)
+- The footer steps back so the title and the next step lead (#1055): grey ink on lighter fills, an icon-only priority badge, a minimum width for the timebox badge; global rules in `assets/css/task-footer.css`, the Jetzt chip and bar untouched
 - Shows the carried-over dots (#99) for not-done cards, with the numeral only past the dot cap (#584)
 - Shows the quiet footer icon of a Reminders task whose place the date explains (#553: put back while Reminders says today, planned by Reminders' date, a series held here), its sentence as the label
 - Shows the source icon at the far left of the footer (#471) on a board with tasks from 2+ sources (#323), one rule for every card, "Alle Aufgaben" included (#609), except under the full-width Jetzt bar; the cloud "save pending" icon next to it while the task's source cannot sync (#319)
