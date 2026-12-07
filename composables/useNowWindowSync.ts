@@ -23,8 +23,7 @@ import { isTauri } from '~/utils/isTauri'
 import { useSettingsStore } from '~/store/settings'
 import { useTasksStore } from '~/store/tasks'
 import { useTaskOperations } from '~/composables/useTaskOperations'
-import { resumeTaskTimer } from '~/composables/useTaskTimerDriver'
-import { liveTimeSpent } from '~/lib/liveTime'
+import { exactTimeSpent, resumeTaskTimer } from '~/composables/useTaskTimerDriver'
 import { isNotPlanned } from '~/lib/taskPlanning'
 import { OVERLAY_ACTIONS, OVERLAY_ACTION_EVENT, type NowSnapshot, type OverlayActionPayload } from '~/lib/nowWindow'
 import { TaskStatus } from '~/types/taskStatus'
@@ -73,7 +72,8 @@ export function useNowWindowSync(): void {
       taskId: task.id,
       title: task.title,
       timeBoxSeconds: task.timeBoxSeconds && task.timeBoxSeconds > 0 ? task.timeBoxSeconds : null,
-      spentSeconds: Math.floor(liveTimeSpent(task)),
+      // exact at `at`, also in a throttled main window (#1053): the pill counts on from it by the wall clock
+      spentSeconds: Math.floor(exactTimeSpent(task)),
       at: Date.now(),
       running: task.timerId !== null,
       locale: locale.value,

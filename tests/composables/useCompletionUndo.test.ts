@@ -3,6 +3,7 @@ import { addLiveSecond, clearAllLiveSeconds } from '~/lib/liveTime'
 import { setActivePinia, createPinia } from 'pinia'
 
 import { useCompletionUndo } from '~/composables/useCompletionUndo'
+import { useTaskTimerDriver } from '~/composables/useTaskTimerDriver'
 import { useTaskOperations } from '~/composables/useTaskOperations'
 import { useTaskSync } from '~/composables/useTaskSync'
 import { useTasksStore } from '~/store/tasks'
@@ -20,6 +21,9 @@ vi.mock('~/store/taskStatistics', () => ({
     recordTaskCompletion: recordMock,
     removeTaskRecord: removeRecordMock,
     updateTaskRecord: vi.fn(),
+    // the timer driver's work-session tracking (#600), for the case with a running timer
+    openWorkSession: (now: number) => now,
+    extendWorkSession: vi.fn(),
   }),
 }))
 vi.mock('~/composables/useErrorHandler', () => ({
@@ -138,6 +142,25 @@ describe('useCompletionUndo', () => {
       expect(useCompletionUndo().captureCompletionSnapshot('c', 2)!.previousTimeSpentSeconds).toBe(103)
     } finally {
       clearAllLiveSeconds()
+    }
+  })
+
+  it('the snapshot of a Jetzt task in a throttled window carries the time since the last tick, so undo restores what the stop wrote (#1053)', () => {
+    vi.useFakeTimers()
+    const driver = useTaskTimerDriver()
+    try {
+      tasksStore.updateTask('c', { status: TaskStatus.Progress, timeSpentSeconds: 100 })
+      driver.start()
+      vi.advanceTimersByTime(3000)
+      vi.setSystemTime(Date.now() + 40 * 1000) // throttled: no tick for 40 s, then done from the Now window
+      const snapshot = useCompletionUndo().captureCompletionSnapshot('c')!
+      tasksStore.updateTask('c', { status: TaskStatus.Done }) // the move stops the timer, which writes the stretch
+      expect(tasksStore.task('c')!.timeSpentSeconds).toBe(143)
+      expect(snapshot.previousTimeSpentSeconds).toBe(143)
+    } finally {
+      driver.stop()
+      clearAllLiveSeconds()
+      vi.useRealTimers()
     }
   })
 

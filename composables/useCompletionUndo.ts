@@ -10,7 +10,7 @@
  * Undo is an inverse transition through `useTaskSync().updateTaskStatus`.
  * @responsibility Toast + restore; never decides whether a move is allowed.
  */
-import { liveTimeSpent } from '~/lib/liveTime'
+import { exactTimeSpent } from '~/composables/useTaskTimerDriver'
 import { useToast } from '#imports'
 import { useI18n } from 'vue-i18n'
 import { useTasksStore } from '~/store/tasks'
@@ -64,8 +64,9 @@ export function useCompletionUndo() {
       previousStatus: task.status,
       previousIndex: index >= 0 ? index : null,
       previousCompletedAt: task.completedAt ?? null,
-      // Stored time plus the seconds a running timer has not written yet (#286): what the stop flush is about to write
-      previousTimeSpentSeconds: liveTimeSpent(task),
+      // Stored time plus what a running timer has not written yet (#286), the time since its last tick included
+      // (#1053): what the stop flush is about to write
+      previousTimeSpentSeconds: exactTimeSpent(task),
       previousCarryOver: mapHelpers.get(tasksStore.carryOverByTaskId, taskId) ?? null,
     }
   }

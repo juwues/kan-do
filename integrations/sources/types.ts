@@ -88,8 +88,8 @@ export interface RestoreContext extends CreateContext {
 }
 
 /**
- * What a sub task create may need to know (#1058): an earlier create of the same row ended with an unknown outcome, so
- * the item may exist. A source that runs a request id once (Todoist) has no use for it; one that takes none (Notion)
+ * What a sub task create may need to know (#1058): an earlier create of the same row ended with an unknown outcome (a
+ * lost answer, or an app closed before the answer, #1084), so the item may exist. A source that runs a request id once (Todoist) has no use for it; one that takes none (Notion)
  * looks the item up first and adopts it.
  */
 export interface SubtaskCreateContext {

@@ -786,6 +786,20 @@ describe('useNewDay: the day check and the fresh start (#387)', () => {
       expect(stored('j')).toBe(600 + 10 * 60)
     })
 
+    it('a Mac asleep over midnight with the user in the window (#1053): the wake-up\'s check counts the whole night and asks about the time after midnight', () => {
+      const { tasks, newDay } = running(at(21, 23, 0), { present: true })
+      vi.advanceTimersByTime(10 * 1000)
+      // asleep from 23:00:10 to 07:00:00: no tick fires; the return to the app runs the check before the first tick
+      vi.setSystemTime(at(22, 7, 0))
+      startFresh(newDay)
+      // nothing silent: the whole night is on the card, and the question asks about the seven hours after midnight
+      expect(stored('j')).toBe(600 + 60 * 60 + 7 * 60 * 60)
+      expect(newDay.timeOffer.value).toEqual({ taskId: 'j', title: 'Task j', seconds: 7 * 60 * 60 })
+      expect(newDay.takeOffTime()).toBe(7 * 60 * 60)
+      expect(stored('j')).toBe(600 + 60 * 60)
+      expect(tasks.afterMidnight).toBeNull()
+    })
+
     it('the second that crosses midnight counts as before it; a stretch under a minute is not asked about and stays', () => {
       const { newDay } = running(at(21, 23, 50))
       vi.advanceTimersByTime((10 * 60 + 5) * 1000)
@@ -899,16 +913,15 @@ describe('useNewDay: the day check and the fresh start (#387)', () => {
       expect(stored('j')).toBe(600 + 20 * 60 + 10)
     })
 
-    it('a time zone or clock jump ahead into the next day: only ticks that carry the new day are taken off', () => {
+    it('a clock jump ahead into the next day counts like a sleep (#1053): the part after midnight is asked about, nothing goes by itself', () => {
       const { newDay } = running(at(21, 15, 0))
       vi.advanceTimersByTime(60 * 1000)
-      vi.setSystemTime(at(22, 3, 0)) // the clock jumps ahead; nothing was counted "after midnight" yet
+      vi.setSystemTime(at(22, 3, 0)) // the clock jumps ahead: the page cannot tell it from a sleep
       vi.advanceTimersByTime(3000)
       startFresh(newDay)
-      // the first tick after the jump is the crossing second; only the two after it were counted after the jump,
-      // and that is under a minute: nothing is asked, nothing goes
-      expect(newDay.timeOffer.value).toBeNull()
-      expect(stored('j')).toBe(600 + 60 + 3)
+      // the stretch is split at midnight: 15:01 to midnight stays yesterday's, 00:00 to 03:00:03 is asked about
+      expect(newDay.timeOffer.value).toEqual({ taskId: 'j', title: 'Task j', seconds: 3 * 60 * 60 + 3 })
+      expect(stored('j')).toBe(600 + 12 * 60 * 60 + 3)
     })
 
     it('a count noted for an earlier day is not used by a later pass', () => {
@@ -917,7 +930,9 @@ describe('useNewDay: the day check and the fresh start (#387)', () => {
       vi.advanceTimersByTime(60 * 1000)
       vi.setSystemTime(at(22, 9, 0))
       startFresh(newDay)
-      expect(stored('j')).toBe(600 + 60)
+      // the hour by the wall clock (#1053), and nothing of the old note taken off
+      expect(newDay.timeOffer.value).toBeNull()
+      expect(stored('j')).toBe(600 + 60 * 60)
     })
 
     it('the user works through midnight and never leaves: nothing is removed, however late the pass runs (D3 o)', () => {
@@ -1049,14 +1064,15 @@ describe('useNewDay: the day check and the fresh start (#387)', () => {
         expect(tasks.afterMidnight).toBeNull()
       })
 
-      it('the machine slept over midnight and the return runs the day check before the timer\'s first tick: a later absence that day is still not asked about', () => {
+      it('the machine slept over midnight and the return runs the day check before the timer\'s first tick: the night is asked about once, a later absence that day is not', () => {
         const { tasks, newDay } = running(at(21, 23, 50))
         vi.advanceTimersByTime(5 * 60 * 1000) // 23:55, then the machine sleeps: no tick until it wakes
         vi.setSystemTime(at(22, 8, 0))
-        // the wake-up's focus event reaches the page before the timer's interval does
+        // the wake-up's focus event reaches the page before the timer's interval does; the check counts the night (#1053)
         window.dispatchEvent(new Event('focus'))
         newDay.check()
-        expect(newDay.timeOffer.value).toBeNull()
+        expect(newDay.timeOffer.value).toEqual({ taskId: 'j', title: 'Task j', seconds: 8 * 60 * 60 })
+        newDay.keepTime()
         // the first tick after the check is the one that sees the midnight: it may not start a note for the day already checked
         vi.advanceTimersByTime(60 * 1000)
         expect(tasks.afterMidnight).toBeNull()
@@ -1066,7 +1082,7 @@ describe('useNewDay: the day check and the fresh start (#387)', () => {
         newDay.check()
         expect(newDay.timeOffer.value).toBeNull()
         expect(tasks.afterMidnight).toBeNull()
-        expect(stored('j')).toBe(600 + 5 * 60 + 60 + 60 * 60)
+        expect(stored('j')).toBe(600 + 10 * 60 + 8 * 60 * 60 + 60 + 60 * 60)
       })
 
       it('the day after a checked day is asked about again: the next midnight starts its own note', () => {
@@ -1276,7 +1292,6 @@ describe('useNewDay: the day check and the fresh start (#387)', () => {
         const { newDay, tasks } = away()
         startFresh(newDay)
         tasks.updateTask('j', { status: TaskStatus.Progress, notPlanned: undefined })
-        vi.setSystemTime(at(22, 9, 0))
         vi.advanceTimersByTime(4000) // four collected seconds, below the 10 s checkpoint
         expect(newDay.takeOffTime()).toBe(50 * 60)
         expect(stored('j')).toBe(600 + 60 * 60 + 4 - 50 * 60)

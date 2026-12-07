@@ -20,8 +20,9 @@ export interface TrashEntry {
   carryOver: CarryOverEntry | null
   /**
    * A restore of this task created a page and ended with an unknown outcome (#535: a timeout, a network error, a 5xx):
-   * the page may exist. The next restore looks for it first and uses it instead of creating a second one. Absent: no
-   * restore create is in doubt (also on every entry stored before #535).
+   * the page may exist. The next restore looks for it first and uses it instead of creating a second one. Also noted
+   * before every restore goes out (`beginRestoreCreate`, #1091), so a restore cut off by closing the app is looked up
+   * after the restart. Absent: no restore create is in doubt (also on every entry stored before #535).
    */
   createUncertain?: CreateUncertain
   /**

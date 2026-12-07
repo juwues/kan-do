@@ -96,10 +96,11 @@ export function useNewDay() {
   /**
    * The time a Jetzt timer counted after the local midnight that starts `todayKey` while the user was away becomes
    * the question of that day. The timer is not stopped (#387: on a skipped day it keeps tracking); what it has
-   * collected is written first, so the store holds everything it counted. The note is dropped whatever it held: one
-   * for a task that is no longer in Jetzt, or for an earlier midnight, is never used later. The day is settled with
-   * it: a tick that sees this midnight only after the check (the machine slept across it and the wake-up's focus
-   * event came first) starts no note, so a later absence that day is never asked about (D1 g).
+   * collected is written first, so the store holds everything it counted, also the stretch since its last tick (a
+   * machine that slept across midnight: the checkpoint splits the night there and notes the part after it, #1053).
+   * The note is dropped whatever it held: one for a task that is no longer in Jetzt, or for an earlier midnight, is
+   * never used later. The day is settled with it: a count that sees this midnight only after the check (its crossing
+   * write was held) starts no note, so a later absence that day is never asked about (D1 g).
    */
   function askAboutNight(todayKey: string): void {
     let offer: AfterMidnightCount | null = null

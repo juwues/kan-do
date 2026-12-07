@@ -1,6 +1,6 @@
 /**
  * @module lib/liveTime
- * @description The running seconds of a timed task (#286). A task in Jetzt gains a second every second, but the
+ * @description The running seconds of a timed task (#286). A task in Jetzt gains the seconds that pass (by the wall clock, #1053), but the
  * tasks store is serialised, persisted and watched as a whole, so a store write per second costs more the more
  * tasks are stored. The seconds therefore collect here, in runtime-only reactive state, and the timer driver writes
  * them into the store every `LIVE_CHECKPOINT_SECONDS` and wherever the stored value is read or the page may go away.
@@ -28,22 +28,29 @@ export const liveAwaySecondsState = reactive<Record<string, number>>({})
 const awaySpans = new Map<string, { spans: Array<[number, number]>; open: boolean }>()
 
 /**
- * Adds one second to a task and returns the seconds collected for it now. `away`: the user was away from the window
- * when it was counted (`lib/appPresence`); only such seconds are offered to be taken off again after a new day (#356). `now` is the
- * tick's time.
+ * Adds `seconds` to a task, the wall-clock stretch that ends at `now` (#1053: the timer driver counts the time since
+ * its last tick, which is many seconds when the page was throttled or suspended), and returns the seconds collected
+ * for it now. `away`: the user was away from the window when they were counted (`lib/appPresence`); only such seconds
+ * are offered to be taken off again after a new day (#356). A count that is not a positive number adds nothing.
  */
-export function addLiveSecond(taskId: string, away = false, now: number = Date.now()): number {
-  const next = (liveSecondsState[taskId] ?? 0) + 1
+export function addLiveSeconds(taskId: string, seconds: number, away = false, now: number = Date.now()): number {
+  if (!Number.isFinite(seconds) || seconds <= 0) return liveSecondsOf(taskId)
+  const next = (liveSecondsState[taskId] ?? 0) + seconds
   liveSecondsState[taskId] = next
   const state = awaySpans.get(taskId)
   if (away) {
-    liveAwaySecondsState[taskId] = (liveAwaySecondsState[taskId] ?? 0) + 1
+    liveAwaySecondsState[taskId] = (liveAwaySecondsState[taskId] ?? 0) + seconds
     if (state?.open && state.spans.length > 0) state.spans[state.spans.length - 1]![1] = now
-    else awaySpans.set(taskId, { spans: [...(state?.spans ?? []), [now - 1000, now]], open: true })
+    else awaySpans.set(taskId, { spans: [...(state?.spans ?? []), [now - seconds * 1000, now]], open: true })
   } else if (state) {
     state.open = false
   }
   return next
+}
+
+/** One second of `addLiveSeconds`. */
+export function addLiveSecond(taskId: string, away = false, now: number = Date.now()): number {
+  return addLiveSeconds(taskId, 1, away, now)
 }
 
 /** The collected away spans of a task (a copy; empty spans left out). */

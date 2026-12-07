@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { toRaw } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
-import { useTaskTimerDriver, stopTaskTimer } from '~/composables/useTaskTimerDriver'
+import { useTaskTimerDriver, stopTaskTimer, exactTimeSpent } from '~/composables/useTaskTimerDriver'
 import { useTasksStore } from '~/store/tasks'
 import { armedTaskTimerIds, disarmAllTaskTimers, isResumeEntry, withResumeEntry } from '~/lib/taskTimers'
 import { clearAllLiveSeconds, liveTimeSpent, LIVE_CHECKPOINT_SECONDS } from '~/lib/liveTime'
@@ -405,6 +405,132 @@ describe('useTaskTimerDriver (#352)', () => {
       expect(tasksStore.afterMidnight).toBeNull()
     })
 
+  })
+
+  describe('wall-clock time (#1053)', () => {
+    /** The clock moves `ms` on without a tick (a throttled or suspended page, a sleeping Mac), then one tick fires */
+    const gapThenTick = (ms: number) => {
+      vi.setSystemTime(Date.now() + ms - 1000)
+      vi.advanceTimersByTime(1000)
+    }
+    /** The clock moves `ms` on and no tick fires at all */
+    const gap = (ms: number) => vi.setSystemTime(Date.now() + ms)
+
+    it('a throttled background timer (one tick a minute) counts the 20 minutes that passed, not 20 ticks', () => {
+      tasksStore.setTasks([makeTask('a', { status: TaskStatus.Progress })])
+      driver.start()
+      for (let minute = 0; minute < 20; minute++) gapThenTick(60 * 1000)
+      expect(spent('a')).toBe(20 * 60)
+    })
+
+    it('a Mac that sleeps an hour during the day counts that hour with the first tick after waking', () => {
+      vi.setSystemTime(new Date(2026, 9, 21, 12, 0, 0))
+      tasksStore.setTasks([makeTask('a', { status: TaskStatus.Progress, timeSpentSeconds: 100 })])
+      driver.start()
+      vi.advanceTimersByTime(5000)
+      gapThenTick(60 * 60 * 1000)
+      expect(spent('a')).toBe(100 + 5 + 3600)
+      expect(stored('a')).toBe(100 + 5 + 3600) // past the checkpoint: written at once
+    })
+
+    it('a task leaving Jetzt after a throttled stretch keeps the time since its last tick', () => {
+      tasksStore.setTasks([makeTask('a', { status: TaskStatus.Progress })])
+      driver.start()
+      vi.advanceTimersByTime(5000)
+      gap(40 * 1000)
+      tasksStore.updateTask('a', { status: TaskStatus.Waiting })
+      expect(stored('a')).toBe(45)
+    })
+
+    it('an explicit stop, pagehide and the page turning hidden write the time since the last tick', () => {
+      tasksStore.setTasks([makeTask('a', { status: TaskStatus.Progress }), makeTask('b', { status: TaskStatus.Waiting })])
+      driver.start()
+      gap(30 * 1000)
+      window.dispatchEvent(new Event('pagehide'))
+      expect(stored('a')).toBe(30)
+      gap(20 * 1000)
+      const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(stored('a')).toBe(50)
+      state.mockReturnValue('visible')
+      gap(7 * 1000)
+      stopTaskTimer('a')
+      expect(stored('a')).toBe(57)
+    })
+
+    it('exactTimeSpent reads, without writing, the total the stop is about to write, also after a throttled stretch', () => {
+      tasksStore.setTasks([makeTask('a', { status: TaskStatus.Progress, timeSpentSeconds: 100 }), makeTask('b', { timeSpentSeconds: 7 })])
+      driver.start()
+      vi.advanceTimersByTime(3000)
+      gap(40 * 1000 + 500)
+      const write = vi.spyOn(tasksStore, 'addTrackedSeconds')
+      expect(exactTimeSpent(tasksStore.task('a')!)).toBe(143)
+      expect(write).not.toHaveBeenCalled()
+      expect(spent('a')).toBe(103) // the display catches up with the next tick
+      expect(exactTimeSpent(tasksStore.task('b')!)).toBe(7) // no timer: stored time
+      stopTaskTimer('a')
+      expect(stored('a')).toBe(143)
+      expect(exactTimeSpent(tasksStore.task('a')!)).toBe(143)
+    })
+
+    it('late ticks carry their milliseconds: no second is lost or doubled over many ticks', () => {
+      tasksStore.setTasks([makeTask('a', { status: TaskStatus.Progress })])
+      driver.start()
+      for (let i = 0; i < 100; i++) gapThenTick(1010) // each interval fires 10 ms late
+      expect(spent('a')).toBe(101)
+    })
+
+    it('a clock set back counts nothing for that tick, then goes on counting', () => {
+      tasksStore.setTasks([makeTask('a', { status: TaskStatus.Progress })])
+      driver.start()
+      vi.advanceTimersByTime(5000)
+      vi.setSystemTime(Date.now() - 60 * 60 * 1000)
+      vi.advanceTimersByTime(3000)
+      expect(spent('a')).toBe(5 + 2)
+    })
+
+    it('midnight (#356): a sleep across midnight writes the time up to it to the day before and notes the rest as away', () => {
+      vi.setSystemTime(new Date(2026, 9, 21, 23, 0, 0))
+      tasksStore.setTasks([makeTask('a', { status: TaskStatus.Progress })])
+      driver.start() // the user is in the window: no blur
+      vi.advanceTimersByTime(10 * 1000)
+      vi.setSystemTime(new Date(2026, 9, 22, 7, 59, 59))
+      vi.advanceTimersByTime(1000) // the first tick after waking, at 08:00:00
+      stopTaskTimer('a')
+
+      expect(stored('a')).toBe(9 * 60 * 60)
+      expect(tasksStore.afterMidnight).toEqual({
+        taskId: 'a', day: '2026-10-22', seconds: 8 * 60 * 60,
+        spans: [[new Date(2026, 9, 22, 0, 0, 0).getTime(), new Date(2026, 9, 22, 8, 0, 0).getTime()]],
+      })
+    })
+
+    it('midnight (#356): a stop after waking, before any tick (the new day\'s check), splits the stretch the same way', () => {
+      vi.setSystemTime(new Date(2026, 9, 21, 23, 59, 0))
+      tasksStore.setTasks([makeTask('a', { status: TaskStatus.Progress })])
+      driver.start()
+      vi.advanceTimersByTime(30 * 1000)
+      vi.setSystemTime(new Date(2026, 9, 22, 7, 0, 0))
+      stopTaskTimer('a')
+
+      expect(stored('a')).toBe(60 + 7 * 60 * 60)
+      expect(tasksStore.afterMidnight).toMatchObject({ taskId: 'a', day: '2026-10-22', seconds: 7 * 60 * 60 })
+    })
+
+    it('midnight (#356): a gap over several midnights notes only the time after the last one', () => {
+      vi.setSystemTime(new Date(2026, 10, 6, 22, 0, 0)) // Friday 22:00 (no DST change in between)
+      tasksStore.setTasks([makeTask('a', { status: TaskStatus.Progress })])
+      driver.start()
+      vi.setSystemTime(new Date(2026, 10, 9, 6, 59, 59))
+      vi.advanceTimersByTime(1000) // Monday 07:00:00
+      stopTaskTimer('a')
+
+      expect(tasksStore.afterMidnight).toMatchObject({ taskId: 'a', day: '2026-11-09', seconds: 7 * 60 * 60 })
+      expect(stored('a')).toBe((2 + 48 + 7) * 60 * 60)
+    })
+  })
+
+  describe('removed tasks', () => {
     it('a task removed with open seconds drops them: no write, no leftover', () => {
       tasksStore.setTasks([makeTask('a', { status: TaskStatus.Progress })])
       driver.start()

@@ -229,3 +229,22 @@ export function originSubtaskPagesOf(task: Pick<Task, 'pendingMove'>): string[] 
   }
   return pages
 }
+
+/**
+ * A deleted task's snapshot that took a page a create made (#1092: a trash entry or its queued delete took the page of a
+ * restore's create in doubt, `tasksStore.adoptLandedPages`): the page holds none of its rows, and the row items its
+ * external ids name went with the old page. The rows lose those ids and the marker records that the page holds none of
+ * them (`subtasksHeld: []`, without the old page's row requests and doubts), so a restore un-archives none of them and
+ * the push makes each row anew under the page, as after any create of a new page (#1072). A snapshot without rows is
+ * returned as it is; `since` stamps a marker the snapshot did not have.
+ */
+export function withoutRowPages(task: Task, since: number = Date.now()): Task {
+  const rows = task.subtasks ?? []
+  if (rows.length === 0) return task
+  const { subtaskRequests: _requests, subtaskCreatesUncertain: _doubts, ...marker } = task.pendingSync ?? { since, attempts: 0, lastError: null }
+  return {
+    ...task,
+    subtasks: rows.map(({ externalId: _gone, ...row }) => row),
+    pendingSync: { ...marker, subtasksHeld: [] },
+  }
+}

@@ -214,6 +214,32 @@ describe('moving a Notion task whose create is in doubt (#538)', () => {
     expect(adapters.notion.removeLanded).not.toHaveBeenCalled()
   })
 
+  it.each(['the move', 'a pending delete of it'] as const)('a fetch of the origin while the target create runs still hands the origin page to %s (#1094 delta review)', async (holder) => {
+    tasksStore.setTasks([inDoubt('a')])
+    move('a', 'todoist')
+    tasksStore.releaseMove('a')
+    const sync = useTaskSync()
+    // The Todoist create is on its way
+    let answer!: () => void
+    adapters.todoist.create.mockImplementationOnce(async (draft: Partial<Task>) => {
+      calls.push('create:todoist')
+      await new Promise<void>((resolve) => { answer = resolve })
+      return { ...(draft as Task), id: 'todoist-page-1', source: 'todoist', externalId: 'todoist-page-1' }
+    })
+    const commit = sync.commitTaskMove('a')
+    await vi.waitFor(() => expect(calls).toContain('create:todoist'))
+    if (holder === 'a pending delete of it') {
+      tasksStore.addPendingDelete({ taskId: 'a', task: tasksStore.task('a')!, carryOver: null, state: 'queued', requestedAt: T0 })
+      tasksStore.removeTask('a')
+    }
+    tasksStore.mergeTasks('notion', [{ ...inDoubt('P'), externalId: 'P', pendingSync: undefined, createdAt: new Date('2026-11-19T10:00:05.000Z') }], { fetchStartedAt: T0, pushing: sync.isPushing })
+    // The origin's lost create is no create under way: its page goes to the move, no card of its own
+    expect(tasksStore.tasks.map((t) => t.id)).toEqual(holder === 'the move' ? ['a'] : [])
+    const owner = holder === 'the move' ? tasksStore.task('a') : tasksStore.pendingDeletes.a?.task
+    expect(owner?.pendingMove).toMatchObject({ fromExternalId: 'P' })
+    answer(); await commit
+  })
+
   it('deleting a task whose move is outstanding settles the origin doubt too', async () => {
     tasksStore.setTasks([inDoubt('a')])
     move('a', 'todoist')

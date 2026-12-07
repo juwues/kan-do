@@ -5,6 +5,8 @@ import { TRASH_SHEET_LIMIT, pruneTrash } from '~/lib/trash'
 import { reviveTaskDates } from '~/lib/taskDates'
 import { renameField, type NameKind } from '~/lib/topicNames'
 import { normalizeCreateUncertain } from '~/lib/taskSources'
+import { withoutRowPages } from '~/lib/subtasks'
+import type { CreateUncertain } from '~/types/task'
 
 /**
  * The trash of deleted tasks (#422, D3): snapshots of what the user deleted, newest first, kept 30 days and at
@@ -45,6 +47,34 @@ export const useTrashStore = defineStore('trash', () => {
   }
 
   /**
+   * A restore of the task is about to go out (#1091): it may create the page anew (the old one gone for good), so its doubt
+   * is noted on the entry first (`markCreateUncertain`), and an app that closes or reloads before the answer leaves the
+   * record the next restore looks the page up with. The answer ends it: a restore that went through removes the entry,
+   * an unknown outcome keeps the doubt, an answer that says nothing was made puts back what was there (`takeBackRestoreCreate`).
+   * @returns the doubt the entry held before (an earlier restore's, to look the page up with), undefined when it held
+   *   none or there is no entry (then nothing is noted)
+   */
+  function beginRestoreCreate(taskId: string, attemptedAt: number, title: string): CreateUncertain | undefined {
+    const held = entry(taskId)
+    if (!held) return undefined
+    const previous = held.createUncertain
+    markCreateUncertain(taskId, attemptedAt, title)
+    return previous === undefined ? undefined : { ...previous }
+  }
+
+  /**
+   * A restore ended with an answer that says nothing was made (#1091: a refusal, a known failure, a lookup that failed or
+   * waits): the doubt `beginRestoreCreate` noted goes and the entry's earlier doubt (`previous`) is back exactly as it was.
+   */
+  function takeBackRestoreCreate(taskId: string, previous: CreateUncertain | undefined): void {
+    const held = entry(taskId)
+    if (!held) return
+    const { createUncertain: _ahead, ...rest } = held
+    const next: TrashEntry = previous === undefined ? rest : { ...rest, createUncertain: { ...previous } }
+    entries.value = entries.value.map(item => item.taskId === taskId ? next : item)
+  }
+
+  /**
    * The request id of the entry's restore create (#1029): the stored one while an earlier attempt has not resolved, else
    * a new one, stored before the create goes out, so a retry after a lost answer (also after a restart) sends the same
    * id, which the source runs once (Todoist: the Sync command's `uuid`). A task without an entry gets a new id that is
@@ -69,14 +99,16 @@ export const useTrashStore = defineStore('trash', () => {
   /**
    * A fetch returned the page a restore's doubtful create made (#545, `tasksStore.adoptLandedPages`): the entry takes it as
    * its page (`task.externalId`) and drops the doubt and the create's request id (#1029), so the next restore un-archives
-   * that page instead of creating one.
+   * that page instead of creating one. The page was made by a create and holds none of the task's sub task rows (#1092):
+   * the snapshot's rows lose the pages of the gone page (`withoutRowPages`), so the restore neither un-archives them nor
+   * takes them as held, and makes each row anew under the taken page.
    * @returns the entry as it is now, undefined when it is gone or holds no doubt
    */
   function takeLandedPage(taskId: string, pageId: string): TrashEntry | undefined {
     const held = entry(taskId)
     if (!held?.createUncertain) return undefined
     const { createUncertain: _doubt, restoreRequestId: _id, ...rest } = held
-    const taken: TrashEntry = { ...rest, task: { ...held.task, externalId: pageId } }
+    const taken: TrashEntry = { ...rest, task: withoutRowPages({ ...held.task, externalId: pageId }) }
     entries.value = entries.value.map(item => item.taskId === taskId ? taken : item)
     return taken
   }
@@ -118,7 +150,7 @@ export const useTrashStore = defineStore('trash', () => {
     return changed
   }
 
-  return { entries, count, recent, entry, add, markCreateUncertain, restoreRequestId, dropRestoreRequest, takeLandedPage, replaceTask, remove, clear, purge, renameValue }
+  return { entries, count, recent, entry, add, markCreateUncertain, beginRestoreCreate, takeBackRestoreCreate, restoreRequestId, dropRestoreRequest, takeLandedPage, replaceTask, remove, clear, purge, renameValue }
 }, {
   persist: {
     key: 'trash-store',

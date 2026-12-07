@@ -213,7 +213,7 @@ export class NotionSource implements TaskSourceAdapter {
    * relation (Notion appends it; a following order write puts it in place), a title or done write changes the page
    * (done = the mapped Erledigt status, open = the mapped Offen status), a remove moves it to Notion's trash. Notion
    * takes no request id, so `requestId` is not sent: an earlier create of the row with an unknown outcome
-   * (`ctx.createUncertain`, #1058) has its sub-item looked up first (`findLandedSubItem`) and adopted, renamed to the
+   * (`ctx.createUncertain`, #1058; also one the app closed on before its answer, #1084) has its sub-item looked up first (`findLandedSubItem`) and adopted, renamed to the
    * row's title when it was sent under another; nothing found while it may still land waits (`CreateWaitingError`), a
    * failed lookup or rename rejects without a create (`CreateLookupError`).
    */
@@ -257,7 +257,8 @@ export class NotionSource implements TaskSourceAdapter {
   /**
    * A row deleted while its create was in doubt (#1065): the sub-item the lost create may have made is looked up by the
    * doubt (`findLandedSubItem`, the lookup of `addSubtask`) and moved to Notion's trash. Notion takes no request id, so a
-   * create without a doubt (no answer was lost) leaves nothing to identify. Nothing found waits while the create may still
+   * create without a doubt (it answered, or failed with nothing made; every create is in doubt until then, #1084) leaves
+   * nothing to identify. Nothing found waits while the create may still
    * land (`CreateWaitingError`); a failed lookup or archive rejects (`CreateLookupError`), an archive answered 404 is done.
    */
   async removeLandedSubtask(parent: Task, pending: { createUncertain?: CreateUncertain }, ctx: SubtaskCreateContext): Promise<void> {
