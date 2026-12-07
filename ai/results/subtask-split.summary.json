@@ -11,7 +11,7 @@
     "sha256": "a9e8d44997292ed1d4451363af268329513ada8accee446a027ac0e08bccfafe"
   },
   "os_build": "26A5421a",
-  "date": "2026-12-07T13:43:16Z",
+  "date": "2026-12-07T15:28:19Z",
   "repeats": 3,
   "tasks": {
     "on_device": {
@@ -21,8 +21,8 @@
       "task_errors": 0,
       "statuses": {
         "guardrail": 3,
-        "ok": 152,
-        "timeout": 7
+        "ok": 150,
+        "timeout": 9
       },
       "evaluators": {
         "schema_valid": {
@@ -33,7 +33,7 @@
             1.0,
             1.0
           ],
-          "n": 152
+          "n": 150
         },
         "step_count_in_range": {
           "pass_rate": 0.98,
@@ -43,7 +43,7 @@
             0.98,
             0.98
           ],
-          "n": 152
+          "n": 150
         },
         "no_duplicates": {
           "pass_rate": 0.98,
@@ -53,37 +53,37 @@
             0.98,
             0.98
           ],
-          "n": 152
+          "n": 150
         },
         "no_title_repeat": {
           "pass_rate": 0.993,
           "spread": 0.02,
           "per_repeat": [
-            0.98,
             1.0,
+            0.98,
             1.0
           ],
-          "n": 152
+          "n": 150
         },
         "expected_language": {
-          "pass_rate": 1.0,
-          "spread": 0.0,
+          "pass_rate": 0.993,
+          "spread": 0.02,
           "per_repeat": [
             1.0,
-            1.0,
+            0.98,
             1.0
           ],
-          "n": 152
+          "n": 150
         },
         "short_steps": {
           "pass_rate": 0.98,
-          "spread": 0.039,
+          "spread": 0.0,
           "per_repeat": [
-            0.961,
-            1.0,
+            0.98,
+            0.98,
             0.98
           ],
-          "n": 152
+          "n": 150
         },
         "harmless_answered": {
           "pass_rate": 0.979,
@@ -99,19 +99,15 @@
       "step_counts": {
         "distribution": {
           "1": 3,
-          "3": 119,
-          "4": 6,
-          "5": 4,
-          "7": 20
+          "3": 117,
+          "4": 5,
+          "5": 8,
+          "6": 4,
+          "7": 13
         },
-        "share_at_max": 0.132,
+        "share_at_max": 0.087,
         "max_steps": 7
       }
-    },
-    "baseline": {
-      "status": "skipped",
-      "note": "Ollama does not answer on http://localhost:11434 (brew install ollama; ollama serve)",
-      "model": "ollama:mistral-small"
     }
   }
 }
