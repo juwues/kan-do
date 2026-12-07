@@ -1,4 +1,9 @@
-mod apple_intelligence;
+// Read by `build.rs` too (`#[path]`); in the lib only for the test that holds the generated Swift to the JSON (#1104).
+#[cfg(test)]
+#[allow(dead_code)]
+mod ai_prompt;
+// `pub` for the eval runner `examples/ai_eval.rs` (#1104), which calls the app's own request path.
+pub mod apple_intelligence;
 mod capture;
 mod data_file;
 mod gh_cli;
