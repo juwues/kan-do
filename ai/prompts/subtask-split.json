@@ -1,0 +1,30 @@
+{
+  "version": "1",
+  "default_locale": "de",
+  "locales": {
+    "de": {
+      "instructions": "Du zerlegst eine Aufgabe, die zu groß wirkt, in kleine, konkrete Schritte. Der erste Schritt ist winzig und leicht anzufangen. Schreibe jeden Schritt auf Deutsch als kurze Aufforderung, ohne Nummern, und wiederhole nicht den Titel der Aufgabe.",
+      "labels": {
+        "title": "Aufgabe",
+        "note": "Notiz"
+      },
+      "steps": {
+        "description": "Small, concrete steps that together complete the task, in the order they are done. Each step is a short imperative of at most eight words, in the language of the task.",
+        "min": 3,
+        "max": 7
+      }
+    },
+    "en": {
+      "instructions": "You break a task that feels too big into small, concrete steps. The first step is tiny and easy to start. Write every step in English as a short instruction, without numbers, and do not repeat the task's title.",
+      "labels": {
+        "title": "Task",
+        "note": "Note"
+      },
+      "steps": {
+        "description": "Small, concrete steps that together complete the task, in the order they are done. Each step is a short imperative of at most eight words, in the language of the task.",
+        "min": 3,
+        "max": 7
+      }
+    }
+  }
+}
