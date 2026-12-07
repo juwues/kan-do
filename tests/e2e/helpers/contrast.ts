@@ -178,3 +178,32 @@ export async function expectContrast(page: Page, target: Locator, min = 4.5, opt
   ).toBeGreaterThanOrEqual(min)
   return result
 }
+
+/**
+ * Contrast of a non-text mark (an icon's `color`, a dot's `backgroundColor`) against the opaque `background` (WCAG 1.4.11, 3:1), from
+ * the computed colour: its own alpha and every ancestor's `opacity` are folded in, so a faded mark is measured as drawn. For a mark on a flat
+ * surface (the card footer's quiet slots, #1101); a label or a mark over a gradient goes through `measureContrast`.
+ */
+export async function measureMarkContrast(target: Locator, property: 'color' | 'backgroundColor' = 'color', background: Rgb = [255, 255, 255]): Promise<{ ratio: number, ink: Rgba }> {
+  const ink = await target.evaluate((el, prop) => {
+    const css = getComputedStyle(el)[prop as 'color' | 'backgroundColor']
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+    const paint = (under: string): number[] => {
+      ctx.fillStyle = under
+      ctx.fillRect(0, 0, 1, 1)
+      ctx.fillStyle = '#123456'
+      ctx.fillStyle = css
+      if (ctx.fillStyle === '#123456' && css !== 'rgb(18, 52, 86)') throw new Error(`cannot parse the computed colour "${css}"`)
+      ctx.fillRect(0, 0, 1, 1)
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data)
+    }
+    const [br = 0, bg = 0, bb = 0] = paint('#000')
+    const [wr = 0, wg = 0, wb = 0] = paint('#fff')
+    // Over black the result is c*a, over white c*a + 255(1-a): the difference gives the alpha, then the colour
+    const a = 1 - (wr - br) / 255
+    let opacity = 1
+    for (let node: Element | null = el; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity)
+    return { r: a > 0 ? br / a : 0, g: a > 0 ? bg / a : 0, b: a > 0 ? bb / a : 0, a: a * opacity }
+  }, property)
+  return { ratio: contrastRatio(compositeOver(ink, background), background), ink }
+}

@@ -268,6 +268,62 @@ test.describe('Board Sorting', () => {
     await expect(openColumn.locator('.task-wrapper').nth(0)).toContainText('Task Open 2'); // Newest
   });
 
+  /** The board glide's scripted animations on the cards of the columns (CSS transitions and CSS animations, like the hover wash or a menu's close, are left out): their durations by column status */
+  const glidesByColumn = (page: Page) => page.evaluate(() => {
+    const out: Record<string, number[]> = {};
+    for (const a of document.getAnimations()) {
+      const target = (a.effect as KeyframeEffect | null)?.target as Element | null | undefined;
+      if ('transitionProperty' in a || 'animationName' in a || !target?.closest('.task-list')) continue;
+      const status = target.closest('.column')?.getAttribute('data-status') ?? '?';
+      (out[status] ??= []).push(Number(a.effect?.getComputedTiming().duration));
+    }
+    return out;
+  });
+
+  test('a sort option that reorders a column glides its cards; one that keeps the order moves nothing (#1111)', async ({ page, baseURL }) => {
+    await openSortingBoard(page, baseURL);
+    const openColumn = page.locator('.column[data-status="open"]');
+    const control = openColumn.locator('[data-testid="column-sorting-control"]');
+    const pick = async (name: RegExp) => {
+      await openColumn.hover();
+      await expect(control).toHaveCSS('opacity', '1');
+      await control.locator('button').click();
+      await page.getByRole('menuitemcheckbox', { name }).click();
+    };
+
+    // Newest first turns the two cards around: both glide, in Offen only, over the board's 300 ms
+    await pick(/Erstellt.*neueste zuerst/);
+    await expect(openColumn.locator('.task-wrapper').nth(0)).toContainText('Task Open 2');
+    expect(await glidesByColumn(page)).toEqual({ open: [300, 300] });
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+
+    // The same option again leaves the order as it is: nothing moves
+    await pick(/Erstellt.*neueste zuerst/);
+    await expect(openColumn.locator('.task-wrapper').nth(0)).toContainText('Task Open 2');
+    expect(await glidesByColumn(page)).toEqual({});
+
+    // A second pick while the first glide runs continues from where the cards are drawn: it ends at the right order, nothing stays transformed
+    await pick(/Erstellt.*älteste zuerst/);
+    await pick(/Erstellt.*neueste zuerst/);
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+    await expect(openColumn.locator('.task-wrapper').nth(0)).toContainText('Task Open 2');
+    await expect(openColumn.locator('.task-wrapper').nth(0)).toHaveCSS('transform', 'none');
+    expect(await glidesByColumn(page)).toEqual({});
+  });
+
+  test('with reduced motion a re-sort reorders the cards at once (#1111)', async ({ page, baseURL }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openSortingBoard(page, baseURL);
+    const openColumn = page.locator('.column[data-status="open"]');
+    await openColumn.hover();
+    const control = openColumn.locator('[data-testid="column-sorting-control"]');
+    await expect(control).toHaveCSS('opacity', '1');
+    await control.locator('button').click();
+    await page.getByRole('menuitemcheckbox', { name: /Erstellt.*neueste zuerst/ }).click();
+    await expect(openColumn.locator('.task-wrapper').nth(0)).toContainText('Task Open 2');
+    expect(await glidesByColumn(page)).toEqual({});
+  });
+
   test('switches to manual sorting on drag and drop', async ({ page, baseURL }) => {
     await openSortingBoard(page, baseURL);
 
