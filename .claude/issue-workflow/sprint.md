@@ -41,7 +41,7 @@ remaining test cases, migrations of persisted shapes. (The rendered scan and the
 
 `npm run next:install` from the main checkout (`run_in_background`, `timeout: 7200000`): builds `origin/next` in its own
 cached worktree and installs Kan-do Next; detached, a macOS notification says "Next build N ready" or names the first
-error. A cold build (no Cargo cache) takes the longest; `docs/release.md` "Kan-do Next".
+error. Done when its build log (under `~/Library/Caches/kan-do-next`) has a line starting `report: ` or the notification says `Next build failed`; a loose `ready|error` grep matches mid-build. A cold build (no Cargo cache) takes the longest; `docs/release.md` "Kan-do Next".
 
 ## Hardening checklist
 
@@ -57,7 +57,7 @@ these are kan-do's steps, in order):
 4. **Full verification** (`.claude/issue-workflow/verification.md`): tests for all cases of each accepted issue,
    regression tests, `npx vitest run tests/config`, `npm run verify`.
 5. **UI**: screenshots desktop + 390px (profile "Screenshots"), `visual-regression` baselines on the production build,
-   ARIA state snapshots (`tests/e2e/state-structure.spec.ts`), one final rendered Impeccable scan over the merged `next`
+   ARIA state snapshots (`tests/e2e/state-structure.spec.ts`), a hardening edit that drops a selector qualifier (an `html[data-…]` prefix) or reorders CSS gets one computed-style probe per affected rule before and after, never re-recorded baselines (a scoped `[data-v-…]` rule outweighs a class-only selector that lost its prefix, 15 min, #1088), one final rendered Impeccable scan over the merged `next`
    (`tests/e2e/design-detect.spec.ts`; the sprint builds scanned their own changes) and the design gate of the profile's
    "Design quality" on the whole sprint.
 6. **Copy**: the `copy-writer` pass over every new or changed key; new terms stay `proposed`.
