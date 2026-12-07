@@ -9,10 +9,10 @@ describe('footer look switch (#1055)', () => {
     delete document.documentElement.dataset.footerLook
   })
 
-  it('reads an unknown or missing value as the default, plain', () => {
-    expect(parseFooterLook(null)).toBe('plain')
-    expect(parseFooterLook('d')).toBe('plain')
-    expect(parseFooterLook('grey')).toBe('grey')
+  it('reads an unknown or missing value as the default, grey (B)', () => {
+    expect(parseFooterLook(null)).toBe('grey')
+    expect(parseFooterLook('d')).toBe('grey')
+    expect(parseFooterLook('plain')).toBe('plain')
   })
 
   it('cycles plain, grey, today and wraps in both directions', () => {
@@ -22,24 +22,29 @@ describe('footer look switch (#1055)', () => {
     expect(stepFooterLook('plain', -1)).toBe('today')
   })
 
-  it('starts on plain with nothing stored and puts the look on <html>', () => {
-    expect(initFooterLook()).toBe('plain')
-    expect(document.documentElement.dataset.footerLook).toBe('plain')
+  it('starts on grey with nothing stored and puts the look on <html>', () => {
+    expect(initFooterLook()).toBe('grey')
+    expect(document.documentElement.dataset.footerLook).toBe('grey')
+  })
+
+  it('ignores a look stored by an earlier test round (another key), so B shows', () => {
+    localStorage.setItem('kando-next-footer-look', 'plain')
+    expect(initFooterLook()).toBe('grey')
   })
 
   it('keeps the choice across a restart', () => {
-    setFooterLook('grey')
-    expect(localStorage.getItem(FOOTER_LOOK_KEY)).toBe('grey')
-    footerLook.value = 'plain'
-    expect(initFooterLook()).toBe('grey')
-    expect(document.documentElement.dataset.footerLook).toBe('grey')
+    setFooterLook('plain')
+    expect(localStorage.getItem(FOOTER_LOOK_KEY)).toBe('plain')
+    footerLook.value = 'grey'
+    expect(initFooterLook()).toBe('plain')
+    expect(document.documentElement.dataset.footerLook).toBe('plain')
   })
 
   it('switches without a reload', () => {
     initFooterLook()
     cycleFooterLook()
-    expect(document.documentElement.dataset.footerLook).toBe('grey')
+    expect(document.documentElement.dataset.footerLook).toBe('today')
     cycleFooterLook(-1)
-    expect(document.documentElement.dataset.footerLook).toBe('plain')
+    expect(document.documentElement.dataset.footerLook).toBe('grey')
   })
 })

@@ -377,7 +377,7 @@
       "unit": "min",
       "apply": "Apply"
     },
-    "priorityTooltip": "Priority",
+    "priorityTooltip": "Priority: {priority}",
     "progressAria": "Timebox progress",
     "timeboxProgressAria": "Timebox: {spent} of {box}",
     "progressRunning": "Timebox progress, timer running, {time} spent",

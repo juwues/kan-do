@@ -2,24 +2,26 @@
 @component TaskPriorityBadge
 @kind primitive
 @category display
-@description Visual indicator for task priority level (low, regular, high; #617): one badge size, the UBadge default
+@description Visual indicator for task priority level (low, regular, high; #617): one badge size, the UBadge default; the tooltip and the accessible name say the level ("Priorität: Hoch"), so the footer's grey look (#1055) can show the icon alone
 @usage Used within task cards to display priority status
 @avoid Only the three priority levels on a card; statuses are columns, not badges.
 @responsibility
 - Displays appropriate priority indicator based on task priority level
 - Done cards show no priority badge (#124, TaskCard)
+- The label sits in `.priority-label`; Kan-do Next's grey footer look (`assets/css/footer-look.css`, #1055) hides it on the card footer and keeps the icon, so the badge's `aria-label` (and the tooltip) carry the level
 - One size (the UBadge `md`, 12 px text) and one neutral look; only High is tinted (the warning wash), so "Hoch" is the one tinted badge on a card (kd#180)
 -->
 <template>
-  <UTooltip :text="t('task.priorityTooltip')">
+  <UTooltip :text="tooltip">
     <UBadge
       variant="soft"
       color="neutral"
       :icon="priorityIcon"
       class="priority bg-muted"
       :class="prioCssClass"
+      :aria-label="tooltip"
     >
-      {{ priorityLabel }}
+      <span class="priority-label">{{ priorityLabel }}</span>
     </UBadge>
   </UTooltip>
 </template>
@@ -54,6 +56,9 @@ const priorityLabel = computed(() => {
   const level = priorityValue.value;
   return getPriorityLabel(level);
 });
+
+/** "Priorität: Hoch": the tooltip and the accessible name, so the level is named even where the label is hidden (#1055) */
+const tooltip = computed(() => t('task.priorityTooltip', { priority: priorityLabel.value }));
 
 /**
  * Icon displayed for active tasks based on priority level

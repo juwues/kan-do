@@ -1,7 +1,7 @@
 /**
  * @module footerLook
  * @description The temporary footer-look switch of Kan-do Next (#1055): which of the three card-footer looks the board
- * wears. `plain` (C, default), `grey` (B) or `today` (the look before #1055). The look is the `data-footer-look`
+ * wears. `grey` (B, default since test round 4), `plain` (C) or `today` (the look before #1055). The look is the `data-footer-look`
  * attribute on <html>; the two restyles are CSS blocks keyed on it (`assets/css/footer-look.css`), so deleting the loser
  * in hardening is one block. Callers gate on `__KANDO_NEXT__`, so every other build drops this module with the switch.
  * @responsibility
@@ -13,8 +13,9 @@ import { ref } from 'vue'
 export const FOOTER_LOOKS = ['plain', 'grey', 'today'] as const
 export type FooterLook = typeof FOOTER_LOOKS[number]
 
-export const FOOTER_LOOK_KEY = 'kando-next-footer-look'
-export const DEFAULT_FOOTER_LOOK: FooterLook = 'plain'
+/** `-4`: test round 4 made B the default, so a look stored by an earlier round (C, mostly) does not hide it */
+export const FOOTER_LOOK_KEY = 'kando-next-footer-look-4'
+export const DEFAULT_FOOTER_LOOK: FooterLook = 'grey'
 
 /** Dev-only copy (no i18n, #1055): the pill and the palette row. */
 export const FOOTER_LOOK_LABELS: Record<FooterLook, string> = { plain: 'C: Plain text', grey: 'B: Grey tone', today: 'A: Today' }
