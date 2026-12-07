@@ -51,7 +51,8 @@
     />
 
     <!-- Spacer with centered Sorting Control (Erledigt: the drop hint while a card hovers it, #124) -->
-    <div class="relative flex h-10 items-center justify-center">
+    <!-- pb-1.5 (#1099): the title leaves more air under its letters than the first card above its edge, so the control sits 3 px above the row's middle and the gaps above and below its letters are equal -->
+    <div class="relative flex h-10 items-center justify-center pb-1.5">
       <column-sorting-control
         v-if="!isProgressColumn && tasks.length >= 2"
         :open="isSortingOpen"

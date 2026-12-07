@@ -50,7 +50,7 @@ SortableTaskWrapper (a gap is no dnd-kit sortable: not draggable, not droppable,
           <TaskCard :task="gap.task" preview readonly class="task-gap__picture" aria-hidden="true" inert />
         </template>
         <p class="task-gap__label">
-          <UIcon :name="ICONS.delete" class="size-5 shrink-0" aria-hidden="true" />
+          <UIcon :name="ICONS.delete" class="size-4 shrink-0" aria-hidden="true" />
           {{ t('trash.inTrash') }}
         </p>
         <template #overlay>
@@ -189,7 +189,7 @@ watch(() => props.gap.state, (state) => {
   align-items: center;
   gap: 0.25rem;
   margin: 0;
-  font-weight: 500;
+  font-size: var(--text-sm); font-weight: 500; /* the undo button's 14 px step (#1099), not the card's 16 px body */
   color: var(--ui-color-error-700);
 }
 

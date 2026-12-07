@@ -187,7 +187,7 @@ function openTask(taskId: string) {
 .yesterday-note__toggle {
   /* the heading's width plus the 0.25rem its negative margin starts outside it */
   max-width: calc(100% + 0.25rem);
-  min-height: 2rem;
+  height: 2rem; /* 32 px like the notice's action (#1099), not the theme's 36 px */
   /* the hover wash reaches 0.25rem past the text; the negative margin keeps the text on the note's left edge */
   margin-inline-start: -0.25rem;
   padding: 0 0.25rem;
