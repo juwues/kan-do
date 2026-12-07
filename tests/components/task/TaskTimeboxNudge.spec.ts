@@ -254,6 +254,7 @@ describe('TaskTimeboxNudge (#389)', () => {
       await nextTick()
       expect(document.activeElement).toBe(outside)
 
+      useBoardStore().timeboxAskedTaskIds = [] // asked once per task (#1056): ask again for the second half of this test
       useBoardStore().startTimeboxNudge('t1')
       await nextTick()
       ;(wrapper.findAll('button')[0]!.element as HTMLElement).focus()

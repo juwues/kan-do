@@ -165,6 +165,11 @@ export const useBoardStore = defineStore("board", () => {
    * because a cross-column move mounts the card fresh in Jetzt.
    */
   const timeboxNudgeTaskId = ref<string | null>(null);
+  /**
+   * Ids of the tasks that were already asked for a timebox (#1056): the question comes once per task, so a card that
+   * returns to Jetzt from Wartet without one is not asked again. Transient like the nudge: a reload asks at most once more.
+   */
+  const timeboxAskedTaskIds = ref<string[]>([]);
 
   // Getters
   const columnByTaskStatus = computed(() => (taskStatus: TaskStatus) => {
@@ -418,12 +423,15 @@ export const useBoardStore = defineStore("board", () => {
 
   /**
    * Asks for a timebox on `taskId` (#389), replacing any other nudge. Only for an existing Jetzt card
-   * without a timebox; called by the user-driven moves into Jetzt, never by undo, sync or hydration.
+   * without a timebox that was not asked before (#1056); called by the user-driven moves into Jetzt, never by undo,
+   * sync or hydration.
    * @returns whether the nudge started
    */
   function startTimeboxNudge(taskId: string): boolean {
     const task = useTasksStore().task(taskId);
     if (!task || task.status !== TaskStatus.Progress || task.timeBoxSeconds) return false;
+    if (timeboxAskedTaskIds.value.includes(taskId)) return false;
+    timeboxAskedTaskIds.value.push(taskId);
     timeboxNudgeTaskId.value = taskId;
     return true;
   }
@@ -660,6 +668,7 @@ export const useBoardStore = defineStore("board", () => {
     fasterThanPlanTaskIds,
     doneLeaving,
     timeboxNudgeTaskId,
+    timeboxAskedTaskIds,
     
     // Getters
     columnByTaskStatus,

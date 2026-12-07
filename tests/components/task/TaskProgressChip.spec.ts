@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import TaskProgressChip from '~/components/task/TaskProgressChip.vue'
-import { rememberInJetzt, resetTimeboxChipMemory } from '~/lib/timeboxChipMemory'
+import { markPlaceSwitch, rememberInJetzt, resetTimeboxChipMemory } from '~/lib/timeboxChipMemory'
 import { useBoardDragState } from '~/composables/useBoardDragState'
 import { setTestLocale } from '../../helpers/i18n'
 
@@ -360,6 +360,38 @@ describe('TaskProgressChip (#388)', () => {
       vi.useRealTimers()
       vi.unstubAllGlobals()
     }
+  })
+
+  describe('a card that mounts for a change of place ("Alle" <> "Heute", #1054)', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    it('shows the Jetzt bar at once and keeps it still, whatever it was last rendered as', async () => {
+      rememberInJetzt('t1', false)
+      markPlaceSwitch()
+      const w = render({ isNow: true })
+      expect(bar(w).classes()).toContain('chip--now')
+      expect(w.find('.chip-slot').classes()).toContain('chip-slot--still')
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(w.find('.chip-slot').classes()).toContain('chip-slot--still')
+      expect(bar(w).classes()).toContain('chip--now')
+    })
+
+    it('shows the idle chip at once for a card that is not in Jetzt', () => {
+      rememberInJetzt('t1', true)
+      markPlaceSwitch()
+      expect(bar(render({ isNow: false })).classes()).not.toContain('chip--now')
+    })
+
+    it('does not pop a chip without a timebox, a real move into Jetzt still does', () => {
+      rememberInJetzt('t1', false)
+      const move = render({ timeBoxSeconds: null, timeSpentSeconds: 0, isNow: true })
+      expect(move.html()).toContain('chip-pop')
+      resetTimeboxChipMemory()
+      rememberInJetzt('t1', false)
+      markPlaceSwitch()
+      expect(render({ timeBoxSeconds: null, timeSpentSeconds: 0, isNow: true }).html()).not.toContain('chip-pop')
+    })
   })
 
   describe('the fill eases only for a change the eye can follow (#275)', () => {

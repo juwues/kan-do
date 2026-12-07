@@ -1458,6 +1458,56 @@ test.describe('"Heute" on "Alle" lists everything planned for today (#797)', () 
       await expect(page.locator('[data-task-id="wait-1"].task-wrapper')).toHaveCount(1)
     })
 
+    // #1054: a change of place is no status change. The Jetzt and Wartet cards move between Offen's "Heute" list and their own
+    // columns, so they mount fresh: the Jetzt chip must be at its Jetzt shape in every frame (no morph, no pop) and the cards
+    // must never be missing from the board while the strip travels.
+    for (const timeBoxSeconds of [2700, null]) {
+      test(`#1054: Alle <> Heute plays no chip motion and never drops a card (${timeBoxSeconds ? 'with' : 'without'} a timebox)`, async ({ context, page }) => {
+        await seedLocalBoard(context, TODAY.map(t => (t.id === 'now-1' ? { ...t, timeBoxSeconds, timeSpentSeconds: 600 } : t)))
+        await gotoAll(page)
+        const probe = (to: 'all' | 'today') => page.evaluate(target => new Promise<{ frames: number, bad: string[] }>((resolve) => {
+          const bad: string[] = []
+          let frames = 0
+          const started = performance.now()
+          // The card is a badge card on "Alle" (idle chip) and the Jetzt bar on "Heute": each chip that mounts must be in its
+          // place's shape from its first frame and keep it, so the shape of one element never changes
+          const shapeAtFirstSight = new WeakMap<Element, boolean>()
+          const tick = () => {
+            frames++
+            const slot = document.querySelector('[data-task-id="now-1"] .chip-slot')
+            const chip = document.querySelector('[data-task-id="now-1"] .chip')
+            if (!slot) bad.push('no chip')
+            else {
+              const now = slot.classList.contains('chip-slot--now')
+              if (!shapeAtFirstSight.has(slot)) shapeAtFirstSight.set(slot, now)
+              else if (shapeAtFirstSight.get(slot) !== now) bad.push('chip changed its shape')
+              if (!slot.classList.contains('chip-slot--still')) bad.push('chip morphing')
+            }
+            if (chip?.className.match(/chip-pop-(enter|leave)/)) bad.push('chip pops')
+            for (const id of ['now-1', 'wait-1', 'wait-2']) {
+              if (!document.querySelector(`.task-wrapper[data-task-id="${id}"]`)) bad.push(`${id} missing`)
+            }
+            const settled = document.querySelector('.board')?.getAttribute('data-place') === target
+              && !document.querySelector('.board')?.hasAttribute('data-place-moving')
+            if (settled && performance.now() - started > 600) resolve({ frames, bad })
+            else requestAnimationFrame(tick)
+          }
+          requestAnimationFrame(tick)
+        }), to)
+        await atRest(page)
+        const toToday = probe('today')
+        await toHeute(page).click()
+        const there = await toToday
+        expect(there.bad, 'Alle -> Heute').toEqual([])
+        expect(there.frames).toBeGreaterThan(5)
+        await atRest(page)
+        const toAll = probe('all')
+        await placeLink(page, 'all').click()
+        const back = await toAll
+        expect(back.bad, 'Heute -> Alle').toEqual([])
+      })
+    }
+
     test('planning a Wartet card from "Alle Aufgaben" flies it to its place in "Heute" behind the other Wartet cards, and its arrow flies it back (#815)', async ({ context, page }) => {
       await seedLocalBoard(context, TODAY)
       await gotoAll(page)

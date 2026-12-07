@@ -230,6 +230,7 @@ import BoardPlanNote from "~/components/board/BoardPlanNote.vue";
 import BoardCapacityDock from "~/components/board/BoardCapacityDock.vue";
 import { useBoardPlace } from "~/composables/useBoardPlace";
 import { readPlaceMove, setPlacePace, takePlacePace } from "~/lib/boardPlace";
+import { markPlaceSwitch } from "~/lib/timeboxChipMemory";
 import { dayKey } from "~/utils/recapDay";
 import { useNewDay } from "~/composables/useNewDay";
 import { usePlanMoves } from "~/composables/usePlanMoves";
@@ -356,8 +357,9 @@ const { announcement: planAnnouncement } = usePlanMoves();
 
 // "Für heute" on "Alle" lists everything planned for today (#797): while that place rests, the Jetzt card and the Wartet cards are
 // rendered by the Offen column, behind its own cards, and their columns (out of layout there) render none. One card per task at
-// any time: a task is never registered with the drag twice. While the strip travels the columns hold their cards again.
-const showTodayExtras = computed(() => isAll.value && !placeMoving.value);
+// any time: a task is never registered with the drag twice. The cards change place with the place itself, not after the strip has
+// travelled (#1054): the move is no status change, so they are there at once, in both views.
+const showTodayExtras = computed(() => isAll.value);
 const todayExtras = computed(() => (showTodayExtras.value ? [...tasksProgress.value, ...tasksWaiting.value] : []));
 const columnProgress = computed(() => (showTodayExtras.value ? [] : tasksProgress.value));
 const columnWaiting = computed(() => (showTodayExtras.value ? [] : tasksWaiting.value));
@@ -424,6 +426,8 @@ const sidesOf = (el: HTMLElement): [HTMLElement[], HTMLElement[]] => [
 // Default (pre) flush: the callback runs before the render that applies the new place, so the strip can be measured
 // where it stands now (mid-move included) and animated from there to where the layout puts it.
 watch(place, async (to) => {
+  // No task changes status on a change of place (#1054): the cards that mount for it show their state at once
+  markPlaceSwitch();
   const el = boardEl.value;
   // The day's first move to Heute glides, the recap's lift to "Alle" is slower still (#433): the pace is set before the time is read
   // A retarget in the middle of a slow move keeps that pace, so strip and chip finish on one clock

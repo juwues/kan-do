@@ -11,6 +11,7 @@
 - Shows the timebox as the progress chip (#388) after the source icon, which is absent on a one-source board (#584, #471): a light grey chip with the spent share outside
   Jetzt, a bar in Jetzt that spans the whole footer, over the dots and the priority badge; while that bar shows, the source icon is hidden and the badge group at the footer's end fades out (#879, it stays announced); every footer item is 24 px high (#879); the card has no progress ring
   (the task sheet keeps its own)
+- The footer steps back so the title and the next step lead (#1055): grey ink on lighter fills, an icon-only priority badge, a minimum width for the timebox badge; global rules in `assets/css/task-footer.css`, the Jetzt chip and bar untouched
 - Shows the carried-over dots (#99) for not-done cards, with the numeral only past the dot cap (#584)
 - Shows the quiet footer icon of a Reminders task whose place the date explains (#553: put back while Reminders says today, planned by Reminders' date, a series held here), its sentence as the label
 - Shows the source icon at the far left of the footer (#471) on a board with tasks from 2+ sources (#323), one rule for every card, "Alle Aufgaben" included (#609), except under the full-width Jetzt bar; the cloud "save pending" icon next to it while the task's source cannot sync (#319)
@@ -400,8 +401,8 @@ const isCurrent = computed(() => isInProgress.value && !props.preview && !props.
 const isNudged = computed(
   () => isCurrent.value && !props.task.timeBoxSeconds && boardStore.timeboxNudgeTaskId === props.task.id,
 );
-/** The Jetzt bar (#388) spans the footer and covers its start group; a chip without a timebox covers nothing */
-const barCoversFooter = computed(() => isCurrent.value && !!props.task.timeBoxSeconds);
+/** The Jetzt bar (#388) spans the footer and covers its start group; with no timebox it is the same full-width bar in neutral grey (#1056) */
+const barCoversFooter = computed(() => isCurrent.value);
 /** Add-and-start draft (#125): shows the time already running, not the progress chip */
 const isJetztDraft = computed(() => props.draft && isInProgress.value);
 
@@ -945,5 +946,5 @@ const openDetails = (event: MouseEvent) => {
    group fades out once the Jetzt bar grows over it (chip settle delay plus a beat) and back in at once; opacity only, it stays announced */
 .task-footer :deep([data-slot="base"]) { height: 1.5rem; min-height: 1.5rem; }
 .task-footer-end { transition: opacity var(--duration-base) var(--ease-standard); }
-.task-footer:has(:deep(.chip--now:not(.chip--boxless))) .task-footer-end { opacity: 0; pointer-events: none; transition-delay: calc(var(--duration-base) * 1.5); }
+.task-footer:has(:deep(.chip--now)) .task-footer-end { opacity: 0; pointer-events: none; transition-delay: calc(var(--duration-base) * 1.5); }
 </style>

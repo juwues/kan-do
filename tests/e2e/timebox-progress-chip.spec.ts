@@ -413,6 +413,16 @@ test.describe('timebox progress chip (#388)', () => {
     expect(await heightOf(chip(page, 'seed-open-2'))).toBeCloseTo(24, 0)
     expect(await heightOf(openBadge)).toBeCloseTo(24, 0)
     await expect(end('seed-open-2')).toHaveCSS('opacity', '1')
+    // #1055: the High badge keeps look B's warning-50 fill, not the badge's own scoped warning-100 (a specificity tie once lost it)
+    const warning50 = await page.evaluate(() => {
+      const probe = document.createElement('i')
+      probe.style.backgroundColor = 'var(--ui-color-warning-50)'
+      document.body.append(probe)
+      const color = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return color
+    })
+    await expect(openBadge).toHaveCSS('background-color', warning50)
 
     // Jetzt, loaded on the page: the bar is 24 px with 14 px text, the badge group is hidden under it, still in the tree
     await expectBar(page, JETZT_ID)

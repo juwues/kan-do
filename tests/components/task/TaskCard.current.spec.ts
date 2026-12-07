@@ -102,12 +102,18 @@ describe('TaskCard footer under the Jetzt bar (#388)', () => {
   })
 
   it.each([
-    ['no timebox (the chip covers nothing)', {}, { timeBoxSeconds: null as unknown as number }],
     ['the drag preview', { preview: true }, {}],
     ['the add-and-start draft', { draft: true }, {}],
     ['a card outside Jetzt', {}, { status: TaskStatus.Open }],
   ])('leaves the start group reachable for %s', (_name, props, overrides) => {
     expect(lead(render(makeTask(overrides), props)).attributes('inert')).toBeUndefined()
+  })
+})
+
+describe('TaskCard footer under the boxless Jetzt bar (#1056)', () => {
+  it('covers the start group too: the grey bar spans the footer without a timebox', () => {
+    const w = render(makeTask({ timeBoxSeconds: null as unknown as number }))
+    expect(w.get('[data-testid="task-footer-lead"]').attributes('inert')).toBeDefined()
   })
 })
 

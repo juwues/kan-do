@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   CHIP_BOOT_WINDOW_MS,
+  inPlaceSwitch,
+  markPlaceSwitch,
+  PLACE_SWITCH_WINDOW_MS,
   rememberInJetzt,
   resetTimeboxChipMemory,
   startsExpanded,
@@ -54,6 +57,28 @@ describe('timeboxChipMemory (#388)', () => {
     it('starts an unknown Jetzt card collapsed once the page load is over (add-and-start)', () => {
       expect(startsExpanded('first', true, () => 1000)).toBe(true)
       expect(startsExpanded('created-later', true, () => 1000 + CHIP_BOOT_WINDOW_MS + 1)).toBe(false)
+    })
+  })
+
+  describe('a change of place (#1054)', () => {
+    it('starts a card as it is now, whatever it was last rendered as: no grow, no shrink', () => {
+      rememberInJetzt('a', false)
+      rememberInJetzt('b', true)
+      markPlaceSwitch(() => 5000)
+      expect(startsExpanded('a', true, () => 5100)).toBe(true) // back on "Heute": the bar at once
+      expect(startsExpanded('b', false, () => 5100)).toBe(false) // on "Alle": the idle chip at once
+    })
+
+    it('is over after its window: a card landing in Jetzt later grows again', () => {
+      rememberInJetzt('a', false)
+      markPlaceSwitch(() => 5000)
+      expect(inPlaceSwitch(() => 5000 + PLACE_SWITCH_WINDOW_MS)).toBe(true)
+      expect(inPlaceSwitch(() => 5000 + PLACE_SWITCH_WINDOW_MS + 1)).toBe(false)
+      expect(startsExpanded('a', true, () => 5000 + PLACE_SWITCH_WINDOW_MS + 1)).toBe(false)
+    })
+
+    it('is not active before any change of place', () => {
+      expect(inPlaceSwitch()).toBe(false)
     })
   })
 })

@@ -96,7 +96,7 @@
     "reason": "keep: board and card geometry, motion and states, justified as a whole (the plan's session 4); it may only shrink"
   },
   "components/task/TaskProgressChip.vue": {
-    "count": 140,
+    "count": 133,
     "reason": "keep: board and card geometry, motion and states, justified as a whole (the plan's session 4); it may only shrink"
   },
   "components/task/TaskStack.vue": {

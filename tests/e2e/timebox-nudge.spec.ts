@@ -193,7 +193,7 @@ test.describe('timebox nudge on a card that lands in Jetzt (desktop)', () => {
     await expect(nudge(page)).toHaveCount(0)
   })
 
-  test('context menu: a move into Jetzt asks; a reload while it is up shows none (A -> B -> A)', async ({ page }) => {
+  test('context menu: a move into Jetzt asks; a reload while it is up shows none, and a return from Wartet does not ask again (A -> B -> A)', async ({ page }) => {
     await contextMenuMoveTo(page, PLAIN.title, 'Jetzt')
     await expect(nudge(page)).toBeVisible()
 
@@ -201,11 +201,12 @@ test.describe('timebox nudge on a card that lands in Jetzt (desktop)', () => {
     await expect(jetzt(page).locator('.task[data-task-id="plain"]')).toBeVisible()
     await expect(nudge(page)).toHaveCount(0)
 
-    // Out and in again asks again
+    // Out and in again does not ask again: once per task (#1056)
     await contextMenuMoveTo(page, PLAIN.title, 'Wartet')
     await expect(wrapper(page, PLAIN.id)).toBeVisible()
     await contextMenuMoveTo(page, PLAIN.title, 'Jetzt')
-    await expect(nudge(page)).toBeVisible()
+    await expect(jetzt(page).locator('.task[data-task-id="plain"]')).toBeVisible()
+    await expect(nudge(page)).toHaveCount(0)
   })
 
   test('a timebox set through the context menu meanwhile ends the nudge without being overwritten', async ({ page }) => {

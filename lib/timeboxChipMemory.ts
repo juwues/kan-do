@@ -9,8 +9,22 @@
 /** Cards that mount within this long of the first chip belong to the page load: they start as they are, no animation */
 export const CHIP_BOOT_WINDOW_MS = 1500
 
+/** Cards that mount within this long of a change of place ("Alle" <> "Heute") belong to that change: no status changed, so they start as they are (#1054) */
+export const PLACE_SWITCH_WINDOW_MS = 500
+
 const lastInJetzt = new Map<string, boolean>()
 let bootStartedAt: number | null = null
+let placeSwitchedAt: number | null = null
+
+/** The board calls this when the place changes: the cards that mount for it (they move between "Für heute" and their columns) show their state at once */
+export function markPlaceSwitch(clock: () => number = Date.now): void {
+  placeSwitchedAt = clock()
+}
+
+/** Whether a chip that mounts now is part of a change of place */
+export function inPlaceSwitch(clock: () => number = Date.now): boolean {
+  return placeSwitchedAt !== null && clock() - placeSwitchedAt <= PLACE_SWITCH_WINDOW_MS
+}
 
 /** The state the chip of this task was last rendered in; `undefined` when the page never rendered it */
 export function wasInJetzt(id: string): boolean | undefined {
@@ -27,6 +41,7 @@ export function rememberInJetzt(id: string, now: boolean): void {
  * at once), a task created later (add-and-start) grows like any card that lands in Jetzt.
  */
 export function startsExpanded(id: string, isNow: boolean, clock: () => number = Date.now): boolean {
+  if (inPlaceSwitch(clock)) return isNow
   const last = lastInJetzt.get(id)
   if (last !== undefined) return last
   const at = clock()
@@ -38,4 +53,5 @@ export function startsExpanded(id: string, isNow: boolean, clock: () => number =
 export function resetTimeboxChipMemory(): void {
   lastInJetzt.clear()
   bootStartedAt = null
+  placeSwitchedAt = null
 }

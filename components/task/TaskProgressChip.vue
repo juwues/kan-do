@@ -14,9 +14,11 @@
   once (the step into the overrun never plays a refill). The labels stay spent and timebox, the progressbar value stays the
   spent share. Outside Jetzt the fill keeps the spent share (a record, also on done cards): it eases between the two when
   the card enters or leaves Jetzt
-- No timebox: a spent-time chip that pops in when the card enters Jetzt and counts forward; outside Jetzt it stays
+- No timebox: in Jetzt the same full-width bar as the timer, in neutral grey (no benchmark, #1056), over the rest of the
+  footer, the spent time centred in it and counting forward; it pops in when the card enters Jetzt. Outside Jetzt it stays
   as a quiet grey chip only once time was spent, otherwise there is no label
 - Reserves its collapsed width in the footer row (hidden sizer), so the carry-over dots are the item that clips in a narrow footer
+- A change of place ("Alle" <> "Heute", #1054) is no status change: the cards that mount for it (they move between the Jetzt/Wartet columns and "Für heute") show the chip in the state of their place at once, no grow, shrink or pop (`markPlaceSwitch`, `lib/timeboxChipMemory`)
 - Starts from the state the task's chip was last rendered in (`lib/timeboxChipMemory`), because a cross-column move
   mounts a fresh card; a page load with a card in Jetzt shows the bar at once
 - While its own card is dragged (the card stays mounted as the hidden placeholder, also for a drop back into Jetzt)
@@ -50,7 +52,7 @@
       :class="{ 'chip-slot--now': expanded, 'chip-slot--armed': armed, 'chip-slot--still': !morphing }"
       :style="{ '--chip-p': `${fillShare}%`, '--chip-fill-duration': fillSteps ? '0ms' : undefined }"
     >
-      <span class="chip__sizer" :class="{ 'chip__sizer--boxless-now': !hasBox && expanded }" aria-hidden="true">
+      <span class="chip__sizer" aria-hidden="true">
         <span class="chip__sizer-icon" />{{ hasBox ? boxLabel : spentLabel }}
       </span>
       <span
@@ -80,7 +82,7 @@ import { useI18n } from 'vue-i18n'
 import { useLocaleFormat } from '~/composables/useLocaleFormat'
 import { getTimeboxRingColor, getTimerBarShare } from '~/utils/timeboxProgress'
 import { useBoardDragState } from '~/composables/useBoardDragState'
-import { rememberInJetzt, startsExpanded, wasInJetzt } from '~/lib/timeboxChipMemory'
+import { inPlaceSwitch, rememberInJetzt, startsExpanded, wasInJetzt } from '~/lib/timeboxChipMemory'
 
 defineOptions({ name: 'TaskProgressChip' })
 
@@ -135,8 +137,10 @@ const visible = computed(() => hasBox.value || live.value || props.timeSpentSeco
 // timebox only pops, it has no bar to grow, so it follows the card at once.
 const remembered = wasInJetzt(props.taskId)
 const expanded = ref(hasBox.value ? startsExpanded(props.taskId, live.value) : live.value)
+/** The card mounted for a change of place ("Alle" <> "Heute", #1054): no status changed, so no pop either */
+const mountedForPlaceSwitch = inPlaceSwitch()
 /** A boxless chip that mounts as the card lands in Jetzt pops in (a same-instance change is the Transition's job) */
-const popsOnMount = !hasBox.value && live.value && remembered === false
+const popsOnMount = !hasBox.value && live.value && remembered === false && !mountedForPlaceSwitch
 
 /** The timer bar (#450): in Jetzt the fill is the share of the timebox that is *left* (full at the start, shrinking
  *  from the right, full and warning when over, as the Now window's line); outside Jetzt it stays the spent share, a
@@ -252,7 +256,6 @@ watch(() => props.isNow, (now) => {
   visibility: hidden;
 }
 .chip__sizer-icon { width: 0.75rem; flex-shrink: 0; }
-.chip__sizer--boxless-now { font-size: var(--text-xs); padding-inline: 0.5rem; }
 
 .chip {
   --chip-track: color-mix(in oklab, var(--ui-color-neutral-100), var(--ui-color-neutral-200)); /* #584 D2: half a step lighter than --ui-bg-muted (neutral-200); a whole step (neutral-100) left the track at 1.05:1 on the card sheet */
@@ -301,13 +304,12 @@ watch(() => props.isNow, (now) => {
   padding-inline: 0.75rem;
   font-size: var(--text-sm); /* body step, on every width (#879) */
   border-radius: var(--chip-radius-now);
-}
-.chip--now:not(.chip--boxless) {
   left: calc(-1 * var(--source-w, 0px));
   padding-inline-start: calc(0.75rem + var(--source-w, 0px)); /* the clock stays clear of the cloud or Reminders hint on top of the bar */
 }
 .chip-slot--armed .chip--now { transition-delay: var(--chip-settle-delay); }
-.chip--now.chip--boxless { width: auto; min-width: 100%; font-size: var(--text-xs); --chip-track: var(--ui-color-primary-100); }
+.chip--now.chip--boxless { --chip-track: color-mix(in oklab, var(--ui-color-neutral-200), var(--ui-color-neutral-300)); } /* #1056: no benchmark, so neutral grey instead of the timer's primary; the time centred */
+.chip--now.chip--boxless .chip__content { justify-content: center; }
 
 .chip__fill {
   position: absolute;
@@ -351,9 +353,4 @@ watch(() => props.isNow, (now) => {
 .chip-pop-enter-active { animation: chip-pop var(--duration-slow) var(--chip-ease) var(--chip-settle-delay) both; }
 .chip-pop-leave-active { animation: chip-pop var(--duration-base) var(--ease-standard) reverse both; }
 @keyframes chip-pop { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
-
-@media (--phone) {
-  .chip--now.chip--boxless,
-  .chip__sizer--boxless-now { font-size: var(--text-sm); }
-}
 </style>
