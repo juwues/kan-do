@@ -82,7 +82,10 @@ def run_baseline(
     if not choice.is_local and not dataset_is_committed():
         changed = repo_relative(DATASET_FILE)
         return None, f'{changed} has uncommitted changes: only the committed dataset goes to the Mistral API'
-    model, skipped = resolve(choice)
+    try:
+        model, skipped = resolve(choice)
+    except ValueError as refused:  # a local server on a non-local address: skip, keep what already ran
+        return None, str(refused)
     if model is None:
         return None, skipped
     from .baseline import Baseline
@@ -110,12 +113,14 @@ def cmd_eval(args: argparse.Namespace) -> int:
     build = os_build()
     max_steps = max(spec.steps.max for spec in prompt.locales.values())
 
+    selected = args.tasks.split(',')
+    unknown = [task for task in selected if task not in TASKS]
+    if unknown:  # before anything runs: a late refusal would throw away the finished tasks
+        note(f'unknown task {unknown[0]!r} (tasks: {", ".join(TASKS)})')
+        return 2
     tasks: dict[str, dict[str, Any]] = {}
     results: dict[str, list[AttemptResult]] = {}
-    for task in args.tasks.split(','):
-        if task not in TASKS:
-            note(f'unknown task {task!r} (tasks: {", ".join(TASKS)})')
-            return 2
+    for task in selected:
         try:
             if task == 'on_device':
                 report, skipped = run_on_device(dataset, args.repeat)

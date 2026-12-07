@@ -73,14 +73,18 @@ def run_runner(
     lines: list[str] = []
     done = 0
     with tempfile.TemporaryFile(mode='w+', encoding='utf-8') as stderr:
-        with subprocess.Popen(
-            list(command or runner_command(repeat)),
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=stderr,
-            text=True,
-            encoding='utf-8',
-        ) as process:
+        try:
+            process = subprocess.Popen(
+                list(command or runner_command(repeat)),
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=stderr,
+                text=True,
+                encoding='utf-8',
+            )
+        except OSError as error:  # no cargo on PATH (or the command is not executable)
+            raise RunnerFailed(f'cannot start the runner ({error}); it needs cargo (rustup.rs)') from error
+        with process:
             assert process.stdin is not None and process.stdout is not None
             process.stdin.write(cases_jsonl(inputs))
             process.stdin.close()

@@ -1,7 +1,8 @@
 """Task `baseline`: the same prompt on a second model through Pydantic AI, a reference for the on-device model.
 
-The model is one setting (`second_model.py`): Mistral Small on this Mac in LM Studio by default; Ollama or the
-Mistral API by configuration. Same instructions, labels and request text as the app (`prompt.py`), an answer schema
+The model is one setting (`second_model.py`): the model already in LM Studio on this Mac by default
+(`thinkingmachines/inkling-2-mini`); another LM Studio model, Ollama or the Mistral API by configuration.
+Same instructions, labels and request text as the app (`prompt.py`), an answer schema
 equivalent to the app's `@Generable SuggestedSteps` (a list of strings with the `@Guide` description and count range),
 and the Python port of `clean_steps`.
 """

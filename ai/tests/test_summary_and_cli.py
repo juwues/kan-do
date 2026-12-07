@@ -132,3 +132,32 @@ def test_the_model_comes_from_the_env_and_the_flag_wins(bench, monkeypatch):
 def test_an_unknown_provider_is_refused(bench):
     assert cli.main(['eval', '--no-langfuse', '--model', 'openai:gpt-5']) == 2
     assert not bench.exists()
+
+
+@pytest.mark.parametrize(('env', 'model'), [('LMSTUDIO_BASE_URL', None), ('OLLAMA_BASE_URL', 'ollama:mistral-small')])
+def test_a_non_local_server_skips_the_baseline_and_keeps_the_on_device_run(bench, monkeypatch, capsys, env, model):
+    monkeypatch.setenv(env, 'http://gpu-box.example.com:1234')
+    args = ['eval', '--repeat', '1', '--no-langfuse'] + (['--model', model] if model else [])
+    assert cli.main(args) == 0
+    summary = json.loads(bench.read_text())
+    assert summary['tasks']['on_device']['status'] == 'ran'
+    baseline = summary['tasks']['baseline']
+    assert baseline['status'] == 'skipped'
+    assert 'not on this Mac' in baseline['note']
+
+
+def test_an_unknown_task_is_refused_before_anything_runs(bench, monkeypatch):
+    def no_run(*args, **kwargs):
+        raise AssertionError('nothing may run before the task names are checked')
+
+    monkeypatch.setattr(cli, 'run_on_device', no_run)
+    assert cli.main(['eval', '--no-langfuse', '--tasks', 'on_device,judge']) == 2
+    assert not bench.exists()
+
+
+def test_a_missing_cargo_is_a_clear_runner_failure(tmp_path):
+    from kando_ai.models import SplitInput
+    from kando_ai.on_device import RunnerFailed, run_runner
+
+    with pytest.raises(RunnerFailed, match='cannot start the runner'):
+        run_runner([SplitInput(id='a', title='A', locale='de')], 1, command=[str(tmp_path / 'no-such-cargo')])
