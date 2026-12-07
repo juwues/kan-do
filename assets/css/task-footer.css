@@ -40,8 +40,19 @@
   background-color: var(--ui-color-warning-50);
   color: var(--ui-color-warning-700); /* warning-600 measured 3.9:1 on the warning-50 fill (spec: step one shade darker when 4.5:1 is missed) */
 }
-/* The priority badge in the card footer is its icon alone on the soft fill (its tooltip and accessible name carry the level) */
+/* The priority badge in the card footer is its icon alone on the soft fill; the label stays in the accessibility tree
+   (visually hidden, never `display: none`), so a screen reader still reads the level; the tooltip names it for the eye */
 .task-footer-end .priority { padding-inline: 0.25rem; }
-.task-footer-end .priority .priority-label { display: none; }
+.task-footer-end .priority .priority-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 .task-footer .carry-over-dot { opacity: 0.55; }
+/* The dots are quiet (a mark, 55 %), the number beside them is text: it takes the footer ink, not the muted slot's
+   neutral-400, which measured 2.68:1 on the card (axe, `a11y.spec.ts`; the AC asks 4.5:1 for footer text) */
+.task-footer .carry-over-dots :is(.carry-over-count, .carry-over-more) { color: var(--footer-ink); }

@@ -8,7 +8,7 @@
 @responsibility
 - Displays appropriate priority indicator based on task priority level
 - Done cards show no priority badge (#124, TaskCard)
-- The label sits in `.priority-label`; the card footer's grey look (`assets/css/task-footer.css`, #1055) hides it on the card footer and keeps the icon, so the badge's `aria-label` (and the tooltip) carry the level
+- The label sits in `.priority-label`; the card footer's grey look (`assets/css/task-footer.css`, #1055) hides it visually on the card footer (it stays in the accessibility tree) and keeps the icon, so the tooltip names the level
 - One size (the UBadge `md`, 12 px text) and one neutral look; only High is tinted (the warning wash), so "Hoch" is the one tinted badge on a card (kd#180)
 -->
 <template>
