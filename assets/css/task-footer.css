@@ -36,7 +36,8 @@
   color: var(--footer-ink);
   background-color: var(--footer-fill);
 }
-.task-footer-end .priority-high {
+/* Three classes: the badge's own scoped `.priority-high[data-v]` (two) loads later and would win a tie */
+.task-footer .task-footer-end .priority-high {
   background-color: var(--ui-color-warning-50);
   color: var(--ui-color-warning-700); /* warning-600 measured 3.9:1 on the warning-50 fill (spec: step one shade darker when 4.5:1 is missed) */
 }
