@@ -1,0 +1,40 @@
+name: AI bench
+
+# The Python eval bench in `ai/` (#1105, #1106): lint and unit tests, only when `ai/` changes. The app's own jobs
+# (`ci.yml`) never need Python; the prompt guard there (`tests/config/ai-prompt-summary.test.ts`) is plain Vitest.
+# The on-device model cannot run on hosted runners (VMs): real eval runs happen on a Mac (`npm run ai:eval`).
+# Third-party actions are pinned by commit SHA (version in the comment); bump them deliberately.
+on:
+  push:
+    branches: [main]
+    paths: ['ai/**', '.github/workflows/ai.yml']
+  pull_request:
+    paths: ['ai/**', '.github/workflows/ai.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: ai-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ai
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+          enable-cache: true
+          cache-dependency-glob: ai/uv.lock
+      # No extras: `apple-fm-sdk` (the `apple` extra) is macOS only and never installed here.
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
