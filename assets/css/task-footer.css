@@ -1,0 +1,47 @@
+/**
+ * The task card's footer look (#1055): the footer (timebox, carry-over dots, priority, status badge) steps back so the
+ * title and the next step lead. Grey ink on one step lighter fills; the icon-only priority badge keeps its soft fill and
+ * only High keeps its warning tint. Imported by main.css.
+ *
+ * Ink and fills only, no layout change apart from the timebox badge's minimum width; the Jetzt chip (`.chip--now`) and the
+ * Jetzt bar are never touched. Unlayered on purpose: it beats the Nuxt UI badge utilities and the components' scoped rules
+ * by specificity, no `!important`. Tokens come from the Nuxt UI neutral and warning scales.
+ */
+
+:root {
+  --footer-ink: var(--ui-color-neutral-500);
+  --footer-ink-quiet: var(--ui-color-neutral-400); /* the muted slots: source icon, cloud, dots */
+  --footer-fill: color-mix(in oklab, var(--ui-color-neutral-50), var(--ui-color-neutral-100));
+}
+
+.task-footer :is(.task-footer-source, [data-testid="task-footer-lead"]) {
+  --ui-text-muted: var(--footer-ink-quiet);
+}
+
+/* The timebox badge: grey ink on a lighter track; the clock is never lighter than the label (test round 4) */
+.task-footer .chip:not(.chip--now) {
+  color: var(--footer-ink);
+  --chip-accent: var(--footer-ink);
+  --chip-track: var(--footer-fill);
+  --chip-fill: color-mix(in oklab, var(--ui-color-neutral-100), var(--ui-color-neutral-200));
+}
+/* A minimum width, so "1 h" is not a smaller badge than "10 min"; the clock and the value sit in the middle.
+   The box spreads over the whole bar only in Jetzt (`.chip--now`), which this block leaves alone. */
+.task-footer .chip-slot:has(> .chip:not(.chip--boxless)) { min-width: 4.5rem; }
+.task-footer .chip:not(.chip--now, .chip--boxless) .chip__content { justify-content: center; }
+.task-footer .chip:not(.chip--now, .chip--boxless) .chip__box { margin-left: 0; }
+
+/* The priority and status badges: grey ink on the lighter fill; High keeps its warning tint */
+.task-footer-end [data-slot="base"]:not(.priority-high) {
+  color: var(--footer-ink);
+  background-color: var(--footer-fill);
+}
+.task-footer-end .priority-high {
+  background-color: var(--ui-color-warning-50);
+  color: var(--ui-color-warning-700); /* warning-600 measured 3.9:1 on the warning-50 fill (spec: step one shade darker when 4.5:1 is missed) */
+}
+/* The priority badge in the card footer is its icon alone on the soft fill (its tooltip and accessible name carry the level) */
+.task-footer-end .priority { padding-inline: 0.25rem; }
+.task-footer-end .priority .priority-label { display: none; }
+
+.task-footer .carry-over-dot { opacity: 0.55; }

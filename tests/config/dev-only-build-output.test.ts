@@ -38,7 +38,6 @@ const MARKERS: { marker: string; source: string }[] = [
   { marker: 'kando-next-scenarios', source: 'plugins/kando-next-tools.client.ts' }, // the scenario palette group
   { marker: 'kando-next-notion-stub', source: 'lib/kandoNextNotionStub.ts' }, // the in-app stub's state key
   { marker: 'kando-next-seen-prs', source: 'lib/kandoNextNotes.ts' }, // the build notes' seen state
-  { marker: 'kando-next-footer-look', source: 'lib/footerLook.ts' }, // the temporary footer-look switch's stored choice (#1055)
 ]
 
 function files(dir: string): string[] {

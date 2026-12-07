@@ -53,8 +53,6 @@
     <WhatsNewDialog v-if="updaterAvailable && whatsNewOpened" />
     <!-- Kan-do Next only (#1037): "Neu in diesem Build" -->
     <component :is="NextNotesDialog" v-if="NextNotesDialog && nextNotesOpened" />
-    <!-- Kan-do Next only, temporary (#1055): the footer-look switch, deleted by hardening -->
-    <component :is="FooterLookPill" v-if="FooterLookPill" />
   </UApp>
 </template>
 
@@ -120,7 +118,6 @@ const whatsNew = useWhatsNew();
 const whatsNewOpened = useOpenedOnce(() => whatsNew.state.open);
 // Kan-do Next only (#1037): a literal at build time, so every other build drops the dialog and its state
 const NextNotesDialog = __KANDO_NEXT__ ? defineAsyncComponent(() => import("~/components/updates/NextNotesDialog.vue")) : null;
-const FooterLookPill = __KANDO_NEXT__ ? defineAsyncComponent(() => import("~/components/updates/FooterLookPill.vue")) : null;
 const nextNotesOpened = useOpenedOnce(() => __KANDO_NEXT__ && useNextNotes(null).state.open);
 // Cmd/Ctrl+K lives here, not in the lazy palette, so the first press works before its chunk is loaded. Not usingInput:
 // silent while typing in fields. Nuxt UI maps `meta_k` to Ctrl+K off macOS; the explicit `ctrl_k` gives macOS Ctrl+K (kd#23).

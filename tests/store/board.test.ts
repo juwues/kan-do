@@ -341,6 +341,27 @@ describe('timebox nudge flag (#389)', () => {
     expect(board.startTimeboxNudge('t2')).toBe(true) // another task still asks
   })
 
+  it('a task that got a timebox from the question and loses it again is not asked a second time (#1056)', () => {
+    const tasks = useTasksStore()
+    tasks.addTask(task({ id: 't1' }))
+    const board = useBoardStore()
+    expect(board.startTimeboxNudge('t1')).toBe(true)
+    board.endTimeboxNudge('t1')
+    tasks.updateTask('t1', { timeBoxSeconds: 900 })
+    expect(board.startTimeboxNudge('t1')).toBe(false) // has a timebox: no question, normal behaviour
+    tasks.updateTask('t1', { timeBoxSeconds: null as unknown as number })
+    expect(board.startTimeboxNudge('t1')).toBe(false) // removed again: still asked once only
+    expect(board.timeboxNudgeTaskId).toBeNull()
+  })
+
+  it('a card that entered Jetzt with a timebox has not used up its one question (#1056)', () => {
+    const tasks = useTasksStore()
+    tasks.addTask(task({ id: 't1', timeBoxSeconds: 900 }))
+    const board = useBoardStore()
+    expect(board.startTimeboxNudge('t1')).toBe(false)
+    expect(board.timeboxAskedTaskIds).toEqual([])
+  })
+
   it('ends for its own card only unless called without an id', () => {
     const tasks = useTasksStore()
     tasks.addTask(task({ id: 't1' }))

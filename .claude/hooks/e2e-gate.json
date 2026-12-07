@@ -786,16 +786,6 @@
       ]
     },
     {
-      "area": "Kan-do Next's temporary footer-look switch (#1055); a production build has none of it, unit-tested, the palette spec guards the palette (command-palette)",
-      "paths": [
-        "lib/footerLook.ts",
-        "plugins/kando-footer-look.client.ts"
-      ],
-      "specs": [
-        "command-palette"
-      ]
-    },
-    {
       "area": "Kan-do Next test tools: scenarios from the command palette and the build notes (#1036, #1037); a production build has none of them (command-palette)",
       "paths": [
         "lib/nextScenarios.ts",
