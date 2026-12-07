@@ -451,7 +451,7 @@ export default defineAppConfig({
     // `sm`, `xl`, `outline` and `subtle` are Nuxt UI's and stay in the merged theme (a theme cannot delete a key) but are
     // unused: tests/config/button-ladder.test.ts fails on them, the `/ui` entry leaves them out (`only`). `xs` is 24 px and exists only for the
     // actions Nuxt UI renders in an alert or toast (`size="xs"`, no template sets it); it takes the 14 px text step of the
-    // notice beside it, not Nuxt UI's 12 px (#377); those actions keep their own 44 px phone rule (`.kando-notice-actions`, `.kando-toast-actions` in mobile-nav.css, #284).
+    // notice beside it, not Nuxt UI's 12 px (#377); `data-compact` (#1099) is the one shorter button on desktop (28 px, the same 14 px label, 44 px on a phone), the column's sort menu trigger; those actions keep their own 44 px phone rule (`.kando-notice-actions`, `.kando-toast-actions` in mobile-nav.css, #284).
     // On a phone every labelled button is 48 px high, icon-only ones 44 x 44 (the heights above apply from `md` up, so a label that wraps grows the button on a phone),
     // so no surface applies `.touch-target` by hand. Nuxt UI internals follow the floor, measured at 390 px (#552):
     // calendar header and its Löschen / Heute 44, modal close 44 x 44. The ladder covers buttons only: `USelect` and
@@ -464,7 +464,7 @@ export default defineAppConfig({
         // The state language (DESIGN.md "States"): the one disabled look here; the hand cursor, the press and the
         // fast transition come from the base layer (assets/css/main.css) for every pressable element.
         // `data-heading-toggle` (#630): the toggle inside a section heading reads as the heading's 12 px label, not as a button label
-        base: 'group/btn max-md:min-h-11 disabled:opacity-50 aria-disabled:opacity-50 data-[heading-toggle]:text-xs data-[heading-toggle]:font-medium data-[heading-toggle]:text-muted data-[heading-toggle]:hover:text-muted',
+        base: 'group/btn max-md:min-h-11 disabled:opacity-50 aria-disabled:opacity-50 data-[heading-toggle]:text-xs data-[heading-toggle]:font-medium data-[heading-toggle]:text-muted data-[heading-toggle]:hover:text-muted md:data-[compact]:h-7 data-[compact]:px-2 max-md:data-[compact]:min-h-11',
         // A trailing caret turns while the button controls an open popup (`aria-expanded`), the way the select's caret does; the
         // button names its own group, so a button inside another group is not read by that one
         trailingIcon: 'transition-transform duration-(--duration-base) group-aria-expanded/btn:rotate-180'
