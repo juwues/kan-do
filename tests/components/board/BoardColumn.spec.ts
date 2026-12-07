@@ -47,12 +47,17 @@ vi.mock('~/store/tasks', () => ({
   })
 }))
 
+const setColumnSorting = vi.hoisted(() => vi.fn())
 vi.mock('~/store/board', () => ({
   useBoardStore: () => ({
     columnByTaskStatus: vi.fn().mockReturnValue({ sorting: { field: 'manual', direction: 'asc' } }),
-    setColumnSorting: vi.fn(),
+    setColumnSorting,
   })
 }))
+
+// The glide (#1111): a recording stand-in that runs the change as `around` does, so a test sees whether the store write went through it
+const glideAround = vi.hoisted(() => vi.fn((change: () => void) => { change(); return Promise.resolve() }))
+vi.mock('~/composables/useBoardGlide', () => ({ useBoardGlide: () => ({ around: glideAround }) }))
 
 // BoardColumn relies on the Nuxt auto-import of navigateTo
 const navigateTo = vi.hoisted(() => vi.fn())
@@ -82,6 +87,26 @@ const stubs = {
 }
 
 describe('BoardColumn', () => {
+  it('writes a new sort option through the board glide so reordered cards glide (#1111)', () => {
+    const wrapper = mount(BoardColumn, {
+      props: {
+        taskStatus: TaskStatus.Open,
+        tasks: [
+          { id: '1', title: 'Task 1', status: TaskStatus.Open } as any,
+          { id: '2', title: 'Task 2', status: TaskStatus.Open } as any,
+        ],
+        isDragging: false,
+        muteOthers: false
+      },
+      global: { stubs }
+    })
+
+    wrapper.findComponent('[data-testid="sorting-control"]').vm.$emit('change', 'priority', 'desc')
+
+    expect(glideAround).toHaveBeenCalledTimes(1)
+    expect(setColumnSorting).toHaveBeenCalledWith(TaskStatus.Open, 'priority', 'desc')
+  })
+
   it('hides sorting control for Progress column', () => {
     const wrapper = mount(BoardColumn, {
       props: {

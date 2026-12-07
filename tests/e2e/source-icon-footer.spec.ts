@@ -12,6 +12,7 @@ import {
 } from './helpers/seed'
 import { openMore } from './helpers/appNav'
 import { openAddSheet } from './helpers/addSheet'
+import { measureMarkContrast } from './helpers/contrast'
 
 /**
  * Source icon in the card footer (#323). The icon shows iff the board holds tasks from 2+ sources;
@@ -288,5 +289,33 @@ test.describe('grouping on a mixed board', () => {
     const panel = await openMore(page)
     await panel.getByRole('switch', { name: /Karten stapeln/ }).click()
     await expect(panel.getByRole('group', { name: 'Gruppieren nach' }).getByRole('button')).toHaveCount(4)
+  })
+})
+
+test.describe('the quiet footer slots reach 3:1 (#1101, WCAG 1.4.11)', () => {
+  test.use({ viewport: DESKTOP })
+
+  test('source icon, cloud and carry-over dots each read at least 3:1 on the card and stay lighter than the footer text ink', async ({ context, page }) => {
+    await seedMixedBoard(context, WORST_CASE_FOOTER_TASKS, { carryOverByTaskId: WORST_CASE_FOOTER_CARRY_OVER })
+    await blockNotion(page)
+    await page.goto('/tasks')
+    const worst = card(page, WORST_CASE_FOOTER_ID)
+    const cloud = worst.getByTestId('task-save-pending')
+    await expect(cloud).toBeVisible()
+    await expect(sourceIcon(worst)).toBeVisible()
+    await expect(worst.getByTestId('carry-over-dots')).toBeVisible()
+
+    const marks = {
+      'source icon': await measureMarkContrast(sourceIcon(worst).first()),
+      cloud: await measureMarkContrast(cloud),
+      'carry-over dot': await measureMarkContrast(worst.locator('.carry-over-dot').first(), 'backgroundColor'),
+    }
+    for (const [name, { ratio, ink }] of Object.entries(marks)) {
+      expect(ratio, `${name}: ${ratio.toFixed(2)}:1 (rgba ${[ink.r, ink.g, ink.b].map(Math.round).join(', ')}, ${ink.a.toFixed(2)})`).toBeGreaterThanOrEqual(3)
+      // Quiet stays quiet: lighter than the footer's text ink (neutral-500, ~5.5:1)
+      expect(ratio, `${name} is not louder than the footer text`).toBeLessThan(5)
+    }
+    // The dots carry no fade of their own: the ink is the whole look
+    expect(marks['carry-over dot'].ink.a).toBe(1)
   })
 })

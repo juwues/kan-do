@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { seedRemindersBoard, dayKeyDaysAhead } from './helpers/seed'
+import { measureMarkContrast } from './helpers/contrast'
 import { persistedStores, setReminderDue, stubState } from './helpers/tauriStub'
 import type { ReminderStub, TauriStubState } from './helpers/tauriStub'
 
@@ -108,6 +109,8 @@ test.describe('Apple Reminders: today sync (#553)', () => {
     await page.reload()
     await expect(heldCard(page, 'Später fällig')).toBeVisible()
     await expect(heldCard(page, 'Später fällig').getByTestId('task-reminders-hint')).toHaveAttribute('title', 'Heute in Apple Erinnerungen fällig, hier zurückgelegt')
+    // The hint is one of the footer's quiet slots: its icon reads at least 3:1 on the card (#1101, WCAG 1.4.11)
+    expect((await measureMarkContrast(heldCard(page, 'Später fällig').getByTestId('task-reminders-hint'))).ratio).toBeGreaterThanOrEqual(3)
     expect(await stubDue(page, 'r-future')).toEqual({ date: TODAY, time: '09:30' })
   })
 

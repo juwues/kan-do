@@ -10,7 +10,9 @@
 
 :root {
   --footer-ink: var(--ui-color-neutral-500);
-  --footer-ink-quiet: var(--ui-color-neutral-400); /* the muted slots: source icon, cloud, dots */
+  /* The muted slots: source icon, cloud, dots (#1101). A mix of neutral-400 (2.67:1 on the white card, too faint for a mark, WCAG 1.4.11)
+     and neutral-500, the lowest ink that clears 3:1 with margin (about 3.2:1); a plain neutral-500 (5.5:1) would bring the footer forward again */
+  --footer-ink-quiet: color-mix(in oklab, var(--ui-color-neutral-400) 75%, var(--ui-color-neutral-500));
   --footer-fill: color-mix(in oklab, var(--ui-color-neutral-50), var(--ui-color-neutral-100));
 }
 
@@ -53,7 +55,6 @@
   white-space: nowrap;
 }
 
-.task-footer .carry-over-dot { opacity: 0.55; }
-/* The dots are quiet (a mark, 55 %), the number beside them is text: it takes the footer ink, not the muted slot's
-   neutral-400, which measured 2.68:1 on the card (axe, `a11y.spec.ts`; the AC asks 4.5:1 for footer text) */
+/* The dots carry no fade of their own (#1101: 55 % of any quiet ink stays under 3:1); the quiet ink is the soft look. The number
+   beside them is text: it takes the footer ink, not the quiet slot's (axe, `a11y.spec.ts`; the AC asks 4.5:1 for footer text) */
 .task-footer .carry-over-dots :is(.carry-over-count, .carry-over-more) { color: var(--footer-ink); }
