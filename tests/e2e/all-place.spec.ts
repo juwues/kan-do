@@ -1465,17 +1465,24 @@ test.describe('"Heute" on "Alle" lists everything planned for today (#797)', () 
       test(`#1054: Alle <> Heute plays no chip motion and never drops a card (${timeBoxSeconds ? 'with' : 'without'} a timebox)`, async ({ context, page }) => {
         await seedLocalBoard(context, TODAY.map(t => (t.id === 'now-1' ? { ...t, timeBoxSeconds, timeSpentSeconds: 600 } : t)))
         await gotoAll(page)
-        const probe = (to: 'all' | 'board') => page.evaluate(target => new Promise<{ frames: number, bad: string[] }>((resolve) => {
+        const probe = (to: 'all' | 'today') => page.evaluate(target => new Promise<{ frames: number, bad: string[] }>((resolve) => {
           const bad: string[] = []
           let frames = 0
           const started = performance.now()
+          // The card is a badge card on "Alle" (idle chip) and the Jetzt bar on "Heute": each chip that mounts must be in its
+          // place's shape from its first frame and keep it, so the shape of one element never changes
+          const shapeAtFirstSight = new WeakMap<Element, boolean>()
           const tick = () => {
             frames++
             const slot = document.querySelector('[data-task-id="now-1"] .chip-slot')
             const chip = document.querySelector('[data-task-id="now-1"] .chip')
             if (!slot) bad.push('no chip')
-            else if (!slot.classList.contains('chip-slot--now')) bad.push('chip not in its Jetzt shape')
-            else if (!slot.classList.contains('chip-slot--still')) bad.push('chip morphing')
+            else {
+              const now = slot.classList.contains('chip-slot--now')
+              if (!shapeAtFirstSight.has(slot)) shapeAtFirstSight.set(slot, now)
+              else if (shapeAtFirstSight.get(slot) !== now) bad.push('chip changed its shape')
+              if (!slot.classList.contains('chip-slot--still')) bad.push('chip morphing')
+            }
             if (chip?.className.match(/chip-pop-(enter|leave)/)) bad.push('chip pops')
             for (const id of ['now-1', 'wait-1', 'wait-2']) {
               if (!document.querySelector(`.task-wrapper[data-task-id="${id}"]`)) bad.push(`${id} missing`)
@@ -1488,7 +1495,7 @@ test.describe('"Heute" on "Alle" lists everything planned for today (#797)', () 
           requestAnimationFrame(tick)
         }), to)
         await atRest(page)
-        const toToday = probe('board')
+        const toToday = probe('today')
         await toHeute(page).click()
         const there = await toToday
         expect(there.bad, 'Alle -> Heute').toEqual([])
