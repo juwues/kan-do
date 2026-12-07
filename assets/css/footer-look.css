@@ -36,6 +36,16 @@ html[data-footer-look="grey"] .task-footer-end .priority-high {
   color: var(--ui-color-warning-700); /* warning-600 measured 3.9:1 on the warning-50 fill (spec: step one shade darker when 4.5:1 is missed) */
 }
 html[data-footer-look="grey"] .task-footer .carry-over-dot { opacity: 0.55; }
+/* Test round 4: the clock is never lighter than the label (it was neutral-400 next to neutral-500 text) */
+html[data-footer-look="grey"] .task-footer .chip:not(.chip--now) { --chip-accent: var(--footer-ink); }
+/* A minimum width for the timebox badge, so "1 h" is not a smaller badge than "10 min"; the clock and the value sit in the middle.
+   The box spreads over the whole bar only in Jetzt (`.chip--now`), which this block leaves alone. */
+html[data-footer-look="grey"] .task-footer .chip-slot:has(> .chip:not(.chip--boxless)) { min-width: 4.5rem; }
+html[data-footer-look="grey"] .task-footer .chip:not(.chip--now, .chip--boxless) .chip__content { justify-content: center; }
+html[data-footer-look="grey"] .task-footer .chip:not(.chip--now, .chip--boxless) .chip__box { margin-left: 0; }
+/* The priority badge in the card footer is its icon alone on the soft fill (its tooltip and accessible name carry the level) */
+html[data-footer-look="grey"] .task-footer-end .priority { padding-inline: 0.25rem; }
+html[data-footer-look="grey"] .task-footer-end .priority .priority-label { display: none; }
 
 /* ---------- C: plain text, the timebox an outline that fills grey with the spent share, no line above (test round 3) ---------- */
 html[data-footer-look="plain"] [data-slot="footer"]:has(> .task-footer) {

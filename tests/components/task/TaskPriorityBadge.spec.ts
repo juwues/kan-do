@@ -7,7 +7,7 @@ import TaskPriorityBadge from '~/components/task/TaskPriorityBadge.vue'
 ;(globalThis as unknown as { computed: typeof computed }).computed = computed
 
 const STUBS = {
-  UTooltip: { template: '<div><slot /></div>' },
+  UTooltip: { props: ['text'], template: '<div :data-tooltip="text"><slot /></div>' },
   UBadge: { props: ['icon'], template: '<span :data-icon="icon"><slot /></span>' },
 }
 
@@ -32,5 +32,18 @@ describe('TaskPriorityBadge (#617)', () => {
     expect(render(1).text()).toBe('Niedrig')
     expect(render(2).text()).toBe('Normal')
     expect(render(0).text()).toBe('Normal')
+  })
+
+  it('names the level in the tooltip and the accessible name, so the icon-only footer look still says which (#1055)', () => {
+    const high = render(3)
+    expect(high.find('[data-tooltip]').attributes('data-tooltip')).toBe('Priorität: Hoch')
+    expect(high.find('.priority').attributes('aria-label')).toBe('Priorität: Hoch')
+    expect(render(1).find('.priority').attributes('aria-label')).toBe('Priorität: Niedrig')
+    expect(render(2).find('.priority').attributes('aria-label')).toBe('Priorität: Normal')
+    expect(render(0).find('.priority').attributes('aria-label')).toBe('Priorität: Normal')
+  })
+
+  it('keeps the label in its own span, the hook of the grey footer look that shows the icon alone', () => {
+    expect(render(3).find('.priority-label').text()).toBe('Hoch')
   })
 })
