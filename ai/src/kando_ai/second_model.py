@@ -115,12 +115,15 @@ def resolve(
         if not has_model(offered, choice.name):
             command = server.get_model.format(name=choice.name)
             return None, f'{choice.provider} offers no model {choice.name!r} ({command})'
+        from openai import AsyncOpenAI
         from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
         from pydantic_ai.providers.openai import OpenAIProvider
 
-        # Local servers ignore the key; the OpenAI client wants one. Low reasoning effort: a reasoning model on this Mac
-        # (inkling-2-mini, ~6 tokens/s) takes about 50 s per answer instead of about 90 s; others ignore the setting.
-        provider = OpenAIProvider(base_url=f'{url}/v1', api_key='local')
+        # Local servers ignore the key; the OpenAI client wants one. No client retries: a timed-out request must count
+        # as `timeout`, not be sent again unseen. Low reasoning effort: a reasoning model on this Mac (inkling-2-mini,
+        # ~6 tokens/s) answers in about 50 s instead of about 90 s; other models ignore the setting.
+        client = AsyncOpenAI(base_url=f'{url}/v1', api_key='local', max_retries=0)
+        provider = OpenAIProvider(openai_client=client)
         settings = OpenAIChatModelSettings(openai_reasoning_effort='low')
         return OpenAIChatModel(choice.name, provider=provider, settings=settings), None
 

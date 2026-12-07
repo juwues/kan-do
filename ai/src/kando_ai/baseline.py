@@ -20,8 +20,9 @@ from .cleaning import clean_steps
 from .models import SplitInput, SplitOutput
 from .prompt import InvalidRequest, PromptFile, request_message, request_text
 
-# Longer than the app's 30 s: a local model needs its first request to load into memory.
-TIMEOUT_SECONDS = 120
+# Far longer than the app's 30 s: a local reasoning model (inkling-2-mini at about 6 tokens/s) needs 50-200 s for an
+# answer, and its first request loads it into memory. A request that runs out answers `timeout` (no silent retry).
+TIMEOUT_SECONDS = 300
 
 
 def answer_type(description: str, low: int, high: int) -> type[BaseModel]:

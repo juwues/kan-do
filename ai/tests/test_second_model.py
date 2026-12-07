@@ -93,6 +93,7 @@ def test_a_ready_local_server_is_an_openai_compatible_model():
     assert model.model_name == 'thinkingmachines/inkling-2-mini'
     assert str(model.client.base_url).rstrip('/') == 'http://localhost:1234/v1'
     assert model.settings == {'openai_reasoning_effort': 'low'}
+    assert model.client.max_retries == 0  # a timeout counts as `timeout`, never a silent second request
 
 
 def test_mistral_api_needs_the_keychain_key():
