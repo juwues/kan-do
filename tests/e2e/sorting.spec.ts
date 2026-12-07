@@ -302,7 +302,7 @@ test.describe('Board Sorting', () => {
     await expect(openColumn.locator('.task-wrapper').nth(0)).toContainText('Task Open 2');
     expect(await glidesByColumn(page)).toEqual({});
 
-    // A second pick while the first glide runs continues from where the cards are drawn: it ends at the right order, nothing stays transformed
+    // Two picks in a row: the second one's pointerdown ends the first glide (by design, `useBoardGlide`), then its own change plays; the column ends in the right order with nothing left transformed
     await pick(/Erstellt.*älteste zuerst/);
     await pick(/Erstellt.*neueste zuerst/);
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
