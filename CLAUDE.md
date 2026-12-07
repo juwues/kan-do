@@ -69,6 +69,7 @@ Path-scoped rules in `.claude/rules/` load when you read or edit a matching file
 - `hooks.md`: Stop, per-edit and cleanup hooks in detail
 - `ci.md`: the GitHub workflow (shards, PR E2E switch, pre-push hook)
 - `i18n.md`: locale resolution, the live copy editor
+- `ai.md`: AI prompts and the Python eval bench in `ai/` (a prompt change needs an eval run, synthetic data only; `docs/ai/README.md`)
 
 ### Component Conventions
 
