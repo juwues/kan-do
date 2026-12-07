@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # `npm run ai:langfuse:up`: start the local Langfuse (docs/ai/README.md "Langfuse").
 # Starts colima when Docker is not running. First run: writes ai/langfuse/.env (gitignored) with random secrets and the
-# headless init (org, project, API keys, login); a second checkout of the repo (a worktree) reuses the main checkout's
-# .env, because all checkouts share one Langfuse (one compose project, one set of data volumes). Waits until the web UI
-# answers.
+# headless init (org, project, API keys, login). All checkouts of the repo (worktrees too) share one Langfuse (one compose
+# project, one set of data volumes), so the secrets are kept once more in the shared git directory
+# (`<git common dir>/kando-langfuse.env`, never tracked): a checkout without .env, or one whose worktree was removed,
+# gets them back from there. Waits until the web UI answers.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,16 +23,17 @@ fi
 
 secret() { openssl rand -hex "$1"; }
 
+common="$(git -C "$here" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+shared_env="${common:+$common/kando-langfuse.env}"
+
 if [[ ! -f "$env_file" ]]; then
-  common="$(git -C "$here" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
-  main_env="${common%/.git}/ai/langfuse/.env"
-  if [[ -n "$common" && -f "$main_env" ]]; then
-    cp "$main_env" "$env_file"
+  if [[ -n "$shared_env" && -f "$shared_env" ]]; then
+    cp "$shared_env" "$env_file"
     chmod 600 "$env_file"
-    echo "Copied the Langfuse secrets from the main checkout ($main_env)."
+    echo "Restored the Langfuse secrets from $shared_env."
   elif docker volume inspect "${project}_postgres_data" >/dev/null 2>&1; then
     echo "Langfuse data exists in Docker (volume ${project}_postgres_data) but no ai/langfuse/.env with its secrets." >&2
-    echo "Copy the .env from the checkout that created it, or delete the data: docker compose -p $project down --volumes" >&2
+    echo "Copy the .env from the checkout that created it, or delete the data: npm run ai:langfuse:down -- --volumes" >&2
     exit 1
   else
     umask 077
@@ -52,6 +54,10 @@ REDIS_AUTH=$(secret 16)
 EOF
     echo "Wrote $env_file (local secrets and the Langfuse login)."
   fi
+fi
+
+if [[ -n "$shared_env" && ! -f "$shared_env" ]]; then
+  (umask 077 && cp "$env_file" "$shared_env")
 fi
 
 docker compose -p "$project" --project-directory "$here" -f "$here/docker-compose.yml" --env-file "$env_file" up -d --wait
