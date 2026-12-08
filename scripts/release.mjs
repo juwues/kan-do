@@ -31,12 +31,12 @@
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { loadavg, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { KEYCHAIN_KEY_SERVICE, KEYCHAIN_PASSWORD_SERVICE } from './release/config.mjs'
-import { dirtyOutside, e2eArgs, e2eRefusal, findFreePort, FULL_KEY, parseSummary, stampPath } from './release/e2e.mjs'
+import { dirtyOutside, e2eArgs, e2eRefusal, findFreePort, FULL_KEY, loadRefusal, parseSummary, stampPath } from './release/e2e.mjs'
 import { assetNames, buildManifest, renderManifest, REPO, signedVersion } from './release/manifest.mjs'
 import { loadReleaseNotes, notesPath, STAGES } from './release/notes.mjs'
 import { formatChecks, refusals, runChecks, BUMP_FILES, TAURI_CLI_INSTALL } from './release/preflight.mjs'
@@ -374,6 +374,11 @@ async function runE2e({ dryRun, ci, skipE2e }) {
   const args = ['run', 'test:e2e', '--', ...e2eArgs({ files: [] })]
   if (dryRun) return console.log(`$ PORT=<free port> npm ${args.join(' ')}   # would run the full suite (about 6 min on a quiet machine, builds first) before the build`)
 
+  const busy = loadRefusal(loadavg()[0], process.env.RELEASE_IGNORE_LOAD)
+  if (busy) {
+    console.error(`\n${busy}`)
+    process.exit(1)
+  }
   const port = await findFreePort()
   console.log(`$ PORT=${port} npm ${args.join(' ')}`)
   let output = ''
