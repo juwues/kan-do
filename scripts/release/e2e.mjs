@@ -114,7 +114,7 @@ export const RELEASE_LOAD_LIMIT = 30
 /**
  * The refusal when the machine is too busy for the release's full E2E run, or null. `RELEASE_IGNORE_LOAD=1` overrides it.
  * @param {number} load one-minute load average
- * @param {string | undefined} ignore value of `RELEASE_IGNORE_LOAD`
+ * @param {string} [ignore] value of `RELEASE_IGNORE_LOAD`
  */
 export function loadRefusal(load, ignore) {
   if (ignore === '1' || load <= RELEASE_LOAD_LIMIT) return null
