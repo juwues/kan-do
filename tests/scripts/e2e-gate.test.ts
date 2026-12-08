@@ -9,7 +9,7 @@ import {
   specsMentioning, testIdStrings, vueStyleJudge,
 } from '../../scripts/e2e-gate.mjs'
 import {
-  dirtyOutside, e2eArgs, e2eRefusal, findFreePort, parseSummary, satisfyingStamps, stampKey, stampPath,
+  dirtyOutside, e2eArgs, e2eRefusal, findFreePort, loadRefusal, parseSummary, satisfyingStamps, stampKey, stampPath,
 } from '../../scripts/release/e2e.mjs'
 
 // The pre-merge gate (#355): pure tier selection, stamp keys, the run arguments and a guard that keeps the
@@ -791,6 +791,13 @@ describe('stamps and run arguments', () => {
   it('words the release refusal with the failing count', () => {
     expect(e2eRefusal({ failed: 3, code: 1 })).toBe('Release refused: the full E2E suite failed (3 failing); nothing was committed, pushed or uploaded')
     expect(e2eRefusal({ failed: 0, code: 137 })).toContain('exit 137')
+  })
+
+  it('pauses the release E2E run on a busy machine unless told otherwise', () => {
+    expect(loadRefusal(12)).toBeNull()
+    expect(loadRefusal(30)).toBeNull()
+    expect(loadRefusal(55.4)).toContain('machine load is 55')
+    expect(loadRefusal(55, '1')).toBeNull()
   })
 
   it('asks the OS for a free port', async () => {

@@ -107,3 +107,16 @@ export function e2eRefusal({ failed, code }) {
   const detail = failed > 0 ? `${failed} failing` : `no failing count in the output, exit ${code}`
   return `Release refused: the full E2E suite failed (${detail}); nothing was committed, pushed or uploaded`
 }
+
+/** One-minute load average above which the release's full E2E suite is not started (load-sensitive specs fail at 50-70 although they pass alone). */
+export const RELEASE_LOAD_LIMIT = 30
+
+/**
+ * The refusal when the machine is too busy for the release's full E2E run, or null. `RELEASE_IGNORE_LOAD=1` overrides it.
+ * @param {number} load one-minute load average
+ * @param {string | undefined} ignore value of `RELEASE_IGNORE_LOAD`
+ */
+export function loadRefusal(load, ignore) {
+  if (ignore === '1' || load <= RELEASE_LOAD_LIMIT) return null
+  return `Release paused: machine load is ${load.toFixed(0)} (limit ${RELEASE_LOAD_LIMIT}); the full E2E suite fails load-sensitive specs at that load. Let running workers or E2E runs finish and rerun, or set RELEASE_IGNORE_LOAD=1; nothing was committed, pushed or uploaded`
+}
