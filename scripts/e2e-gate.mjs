@@ -3,7 +3,7 @@
  * Tier selection of the pre-merge E2E gate (#355, `.claude/hooks/e2e-before-merge.sh`).
  *
  * `selectE2e` is pure: given the PR's files and body it returns which specs the hook runs.
- * Rules in order: every file docs-only (docs, `.claude/**`, the Impeccable sidecar `.impeccable/design.json`, #494) a unit-test file below `tests/` (not `tests/e2e/`, not `tests/fixtures/notion/`, #902) or a file of the AI eval bench `ai/**` (not `ai/prompts/subtask-split.json`, which the app build compiles, #1113) -> `skip`; a forced `full` (env `E2E_GATE=full`, an unresolved or
+ * Rules in order: every file docs-only (docs, `.claude/**`, the Impeccable sidecar `.impeccable/design.json`, #494), a unit-test file below `tests/` (not `tests/e2e/`, not `tests/fixtures/notion/`, #902) or a file of the AI eval bench `ai/**` (not `ai/prompts/subtask-split.json`, which the app build compiles, #1113) -> `skip`; a forced `full` (env `E2E_GATE=full`, an unresolved or
  * truncated file list) -> `full`; every file style-only (#375: `.css`, a `.vue` whose changed lines all lie in
  * `<style>` blocks or comments, docs, `tests/e2e/snapshots/**`) -> `style` = no E2E, or only the changed specs
  * when the PR also touches `tests/e2e/*.spec.ts`; otherwise `targeted` = the smoke set + the `map` specs of every
