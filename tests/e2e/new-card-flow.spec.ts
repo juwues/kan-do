@@ -279,6 +279,39 @@ for (const { name, viewport, touch } of [
       expect(field.height).toBeLessThanOrEqual(face.height + 1)
     })
 
+    test('#1115: the empty field never scrolls while the card opens (its height glides up from 0)', async ({ page }) => {
+      // Every frame of the open: a field cut below its one line is scrollable, and WebKit draws a scrollbar beside it
+      await page.evaluate(() => {
+        const w = window as unknown as { __ncfOverflow: number[] }
+        w.__ncfOverflow = []
+        const tick = () => {
+          const el = document.querySelector<HTMLTextAreaElement>('[data-testid="new-card-title"]')
+          if (el) w.__ncfOverflow.push(el.scrollHeight - el.clientHeight)
+          if (w.__ncfOverflow.length < 40) requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      })
+      await openCard(page)
+      await settleAnimations(page)
+      const overflow = await page.evaluate(() => (window as unknown as { __ncfOverflow: number[] }).__ncfOverflow)
+      expect(overflow.length).toBeGreaterThan(0)
+      expect(Math.max(...overflow)).toBeLessThanOrEqual(1)
+    })
+
+    test('#1115: a title of more than three lines shows completely, the field uses the free card height before it scrolls', async ({ page }) => {
+      await openCard(page)
+      const field = title(page)
+      await field.fill('Angebot an Kunde schicken und danach die Rückfrage zum Lieferdatum klären, bevor die Rechnung') // four lines in the 245 px card, three on a phone
+      await settleAnimations(page)
+      expect(await field.evaluate((el: HTMLTextAreaElement) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1) // no scrollbar
+      const f = await box(field)
+      const flow = await box(card(page))
+      const line = await field.evaluate((el: HTMLTextAreaElement) => parseFloat(getComputedStyle(el).lineHeight))
+      // desktop: more than the three lines the card's clamped title shows (a phone card's 140-character title fits the four it had)
+      if ((page.viewportSize()?.width ?? 0) > 600) expect(f.height).toBeGreaterThan(3.5 * line)
+      expect(f.y + f.height).toBeLessThanOrEqual(flow.y + flow.height)
+    })
+
     test('#665: a long title grows the field to read it, clear of the check; the longest stays inside the card', async ({ page }) => {
       const long = 'Quartalsabschluss vorbereiten und Belege sortieren' // three lines in the 245 px card (#939); a longer title scrolls in the field
       await openCard(page)
