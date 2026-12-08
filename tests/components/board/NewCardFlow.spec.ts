@@ -47,7 +47,7 @@ vi.mock('~/composables/useTopicColor', () => ({
 vi.mock('~/composables/useIsDesktop', () => ({ useIsDesktop: () => ref(true), isPhoneNow: () => false }))
 
 const stubs = {
-  TaskCard: { props: ['task'], template: '<div class="task-face" :data-title="task.title" :data-topic="task.topic" :data-color="task.topicColorCode"><p class="task-title-text" /></div>' },
+  TaskCard: { props: ['task'], template: '<div class="task-face" :data-title="task.title" :data-topic="task.topic" :data-color="task.topicColorCode"><p class="task-title-text" /><div class="task-footer"><span class="chip" /></div></div>' },
   TopicMark: true,
   UIcon: true,
   // The real UButton is a Nuxt UI component the unit environment does not register: a native button with the same disabled behaviour.
@@ -322,15 +322,34 @@ describe('NewCardFlow (#649)', () => {
     expect(stepKey()).toBe('topic')
   })
 
-  it('#668: the field is never taller than the face title, which is what the card shows of a long title', async () => {
+  /** jsdom has no layout: the face's footer and one visible leaf in it are set by hand */
+  function layout(opts: { footerTop: number; footerShows: boolean }) {
+    const el = title().element as HTMLTextAreaElement
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 156 })
+    el.style.lineHeight = '20px'
+    return vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this === el) return { top: 10, height: 0, width: 200 } as DOMRect
+      if (this.classList.contains('task-footer')) return { top: opts.footerTop, height: 28, width: 200 } as DOMRect
+      const inFooter = !!this.closest('.task-footer')
+      return { top: 0, height: opts.footerShows && inFooter ? 16 : 0, width: opts.footerShows && inFooter ? 38 : 0 } as DOMRect
+    })
+  }
+
+  it('#668: a footer with content ends the field above it', async () => {
     mountFlow()
     const el = title().element as HTMLTextAreaElement
-    Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 117 })
-    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      return { height: this.classList.contains('task-title-text') ? 58.5 : 0 } as DOMRect
-    })
+    const rect = layout({ footerTop: 70, footerShows: true })
     await title().setValue('Ein sehr langer Titel, den die Karte nach drei Zeilen abschneidet, weil unter dem Thema nicht mehr Platz ist')
-    expect(el.style.maxHeight).toBe('58.5px')
+    expect(el.style.maxHeight).toBe('60px') // footer top 70 minus field top 10: three 20 px lines
+    rect.mockRestore()
+  })
+
+  it('#1115: without a footer chip the field sets no cap of its own (the CSS gives the card\'s free height)', async () => {
+    mountFlow()
+    const el = title().element as HTMLTextAreaElement
+    const rect = layout({ footerTop: 92, footerShows: false })
+    await title().setValue('Ein sehr langer Titel, den die Karte nach drei Zeilen abschneidet, weil unter dem Thema nicht mehr Platz ist')
+    expect(el.style.maxHeight).toBe('')
     rect.mockRestore()
   })
 
