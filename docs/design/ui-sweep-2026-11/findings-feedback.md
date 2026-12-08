@@ -4,7 +4,7 @@ Sweep `docs/design/ui-sweep-2026-11/plan.md`, session 2, 2026-11-19. Source chec
 
 ## Method and limits
 
-- Read: all 234 issues (open and closed) that carry `polish`, `consistency`, `ux-impact`, `needs-design`, `rule-candidate` or `agent-decided`, with their comments. Issue numbers below are today's tracker: `https://github.com/jaylouiz/kan-do/issues/<n>`.
+- Read: all 234 issues (open and closed) that carry `polish`, `consistency`, `ux-impact`, `needs-design`, `rule-candidate` or `agent-decided`, with their comments. Issue numbers below are today's tracker: `https://github.com/juwues/kan-do/issues/<n>`.
 - What counts as the user's words: the "Original notes" section an agent kept when it rewrote a body, bodies never rewritten, comments without an agent marker (`D1: …`, `R1: …`), the relayed `decision-answer` comments, and body lines marked `(user, <date>)`. Agent-written problem statements, review findings and decision records were not used as corrections. Every issue is filed under the same GitHub login, so the split is by these markers, not by author.
 - Pull requests: no review comment exists in the repository (`pulls/comments` is empty) and no PR carries a comment written by the user; the feedback lives in the issues only.
 - Issues that are only `agent-decided` (about 110, mostly sync, server, CI and hook bugs) were read for user comments and answers; they hold no UI correction beyond those listed here.

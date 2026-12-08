@@ -28,7 +28,7 @@
  * (`captures`); `captureError` makes it fail with a typed error. `navigator.clipboard.write` is replaced by a
  * recorder (`clipboard`, `clipboardFails`). `github_request` knows the `feedback-assets` branch routes:
  * the mode `no-contents` answers 403 for every Contents/Git-data write, `issue-fails` answers 502 for issues.
- * `GET /repos/jaylouiz/kan-do` answers `permissions.push: true` (the owner), or `false` in the mode `read-only` (a
+ * `GET /repos/juwues/kan-do` answers `permissions.push: true` (the owner), or `false` in the mode `read-only` (a
  * public user's token: the feedback takes the browser path).
  *
  * `menu_install` mirrors `src-tauri/src/menu.rs` (#614): it answers nothing, the labels stay in `calls`; `emitTauriEvent`
@@ -859,7 +859,7 @@ export async function installTauriStub(context: BrowserContext, options: TauriSt
         if (state.githubMode === 'forbidden') return { status: 403, body: { message: 'Forbidden' } }
         if (state.githubMode === 'not-found') return { status: 404, body: { message: 'Not Found' } }
         // Token without Contents: write (#247): every Contents/Git-data write is refused, reads of the ref say "no such ref".
-        const route = String(args.path).replace('/repos/jaylouiz/kan-do', '')
+        const route = String(args.path).replace('/repos/juwues/kan-do', '')
         const touchesContents = route.startsWith('/git/') || route.startsWith('/contents/')
         if (state.githubMode === 'no-contents' && touchesContents) {
           return { status: args.method === 'GET' ? 404 : 403, body: { message: 'Resource not accessible by personal access token' } }
@@ -871,7 +871,7 @@ export async function installTauriStub(context: BrowserContext, options: TauriSt
         }
         // The feedback's write-access check: the repository with the token user's permissions.
         if (args.method === 'GET' && route === '') {
-          return { status: 200, body: { full_name: 'jaylouiz/kan-do', permissions: { admin: false, push: state.githubMode !== 'read-only', pull: true } } }
+          return { status: 200, body: { full_name: 'juwues/kan-do', permissions: { admin: false, push: state.githubMode !== 'read-only', pull: true } } }
         }
         // The feedback-assets branch (#247): read, bootstrap and upload answer like GitHub, nothing leaves the stub.
         if (args.method === 'GET' && route === '/git/ref/heads/feedback-assets') {
@@ -893,7 +893,7 @@ export async function installTauriStub(context: BrowserContext, options: TauriSt
         }
         // Issue creation (#227): never reaches GitHub; the body is in `calls` for assertions.
         if (args.method === 'POST' && String(args.path).endsWith('/issues')) {
-          return { status: 201, body: { number: 4711, html_url: 'https://github.com/jaylouiz/kan-do/issues/4711' } }
+          return { status: 201, body: { number: 4711, html_url: 'https://github.com/juwues/kan-do/issues/4711' } }
         }
         return { status: 200, body: [] }
       }
@@ -994,11 +994,11 @@ export interface GithubCall {
 export interface GithubCallFilter {
   method?: string
   path?: string | RegExp
-  /** Include the feedback's read-only write-access check (`GET /repos/jaylouiz/kan-do`); left out by default. */
+  /** Include the feedback's read-only write-access check (`GET /repos/juwues/kan-do`); left out by default. */
   accessCheck?: boolean
 }
 
-const isAccessCheck = (call: GithubCall) => call.method.toUpperCase() === 'GET' && call.path === '/repos/jaylouiz/kan-do'
+const isAccessCheck = (call: GithubCall) => call.method.toUpperCase() === 'GET' && call.path === '/repos/juwues/kan-do'
 
 /**
  * The recorded `github_request` calls (token arguments are redacted by the stub), in call order.

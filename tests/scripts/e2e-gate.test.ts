@@ -9,7 +9,7 @@ import {
   specsMentioning, testIdStrings, vueStyleJudge,
 } from '../../scripts/e2e-gate.mjs'
 import {
-  dirtyOutside, e2eArgs, e2eRefusal, findFreePort, parseSummary, satisfyingStamps, stampKey, stampPath,
+  dirtyOutside, e2eArgs, e2eRefusal, findFreePort, loadRefusal, parseSummary, satisfyingStamps, stampKey, stampPath,
 } from '../../scripts/release/e2e.mjs'
 
 // The pre-merge gate (#355): pure tier selection, stamp keys, the run arguments and a guard that keeps the
@@ -289,6 +289,23 @@ describe('selectE2e', () => {
       expect(select({ files: ['tests/config/x.test.ts', 'scripts/e2e-gate.mjs'] }).tier).toBe('targeted')
       expect(select({ files: ['tests/config/x.test.ts', 'utils/middleEllipsis.ts'] }).tier).not.toBe('skip')
       expect(select({ files: ['tests/config/x.test.ts'], env: { E2E_GATE: 'full' } }).tier).toBe('full')
+    })
+
+    it('skips a PR that only touches the AI eval bench (#1113)', () => {
+      expect(select({ files: ['ai/src/evals.py', 'ai/datasets/cases.json', 'ai/pyproject.toml', 'ai/uv.lock', 'ai/langfuse/up.sh'] })).toMatchObject({ tier: 'skip', reason: 'docs-only', specs: [], unmapped: [] })
+      expect(select({ files: ['ai/results/subtask-split.summary.json', 'docs/ai/README.md', 'tests/config/x.test.ts'] }).tier).toBe('skip')
+    })
+
+    it('does not skip the prompt the app build compiles, alone or with bench files (#1113)', () => {
+      expect(select({ files: ['ai/prompts/subtask-split.json'] }).tier).not.toBe('skip')
+      expect(select({ files: ['ai/prompts/subtask-split.json', 'ai/src/evals.py'] }).tier).not.toBe('skip')
+      expect(select({ files: ['ai/src/evals.py'], env: { E2E_GATE: 'full' } }).tier).toBe('full')
+    })
+
+    it('does not list bench files as unmapped next to app code (#1113)', () => {
+      const result = select({ files: ['ai/src/evals.py', 'utils/middleEllipsis.ts'] })
+      expect(result.tier).toBe('targeted')
+      expect(result.unmapped).not.toContain('ai/src/evals.py')
     })
 
     it('keeps the rest of .claude/ docs-only', () => {
@@ -774,6 +791,13 @@ describe('stamps and run arguments', () => {
   it('words the release refusal with the failing count', () => {
     expect(e2eRefusal({ failed: 3, code: 1 })).toBe('Release refused: the full E2E suite failed (3 failing); nothing was committed, pushed or uploaded')
     expect(e2eRefusal({ failed: 0, code: 137 })).toContain('exit 137')
+  })
+
+  it('pauses the release E2E run on a busy machine unless told otherwise', () => {
+    expect(loadRefusal(12)).toBeNull()
+    expect(loadRefusal(30)).toBeNull()
+    expect(loadRefusal(55.4)).toContain('machine load is 55')
+    expect(loadRefusal(55, '1')).toBeNull()
   })
 
   it('asks the OS for a free port', async () => {

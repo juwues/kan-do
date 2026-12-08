@@ -31,12 +31,12 @@
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { loadavg, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { KEYCHAIN_KEY_SERVICE, KEYCHAIN_PASSWORD_SERVICE } from './release/config.mjs'
-import { dirtyOutside, e2eArgs, e2eRefusal, findFreePort, FULL_KEY, parseSummary, stampPath } from './release/e2e.mjs'
+import { dirtyOutside, e2eArgs, e2eRefusal, findFreePort, FULL_KEY, loadRefusal, parseSummary, stampPath } from './release/e2e.mjs'
 import { assetNames, buildManifest, renderManifest, REPO, signedVersion } from './release/manifest.mjs'
 import { loadReleaseNotes, notesPath, STAGES } from './release/notes.mjs'
 import { formatChecks, refusals, runChecks, BUMP_FILES, TAURI_CLI_INSTALL } from './release/preflight.mjs'
@@ -374,6 +374,11 @@ async function runE2e({ dryRun, ci, skipE2e }) {
   const args = ['run', 'test:e2e', '--', ...e2eArgs({ files: [] })]
   if (dryRun) return console.log(`$ PORT=<free port> npm ${args.join(' ')}   # would run the full suite (about 6 min on a quiet machine, builds first) before the build`)
 
+  const busy = loadRefusal(loadavg()[0], process.env.RELEASE_IGNORE_LOAD)
+  if (busy) {
+    console.error(`\n${busy}`)
+    process.exit(1)
+  }
   const port = await findFreePort()
   console.log(`$ PORT=${port} npm ${args.join(' ')}`)
   let output = ''
@@ -431,7 +436,7 @@ function publish(options, context) {
     if (!uploaded.ok) throw new Error(`Upload incomplete: ${uploaded.problems.join('; ')}`)
     bundleAssetId = uploaded.ids[names.bundle]
   } else {
-    console.log('$ gh api repos/jaylouiz/kan-do/releases/<release id>   # read the asset ids back (dry run: fake id 1001)')
+    console.log('$ gh api repos/juwues/kan-do/releases/<release id>   # read the asset ids back (dry run: fake id 1001)')
   }
 
   const manifest = buildManifest({ version, notes, pubDate: new Date().toISOString(), signature, bundleAssetId })
@@ -444,7 +449,7 @@ function publish(options, context) {
     if (!verified.ok) throw new Error(`Refusing to publish: ${verified.problems.join('; ')}`)
     console.log('All four assets are uploaded and non-empty.')
   } else {
-    console.log('$ gh api repos/jaylouiz/kan-do/releases/<release id>   # verify bundle, sig, dmg and latest.json are "uploaded" and non-empty')
+    console.log('$ gh api repos/juwues/kan-do/releases/<release id>   # verify bundle, sig, dmg and latest.json are "uploaded" and non-empty')
   }
   if (options.ci) {
     console.log(`CI release: v${version} stays a draft. Publish it from the Releases page after checking the assets (docs/release.md).`)

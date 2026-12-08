@@ -13,9 +13,9 @@ describe('latest.json', () => {
   it('uses the API asset URL of the bundle, never a browser download URL', () => {
     for (const key of PLATFORM_KEYS) {
       const platform = (manifest.platforms as Record<string, { url: string, signature: string }>)[key]!
-      expect(platform.url).toBe('https://api.github.com/repos/jaylouiz/kan-do/releases/assets/4242')
+      expect(platform.url).toBe('https://api.github.com/repos/juwues/kan-do/releases/assets/4242')
       expect(platform.url).not.toContain('browser_download_url')
-      expect(platform.url).not.toContain('github.com/jaylouiz/kan-do/releases/download')
+      expect(platform.url).not.toContain('github.com/juwues/kan-do/releases/download')
     }
   })
 
@@ -43,7 +43,7 @@ describe('latest.json', () => {
       dmg: 'kan-do_0.2.0_aarch64.dmg',
       manifest: 'latest.json',
     })
-    expect(assetApiUrl(7)).toBe('https://api.github.com/repos/jaylouiz/kan-do/releases/assets/7')
+    expect(assetApiUrl(7)).toBe('https://api.github.com/repos/juwues/kan-do/releases/assets/7')
   })
 })
 

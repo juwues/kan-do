@@ -11,7 +11,7 @@ import { relayScreenshotBranch } from '~/lib/feedback/retention'
  * - Abuse bound without extra infrastructure: at most `FEEDBACK_HOURLY_CAP` issues per hour, counted on GitHub.
  * - Open to every origin (desktop webview, web build): there are no cookies or credentials to protect.
  */
-export const FEEDBACK_REPO_DEFAULT = 'jaylouiz/kan-do-feedback'
+export const FEEDBACK_REPO_DEFAULT = 'juwues/kan-do-feedback'
 export const FEEDBACK_HOURLY_CAP = 30
 export const TITLE_MAX = 120
 export const BODY_MAX = 20000

@@ -62,9 +62,9 @@ export interface IssueBodyInput {
   screenshot?: ScreenshotInfo
 }
 
-export const FEEDBACK_REPO = 'jaylouiz/kan-do'
+export const FEEDBACK_REPO = 'juwues/kan-do'
 /** Private repository the relay files reports in (#268); must match the server's `FEEDBACK_REPO`. Each image sits on a branch of its own (`lib/feedback/retention.ts`, #744). */
-export const FEEDBACK_RELAY_REPO = 'jaylouiz/kan-do-feedback'
+export const FEEDBACK_RELAY_REPO = 'juwues/kan-do-feedback'
 /** Orphan branch that holds the report screenshots (ADR 014). Rust only lets the feedback token write here. */
 export const FEEDBACK_ASSETS_BRANCH = 'feedback-assets'
 export const TITLE_MAX = 120

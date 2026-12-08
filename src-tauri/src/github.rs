@@ -17,7 +17,7 @@ use crate::secrets::{SecretEntry, SecretError, Secrets};
 /// The only host the token is ever sent to.
 pub const API_BASE: &str = "https://api.github.com";
 /// The only repository (`owner/name`) the requests may address.
-pub const REPO: &str = "jaylouiz/kan-do";
+pub const REPO: &str = "juwues/kan-do";
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 /// Cap for request and response bodies. #227 (screenshots) may raise it.
 pub const MAX_BODY_BYTES: usize = 10 * 1024 * 1024;
@@ -36,7 +36,7 @@ pub struct GithubResponse {
     pub rate_limit_remaining: Option<u64>,
 }
 
-/// Accepts `/repos/jaylouiz/kan-do[/...][?query]` only.
+/// Accepts `/repos/juwues/kan-do[/...][?query]` only.
 ///
 /// Refused: absolute URLs, other repositories (including look-alike prefixes), dot segments in
 /// plain or percent-encoded form, encoded separators, backslashes, fragments, userinfo and
@@ -307,10 +307,10 @@ mod tests {
     #[test]
     fn accepts_paths_inside_the_pinned_repo() {
         for path in [
-            "/repos/jaylouiz/kan-do",
-            "/repos/jaylouiz/kan-do/releases?per_page=1",
-            "/repos/jaylouiz/kan-do/issues",
-            "/repos/jaylouiz/kan-do/contents/docs/a.png",
+            "/repos/juwues/kan-do",
+            "/repos/juwues/kan-do/releases?per_page=1",
+            "/repos/juwues/kan-do/issues",
+            "/repos/juwues/kan-do/contents/docs/a.png",
         ] {
             assert_eq!(validate_path(path), Ok(()), "{path}");
         }
@@ -320,26 +320,28 @@ mod tests {
     fn refuses_everything_else() {
         for path in [
             "",
-            "https://api.github.com/repos/jaylouiz/kan-do/issues",
-            "https://evil.example/repos/jaylouiz/kan-do/issues",
-            "//evil.example/repos/jaylouiz/kan-do/issues",
-            "repos/jaylouiz/kan-do/issues",
+            "https://api.github.com/repos/juwues/kan-do/issues",
+            "https://evil.example/repos/juwues/kan-do/issues",
+            "//evil.example/repos/juwues/kan-do/issues",
+            "repos/juwues/kan-do/issues",
             "/user",
             "/repos/other/repo/issues",
-            "/repos/jaylouiz/kan-do-evil/issues",
-            "/repos/jaylouiz/other/issues",
-            "/repos/jaylouiz/kan-do/../other/issues",
-            "/repos/jaylouiz/kan-do/%2e%2e/other",
-            "/repos/jaylouiz/kan-do/%2E%2E/other",
-            "/repos/jaylouiz/kan-do/./issues",
-            "/repos/jaylouiz/kan-do/a%2fb",
-            "/repos/jaylouiz/kan-do/a%5cb",
-            "/repos/jaylouiz/kan-do\\..\\x",
-            "/repos/jaylouiz/kan-do//issues",
-            "/repos/jaylouiz/kan-do/issues#frag",
-            "/repos/jaylouiz/kan-do/issues x",
-            "/repos/jaylouiz/kan-do@evil.example/issues",
-            "/repos/jaylouiz/kan-do/issues\n",
+            "/repos/juwues/kan-do-evil/issues",
+            "/repos/juwues/other/issues",
+            // #1120: the old owner of the renamed repository answers 301; never pinned.
+            "/repos/jaylouiz/kan-do/issues",
+            "/repos/juwues/kan-do/../other/issues",
+            "/repos/juwues/kan-do/%2e%2e/other",
+            "/repos/juwues/kan-do/%2E%2E/other",
+            "/repos/juwues/kan-do/./issues",
+            "/repos/juwues/kan-do/a%2fb",
+            "/repos/juwues/kan-do/a%5cb",
+            "/repos/juwues/kan-do\\..\\x",
+            "/repos/juwues/kan-do//issues",
+            "/repos/juwues/kan-do/issues#frag",
+            "/repos/juwues/kan-do/issues x",
+            "/repos/juwues/kan-do@evil.example/issues",
+            "/repos/juwues/kan-do/issues\n",
         ] {
             assert_eq!(validate_path(path), Err(SecretError::InvalidRequest), "{path:?}");
         }
@@ -385,14 +387,14 @@ mod tests {
             &base,
             SecretEntry::GithubUpdates,
             "GET",
-            "/repos/jaylouiz/kan-do/releases?per_page=1",
+            "/repos/juwues/kan-do/releases?per_page=1",
             None,
         ))
         .unwrap();
         assert_eq!(response.status, 200);
         assert_eq!(response.body, serde_json::json!([{"a": 1}]));
         let request = server.join().unwrap().to_ascii_lowercase();
-        assert!(request.starts_with("get /repos/jaylouiz/kan-do/releases?per_page=1 http/1.1"));
+        assert!(request.starts_with("get /repos/juwues/kan-do/releases?per_page=1 http/1.1"));
         assert!(request.contains(&format!("authorization: bearer {}", TOKEN.to_ascii_lowercase())));
         assert!(request.contains("accept: application/vnd.github+json"));
         assert!(request.contains("user-agent: kan-do-desktop"));
@@ -407,7 +409,7 @@ mod tests {
         );
         let first = block_on(execute(
             &secrets, &base, SecretEntry::GithubFeedback, "GET",
-            "/repos/jaylouiz/kan-do/issues?per_page=1", None,
+            "/repos/juwues/kan-do/issues?per_page=1", None,
         ));
         assert_eq!(first.unwrap_err(), SecretError::Rejected);
         server.join().unwrap();
@@ -415,7 +417,7 @@ mod tests {
         // Nothing listens on this port any more: a network attempt would be `Network`, not `Rejected`.
         let second = block_on(execute(
             &secrets, &base, SecretEntry::GithubFeedback, "GET",
-            "/repos/jaylouiz/kan-do/issues?per_page=1", None,
+            "/repos/juwues/kan-do/issues?per_page=1", None,
         ));
         assert_eq!(second.unwrap_err(), SecretError::Rejected);
         // A new token clears the flag.
@@ -454,7 +456,7 @@ mod tests {
             let call = scope.spawn(|| {
                 block_on(execute(
                     &secrets, &base, SecretEntry::GithubUpdates, "GET",
-                    "/repos/jaylouiz/kan-do/releases?per_page=1", None,
+                    "/repos/juwues/kan-do/releases?per_page=1", None,
                 ))
             });
             requested.recv().unwrap();
@@ -477,7 +479,7 @@ mod tests {
             let call = scope.spawn(|| {
                 block_on(execute(
                     &secrets, &base, SecretEntry::GithubUpdates, "GET",
-                    "/repos/jaylouiz/kan-do/releases?per_page=1", None,
+                    "/repos/juwues/kan-do/releases?per_page=1", None,
                 ))
             });
             requested.recv().unwrap();
@@ -498,7 +500,7 @@ mod tests {
             let call = scope.spawn(|| {
                 block_on(execute(
                     &secrets, &base, SecretEntry::GithubUpdates, "GET",
-                    "/repos/jaylouiz/kan-do/releases?per_page=1", None,
+                    "/repos/juwues/kan-do/releases?per_page=1", None,
                 ))
             });
             requested.recv().unwrap();
@@ -518,7 +520,7 @@ mod tests {
         );
         let result = block_on(execute_with(
             &secrets, &base, SecretEntry::GithubFeedback, "GET",
-            "/repos/jaylouiz/kan-do/issues?per_page=1", None, Some("ghp_candidate9999"),
+            "/repos/juwues/kan-do/issues?per_page=1", None, Some("ghp_candidate9999"),
         ));
         assert_eq!(result.unwrap_err(), SecretError::Rejected);
         let request = server.join().unwrap().to_ascii_lowercase();
@@ -539,14 +541,14 @@ mod tests {
         );
         let ok = block_on(execute_with(
             &secrets, &base, SecretEntry::GithubUpdates, "GET",
-            "/repos/jaylouiz/kan-do/releases?per_page=1", None, Some("ghp_fresh1234"),
+            "/repos/juwues/kan-do/releases?per_page=1", None, Some("ghp_fresh1234"),
         ))
         .unwrap();
         server.join().unwrap();
         assert_eq!(ok.status, 200);
         let empty = block_on(execute_with(
             &secrets, "http://127.0.0.1:9", SecretEntry::GithubUpdates, "GET",
-            "/repos/jaylouiz/kan-do/releases", None, Some("  "),
+            "/repos/juwues/kan-do/releases", None, Some("  "),
         ));
         assert_eq!(empty.unwrap_err(), SecretError::InvalidRequest);
     }
@@ -560,7 +562,7 @@ mod tests {
         );
         let response = block_on(execute(
             &secrets, &base, SecretEntry::GithubFeedback, "GET",
-            "/repos/jaylouiz/kan-do/issues", None,
+            "/repos/juwues/kan-do/issues", None,
         ))
         .unwrap();
         server.join().unwrap();
@@ -576,10 +578,10 @@ mod tests {
         let base = "http://127.0.0.1:9";
         let cases: [(SecretEntry, &str, &str); 5] = [
             (SecretEntry::GithubUpdates, "GET", "/repos/other/repo/issues"),
-            (SecretEntry::GithubUpdates, "GET", "/repos/jaylouiz/kan-do/../x"),
-            (SecretEntry::GithubUpdates, "GET", "https://evil.example/repos/jaylouiz/kan-do"),
-            (SecretEntry::GithubUpdates, "DELETE", "/repos/jaylouiz/kan-do/issues"),
-            (SecretEntry::NotionToken, "GET", "/repos/jaylouiz/kan-do/issues"),
+            (SecretEntry::GithubUpdates, "GET", "/repos/juwues/kan-do/../x"),
+            (SecretEntry::GithubUpdates, "GET", "https://evil.example/repos/juwues/kan-do"),
+            (SecretEntry::GithubUpdates, "DELETE", "/repos/juwues/kan-do/issues"),
+            (SecretEntry::NotionToken, "GET", "/repos/juwues/kan-do/issues"),
         ];
         for (entry, method, path) in cases {
             let error = block_on(execute(&secrets, base, entry, method, path, None)).unwrap_err();
@@ -596,7 +598,7 @@ mod tests {
 
     #[test]
     fn the_feedback_entry_may_write_only_the_report_and_the_feedback_assets_branch() {
-        let repo = "/repos/jaylouiz/kan-do";
+        let repo = "/repos/juwues/kan-do";
         let ok: [(&str, String, Value); 8] = [
             ("POST", format!("{repo}/issues"), serde_json::json!({"title": "t"})),
             ("POST", format!("{repo}/git/blobs"), serde_json::json!({"content": ""})),
@@ -614,7 +616,7 @@ mod tests {
 
     #[test]
     fn the_feedback_entry_cannot_write_main_or_any_other_branch() {
-        let repo = "/repos/jaylouiz/kan-do";
+        let repo = "/repos/juwues/kan-do";
         let refused: [(&str, String, Value); 16] = [
             // Contents: no branch means the default branch, any other branch is refused
             ("PUT", format!("{repo}/contents/README.md"), serde_json::json!({"content": "AA==", "message": "m"})),
@@ -647,9 +649,9 @@ mod tests {
         secrets.set(SecretEntry::GithubFeedback, TOKEN).unwrap();
         *backend.fail.lock().unwrap() = true; // a Keychain read would surface as `Keychain`
         for (method, path, body) in [
-            ("PUT", "/repos/jaylouiz/kan-do/contents/x.md", serde_json::json!({"branch": "main"})),
-            ("POST", "/repos/jaylouiz/kan-do/git/refs", serde_json::json!({"ref": "refs/heads/main"})),
-            ("PATCH", "/repos/jaylouiz/kan-do/git/refs/heads/main", serde_json::json!({"sha": "a"})),
+            ("PUT", "/repos/juwues/kan-do/contents/x.md", serde_json::json!({"branch": "main"})),
+            ("POST", "/repos/juwues/kan-do/git/refs", serde_json::json!({"ref": "refs/heads/main"})),
+            ("PATCH", "/repos/juwues/kan-do/git/refs/heads/main", serde_json::json!({"sha": "a"})),
         ] {
             let error = block_on(execute(&secrets, "http://127.0.0.1:9", SecretEntry::GithubFeedback, method, path, Some(body)))
                 .unwrap_err();
@@ -666,13 +668,13 @@ mod tests {
         );
         let response = block_on(execute(
             &secrets, &base, SecretEntry::GithubFeedback, "PUT",
-            "/repos/jaylouiz/kan-do/contents/feedback/2026/10/a.png",
+            "/repos/juwues/kan-do/contents/feedback/2026/10/a.png",
             Some(serde_json::json!({"branch": "feedback-assets", "content": "AA==", "message": "m"})),
         ))
         .unwrap();
         assert_eq!(response.status, 201);
         let request = server.join().unwrap().to_ascii_lowercase();
-        assert!(request.starts_with("put /repos/jaylouiz/kan-do/contents/feedback/2026/10/a.png http/1.1"));
+        assert!(request.starts_with("put /repos/juwues/kan-do/contents/feedback/2026/10/a.png http/1.1"));
     }
 
     #[test]
@@ -682,7 +684,7 @@ mod tests {
         let reads_before = backend.reads.load(std::sync::atomic::Ordering::SeqCst);
         for _ in 0..3 {
             let (base, server) = serve_once("HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\n{}");
-            block_on(execute(&secrets, &base, SecretEntry::GithubUpdates, "GET", "/repos/jaylouiz/kan-do", None)).unwrap();
+            block_on(execute(&secrets, &base, SecretEntry::GithubUpdates, "GET", "/repos/juwues/kan-do", None)).unwrap();
             server.join().unwrap();
         }
         assert_eq!(backend.reads.load(std::sync::atomic::Ordering::SeqCst), reads_before, "set cached the value: no read at all");
@@ -690,7 +692,7 @@ mod tests {
         backend.values.lock().unwrap().insert(SecretEntry::GithubUpdates, TOKEN.to_string());
         for _ in 0..3 {
             let (base, server) = serve_once("HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\n{}");
-            block_on(execute(&secrets, &base, SecretEntry::GithubUpdates, "GET", "/repos/jaylouiz/kan-do", None)).unwrap();
+            block_on(execute(&secrets, &base, SecretEntry::GithubUpdates, "GET", "/repos/juwues/kan-do", None)).unwrap();
             server.join().unwrap();
         }
         assert_eq!(backend.reads.load(std::sync::atomic::Ordering::SeqCst), 1, "three requests, one Keychain read");
@@ -702,12 +704,12 @@ mod tests {
         // The write pin applies to the gh source like to any feedback token: refused before gh or the network is touched.
         let refused = block_on(execute(
             &secrets, "http://127.0.0.1:9", SecretEntry::GithubFeedback, "PUT",
-            "/repos/jaylouiz/kan-do/contents/README.md", Some(serde_json::json!({ "branch": "main", "message": "m", "content": "" })),
+            "/repos/juwues/kan-do/contents/README.md", Some(serde_json::json!({ "branch": "main", "message": "m", "content": "" })),
         ));
         assert_eq!(refused.unwrap_err(), SecretError::InvalidRequest);
         let (base, server) = serve_once("HTTP/1.1 201 Created\r\ncontent-length: 2\r\n\r\n{}");
         let response = block_on(execute(
-            &secrets, &base, SecretEntry::GithubFeedback, "POST", "/repos/jaylouiz/kan-do/issues",
+            &secrets, &base, SecretEntry::GithubFeedback, "POST", "/repos/juwues/kan-do/issues",
             Some(serde_json::json!({ "title": "t", "body": "b", "labels": ["inbox"] })),
         ))
         .unwrap();
@@ -724,7 +726,7 @@ mod tests {
         let (secrets, _) = memory_secrets();
         secrets.set(SecretEntry::GithubUpdates, TOKEN).unwrap();
         let (base, server) = serve_once("HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{}");
-        let ok = block_on(execute(&secrets, &base, SecretEntry::GithubUpdates, "POST", "/repos/jaylouiz/kan-do/merges", Some(serde_json::json!({}))));
+        let ok = block_on(execute(&secrets, &base, SecretEntry::GithubUpdates, "POST", "/repos/juwues/kan-do/merges", Some(serde_json::json!({}))));
         server.join().unwrap();
         assert_eq!(ok.unwrap().status, 200);
     }
@@ -736,7 +738,7 @@ mod tests {
         let big = Value::String("x".repeat(MAX_BODY_BYTES + 1));
         let error = block_on(execute(
             &secrets, "http://127.0.0.1:9", SecretEntry::GithubFeedback, "POST",
-            "/repos/jaylouiz/kan-do/issues", Some(big),
+            "/repos/juwues/kan-do/issues", Some(big),
         ))
         .unwrap_err();
         assert_eq!(error, SecretError::TooLarge);
@@ -747,13 +749,13 @@ mod tests {
         let (secrets, _) = memory_secrets();
         let missing = block_on(execute(
             &secrets, "http://127.0.0.1:9", SecretEntry::GithubUpdates, "GET",
-            "/repos/jaylouiz/kan-do/releases", None,
+            "/repos/juwues/kan-do/releases", None,
         ));
         assert_eq!(missing.unwrap_err(), SecretError::NotConfigured);
         secrets.set(SecretEntry::GithubUpdates, TOKEN).unwrap();
         let unreachable = block_on(execute(
             &secrets, "http://127.0.0.1:9", SecretEntry::GithubUpdates, "GET",
-            "/repos/jaylouiz/kan-do/releases", None,
+            "/repos/juwues/kan-do/releases", None,
         ));
         let error = unreachable.unwrap_err();
         assert_eq!(error, SecretError::Network);

@@ -24,7 +24,7 @@ import { useErrorHandler } from '~/composables/useErrorHandler'
 import { classifyUploadStatus } from '~/lib/feedback/uploadAccess'
 import { clearUploadDenied } from '~/composables/useFeedback'
 
-export const GITHUB_REPO = 'jaylouiz/kan-do'
+export const GITHUB_REPO = 'juwues/kan-do'
 export const REMOVE_UNDO_WINDOW_MS = 5000
 
 /** Locale key segment per entry: `settings.github.<segment>.*`. */

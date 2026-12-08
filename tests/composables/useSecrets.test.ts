@@ -106,10 +106,10 @@ describe('useSecrets', () => {
   it('forwards github_request with entry, method, path and body', async () => {
     const secrets = useSecrets()
     invokeMock.mockResolvedValueOnce({ status: 200, body: [] })
-    const response = await secrets.githubRequest('github-updates', 'GET', '/repos/jaylouiz/kan-do/releases?per_page=1')
+    const response = await secrets.githubRequest('github-updates', 'GET', '/repos/juwues/kan-do/releases?per_page=1')
     expect(response).toEqual({ status: 200, body: [] })
     expect(invokeMock).toHaveBeenLastCalledWith('github_request', {
-      entry: 'github-updates', method: 'GET', path: '/repos/jaylouiz/kan-do/releases?per_page=1', body: undefined,
+      entry: 'github-updates', method: 'GET', path: '/repos/juwues/kan-do/releases?per_page=1', body: undefined,
     })
   })
 

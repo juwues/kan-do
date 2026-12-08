@@ -87,7 +87,7 @@ describe('release script credential scoping (#228 review M1)', () => {
     // The only uses of the whole environment are the scoped builders and the facts read from it.
     const direct = [...script.matchAll(/^.*\bprocess\.env\b.*$/gm)].map(match => match[0].trim())
     for (const line of direct) {
-      expect(line, line).toMatch(/neutralEnv\(process\.env\)|githubEnv\(process\.env\)|buildSigningEnv\(|parseArgs\(|resolveSigning\(|resolveApple\(|bundleBase = \{ \.\.\.process\.env \}|process\.env\.APPLE_API_KEY_P8|GITHUB_ACTIONS|^\/\/|^\*|^`npm|npm_config/)
+      expect(line, line).toMatch(/neutralEnv\(process\.env\)|githubEnv\(process\.env\)|buildSigningEnv\(|parseArgs\(|resolveSigning\(|resolveApple\(|bundleBase = \{ \.\.\.process\.env \}|process\.env\.APPLE_API_KEY_P8|GITHUB_ACTIONS|RELEASE_IGNORE_LOAD|^\/\/|^\*|^`npm|npm_config/)
     }
   })
 

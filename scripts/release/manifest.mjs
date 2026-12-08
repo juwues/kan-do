@@ -4,7 +4,7 @@
  * `Accept: application/octet-stream` (see `src-tauri/src/updater.rs`).
  */
 
-export const REPO = 'jaylouiz/kan-do'
+export const REPO = 'juwues/kan-do'
 /** Both keys point at the same bundle: the plugin looks for `darwin-aarch64-app` first. */
 export const PLATFORM_KEYS = ['darwin-aarch64', 'darwin-aarch64-app']
 
