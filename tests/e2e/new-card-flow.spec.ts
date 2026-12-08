@@ -279,6 +279,25 @@ for (const { name, viewport, touch } of [
       expect(field.height).toBeLessThanOrEqual(face.height + 1)
     })
 
+    test('#1115: the empty field never scrolls while the card opens (its height glides up from 0)', async ({ page }) => {
+      // Every frame of the open: a field cut below its one line is scrollable, and WebKit draws a scrollbar beside it
+      await page.evaluate(() => {
+        const w = window as unknown as { __ncfOverflow: number[] }
+        w.__ncfOverflow = []
+        const tick = () => {
+          const el = document.querySelector<HTMLTextAreaElement>('[data-testid="new-card-title"]')
+          if (el) w.__ncfOverflow.push(el.scrollHeight - el.clientHeight)
+          if (w.__ncfOverflow.length < 40) requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      })
+      await openCard(page)
+      await settleAnimations(page)
+      const overflow = await page.evaluate(() => (window as unknown as { __ncfOverflow: number[] }).__ncfOverflow)
+      expect(overflow.length).toBeGreaterThan(0)
+      expect(Math.max(...overflow)).toBeLessThanOrEqual(1)
+    })
+
     test('#1115: a title of more than three lines shows completely, the field uses the free card height before it scrolls', async ({ page }) => {
       await openCard(page)
       const field = title(page)
