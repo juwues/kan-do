@@ -42,6 +42,13 @@ describe('.githooks/pre-push', () => {
     })
   })
 
+  // 4861d2e6 reached main with a red typecheck: a plain `git worktree add` has no node_modules and the hook skipped silently.
+  it('links the main checkout node_modules before it would skip a checkout without them', () => {
+    const link = text.indexOf('ln -s')
+    expect(link).toBeGreaterThan(-1)
+    expect(link).toBeLessThan(text.indexOf('[ -d node_modules ] || exit 0'))
+  })
+
   it('checks nothing when the push only deletes branches', () => {
     const dir = mkdtempSync(join(tmpdir(), 'pre-push-'))
     try {

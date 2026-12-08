@@ -17,6 +17,12 @@ while read -r _ local_sha _ _; do
 done
 [ "$deleting_only" = 1 ] && exit 0
 case "$(git branch --show-current)" in proto/*) exit 0 ;; esac
+# A plain `git worktree add` has no node_modules: reuse the main checkout's (as e2e-before-merge.sh does) instead of
+# skipping every check; 4861d2e6 reached main with a red typecheck from such a worktree. Only a checkout without any exits.
+if [ ! -e node_modules ]; then
+  common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+  [ -d "${common%/.git}/node_modules" ] && ln -s "${common%/.git}/node_modules" node_modules
+fi
 [ -d node_modules ] || exit 0
 [ -d .nuxt ] || npx nuxt prepare >/dev/null 2>&1
 
