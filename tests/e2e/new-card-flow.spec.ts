@@ -279,6 +279,20 @@ for (const { name, viewport, touch } of [
       expect(field.height).toBeLessThanOrEqual(face.height + 1)
     })
 
+    test('#1115: a title of more than three lines shows completely, the field uses the free card height before it scrolls', async ({ page }) => {
+      await openCard(page)
+      const field = title(page)
+      await field.fill('Angebot an Kunde schicken und danach die Rückfrage zum Lieferdatum klären, bevor die Rechnung') // four lines in the 245 px card, three on a phone
+      await settleAnimations(page)
+      expect(await field.evaluate((el: HTMLTextAreaElement) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1) // no scrollbar
+      const f = await box(field)
+      const flow = await box(card(page))
+      const line = await field.evaluate((el: HTMLTextAreaElement) => parseFloat(getComputedStyle(el).lineHeight))
+      // desktop: more than the three lines the card's clamped title shows (a phone card's 140-character title fits the four it had)
+      if ((page.viewportSize()?.width ?? 0) > 600) expect(f.height).toBeGreaterThan(3.5 * line)
+      expect(f.y + f.height).toBeLessThanOrEqual(flow.y + flow.height)
+    })
+
     test('#665: a long title grows the field to read it, clear of the check; the longest stays inside the card', async ({ page }) => {
       const long = 'Quartalsabschluss vorbereiten und Belege sortieren' // three lines in the 245 px card (#939); a longer title scrolls in the field
       await openCard(page)

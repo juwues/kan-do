@@ -9,7 +9,7 @@
 - Toasts (#991): the phone's option drawer holds a `ToastLayer`, so the app's toaster renders inside it while it is open
 - Local state (title, topic, activity, timebox, notes, step) mirrors the stored task: it does not use `useTaskDraft`, which belongs to the sheet (draft card, spotlight, /tasks/add). The first title confirm creates the task through `useTaskSync().createTask` in the default source (`useAddTarget`; the check and Esc rest during the create, a create that lands after the card closed hides nothing, a refused create keeps the title step with the text); every later answer (a pick, a clear, the title confirmed again, the note on finish) is written at once through `useTaskSync().editTask` (#758). While the card asks, the board leaves the task's own card out (`setInCardTask`, `withoutInCardTask`), and the suggestions never learn from it. Steps follow that source's fields (`fieldsForSource`); a step with nothing to offer is skipped
 - The face is the real TaskCard (`draft`), so the saved card and the cue behind the wash match by construction; the topic row exists only once a topic is picked (the title steps down then, as on a card)
-- Title step (no wash): the field is a textarea that grows with the title (#665; Enter confirms, line breaks become spaces, at most as tall as the face's title, which is what the card shows of it (a long title is clamped there), then it scrolls) and stands where the face's title stands: on the card body padding, or below the topic row once a topic is picked (measured from the face, #668: going back with a topic must not overlap it). The face's own title is hidden there, so the field is the only text; it keeps the field's right padding so both wrap alike. The confirm check is centred vertically on the card, on the line where the answer rows of the later steps stand, so the button controls keep one height; the field keeps the check's width clear (accepted: a short title wraps a few characters earlier)
+- Title step (no wash): the field is a textarea that grows with the title (#665; Enter confirms, line breaks become spaces, up to the card's free height (the card keeps its size; #1115), then it scrolls) and stands where the face's title stands: on the card body padding, or below the topic row once a topic is picked (measured from the face, #668: going back with a topic must not overlap it). The face's own title is hidden there, so the field is the only text; it keeps the field's right padding so both wrap alike. The confirm check is centred vertically on the card, on the line where the answer rows of the later steps stand, so the button controls keep one height; the field keeps the check's width clear (accepted: a short title wraps a few characters earlier)
 - Steps (one question at a time, over the card): the card is plain and solid (#434: the veil is `--ui-bg-elevated`, the face's text and topic mark are hidden behind it, the face only sizes the card and is what the save hands over to). Head on the card padding: back left (soft icon button, Esc chip), the question, forward right (soft icon-only button, Enter chip; none on Notiz); the answers under it. Thema and Aktivität are one combobox (`UInputMenu`, #434, below); Timebox keeps its 2×2 grid, `[1] [2] / [3] [··· 4]` (kd#119: 15, 30 and 60 min without a history suggestion; `timeboxStep`), the chips (`ChoiceChip`, the field height, which is also the control height of the whole flow, `--ncf-control-h`) carrying the name and the key cue only. The steps stay as tall as before (kd#178): the face's min-height is derived from the head, two control rows and the room under them (`--ncf-control-h`, `--ncf-grid-top`, `--ncf-grid-bottom`), so the one-row combobox does not make the card jump. Notiz is an input plus a check on the vertical centre; Enter saves. The step slides sideways (140 ms) into the next
 - The card is taller in its steps than in its title phase: going from the title to the first question and back glides its height over `--duration-slow` (`glideHeight`, #610), so the cards below move with it and nothing jumps
 - A pick pulses the veil once (a cue on Notiz); saving lifts the veil and the face becomes the saved card
@@ -466,15 +466,31 @@ function placeTitleField() {
   titleTop.value = top ? `${top}px` : undefined;
 }
 
-/** The field grows with its text up to what the card shows of a title (the face's title height; CSS max-height is the fallback), then scrolls inside (#665, #668) */
+/** Where the face's footer starts while it shows something (a timebox chip, a priority badge, carry-over dots): the field must end above it. An empty footer has no visible leaf, the card's room under the title is free (#1115) */
+function occupiedFooterTop(): number | null {
+  const footer = faceEl.value?.querySelector<HTMLElement>('.task-footer');
+  if (!footer) return null;
+  const shown = [...footer.querySelectorAll<HTMLElement>('*')].some((node) => {
+    if (node.children.length) return false;
+    const box = node.getBoundingClientRect();
+    return box.width > 0 && box.height > 0;
+  });
+  return shown ? footer.getBoundingClientRect().top : null;
+}
+
+/** The field grows with its text up to the card's free height (CSS `max-height`, whole lines: the card minus the field's top and the bottom padding, #1115), then scrolls inside (#665, #668).
+ *  The face's clamped title is no cap: the card's own title steps aside for the field. A footer with content (#668) ends the room above it: that cap is set here, from the footer's own place (the card's height is still gliding while the field opens, so nothing is read from it) */
 function fitTitleField() {
   const el = titleEl.value;
   if (!el) return;
-  // Never taller than the face's title: the card clamps a long title (3 lines under a topic with a footer) and has no room for more, so the rest scrolls inside
-  const room = faceEl.value?.querySelector<HTMLElement>('.task-title-text')?.getBoundingClientRect().height;
-  el.style.maxHeight = room ? `${room}px` : '';
+  el.style.maxHeight = '';
   el.style.height = 'auto';
   el.style.height = `${el.scrollHeight}px`;
+  const footerTop = occupiedFooterTop();
+  if (footerTop === null) return;
+  const line = parseFloat(getComputedStyle(el).lineHeight);
+  const room = footerTop - el.getBoundingClientRect().top;
+  if (room > 0 && el.scrollHeight > room) el.style.maxHeight = line > 0 ? `${Math.max(1, Math.floor(room / line)) * line}px` : `${room}px`;
 }
 
 /** The title is one line of text that wraps: line breaks (typed or pasted) become spaces */
@@ -901,8 +917,16 @@ watch(() => props.suspended, async (suspended) => {
   }
 });
 
+/** The card's height glides between the title step and the steps (#610): the footer stands somewhere else until it has settled, so the field's room is read again as the card resizes (#1115) */
+let faceObserver: ResizeObserver | null = null;
+
 onMounted(() => {
   document.addEventListener('pointerdown', onPressOutside, true);
+  const face = faceCard();
+  if (face && typeof ResizeObserver !== 'undefined') {
+    faceObserver = new ResizeObserver(() => { if (phase.value === 'title') fitTitleField(); });
+    faceObserver.observe(face);
+  }
   window.visualViewport?.addEventListener('resize', fitList);
   ensureOptionsAvailable();
   void showTitleField();
@@ -917,6 +941,7 @@ watch(() => storedId.value !== null && !tasksStore.task(storedId.value), (gone) 
 
 onBeforeUnmount(() => {
   ended = true;
+  faceObserver?.disconnect();
   // The board shows the task's own card again (#758)
   if (storedId.value !== null) setInCardTask(null, storedId.value);
   document.removeEventListener('pointerdown', onPressOutside, true);
@@ -1035,13 +1060,13 @@ onBeforeUnmount(() => {
 }
 
 /* A textarea that grows with its title (#665), on the line where the card's title stands: --ncf-title-top follows the face (the topic row pushes it down, #668).
-   The right padding keeps the text clear of the check, which stands on the card's vertical centre; the room ends at the card's bottom padding, then it scrolls. */
+   The right padding keeps the text clear of the check, which stands on the card's vertical centre; the room (whole lines) ends at the card's bottom padding, then it scrolls (#1115). */
 .ncf__input {
   position: absolute;
   top: var(--ncf-title-top, var(--ncf-pad-top));
   left: var(--ncf-pad-x);
   width: calc(100% - 2 * var(--ncf-pad-x));
-  max-height: calc(100% - var(--ncf-title-top, var(--ncf-pad-top)) - var(--ncf-pad-top));
+  max-height: round(down, calc(100% - var(--ncf-title-top, var(--ncf-pad-top)) - var(--ncf-pad-top)), 1lh);
   min-width: 0;
   padding: 0 var(--ncf-check-clear) 0 0;
   border: 0;
