@@ -3,7 +3,7 @@
  * Tier selection of the pre-merge E2E gate (#355, `.claude/hooks/e2e-before-merge.sh`).
  *
  * `selectE2e` is pure: given the PR's files and body it returns which specs the hook runs.
- * Rules in order: every file docs-only (docs, `.claude/**`, the Impeccable sidecar `.impeccable/design.json`, #494) or a unit-test file below `tests/` (not `tests/e2e/`, not `tests/fixtures/notion/`, #902) -> `skip`; a forced `full` (env `E2E_GATE=full`, an unresolved or
+ * Rules in order: every file docs-only (docs, `.claude/**`, the Impeccable sidecar `.impeccable/design.json`, #494) a unit-test file below `tests/` (not `tests/e2e/`, not `tests/fixtures/notion/`, #902) or a file of the AI eval bench `ai/**` (not `ai/prompts/subtask-split.json`, which the app build compiles, #1113) -> `skip`; a forced `full` (env `E2E_GATE=full`, an unresolved or
  * truncated file list) -> `full`; every file style-only (#375: `.css`, a `.vue` whose changed lines all lie in
  * `<style>` blocks or comments, docs, `tests/e2e/snapshots/**`) -> `style` = no E2E, or only the changed specs
  * when the PR also touches `tests/e2e/*.spec.ts`; otherwise `targeted` = the smoke set + the `map` specs of every
@@ -59,8 +59,13 @@ const RUNTIME_DOCS = /^docs\/copy\/terms[^/]*\.json$/
 const isDocsOnly = file => DOCS_ONLY.test(file) && !GATE_FILES.test(file) && !RUNTIME_DOCS.test(file)
 /** Files below `tests/` the E2E suite never reads: unit tests, their helpers and fixtures. `tests/e2e/` and the Notion stub fixtures are E2E inputs. */
 const UNIT_ONLY = /^tests\/(?!e2e\/|fixtures\/notion\/)/
-/** The skip tier's file test (#902): docs and unit-test files change nothing a spec drives. `isDocsOnly` itself stays docs-only for the style tier and the spec selection. */
-const isSkippable = file => isDocsOnly(file) || UNIT_ONLY.test(file)
+/**
+ * The AI eval bench (#1105, #1113): Python, never part of the app build, no E2E spec drives it. The one exception is
+ * `ai/prompts/subtask-split.json`, which `src-tauri/build.rs` compiles into the app (#1104): a prompt change is an app change.
+ */
+const AI_BENCH = /^ai\/(?!prompts\/subtask-split\.json$)/
+/** The skip tier's file test (#902, #1113): docs, unit-test files and the AI bench change nothing a spec drives. `isDocsOnly` itself stays docs-only for the style tier and the spec selection. */
+const isSkippable = file => isDocsOnly(file) || UNIT_ONLY.test(file) || AI_BENCH.test(file)
 /** Style-only paths (#375): stylesheets and the visual-regression baselines; docs count too (`DOCS_ONLY`). */
 const STYLE_ONLY = /\.css$|^tests\/e2e\/snapshots\//
 /** A visual baseline names the spec that records it by folder: `tests/e2e/snapshots/<name>.spec.ts/<file>` (#684). */
@@ -376,8 +381,8 @@ export function selectE2e({ files, body = '', config, existingSpecs, env = {}, b
     if (owner) specs.add(owner)
     const mapped = config.map.filter(rule => matchesAny(file, rule.paths))
     for (const rule of mapped) for (const name of rule.specs) specs.add(name)
-    // unit tests, their helpers and fixtures have no E2E spec to pick
-    if (mapped.length === 0 && !UNIT_ONLY.test(file)) unmapped.push(file)
+    // unit tests, their helpers and fixtures, and the AI bench have no E2E spec to pick
+    if (mapped.length === 0 && !UNIT_ONLY.test(file) && !AI_BENCH.test(file)) unmapped.push(file)
   }
   // A spec that asserts a changed label or test id is affected whatever file the change sits in (#525).
   const text = changedStrings(files)

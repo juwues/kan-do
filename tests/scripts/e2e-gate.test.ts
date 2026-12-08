@@ -291,6 +291,23 @@ describe('selectE2e', () => {
       expect(select({ files: ['tests/config/x.test.ts'], env: { E2E_GATE: 'full' } }).tier).toBe('full')
     })
 
+    it('skips a PR that only touches the AI eval bench (#1113)', () => {
+      expect(select({ files: ['ai/src/evals.py', 'ai/datasets/cases.json', 'ai/pyproject.toml', 'ai/uv.lock', 'ai/langfuse/up.sh'] })).toMatchObject({ tier: 'skip', reason: 'docs-only', specs: [], unmapped: [] })
+      expect(select({ files: ['ai/results/subtask-split.summary.json', 'docs/ai/README.md', 'tests/config/x.test.ts'] }).tier).toBe('skip')
+    })
+
+    it('does not skip the prompt the app build compiles, alone or with bench files (#1113)', () => {
+      expect(select({ files: ['ai/prompts/subtask-split.json'] }).tier).not.toBe('skip')
+      expect(select({ files: ['ai/prompts/subtask-split.json', 'ai/src/evals.py'] }).tier).not.toBe('skip')
+      expect(select({ files: ['ai/src/evals.py'], env: { E2E_GATE: 'full' } }).tier).toBe('full')
+    })
+
+    it('does not list bench files as unmapped next to app code (#1113)', () => {
+      const result = select({ files: ['ai/src/evals.py', 'utils/middleEllipsis.ts'] })
+      expect(result.tier).toBe('targeted')
+      expect(result.unmapped).not.toContain('ai/src/evals.py')
+    })
+
     it('keeps the rest of .claude/ docs-only', () => {
       expect(select({ files: ['.claude/hooks/verify.sh', '.claude/rules/e2e.md', '.claude/issue-workflow.md'] }).tier).toBe('skip')
     })
