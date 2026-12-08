@@ -1059,13 +1059,13 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
-/* A textarea that grows with its title (#665), on the line where the card's title stands: --ncf-title-top follows the face (the topic row pushes it down, #668).
-   The right padding keeps the text clear of the check, which stands on the card's vertical centre; the room (whole lines) ends at the card's bottom padding, then it scrolls (#1115); never less than one line (the card's height glides up from 0 as it opens: a smaller cap made the empty field scroll and WebKit showed a scrollbar). */
+/* A textarea that grows with its title (#665), on the line where the card's title stands: --ncf-title-top follows the face (the topic row pushes it down, #668). The right padding keeps the text clear of the check, which stands on the card's vertical centre; the room (whole lines) ends at the card's bottom padding, then it scrolls (#1115); never less than one line (the card's height glides up from 0 as it opens: a smaller cap made the empty field scroll and WebKit showed a scrollbar). The plain calc() is the cap for a webview without `lh` (Safari before 16.4, macOS 12 is supported), which drops the second declaration. */
 .ncf__input {
   position: absolute;
   top: var(--ncf-title-top, var(--ncf-pad-top));
   left: var(--ncf-pad-x);
   width: calc(100% - 2 * var(--ncf-pad-x));
+  max-height: calc(100% - var(--ncf-title-top, var(--ncf-pad-top)) - var(--ncf-pad-top));
   max-height: max(1lh, round(down, calc(100% - var(--ncf-title-top, var(--ncf-pad-top)) - var(--ncf-pad-top)), 1lh));
   min-width: 0;
   padding: 0 var(--ncf-check-clear) 0 0;
