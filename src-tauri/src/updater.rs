@@ -1,4 +1,4 @@
-//! Self-updater for the public `jaylouiz/kan-do` releases (#225, ADR 009).
+//! Self-updater for the public `juwues/kan-do` releases (#225, ADR 009).
 //!
 //! `update_check` resolves the id of the `latest.json` release asset through the pinned GitHub
 //! client, then lets `tauri-plugin-updater` fetch the manifest from the asset's API URL, compare
@@ -717,7 +717,7 @@ mod tests {
         let release: Value = serde_json::from_str(&release_json(true)).unwrap();
         assert_eq!(
             manifest_url(API_BASE, &release).unwrap(),
-            "https://api.github.com/repos/jaylouiz/kan-do/releases/assets/99"
+            "https://api.github.com/repos/juwues/kan-do/releases/assets/99"
         );
         let decoy = json!({ "assets": [{ "id": 1, "name": "latest.json.sig" }, { "id": 2, "name": "old-latest.json" }] });
         assert_eq!(manifest_url(API_BASE, &decoy), Err(ErrorReason::ManifestMissing));
@@ -726,35 +726,49 @@ mod tests {
         assert_eq!(manifest_url(API_BASE, &json!({})), Err(ErrorReason::Api));
         // A `url` field in the answer is never trusted: only the id is used.
         let sneaky = json!({ "assets": [{ "id": 5, "name": "latest.json", "url": "https://evil.example/x" }] });
-        assert!(manifest_url(API_BASE, &sneaky).unwrap().starts_with("https://api.github.com/repos/jaylouiz/kan-do/"));
+        assert!(manifest_url(API_BASE, &sneaky).unwrap().starts_with("https://api.github.com/repos/juwues/kan-do/"));
     }
 
     #[test]
     fn only_api_asset_urls_of_this_repo_are_pinned() {
-        let good = "https://api.github.com/repos/jaylouiz/kan-do/releases/assets/12";
+        let good = "https://api.github.com/repos/juwues/kan-do/releases/assets/12";
         assert!(is_pinned_asset_url(API_BASE, good));
         for bad in [
-            "https://evil.example/repos/jaylouiz/kan-do/releases/assets/12",
-            "https://api.github.com.evil.example/repos/jaylouiz/kan-do/releases/assets/12",
-            "https://api.github.com@evil.example/repos/jaylouiz/kan-do/releases/assets/12",
-            "http://api.github.com/repos/jaylouiz/kan-do/releases/assets/12",
+            "https://evil.example/repos/juwues/kan-do/releases/assets/12",
+            "https://api.github.com.evil.example/repos/juwues/kan-do/releases/assets/12",
+            "https://api.github.com@evil.example/repos/juwues/kan-do/releases/assets/12",
+            "http://api.github.com/repos/juwues/kan-do/releases/assets/12",
             "https://api.github.com/repos/other/kan-do/releases/assets/12",
-            "https://api.github.com/repos/jaylouiz/kan-do/releases/assets/12?x=1",
-            "https://api.github.com/repos/jaylouiz/kan-do/releases/assets/12/../13",
-            "https://api.github.com/repos/jaylouiz/kan-do/releases/assets/",
-            "https://api.github.com/repos/jaylouiz/kan-do/releases/assets/abc",
-            "https://github.com/jaylouiz/kan-do/releases/download/v0.2.0/kan-do.app.tar.gz",
+            "https://api.github.com/repos/juwues/kan-do/releases/assets/12?x=1",
+            "https://api.github.com/repos/juwues/kan-do/releases/assets/12/../13",
+            "https://api.github.com/repos/juwues/kan-do/releases/assets/",
+            "https://api.github.com/repos/juwues/kan-do/releases/assets/abc",
+            "https://github.com/juwues/kan-do/releases/download/v0.2.0/kan-do.app.tar.gz",
             "",
         ] {
             assert!(!is_pinned_asset_url(API_BASE, bad), "{bad}");
         }
     }
 
+    /// #1120: the account `jaylouiz` was renamed to `juwues`; the old slug answers 301 and the client
+    /// follows no redirect, so the check and every asset URL must name the new slug, never the old one.
+    #[test]
+    fn the_renamed_repo_slug_is_pinned_and_the_old_one_refused() {
+        assert_eq!(REPO, "juwues/kan-do");
+        let release = json!({ "assets": [{ "id": 4242, "name": "latest.json" }] });
+        assert_eq!(
+            manifest_url(API_BASE, &release).unwrap(),
+            "https://api.github.com/repos/juwues/kan-do/releases/assets/4242"
+        );
+        assert!(is_pinned_asset_url(API_BASE, "https://api.github.com/repos/juwues/kan-do/releases/assets/4242"));
+        assert!(!is_pinned_asset_url(API_BASE, "https://api.github.com/repos/jaylouiz/kan-do/releases/assets/4242"));
+    }
+
     #[test]
     fn a_manifest_naming_another_bundle_host_is_refused_before_any_download() {
         for url in [
-            "https://evil.example/repos/jaylouiz/kan-do/releases/assets/12",
-            "https://github.com/jaylouiz/kan-do/releases/download/v0.2.0/kan-do.app.tar.gz",
+            "https://evil.example/repos/juwues/kan-do/releases/assets/12",
+            "https://github.com/juwues/kan-do/releases/download/v0.2.0/kan-do.app.tar.gz",
         ] {
             let (secrets, _) = memory_secrets();
             secrets.set(SecretEntry::GithubUpdates, TOKEN).unwrap();
@@ -836,14 +850,14 @@ mod tests {
         let engine = FakeEngine::answering(Ok(Some(available())));
         let (result, handle) = run(&secrets, &base, &engine);
         let request = server.join().unwrap().to_ascii_lowercase();
-        assert!(request.starts_with("get /repos/jaylouiz/kan-do/releases/latest http/1.1"));
+        assert!(request.starts_with("get /repos/juwues/kan-do/releases/latest http/1.1"));
         assert!(!request.contains("authorization:"), "{request}");
 
         assert_eq!(result.status, CheckStatus::Available);
         assert_eq!(handle, Some(7));
         let calls = engine.calls.lock().unwrap();
         let (url, headers) = &calls[0];
-        assert_eq!(url, &format!("{base}/repos/jaylouiz/kan-do/releases/assets/99"));
+        assert_eq!(url, &format!("{base}/repos/juwues/kan-do/releases/assets/99"));
         assert!(headers.get(header::AUTHORIZATION).is_none());
         assert_eq!(headers.get(header::ACCEPT).unwrap(), "application/octet-stream");
     }
@@ -970,7 +984,7 @@ mod tests {
         let engine = FakeEngine::answering(Ok(Some(available())));
         let (result, handle) = run(&secrets, &base, &engine);
         let request = server.join().unwrap().to_ascii_lowercase();
-        assert!(request.starts_with("get /repos/jaylouiz/kan-do/releases/latest http/1.1"));
+        assert!(request.starts_with("get /repos/juwues/kan-do/releases/latest http/1.1"));
         assert!(request.contains(&format!("authorization: bearer {}", TOKEN.to_ascii_lowercase())));
 
         assert_eq!(result.status, CheckStatus::Available);
@@ -979,7 +993,7 @@ mod tests {
         assert_eq!(handle, Some(7));
         let calls = engine.calls.lock().unwrap();
         let (url, headers) = &calls[0];
-        assert_eq!(url, &format!("{base}/repos/jaylouiz/kan-do/releases/assets/99"));
+        assert_eq!(url, &format!("{base}/repos/juwues/kan-do/releases/assets/99"));
         assert_eq!(headers.get(header::AUTHORIZATION).unwrap().to_str().unwrap(), format!("Bearer {TOKEN}"));
         assert!(headers.get(header::AUTHORIZATION).unwrap().is_sensitive());
         assert_eq!(headers.get(header::ACCEPT).unwrap(), "application/octet-stream");

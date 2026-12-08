@@ -1,6 +1,6 @@
 /**
  * Secret-launch access gate of the public instance (#279, #502, ADR 021). Pure logic, testable in Node: the Worker
- * entry (`index.ts`) only wires in Nitro's handler. It mirrors the homepage's gate (jaylouiz/jwue-homepage `worker/gate.ts`):
+ * entry (`index.ts`) only wires in Nitro's handler. It mirrors the homepage's gate (juwues/jwue-homepage `worker/gate.ts`):
  * one shared token in the Worker secret `GATE_SECRET`; `vars.GATE = "off"` turns the gate off for the public launch.
  *
  * Every request passes through `handle` first (`assets.run_worker_first`), static files included, so nothing of the

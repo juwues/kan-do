@@ -17,7 +17,7 @@ describe('buildPrefilledUrl', () => {
   it('prefills title, body and the inbox label for the pinned repo', () => {
     const { url, trimmed, overflow } = buildPrefilledUrl('Titel & mehr', base)
     const parsed = new URL(url)
-    expect(`${parsed.origin}${parsed.pathname}`).toBe('https://github.com/jaylouiz/kan-do/issues/new')
+    expect(`${parsed.origin}${parsed.pathname}`).toBe('https://github.com/juwues/kan-do/issues/new')
     expect(parsed.searchParams.get('title')).toBe('Titel & mehr')
     expect(parsed.searchParams.get('labels')).toBe('inbox')
     expect(parsed.searchParams.get('template')).toBe('feedback.md')

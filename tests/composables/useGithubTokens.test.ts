@@ -77,7 +77,7 @@ describe('useGithubTokens', () => {
     expect(ok).toBe(true)
     expect(secretsMock.set).toHaveBeenCalledWith('github-updates', 'ghp_abcdwxyz')
     expect(secretsMock.githubRequest).toHaveBeenCalledWith(
-      'github-updates', 'GET', '/repos/jaylouiz/kan-do/releases?per_page=1', undefined, 'ghp_abcdwxyz',
+      'github-updates', 'GET', '/repos/juwues/kan-do/releases?per_page=1', undefined, 'ghp_abcdwxyz',
     )
     expect(tokens.rows['github-updates']).toMatchObject({ present: true, last4: 'wxyz', valid: true, problem: null, checking: false })
   })
@@ -87,7 +87,7 @@ describe('useGithubTokens', () => {
     secretsMock.status.mockResolvedValue({ 'github-feedback': stored('1234') })
     await useGithubTokens().save('github-feedback', 'ghp_x1234')
     expect(secretsMock.githubRequest).toHaveBeenCalledWith(
-      'github-feedback', 'GET', '/repos/jaylouiz/kan-do/issues?per_page=1', undefined, 'ghp_x1234',
+      'github-feedback', 'GET', '/repos/juwues/kan-do/issues?per_page=1', undefined, 'ghp_x1234',
     )
   })
 

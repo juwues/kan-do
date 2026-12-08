@@ -3,7 +3,7 @@
 <!-- profile-template: 2 -->
 
 <!-- Read by aw-ui-design, aw-specify, aw-build, aw-coordinate and aw-retro
-     (the maintainer's agent-workflow skills, https://github.com/jaylouiz/agent-workflow, linked as ~/.claude/agent-workflow;
+     (the maintainer's agent-workflow skills, https://github.com/juwues/agent-workflow, linked as ~/.claude/agent-workflow;
      contributors without them follow CONTRIBUTING.md). Project facts only; the method lives in the skills.
      CLAUDE.md (plus its path-scoped `.claude/rules/` and project skills) stays the source for commands, invariants and testing rules; this file points into it. -->
 <!-- Partials: every `##` heading stays; a long section is a short index plus one pointer line to its `.claude/issue-workflow/<slug>.md`, with a "read when".

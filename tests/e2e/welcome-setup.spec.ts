@@ -84,7 +84,7 @@ test('web welcome links to the latest release; the desktop app does not show it 
   await page.goto(baseURL! + '/welcome')
   const link = page.getByTestId('welcome-app-download')
   await expect(link).toHaveText('Mac-App herunterladen')
-  await expect(link).toHaveAttribute('href', 'https://github.com/jaylouiz/kan-do/releases/latest')
+  await expect(link).toHaveAttribute('href', 'https://github.com/juwues/kan-do/releases/latest')
   await expect(link).toHaveAttribute('target', '_blank')
 
   // Not a step of the setup

@@ -49,7 +49,7 @@ async function toReviewWithShot(page: Page) {
   await expect(page.getByTestId('feedback-review')).toBeVisible()
 }
 
-const methods = async (page: Page) => (await githubCalls(page)).map(call => `${call.method} ${call.path.replace('/repos/jaylouiz/kan-do', '')}`)
+const methods = async (page: Page) => (await githubCalls(page)).map(call => `${call.method} ${call.path.replace('/repos/juwues/kan-do', '')}`)
 
 test.describe('Feedback screenshot (desktop, token with Contents)', () => {
   test.beforeEach(async ({ context, page }) => {
@@ -158,7 +158,7 @@ test.describe('Feedback screenshot (desktop, token with Contents)', () => {
     expect(put!.body).toMatchObject({ branch: 'feedback-assets' })
     expect(String(put!.body!.content)).toMatch(/^iVBORw0KGgo/) // PNG signature in base64
     expect(put!.body).not.toHaveProperty('sha')
-    const path = put!.path.replace('/repos/jaylouiz/kan-do/contents/', '')
+    const path = put!.path.replace('/repos/juwues/kan-do/contents/', '')
     expect(issue!.body!.body).toContain(`feedback-assets/${path}?raw=true`)
     expect(issue!.body!.labels).toEqual(['inbox'])
 
@@ -282,7 +282,7 @@ test.describe('Feedback screenshot (desktop, no token)', () => {
     expect(shot.path).toMatch(/^feedback\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.png$/)
     // A PNG: the base64 of its magic bytes
     expect(shot.content.startsWith('iVBORw0KGgo')).toBe(true)
-    expect(reports[0]!.body).toContain(`https://github.com/jaylouiz/kan-do-feedback/blob/screenshot/${shot.path.split('/').pop()!.replace('.png', '')}/${shot.path}?raw=true`)
+    expect(reports[0]!.body).toContain(`https://github.com/juwues/kan-do-feedback/blob/screenshot/${shot.path.split('/').pop()!.replace('.png', '')}/${shot.path}?raw=true`)
     const state = await stubState(page)
     expect(state.clipboard).toEqual([])
     expect(state.openedUrls).toEqual([])
@@ -334,13 +334,13 @@ test.describe('Settings: screenshot upload probe', () => {
     const resultBox = (await row.getByTestId('github-upload-probe-result').boundingBox())!
     expect(Math.abs((resultBox.y + resultBox.height / 2) - (buttonBox.y + buttonBox.height / 2))).toBeLessThan(buttonBox.height)
     const [call] = await probeCalls(page)
-    expect(call).toMatchObject({ entry: 'github-feedback', method: 'POST', path: '/repos/jaylouiz/kan-do/git/blobs', body: { content: '', encoding: 'utf-8' } })
+    expect(call).toMatchObject({ entry: 'github-feedback', method: 'POST', path: '/repos/juwues/kan-do/git/blobs', body: { content: '', encoding: 'utf-8' } })
 
     await setGithubMode(page, 'no-contents')
     await row.getByRole('button', { name: 'Screenshot-Upload prüfen' }).click()
     await expect(row.getByTestId('github-upload-probe-result')).toContainText('Dem Token fehlt Inhalte: schreiben. Screenshots gehen dann in die Zwischenablage.')
     await expect(row.getByRole('link', { name: 'Token auf GitHub ändern' })).toBeVisible()
-    expect((await probeCalls(page)).map(c => `${c.method} ${c.path.replace('/repos/jaylouiz/kan-do', '')}`)).toEqual(['POST /git/blobs', 'POST /git/blobs'])
+    expect((await probeCalls(page)).map(c => `${c.method} ${c.path.replace('/repos/juwues/kan-do', '')}`)).toEqual(['POST /git/blobs', 'POST /git/blobs'])
   })
 
   test('the updates token has no probe', async ({ page }) => {

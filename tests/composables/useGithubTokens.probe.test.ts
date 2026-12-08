@@ -23,7 +23,7 @@ describe('useGithubTokens.probeUpload', () => {
     secretsMock.githubRequest.mockResolvedValue({ status: 201, body: { sha: 'e69de29' } })
     const tokens = useGithubTokens()
     await tokens.probeUpload('github-feedback')
-    expect(secretsMock.githubRequest).toHaveBeenCalledWith('github-feedback', 'POST', '/repos/jaylouiz/kan-do/git/blobs', { content: '', encoding: 'utf-8' })
+    expect(secretsMock.githubRequest).toHaveBeenCalledWith('github-feedback', 'POST', '/repos/juwues/kan-do/git/blobs', { content: '', encoding: 'utf-8' })
     expect(tokens.rows['github-feedback'].upload).toBe('allowed')
   })
 

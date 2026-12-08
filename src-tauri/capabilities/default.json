@@ -34,10 +34,10 @@
           "url": "https://app.todoist.com/app/*"
         },
         {
-          "url": "https://github.com/jaylouiz/kan-do/issues/*"
+          "url": "https://github.com/juwues/kan-do/issues/*"
         },
         {
-          "url": "https://github.com/jaylouiz/kan-do/issues/new*"
+          "url": "https://github.com/juwues/kan-do/issues/new*"
         },
         {
           "url": "https://www.julius-wuestefeld.workers.dev/**"

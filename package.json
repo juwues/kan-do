@@ -8,7 +8,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jaylouiz/kan-do.git"
+    "url": "git+https://github.com/juwues/kan-do.git"
   },
   "packageManager": "npm@11.19.0",
   "engines": {

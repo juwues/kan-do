@@ -221,7 +221,7 @@ describe('useFeedback: relay route', () => {
     expect(sendToRelayMock).toHaveBeenCalledOnce()
     await feedback.openInBrowser()
     expect(openUrlMock).toHaveBeenCalledOnce()
-    expect(String(openUrlMock.mock.calls[0]![0])).toContain('https://github.com/jaylouiz/kan-do/issues/new')
+    expect(String(openUrlMock.mock.calls[0]![0])).toContain('https://github.com/juwues/kan-do/issues/new')
     expect(feedback.isOpen.value).toBe(false)
   })
 
@@ -262,7 +262,7 @@ describe('useFeedback: relay route', () => {
     sendToRelayMock.mockResolvedValue('unavailable')
     await feedback.sendViaRelay()
     await feedback.openInBrowser()
-    expect(open).toHaveBeenCalledWith(expect.stringContaining('https://github.com/jaylouiz/kan-do/issues/new'), '_blank', 'noopener')
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('https://github.com/juwues/kan-do/issues/new'), '_blank', 'noopener')
     expect(openUrlMock).not.toHaveBeenCalled()
     open.mockRestore()
   })

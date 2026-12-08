@@ -183,5 +183,5 @@ Playwright, Nuxt UI, W3C
 kan-do
 - `CLAUDE.md`; `.claude/issue-workflow.md` ("Design quality", "Default acceptance criteria (UI)", "Screenshots"); `.claude/rules/ui-patterns.md`; `DESIGN.md`; `PRODUCT.md`; `.impeccable/config.json`; `.impeccable/design.json`; `.impeccable/hook.cache.json`; `.impeccable/critique/*.md`; `docs/design/audit-2026-11.md`; `docs/design/baseline.json`
 - `.claude/settings.json`; `.claude/hooks/verify.sh`; `package.json` (`verify`); `.github/workflows/ci.yml`; `tests/e2e/a11y.spec.ts`; `tests/e2e/visual-regression.spec.ts`; `.claude/retro-log.md`
-- [agent-workflow](https://github.com/jaylouiz/agent-workflow) `skills/build-gh-issue/SKILL.md` §5; `skills/orchestrate-gh-issues/task-template.md:26`
+- [agent-workflow](https://github.com/juwues/agent-workflow) `skills/build-gh-issue/SKILL.md` §5; `skills/orchestrate-gh-issues/task-template.md:26`
 - `gh pr list --state merged --limit 80` (critique provenance count, 2026-11-05)

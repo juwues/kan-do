@@ -1,7 +1,7 @@
 # Feedback retention and deletion (#744)
 
 Feedback sent through the relay (`POST /api/feedback`, [ADR 010](adr/010-in-app-feedback.md) "Amendment: relay") lands
-in the private repository `jaylouiz/kan-do-feedback`. GDPR Arts. 5(1)(e), 13 and 17 ask for a retention period, a notice
+in the private repository `juwues/kan-do-feedback`. GDPR Arts. 5(1)(e), 13 and 17 ask for a retention period, a notice
 before sending, and a way to delete. This page is the procedure.
 
 ## Retention period
@@ -40,9 +40,9 @@ It touches no other branch and never a pull request.
 
 The Action authenticates with the repository secret **`FEEDBACK_CLEANUP_TOKEN`** (kan-do → Settings → Secrets and variables → Actions). A missing or empty secret fails the run with a red error, nothing is deleted.
 
-Create a **fine-grained personal access token** (Settings → Developer settings), owner `jaylouiz`, with:
+Create a **fine-grained personal access token** (Settings → Developer settings), owner `juwues`, with:
 
-- Repository access: **Only select repositories** → `jaylouiz/kan-do-feedback`
+- Repository access: **Only select repositories** → `juwues/kan-do-feedback`
 - Repository permissions: **Issues: Read and write** (lists issues, `deleteIssue`), **Contents: Read and write** (lists `screenshot/*` refs and their commits, deletes the branches); Metadata: Read (set automatically). Nothing else.
 - An expiry (e.g. 1 year); when it lapses the weekly run goes red, which is the reminder to renew it.
 
@@ -53,9 +53,9 @@ Create a **fine-grained personal access token** (Settings → Developer settings
 A user writes to the e-mail address in the Impressum. Find their issue (search the text they quote, or the date), then:
 
 ```bash
-gh issue view <n> -R jaylouiz/kan-do-feedback              # the body names the screenshot branch, if any
-gh api -X DELETE repos/jaylouiz/kan-do-feedback/git/refs/heads/screenshot/<uuid>
-gh issue delete <n> -R jaylouiz/kan-do-feedback --yes
+gh issue view <n> -R juwues/kan-do-feedback              # the body names the screenshot branch, if any
+gh api -X DELETE repos/juwues/kan-do-feedback/git/refs/heads/screenshot/<uuid>
+gh issue delete <n> -R juwues/kan-do-feedback --yes
 ```
 
 Delete the branch first: the issue body is where its name is written.

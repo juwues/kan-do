@@ -431,7 +431,7 @@ function publish(options, context) {
     if (!uploaded.ok) throw new Error(`Upload incomplete: ${uploaded.problems.join('; ')}`)
     bundleAssetId = uploaded.ids[names.bundle]
   } else {
-    console.log('$ gh api repos/jaylouiz/kan-do/releases/<release id>   # read the asset ids back (dry run: fake id 1001)')
+    console.log('$ gh api repos/juwues/kan-do/releases/<release id>   # read the asset ids back (dry run: fake id 1001)')
   }
 
   const manifest = buildManifest({ version, notes, pubDate: new Date().toISOString(), signature, bundleAssetId })
@@ -444,7 +444,7 @@ function publish(options, context) {
     if (!verified.ok) throw new Error(`Refusing to publish: ${verified.problems.join('; ')}`)
     console.log('All four assets are uploaded and non-empty.')
   } else {
-    console.log('$ gh api repos/jaylouiz/kan-do/releases/<release id>   # verify bundle, sig, dmg and latest.json are "uploaded" and non-empty')
+    console.log('$ gh api repos/juwues/kan-do/releases/<release id>   # verify bundle, sig, dmg and latest.json are "uploaded" and non-empty')
   }
   if (options.ci) {
     console.log(`CI release: v${version} stays a draft. Publish it from the Releases page after checking the assets (docs/release.md).`)
