@@ -34,7 +34,7 @@ Prerequisites:
 - For the desktop app only: the Rust toolchain (at least the `rust-version` in `src-tauri/Cargo.toml`, the highest minimum of the locked crates; raise it when a dependency update raises theirs) and the Tauri CLI (`~/.cargo/bin/cargo install tauri-cli`; release builds need >= 2.11.5).
 
 ```bash
-git clone https://github.com/jaylouiz/kan-do.git
+git clone https://github.com/juwues/kan-do.git
 cd kan-do
 npx npm@11.19.0 ci          # first install, exact lockfile
 cp .env.example .env        # only needed for Notion/Todoist work, see below
@@ -134,7 +134,7 @@ PORT=3101 npm run test:e2e -- tests/e2e/task-detail.spec.ts --reporter=list
 - Merging runs a tiered E2E set from a pre-merge hook (docs-only changes skip it; others run smoke plus the specs mapped to the touched area). List the specs you ran in the PR body as `E2E-specs: a b c`. Tier rules: [.claude/rules/e2e-gate.md](.claude/rules/e2e-gate.md).
 - Opt in to checks before every push: `git config core.hooksPath .githooks` (`npm run verify`; a sprint branch into `next` runs the lighter set of `.githooks/pre-push`).
 
-Issue and PR numbers: in code, comments, test names and docs a bare `#n` always means the private archive of the project's earlier history, `jaylouiz/kan-do-archive` (numbers up to #704, not public); a reference to an issue or PR of this repo is written `kd#n`. GitHub text (issues, PRs, commit messages) keeps the plain `#n`, which GitHub links to this repo; commit messages up to `cda2fa7b` use archive numbers.
+Issue and PR numbers: in code, comments, test names and docs a bare `#n` always means the private archive of the project's earlier history, `juwues/kan-do-archive` (numbers up to #704, not public); a reference to an issue or PR of this repo is written `kd#n`. GitHub text (issues, PRs, commit messages) keeps the plain `#n`, which GitHub links to this repo; commit messages up to `cda2fa7b` use archive numbers.
 
 ## How work flows
 
@@ -169,7 +169,7 @@ UI work: UX direction is settled in the issue first. Throwaway prototypes live o
 - A `PreToolUse` guard blocks risky commands: `pkill` of nuxt, `tauri dev` with the real app identity, real releases, and plain `npm install|i|ci`. The message names the allowed command; do not work around it.
 - A pre-merge hook (`.claude/hooks/e2e-before-merge.sh`) runs the tiered E2E gate on `gh pr merge`, against a production build; it may take up to 1800 s and blocks the merge on a failure.
 - Prerequisites for the hooks: `jq` and `perl` on `PATH` (macOS ships perl; `brew install jq`), Chromium for Playwright (`npx playwright install chromium`), and `npx nuxt prepare` once per checkout or worktree (lint and typecheck read `.nuxt/`). Without `perl` the pre-merge hook refuses a merge command; without `jq` it cannot read the command at all, so install both.
-- Workflow skills (`/aw-build` and friends, [agent-workflow](https://github.com/jaylouiz/agent-workflow)), Orca and the FigCraft design canvas are the maintainer's personal tooling and not part of the repo; the method is described in this file, not required.
+- Workflow skills (`/aw-build` and friends, [agent-workflow](https://github.com/juwues/agent-workflow)), Orca and the FigCraft design canvas are the maintainer's personal tooling and not part of the repo; the method is described in this file, not required.
 
 ## README screenshots
 

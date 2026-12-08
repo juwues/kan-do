@@ -32,7 +32,7 @@ Want to help build kan-do? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Install the desktop app
 
-Download the latest `.dmg` from the [releases page](https://github.com/jaylouiz/kan-do/releases/latest), open it and drag the app into *Applications*. Builds are for Apple silicon Macs.
+Download the latest `.dmg` from the [releases page](https://github.com/juwues/kan-do/releases/latest), open it and drag the app into *Applications*. Builds are for Apple silicon Macs.
 
 ### Web app
 
@@ -78,7 +78,7 @@ No setup needed. Add tasks directly on the board; they are stored on your device
 You need Node.js (current LTS) and npm; for the desktop app also the Rust toolchain and the Tauri CLI (`cargo install tauri-cli`).
 
 ```bash
-git clone https://github.com/jaylouiz/kan-do.git
+git clone https://github.com/juwues/kan-do.git
 cd kan-do
 npx npm@11.19.0 ci
 npm run dev            # web app on http://localhost:3000 (try /tasks?seed=demo)

@@ -32,7 +32,7 @@ const ok = (status: number, body: unknown = {}) => ({ status, body })
 const PERMISSION_403 = { message: 'Resource not accessible by personal access token' }
 const happy = (req: Req) => {
   if (req.method === 'GET') return ok(200)
-  if (req.path.endsWith('/issues')) return ok(201, { number: 7, html_url: 'https://github.com/jaylouiz/kan-do/issues/7' })
+  if (req.path.endsWith('/issues')) return ok(201, { number: 7, html_url: 'https://github.com/juwues/kan-do/issues/7' })
   return ok(201)
 }
 
@@ -43,11 +43,11 @@ function stubIpc(opts: { present?: boolean, rejected?: boolean, last4?: string }
     if (cmd === 'feedback_capture') return FIXTURE_PNG.buffer
     if (cmd === 'log_tail') return ''
     // The write-access check of the token's user (owner): answered here, kept out of `requests`
-    if (cmd === 'github_request' && args?.method === 'GET' && args?.path === '/repos/jaylouiz/kan-do') {
+    if (cmd === 'github_request' && args?.method === 'GET' && args?.path === '/repos/juwues/kan-do') {
       return { status: 200, body: { permissions: { push: true } } }
     }
     if (cmd === 'github_request') {
-      const req = { method: String(args?.method), path: String(args?.path).replace('/repos/jaylouiz/kan-do', ''), body: args?.body as Req['body'] }
+      const req = { method: String(args?.method), path: String(args?.path).replace('/repos/juwues/kan-do', ''), body: args?.body as Req['body'] }
       requests.push(req)
       return answers(req)
     }
@@ -150,7 +150,7 @@ describe('useFeedback screenshot', () => {
     const feedback = useFeedback()
     await reachReview(feedback)
     const path = feedback.flat.value!.path
-    expect(feedback.body.value).toContain(`![Screenshot](https://github.com/jaylouiz/kan-do/blob/feedback-assets/${path}?raw=true)`)
+    expect(feedback.body.value).toContain(`![Screenshot](https://github.com/juwues/kan-do/blob/feedback-assets/${path}?raw=true)`)
     const before = feedback.body.value
     await feedback.send()
     expect(issueRequests()[0]?.body?.body).toBe(before)
@@ -241,7 +241,7 @@ describe('useFeedback screenshot', () => {
       await small.sendViaRelay()
       const sent = JSON.parse(String(fetchMock.mock.calls[0]![1].body))
       expect(sent.screenshot).toEqual({ path, content: Buffer.from(FIXTURE_PNG).toString('base64') })
-      expect(sent.body).toContain(`jaylouiz/kan-do-feedback/blob/screenshot/${path.split('/').pop()!.replace('.png', '')}/${path}`)
+      expect(sent.body).toContain(`juwues/kan-do-feedback/blob/screenshot/${path.split('/').pop()!.replace('.png', '')}/${path}`)
       expect(clipboardWrite).not.toHaveBeenCalled()
       expect(requests).toEqual([])
     }

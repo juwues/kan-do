@@ -1,6 +1,6 @@
 /**
  * Feedback retention cleanup (#744): deletes relayed feedback `FEEDBACK_RETENTION_DAYS` after its issue was closed, from
- * the private repository `jaylouiz/kan-do-feedback`: the issue (GraphQL `deleteIssue`, needs admin rights on the
+ * the private repository `juwues/kan-do-feedback`: the issue (GraphQL `deleteIssue`, needs admin rights on the
  * repository, so it runs with the maintainer's own `gh` login) and its screenshot branch `screenshot/<uuid>`; open issues
  * stay. Screenshot branches no issue names (a report whose issue was never created) go after the same period. A deleted branch leaves
  * its image in no reachable history. Procedure, schedule and the one-time cleanup of older images:
@@ -86,7 +86,7 @@ function main(): void {
   const { values } = parseArgs({
     options: {
       apply: { type: 'boolean', default: false },
-      repo: { type: 'string', default: 'jaylouiz/kan-do-feedback' },
+      repo: { type: 'string', default: 'juwues/kan-do-feedback' },
       days: { type: 'string', default: String(FEEDBACK_RETENTION_DAYS) },
     },
   })

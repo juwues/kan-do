@@ -78,10 +78,10 @@ describe('buildIssueBody screenshot section (#247)', () => {
   it('puts the image, the plain path and the agent hint after the description when it is uploaded', () => {
     const body = buildIssueBody({ description: 'x', screenshot: { delivery: 'upload', path } })
     const description = body.indexOf('## Description')
-    const image = body.indexOf('![Screenshot](https://github.com/jaylouiz/kan-do/blob/feedback-assets/feedback/2026/10/0b6f.png?raw=true)')
+    const image = body.indexOf('![Screenshot](https://github.com/juwues/kan-do/blob/feedback-assets/feedback/2026/10/0b6f.png?raw=true)')
     expect(description).toBeLessThan(image)
     expect(body).toContain('Path: `feedback/2026/10/0b6f.png` on `feedback-assets`')
-    expect(body).toContain('`gh api repos/jaylouiz/kan-do/contents/feedback/2026/10/0b6f.png?ref=feedback-assets`')
+    expect(body).toContain('`gh api repos/juwues/kan-do/contents/feedback/2026/10/0b6f.png?ref=feedback-assets`')
   })
 
   it('is one line in the clipboard variant', () => {
@@ -102,10 +102,10 @@ describe('screenshot sent through the relay (#268)', () => {
   it('links the image in the private feedback repository, not the public one', () => {
     const path = 'feedback/2026/11/0b6f3c1e-8a55-4d0a-9c1b-2f6f0a4d9e11.png'
     const body = buildIssueBody({ description: 'x', screenshot: { delivery: 'relay', path } })
-    expect(body).toContain(`![Screenshot](https://github.com/jaylouiz/kan-do-feedback/blob/screenshot/0b6f3c1e-8a55-4d0a-9c1b-2f6f0a4d9e11/${path}?raw=true)`)
+    expect(body).toContain(`![Screenshot](https://github.com/juwues/kan-do-feedback/blob/screenshot/0b6f3c1e-8a55-4d0a-9c1b-2f6f0a4d9e11/${path}?raw=true)`)
     expect(body).toContain('on `screenshot/0b6f3c1e-8a55-4d0a-9c1b-2f6f0a4d9e11`')
     expect(body).not.toContain('feedback-assets')
-    expect(body).not.toContain('github.com/jaylouiz/kan-do/')
+    expect(body).not.toContain('github.com/juwues/kan-do/')
   })
 })
 

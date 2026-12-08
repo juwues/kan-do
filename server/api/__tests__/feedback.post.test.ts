@@ -69,7 +69,7 @@ describe('server/api/feedback.post.ts', () => {
     expect(res.headers['access-control-allow-origin']).toBe('*')
     expect(writes()).toEqual([{
       method: 'POST',
-      url: '/repos/jaylouiz/kan-do-feedback/issues',
+      url: '/repos/juwues/kan-do-feedback/issues',
       body: { title: REPORT.title, body: `${REPORT.body}\n${CONSENT_LINE}\n`, labels: ['inbox'] },
       auth: 'Bearer github_pat_relay',
     }])
@@ -119,7 +119,7 @@ describe('server/api/feedback.post.ts', () => {
   it('stores the screenshot as the only file of its own parentless branch, then creates the issue (#744)', async () => {
     const res = await (await request()).post('/api/feedback').send({ ...REPORT, screenshot: { path: PATH, content: PNG } })
     expect(res.status).toBe(201)
-    const repo = '/repos/jaylouiz/kan-do-feedback'
+    const repo = '/repos/juwues/kan-do-feedback'
     expect(writes().map(call => `${call.method} ${call.url}`)).toEqual([
       `POST ${repo}/git/blobs`,
       `POST ${repo}/git/trees`,
@@ -138,7 +138,7 @@ describe('server/api/feedback.post.ts', () => {
   })
 
   it('rewrites the screenshot link of an older client (blob/main) to the branch the image is on, so the cleanup finds it', async () => {
-    const oldBody = `## Description\n\nx\n\n![Screenshot](https://github.com/jaylouiz/kan-do-feedback/blob/main/${PATH}?raw=true)\n\nPath: \`${PATH}\` on \`main\`\nAgents: \`gh api repos/jaylouiz/kan-do-feedback/contents/${PATH}?ref=main\`\n`
+    const oldBody = `## Description\n\nx\n\n![Screenshot](https://github.com/juwues/kan-do-feedback/blob/main/${PATH}?raw=true)\n\nPath: \`${PATH}\` on \`main\`\nAgents: \`gh api repos/juwues/kan-do-feedback/contents/${PATH}?ref=main\`\n`
     const res = await (await request()).post('/api/feedback').send({ title: 'T', body: oldBody, consent: CONSENT, screenshot: { path: PATH, content: PNG } })
     expect(res.status).toBe(201)
     const body = (writes().at(-1)!.body as { body: string }).body
@@ -156,24 +156,24 @@ describe('server/api/feedback.post.ts', () => {
   })
 
   it('a retry after a failed issue create finds the screenshot branch already there (422) and still files the issue', async () => {
-    stubGithub({ 'POST /repos/jaylouiz/kan-do-feedback/issues': { status: 500 } })
+    stubGithub({ 'POST /repos/juwues/kan-do-feedback/issues': { status: 500 } })
     const first = await (await request()).post('/api/feedback').send({ ...REPORT, screenshot: { path: PATH, content: PNG } })
     expect(first.status).toBe(502)
-    stubGithub({ 'POST /repos/jaylouiz/kan-do-feedback/git/refs': { status: 422, json: { message: 'Reference already exists' } } })
+    stubGithub({ 'POST /repos/juwues/kan-do-feedback/git/refs': { status: 422, json: { message: 'Reference already exists' } } })
     const retry = await (await request()).post('/api/feedback').send({ ...REPORT, screenshot: { path: PATH, content: PNG } })
     expect(retry.status).toBe(201)
-    expect(writes().at(-1)!.url).toBe('/repos/jaylouiz/kan-do-feedback/issues')
+    expect(writes().at(-1)!.url).toBe('/repos/juwues/kan-do-feedback/issues')
   })
 
   it('a failed screenshot upload creates no issue', async () => {
-    stubGithub({ 'POST /repos/jaylouiz/kan-do-feedback/git/blobs': { status: 403, json: { message: 'Resource not accessible by personal access token' } } })
+    stubGithub({ 'POST /repos/juwues/kan-do-feedback/git/blobs': { status: 403, json: { message: 'Resource not accessible by personal access token' } } })
     const res = await (await request()).post('/api/feedback').send({ ...REPORT, screenshot: { path: PATH, content: PNG } })
     expect(res.status).toBe(502)
-    expect(writes().map(call => call.url)).toEqual(['/repos/jaylouiz/kan-do-feedback/git/blobs'])
+    expect(writes().map(call => call.url)).toEqual(['/repos/juwues/kan-do-feedback/git/blobs'])
   })
 
   it('a refused branch creates no issue', async () => {
-    stubGithub({ 'POST /repos/jaylouiz/kan-do-feedback/git/refs': { status: 403 } })
+    stubGithub({ 'POST /repos/juwues/kan-do-feedback/git/refs': { status: 403 } })
     const res = await (await request()).post('/api/feedback').send({ ...REPORT, screenshot: { path: PATH, content: PNG } })
     expect(res.status).toBe(502)
     expect(writes().some(call => call.url.endsWith('/issues'))).toBe(false)

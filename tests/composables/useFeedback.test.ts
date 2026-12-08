@@ -20,14 +20,14 @@ const setDesktop = (on: boolean) => {
 
 type Call = [string, Record<string, unknown>?]
 /** The write-access check of the token's user (`GET /repos/<repo>`), asked before the in-app send is offered. */
-const isAccessCheck = ([name, args]: Call) => name === 'github_request' && args?.method === 'GET' && args?.path === '/repos/jaylouiz/kan-do'
+const isAccessCheck = ([name, args]: Call) => name === 'github_request' && args?.method === 'GET' && args?.path === '/repos/juwues/kan-do'
 /** IPC calls of one command; `github_request` without the access check, which `accessChecks()` counts. */
 const calls = (cmd: string) => (invokeMock.mock.calls as Call[]).filter(call => call[0] === cmd && !isAccessCheck(call))
 const accessChecks = () => (invokeMock.mock.calls as Call[]).filter(isAccessCheck)
 
 /** Answers `secret_status` and `github_request` like the Rust side. `access`: the token user's write access (or a failed check). */
 function stubIpc(opts: { source?: 'keychain' | 'gh_cli', present?: boolean, rejected?: boolean, request?: () => unknown, log?: string, access?: 'write' | 'readOnly' | 'offline' } = {}) {
-  const { source = 'keychain', present = true, rejected = false, log = '', access = 'write', request = () => ({ status: 201, body: { number: 42, html_url: 'https://github.com/jaylouiz/kan-do/issues/42' } }) } = opts
+  const { source = 'keychain', present = true, rejected = false, log = '', access = 'write', request = () => ({ status: 201, body: { number: 42, html_url: 'https://github.com/juwues/kan-do/issues/42' } }) } = opts
   invokeMock.mockImplementation(async (cmd: string, args?: Record<string, unknown>) => {
     if (cmd === 'secret_status') return { 'github-feedback': { state: 'ok', present, last4: 'abcd', rejected, source } }
     if (isAccessCheck([cmd, args])) {
@@ -131,7 +131,7 @@ describe('useFeedback', () => {
     await feedback.send()
 
     const args = calls('github_request')[0]![1]!
-    expect(args).toMatchObject({ entry: 'github-feedback', method: 'POST', path: '/repos/jaylouiz/kan-do/issues' })
+    expect(args).toMatchObject({ entry: 'github-feedback', method: 'POST', path: '/repos/juwues/kan-do/issues' })
     expect(args.body).toEqual({ title: 'Karte abgeschnitten', body, labels: ['inbox'] })
     expect(feedback.isOpen.value).toBe(false)
     expect(feedback.hasDraft.value).toBe(false)
@@ -145,7 +145,7 @@ describe('useFeedback', () => {
     await fill(feedback)
     await feedback.send()
     toastAddMock.mock.calls[0]![0].actions[0].onClick()
-    await vi.waitFor(() => expect(openUrlMock).toHaveBeenCalledWith('https://github.com/jaylouiz/kan-do/issues/7'))
+    await vi.waitFor(() => expect(openUrlMock).toHaveBeenCalledWith('https://github.com/juwues/kan-do/issues/7'))
   })
 
   it('omits removed context items from the body', async () => {
@@ -188,7 +188,7 @@ describe('useFeedback', () => {
     await feedback.openInBrowser()
     expect(openUrlMock).toHaveBeenCalledTimes(1)
     const url = new URL(openUrlMock.mock.calls[0]![0] as string)
-    expect(url.pathname).toBe('/jaylouiz/kan-do/issues/new')
+    expect(url.pathname).toBe('/juwues/kan-do/issues/new')
     expect(url.searchParams.get('title')).toBe('Karte abgeschnitten')
     expect(url.searchParams.get('labels')).toBe('inbox')
     expect(url.searchParams.get('body')).toContain('Der Titel ist zu lang.')

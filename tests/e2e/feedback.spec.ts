@@ -172,11 +172,11 @@ test.describe('Feedback (web)', () => {
     await toReview(page, 'Ohne Relay')
     await failOverToBrowserPath(page)
     await expect(page.getByTestId('feedback-problem')).toContainText('Direktes Senden ist gerade nicht möglich.')
-    await expect(page.getByTestId('feedback-review-intro')).toContainText('öffentliches Feedback an jaylouiz/kan-do')
+    await expect(page.getByTestId('feedback-review-intro')).toContainText('öffentliches Feedback an juwues/kan-do')
     await context.route('https://github.com/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }))
     const [popup] = await Promise.all([context.waitForEvent('page'), page.getByTestId('feedback-open-browser').click()])
     const url = new URL(popup.url())
-    expect(`${url.origin}${url.pathname}`).toBe('https://github.com/jaylouiz/kan-do/issues/new')
+    expect(`${url.origin}${url.pathname}`).toBe('https://github.com/juwues/kan-do/issues/new')
     expect(url.searchParams.get('title')).toBe('Ohne Relay')
     await expect(dialog(page)).toBeHidden()
   })
@@ -225,7 +225,7 @@ test.describe('Feedback (desktop)', () => {
     await pickCard(page, 'seed-open-1')
     await page.getByTestId('feedback-title').fill('Fokus')
     await page.getByTestId('feedback-next').click()
-    await expect(page.getByTestId('feedback-review-intro')).toContainText('als öffentliches Feedback an jaylouiz/kan-do')
+    await expect(page.getByTestId('feedback-review-intro')).toContainText('als öffentliches Feedback an juwues/kan-do')
     await expect(page.getByTestId('feedback-review-intro')).toBeFocused()
     await page.getByTestId('feedback-back').click()
     await expect(page.getByTestId('feedback-title')).toBeFocused()
@@ -349,7 +349,7 @@ test.describe('Feedback (desktop)', () => {
     const calls = await githubCalls(page)
     expect(calls).toHaveLength(1)
     const [issue] = await githubCalls(page, { method: 'POST', path: '/issues' })
-    expect(issue).toMatchObject({ entry: 'github-feedback', method: 'POST', path: '/repos/jaylouiz/kan-do/issues' })
+    expect(issue).toMatchObject({ entry: 'github-feedback', method: 'POST', path: '/repos/juwues/kan-do/issues' })
     expect(issue!.body).toMatchObject({ title: 'Karte wird abgeschnitten', labels: ['inbox'] })
     expect(issue!.body!.body).toContain('## Description\n\nDer lange Titel läuft aus der Karte.')
     expect(issue!.body!.body).toContain('Konzept ausarbeiten')
@@ -360,7 +360,7 @@ test.describe('Feedback (desktop)', () => {
 
     // The toast opens the issue through the opener, inside the pinned repo.
     await page.getByRole('button', { name: 'Im Browser öffnen' }).click()
-    await expect.poll(async () => (await stubState(page)).openedUrls).toEqual(['https://github.com/jaylouiz/kan-do/issues/4711'])
+    await expect.poll(async () => (await stubState(page)).openedUrls).toEqual(['https://github.com/juwues/kan-do/issues/4711'])
 
     // Sent: the draft is gone.
     await openFeedback(page)
@@ -511,7 +511,7 @@ test.describe('Feedback without a token (desktop)', () => {
     await page.getByTestId('feedback-back').click()
     await expect(page.getByTestId('feedback-public-note')).toHaveText('Dein Feedback wird auf GitHub öffentlich sichtbar. Zum Absenden brauchst du ein GitHub-Konto.')
     await page.getByTestId('feedback-next').click()
-    await expect(page.getByTestId('feedback-review-intro')).toContainText('öffentliches Feedback an jaylouiz/kan-do, angemeldet mit deinem GitHub-Konto')
+    await expect(page.getByTestId('feedback-review-intro')).toContainText('öffentliches Feedback an juwues/kan-do, angemeldet mit deinem GitHub-Konto')
     await expect(page.getByTestId('feedback-fallback-note')).toHaveCount(0)
     await expect(page.getByTestId('feedback-send')).toHaveCount(0)
 
@@ -521,7 +521,7 @@ test.describe('Feedback without a token (desktop)', () => {
     const state = await stubState(page)
     expect(state.openedUrls).toHaveLength(1)
     const url = new URL(state.openedUrls[0]!)
-    expect(`${url.origin}${url.pathname}`).toBe('https://github.com/jaylouiz/kan-do/issues/new')
+    expect(`${url.origin}${url.pathname}`).toBe('https://github.com/juwues/kan-do/issues/new')
     expect(url.searchParams.get('title')).toBe('Titel mit Ümläut & Zeichen')
     expect(url.searchParams.get('labels')).toBe('inbox')
     expect(url.searchParams.get('body')).toContain('Der lange Titel läuft aus der Karte.')
@@ -546,7 +546,7 @@ test.describe('Feedback with a token of a user without write access (desktop)', 
     await expect(dialog(page)).toBeHidden()
     expect(reports).toHaveLength(1)
     expect((await stubState(page)).openedUrls).toEqual([])
-    expect((await githubCalls(page, { accessCheck: true })).map(call => `${call.method} ${call.path}`)).toEqual(['GET /repos/jaylouiz/kan-do'])
+    expect((await githubCalls(page, { accessCheck: true })).map(call => `${call.method} ${call.path}`)).toEqual(['GET /repos/juwues/kan-do'])
   })
 })
 
@@ -566,7 +566,7 @@ test.describe('Feedback with the developer\'s GitHub CLI token (desktop, #280)',
     await expect(dialog(page)).toBeHidden()
     expect(reports).toHaveLength(0)
     const posts = await githubCalls(page, { method: 'POST' })
-    expect(posts.map(call => call.path)).toEqual(['/repos/jaylouiz/kan-do/issues'])
+    expect(posts.map(call => call.path)).toEqual(['/repos/juwues/kan-do/issues'])
     expect((await stubState(page)).calls.filter(c => c.cmd === 'secret_get' && c.args.entry === 'github-feedback')).toEqual([])
   })
 

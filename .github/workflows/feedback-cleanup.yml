@@ -1,7 +1,7 @@
 name: Feedback cleanup
 
 # Deletes relayed feedback FEEDBACK_RETENTION_DAYS after its issue was closed (#744, #787): issues and their
-# `screenshot/<uuid>` branches in jaylouiz/kan-do-feedback. Procedure, token and secret: docs/feedback-retention.md.
+# `screenshot/<uuid>` branches in juwues/kan-do-feedback. Procedure, token and secret: docs/feedback-retention.md.
 # Lives here (not in kan-do-feedback) because the script lives here; the private repo needs no workflow or secret.
 on:
   schedule:
@@ -35,7 +35,7 @@ jobs:
           FEEDBACK_CLEANUP_TOKEN: ${{ secrets.FEEDBACK_CLEANUP_TOKEN }}
         run: |
           if [ -z "$FEEDBACK_CLEANUP_TOKEN" ]; then
-            echo "::error title=Secret FEEDBACK_CLEANUP_TOKEN is missing or empty::Add a fine-grained token for jaylouiz/kan-do-feedback as the repository secret FEEDBACK_CLEANUP_TOKEN (permissions: docs/feedback-retention.md). Nothing was deleted."
+            echo "::error title=Secret FEEDBACK_CLEANUP_TOKEN is missing or empty::Add a fine-grained token for juwues/kan-do-feedback as the repository secret FEEDBACK_CLEANUP_TOKEN (permissions: docs/feedback-retention.md). Nothing was deleted."
             exit 1
           fi
       - name: Delete feedback past retention

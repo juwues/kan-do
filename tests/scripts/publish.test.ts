@@ -21,8 +21,8 @@ describe('publish order', () => {
     expect(line(draft!)).toContain('--draft')
     expect(line(draft!)).toContain('--target abc123')
     expect(line(draft!)).toContain('--notes-file release-notes/0.2.0.md')
-    expect(line(draft!)).toContain('--repo jaylouiz/kan-do')
-    expect(line(publishSteps(input)[0]!)).toBe('gh release edit v0.2.0 --repo jaylouiz/kan-do --draft=false --latest')
+    expect(line(draft!)).toContain('--repo juwues/kan-do')
+    expect(line(publishSteps(input)[0]!)).toBe('gh release edit v0.2.0 --repo juwues/kan-do --draft=false --latest')
   })
 
   it('uploads exactly the versioned bundle, signature and dmg before the manifest', () => {

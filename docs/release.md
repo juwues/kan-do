@@ -1,6 +1,6 @@
 # Releasing kan-do (desktop)
 
-One command publishes a release from your Mac, and the installed app finds it on the public `jaylouiz/kan-do` repository (no token needed), asks you, saves your data, installs it and relaunches. Decisions and rationale: [ADR 009](adr/009-release-pipeline-and-updater.md). Epic: #221, issue #225.
+One command publishes a release from your Mac, and the installed app finds it on the public `juwues/kan-do` repository (no token needed), asks you, saves your data, installs it and relaunches. Decisions and rationale: [ADR 009](adr/009-release-pipeline-and-updater.md). Epic: #221, issue #225.
 
 > **One rule:** no agent ever generates, reads, copies or stores the updater signing key or its password, the Developer ID certificate (`.p12`) or the notarization credentials, and no agent triggers the release workflow or runs a **stable** release (#413 follow-up: the user's decision of 2026-11-17). An agent may run `npm run release <version> -- --dry-run` and, for a pre-release, `npm run release <version> -- --stage alpha|beta` (named explicitly; the guard hook refuses a missing or `stable` stage). Everything else of this document, and every secret, is yours.
 
@@ -19,13 +19,13 @@ One command publishes a release from your Mac, and the installed app finds it on
    Alternatively export `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` for the run; values already set win over the Keychain.
 3. **Back the key up a second time** (password manager, encrypted disk image, ...). **If the key is lost, installed apps can no longer verify updates**: you would have to generate a new key, put the new public key into the app and reinstall by hand everywhere. There is no recovery.
 4. **Paste the public key** into `src-tauri/tauri.conf.json` as `plugins.updater.pubkey` (replacing `REPLACE_WITH_UPDATER_PUBLIC_KEY`) and commit it to `main`. Until then the app reports "Updates sind in diesem Build nicht eingerichtet" and the release script refuses.
-5. **GitHub CLI:** `gh auth login` (the account needs push access to `jaylouiz/kan-do`).
+5. **GitHub CLI:** `gh auth login` (the account needs push access to `juwues/kan-do`).
 6. **Tauri CLI >= 2.11.5.** Older versions do not record the version in the update signature, and the app (`requireSignedVersion`) would refuse every update. Check with `cargo tauri --version`; install or upgrade with:
    ```bash
    cargo install tauri-cli --version "^2" --locked
    ```
    The release script checks this in the preflight, before the build, and refuses with that command.
-7. **Updates token for the app (optional):** the repository is public, so the app checks for updates without a token (unauthenticated, 60 GitHub API requests per hour and IP; a limit shows "try later"). If you want more headroom, open *GitHub-Zugriff* (`/settings/github`) in the desktop app and paste a fine-grained token for `jaylouiz/kan-do` with **Contents: read** only; it is then sent with every check.
+7. **Updates token for the app (optional):** the repository is public, so the app checks for updates without a token (unauthenticated, 60 GitHub API requests per hour and IP; a limit shows "try later"). If you want more headroom, open *GitHub-Zugriff* (`/settings/github`) in the desktop app and paste a fine-grained token for `juwues/kan-do` with **Contents: read** only; it is then sent with every check.
 
 ## Developer ID signing and notarization (optional)
 
@@ -116,11 +116,11 @@ Updates the app downloads itself are not quarantined. Install into a folder you 
 
 ## Download link
 
-The web app's `/welcome` links to `https://github.com/jaylouiz/kan-do/releases/latest` (`lib/appDownload.ts`, #737), the page of the newest **published** release (drafts are ignored). It is not a direct DMG URL because asset names carry the version (`kan-do_<version>_aarch64.dmg`), so `releases/latest/download/<name>` changes with every release. A stable direct link would need a version-less alias asset (e.g. `kan-do.dmg`) uploaded by `scripts/release.mjs`, plus the new URL in `lib/appDownload.ts`.
+The web app's `/welcome` links to `https://github.com/juwues/kan-do/releases/latest` (`lib/appDownload.ts`, #737), the page of the newest **published** release (drafts are ignored). It is not a direct DMG URL because asset names carry the version (`kan-do_<version>_aarch64.dmg`), so `releases/latest/download/<name>` changes with every release. A stable direct link would need a version-less alias asset (e.g. `kan-do.dmg`) uploaded by `scripts/release.mjs`, plus the new URL in `lib/appDownload.ts`.
 
 ## Verify a release (checklist)
 
-- [ ] `gh release view v<version> --repo jaylouiz/kan-do` lists the dmg, the `.app.tar.gz`, its `.sig` and `latest.json`.
+- [ ] `gh release view v<version> --repo juwues/kan-do` lists the dmg, the `.app.tar.gz`, its `.sig` and `latest.json`.
 - [ ] The release is marked *Latest* and not a draft.
 - [ ] An installed older version, without an `updates` token (the case every user has): *Nach Updates suchen* shows the new version, the dialog says data is backed up first, *Installieren und neu starten* installs and relaunches.
 - [ ] After the relaunch `/settings/updates` shows the new version; your tasks are intact and the `pre-update` backup exists in `backups/`.

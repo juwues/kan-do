@@ -9,7 +9,7 @@
 import { isReadMethod } from './public-assets'
 
 /** Where a researcher reports a vulnerability: the public repo's private vulnerability reporting (no personal address). */
-export const SECURITY_CONTACT = 'https://github.com/jaylouiz/kan-do/security/advisories/new'
+export const SECURITY_CONTACT = 'https://github.com/juwues/kan-do/security/advisories/new'
 /** The file says "still maintained" for this long after each request; the Worker is redeployed on every push to `main`. */
 export const SECURITY_VALIDITY_DAYS = 180
 export const FILE_CACHE = 'public, max-age=3600'

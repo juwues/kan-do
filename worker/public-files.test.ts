@@ -41,7 +41,7 @@ describe('security.txt (RFC 9116)', () => {
     expect(res.headers.get('Content-Type')).toBe('text/plain; charset=utf-8')
     const body = await res.text()
     expect(body).toContain(`Contact: ${SECURITY_CONTACT}`)
-    expect(SECURITY_CONTACT).toMatch(/^https:\/\/github\.com\/jaylouiz\/kan-do\/security\/advisories\/new$/)
+    expect(SECURITY_CONTACT).toMatch(/^https:\/\/github\.com\/juwues\/kan-do\/security\/advisories\/new$/)
     expect(body).toContain('Expires: 2027-05-30T10:00:00.000Z')
     expect(SECURITY_VALIDITY_DAYS).toBe(180)
     expect(body).toContain('Canonical: https://app.example/.well-known/security.txt')
