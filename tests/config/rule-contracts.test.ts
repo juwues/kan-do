@@ -65,6 +65,12 @@ describe('drag and drop (useBoardDndKit)', () => {
     expect(filesMatching(rooted, files)).toEqual([])
   })
 
+  it('no :has() on a card or a part of one (#1135: WebKit restyles every card under it each time a drag moves a card)', () => {
+    // the subject compound is a card, its wrapper, its footer or the timebox chip; `.task-list`, `.task-stack` are not
+    const onCard = /\.(task|task-wrapper|task-footer|chip|chip-slot)(?![\w-])[^\s,{}>+~]*:has\(/
+    expect(filesMatching(onCard, files)).toEqual([])
+  })
+
   it('a list item renders one root node: no <template v-for> around board items (#146)', () => {
     const board = files.filter(({ file }) => file.startsWith('components/board/') || file.startsWith('components/task/'))
     expect(filesMatching(/<template\s+v-for/, board)).toEqual([])

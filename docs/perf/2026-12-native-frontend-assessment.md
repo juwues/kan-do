@@ -84,6 +84,7 @@ Sandboxed Tauri window (WKWebView) vs headless Chromium, same production build, 
 ### 1. Stay in the webview and fix the remaining costs ✅ recommended first
 
 - Targets, from the measurements: dnd-kit's per-card `getAnimations()` (#1135), the 60 Hz cap (#1136), skipping off-screen cards in the hit test (#1137). The suspected restyle and `:has()` costs did not show up in WKWebView.
+- Correction after #1135: the sort-step cost was a restyle after all. Card-level `:has()` rules made WebKit restyle every card at each sort step; `getAnimations()` was only the first call to force it. With those rules replaced and off-screen cards skipped (#1137), a 300-task drag runs at 120 to 122 fps in WKWebView (was 90); details in `2026-12-webview-drag-profile.md`, "Correction".
 - Cost: days. Keeps the web and phone versions, every test, the design system and the agent tooling.
 
 ### 2. Native frontend in Swift with the current look
