@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { buildPrefilledUrl, MAX_URL_LENGTH } from '~/lib/feedback/trimPrefilledUrl'
 import type { IssueBodyInput } from '~/lib/feedback/types'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, afterAll } from 'vitest'
 import { buildDemoBoard, DEMO_TOPIC_STYLES } from '~/lib/demo-board'
 import { isDemoTaskId } from '~/lib/demoIds'

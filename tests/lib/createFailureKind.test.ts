@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { CreateLookupError, CreateWaitingError, createFailureKind, createOutcomeUnknown, isCreateWaiting, pushFailureScope } from '~/lib/integrationHealth'
 import { SourceNotConfiguredError } from '~/integrations/sources/types'

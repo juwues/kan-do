@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #132: with a topic focus on, the capacity line counts the same scope as the list it sits in, so Wartet cards of
  * hidden topics do not use up the day. Real Pinia stores.

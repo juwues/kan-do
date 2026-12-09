@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #551: the Apple Reminders task source over the native bridge (`lib/reminders.ts`, mocked here): identity of one-off
  * and recurring reminders (E2), list roles, the done tick both ways with its `occurrenceDate`, the answers of the bridge

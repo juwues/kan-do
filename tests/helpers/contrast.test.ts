@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { compositeOver, contrastRatio, relativeLuminance, worstContrast } from '../e2e/helpers/contrast'
 

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { buildGroupingOptions } from '~/utils/groupingOptions'
 import type { NotionCustomPropertyConfig } from '~/types/notion'

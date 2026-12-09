@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #845: the size of the interface is an additive field of `settings-store`. Stored state from before it hydrates to
  * 100, a value that is no step reads as 100, hydrating writes nothing (#273), the setter persists and ignores non-steps.

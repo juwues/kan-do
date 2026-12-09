@@ -1,3 +1,4 @@
+// @vitest-environment node
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * #770: an update does not write a cleared time box or an unset value-mode "unplanned" flag, so the page read after

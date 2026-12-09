@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #949 D5 (#990 review round 2): a card that a fetch now lists as a row of another task (Notion sub-items switched on in
  * the settings with a relation the board's question did not offer) leaves the board; a Jetzt card's running timer stops

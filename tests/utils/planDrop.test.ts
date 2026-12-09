@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The rule of the drag between "Alle Aufgaben" and Offen (#355): what a drop means, and which cards the side takes.
  */

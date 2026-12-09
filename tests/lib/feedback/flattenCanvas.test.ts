@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { arrowHead, fitSize, isMark, normaliseRect, strokeWidth, toBitmapPoint, FLATTEN_MAX_WIDTH } from '~/lib/feedback/flattenCanvas'
 

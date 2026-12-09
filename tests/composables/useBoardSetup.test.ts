@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
 // "Set up" is the exact negation of the condition under which pages/tasks.vue sends a user to /welcome (#561)

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest'
 import { keysForText, normalizeText, recordTranslation, resetRecorder } from '~/lib/copy-editor/recorder'
 

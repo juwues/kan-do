@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { collectNames, isMerge, renameField, renameInList, renameVerdict, trimName } from '~/lib/topicNames'
 

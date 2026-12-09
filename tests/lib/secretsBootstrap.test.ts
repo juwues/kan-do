@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { bootstrapSecrets, type BootstrapDeps } from '~/lib/secretsBootstrap'
 import { persistOmitFor, SECRET_STATE_LOCATIONS, SECRET_STATE_PATHS } from '~/lib/secrets'

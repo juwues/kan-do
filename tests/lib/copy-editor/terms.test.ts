@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { blockingIssues, matchesForm, termIssues, type TermEntry } from '~/lib/copy-editor/terms'
 import { matchesAvoidForm } from '../../../scripts/copy-terms.mjs'

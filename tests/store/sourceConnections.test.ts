@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #320: the pure state transitions of connect and disconnect on `boardConfig.sources`, as sequences.
  * The async flows (fetch, Keychain, flush) are in tests/composables/useSourceConnections.test.ts.

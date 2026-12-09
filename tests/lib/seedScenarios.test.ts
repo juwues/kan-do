@@ -1,3 +1,4 @@
+// @vitest-environment node
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, expect, it } from 'vitest'
 import { buildSeedPlan, isSeedMode, SEED_MODES } from '~/lib/seedScenarios'

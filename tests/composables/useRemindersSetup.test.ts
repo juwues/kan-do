@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #552: the state of the Apple Reminders setup over the native bridge (`lib/reminders.ts`, mocked here): the access step
  * (never prompting by itself, granted, denied, a prompt that ends denied), the answers per list (Thema by default, all

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #600: stored `taskStatistics` from before work sessions existed still loads, a malformed stored list never reaches
  * the page, and hydrating writes nothing (#273).

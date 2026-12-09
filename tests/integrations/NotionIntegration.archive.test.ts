@@ -1,3 +1,4 @@
+// @vitest-environment node
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * #1076: Notion answers an archive of a page that is in the trash already with a 400 ("Can't edit block that is

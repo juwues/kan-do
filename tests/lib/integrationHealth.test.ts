@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { classifySyncFailure, emptySourceHealthMap, healthNeedsWriteBack, pushFailureScope, rateLimitOf, normalizeIntegrationHealthState, sourceProblems } from '~/lib/integrationHealth'
 import type { SourceHealth } from '~/types/integration'

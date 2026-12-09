@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { buildIssueBody, previewLines } from '~/lib/feedback/buildIssueBody'
 import type { ElementInfo, IssueBodyInput } from '~/lib/feedback/types'

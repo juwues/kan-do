@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest'
 import { ref } from 'vue'
 import { useBoardDragState } from '~/composables/useBoardDragState'

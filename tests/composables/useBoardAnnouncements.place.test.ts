@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #375: the Offen column is headed "Heute" on the place "Alle" and "Offen" on "Heute". A drag announcement names
  * the column as its headline reads on the place that shows, so the spoken and the visible name never disagree.

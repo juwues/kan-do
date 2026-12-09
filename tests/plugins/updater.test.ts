@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #746: the launch update check runs only while "Automatisch nach Updates suchen" is on. Off: no request at all, not even
  * the version read; the manual check on /settings/updates is the user's own action and is not gated.

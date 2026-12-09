@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #746: the automatic update check setting is an additive field of `settings-store`. Stored state from before it hydrates
  * to on, a malformed value reads as on, hydrating writes nothing (#273), the setter persists and survives a reload.

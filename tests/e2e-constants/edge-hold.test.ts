@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { EDGE_HOLD_DWELL_MS } from '../e2e/helpers/constants'

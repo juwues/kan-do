@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { buildMenuLabels, isMenuActionId, MENU_ACTION_IDS, menuActionHandlers, type MenuDeps } from '~/lib/nativeMenu'
 

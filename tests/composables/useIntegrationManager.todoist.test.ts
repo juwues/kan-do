@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #340 N1: `fetchTasks` with the real `TodoistIntegration` and only the SDK and the network replaced. The
  * Sync API request for the tasks completed today answers 410 text/plain (retired endpoint, #343) and must

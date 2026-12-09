@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #306: the working-hours setting is an additive field of `settings-store`. Stored state from before it hydrates to
  * automatic (null), a malformed value reads as automatic, hydrating writes nothing (#273), the setter persists.

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * #357: Notion statuses that mean "not planned". Without the mapping nothing changes; with it the pages in those

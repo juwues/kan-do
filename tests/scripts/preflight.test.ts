@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { PLACEHOLDER_PUBKEY } from '../../scripts/release/config.mjs'
 import { formatChecks, parseTauriCliVersion, refusals, runChecks, tauriCliSupportsSignedVersion } from '../../scripts/release/preflight.mjs'

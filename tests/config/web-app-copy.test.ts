@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** #762: the web build is called "Web-App" / "web app", never "public cloud version", and its welcome intro promises no Notion or Todoist. */
 import { describe, expect, it } from 'vitest'
 import de from '~/i18n/locales/de.json'

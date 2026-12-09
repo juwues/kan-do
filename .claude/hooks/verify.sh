@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Stop hook: block Claude from finishing while lint / typecheck / design scans / unit tests fail.
 # Exit 2 feeds stderr back to Claude so it keeps working; exit 0 lets it stop.
-# Mirrors `npm run verify` (plus the rendered design scan); E2E runs in the pre-merge hook.
+# Mirrors `npm run verify` (plus the rendered design scan); E2E runs in the pre-merge hook. Lint, typecheck and
+# design:detect run beside the unit tests, the rendered scan after them (#1127); the ledger row lists each step's seconds.
 # Sprint tier (#955, the user's decision of 2026-12-01, limited to `next`): a branch that targets the sprint integration
 # branch `next` (`scripts/sprint-base.mjs`) runs lint, typecheck, design:detect, the unit tests of code changed against
 # `origin/next`, the config and ratchet tests (`tests/config`, which `--changed` misses) and the rendered design scan of
@@ -34,6 +35,23 @@ log_check() {
   f="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/agent-ledgers/checks.tsv" || return 0
   mkdir -p "${f%/*}" && (IFS=$'\t'; printf '%s\t%s\n' "$(date '+%F %T')" "$*") >>"$f"
 }
+
+# The checks run as background jobs (#1127): when the hook ends early (killed at its timeout, interrupted), no check may
+# run on behind it; their output directories go with the hook in every case.
+jobs_dirs=()
+kill_tree() {
+  local child
+  for child in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$child"; done
+  kill "$1" 2>/dev/null
+}
+stop_jobs() {
+  local child
+  for child in $(pgrep -P $$ 2>/dev/null); do kill_tree "$child"; done
+  [ ${#jobs_dirs[@]} -eq 0 ] || rm -rf "${jobs_dirs[@]}"
+}
+trap stop_jobs EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
 
 main=$(kando_toplevel "$project_dir")
 messages=()
@@ -87,45 +105,72 @@ verify_root() {
     return 0
   fi
 
-  run() {
+  # The checks run side by side (#1127): lint, typecheck and design:detect start in the background while the unit tests
+  # run, so the hook takes about as long as its slowest check instead of their sum. Every job is awaited; a failure names
+  # every failing step in a fixed order. Each job writes "<exit code> <seconds>" to <label>.rc and its output to <label>.out.
+  local jobs_dir labels=() pids=() label
+  jobs_dir=$(mktemp -d "${TMPDIR:-/tmp}/kando-verify-jobs.XXXXXX")
+  jobs_dirs+=("$jobs_dir")
+  job() {
     local label=$1
     shift
-    local out
-    if ! out=$("$@" 2>&1); then
-      echo $((blocks + 1)) >"$counter"
-      log_check verify "${branch:--}" "$tier" - "$SECONDS" "fail:$label" - "$fp"
-      {
-        echo "Verification failed${where} at: $label ($*)"
-        echo "Fix the problems below, then finish again."
-        echo "$out" | tail -40
-      } >&2
-      exit 2
-    fi
+    labels+=("$label")
+    (
+      local started=$SECONDS rc=0
+      "$@" >"$jobs_dir/$label.out" 2>&1 || rc=$?
+      echo "$rc $((SECONDS - started))" >"$jobs_dir/$label.rc"
+    ) &
+    pids+=($!)
   }
-
-  run lint npm run lint:ci
-  run typecheck npm run typecheck
-  run design-detect npm run design:detect
+  job lint npm run lint:ci
+  job typecheck npm run typecheck
+  job design-detect npm run design:detect
   if [ "$tier" = sprint ]; then
     # `--changed origin/next` runs the tests that import a changed file (base `next` implies the ref exists, sprint-base.mjs);
     # the config and ratchet tests read files, not imports, so `--changed` misses them (#973: PR #964 went red in CI).
-    run unit-tests npx vitest run --changed "origin/$base" --passWithNoTests
-    run config-tests npx vitest run tests/config tests/scripts/e2e-gate.test.ts
+    job unit-tests npx vitest run --changed "origin/$base" --passWithNoTests
+    wait "${pids[@]: -1}"
+    job config-tests npx vitest run tests/config tests/scripts/e2e-gate.test.ts
   else
-    run unit-tests npx vitest run
+    job unit-tests npx vitest run
   fi
+  wait "${pids[@]}"
+  pids=()
+
+  # Step seconds for the ledger row's fifth column (#1127), e.g. lint=33,typecheck=64,design-detect=1,unit-tests=80.
+  local times="" failed=() rc secs
+  for label in "${labels[@]}"; do
+    read -r rc secs <"$jobs_dir/$label.rc" 2>/dev/null || { rc=1; secs=0; }
+    times+="${times:+,}$label=$secs"
+    [ "$rc" = 0 ] || failed+=("$label")
+  done
+  if [ ${#failed[@]} -gt 0 ]; then
+    echo $((blocks + 1)) >"$counter"
+    log_check verify "${branch:--}" "$tier" "$times" "$SECONDS" "fail:${failed[0]}" - "$fp"
+    {
+      echo "Verification failed${where} at: ${failed[*]}"
+      echo "Fix the problems below, then finish again."
+      for label in "${failed[@]}"; do
+        echo "--- $label"
+        tail -40 "$jobs_dir/$label.out"
+      done
+    } >&2
+    exit 2
+  fi
+
   # Rendered Impeccable scan (contrast, tiny text) when a design-path file changed and was not scanned as it is now; on a
   # sprint branch too, judged on its own change against `origin/next` (#973).
   # Exit 2 = the scan could not run (no Chromium, failed build, server timeout): not a finding, so it warns and does not block.
   if [ -f scripts/design-scan.mjs ]; then
-    local scan_out scan_rc=0
+    local scan_out scan_rc=0 scan_started=$SECONDS
     scan_out=$(node scripts/design-scan.mjs 2>&1) || scan_rc=$?
+    times+=",scan=$((SECONDS - scan_started))"
     case "$scan_rc" in
       0) ;;
       2) messages+=("verify hook${where}: rendered design scan could not run, skipped: $(printf '%s' "$scan_out" | tail -5)") ;;
       *)
         echo $((blocks + 1)) >"$counter"
-        log_check verify "${branch:--}" "$tier" - "$SECONDS" fail:design-scan - "$fp"
+        log_check verify "${branch:--}" "$tier" "$times" "$SECONDS" fail:design-scan - "$fp"
         {
           echo "Verification failed${where} at: design-scan (node scripts/design-scan.mjs)"
           echo "Fix the problems below, then finish again."
@@ -135,7 +180,7 @@ verify_root() {
         ;;
     esac
   fi
-  log_check verify "${branch:--}" "$tier" - "$SECONDS" pass - "$fp"
+  log_check verify "${branch:--}" "$tier" "$times" "$SECONDS" pass - "$fp"
 }
 
 roots=("$main")

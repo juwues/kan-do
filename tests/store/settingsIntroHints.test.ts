@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #800: the intro hints' record is an additive field of `settings-store`. Stored state from before it hydrates to
  * `null` (no hints for an existing install), a malformed value reads as `null`, hydrating writes nothing (#273), and

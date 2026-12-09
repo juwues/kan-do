@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #551: how `mergeTasks` treats a Reminders task. `Task.reminders` is replaced by every fetch unless a push is outstanding,
  * kan-do's own time box, priority, ad-hoc marker and time spent stay (a reminder carries none), a recurring occurrence is

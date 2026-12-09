@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { PLATFORM_KEYS, assetApiUrl, assetNames, buildManifest, renderManifest, signedVersion } from '../../scripts/release/manifest.mjs'
 

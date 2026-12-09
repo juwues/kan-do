@@ -1,3 +1,4 @@
+// @vitest-environment node
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * #949: Notion sub-items as sub tasks. The fetch reads the database's sub-item relation and splits the list by D2;

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { CURRENT_SCHEMA_VERSION, isDataEnvelope, storesToMirror, type DataEnvelope } from '~/utils/dataFile/envelope'
 import { MIGRATIONS, migrateTaskSources, runMigrations, type Migration } from '~/utils/dataFile/migrations'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The swap (#162): the incoming task takes over Jetzt, the running one goes to Wartet, one undo toast.
  * Real Pinia stores and real useTaskSync; only the integrations and UI side effects are mocked.

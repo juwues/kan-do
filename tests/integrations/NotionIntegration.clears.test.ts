@@ -1,3 +1,4 @@
+// @vitest-environment node
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * #780: the user's "Timebox entfernen" and "Als geplant markieren" reach Notion. `updateTask` writes the clear only for a

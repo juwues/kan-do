@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import {
   APPLE_VARIABLES, SECRET_VARIABLES, containerVerification, buildSigningEnv, githubEnv, identityInstalled, installedIdentityName, isDeveloperIdCertificateName,

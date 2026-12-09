@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** kd#131: the days a done task may be moved to, and the completion time stored for a chosen day. */
 import { describe, expect, it } from 'vitest'
 import { completedAtForDay, doneDayBounds } from '~/lib/doneDay'

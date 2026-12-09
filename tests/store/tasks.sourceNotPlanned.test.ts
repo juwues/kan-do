@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #357: a connection may have a planning state of its own (Notion with "not planned" statuses mapped).
  * `Task.sourceNotPlanned` holds what the source said last; `mergeTasks` changes kan-do's marker only when that

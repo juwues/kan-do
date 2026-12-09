@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { flattenMessages, getLeaf, nestedMessage, parityProblems, placeholdersOf, setLeaf } from '~/lib/copy-editor/messages'
 

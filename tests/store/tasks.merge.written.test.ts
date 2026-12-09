@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #390: a fetch that began before a task's write went through is older than that write, so a task the list
  * does contain keeps its local state too (not only a task the list lacks, #357): the next fetch decides.

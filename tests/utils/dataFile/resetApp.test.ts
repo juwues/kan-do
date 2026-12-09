@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { PERSISTED_KEYS } from '~/lib/dataStorage'
 import { SECRET_ENTRIES, SECRET_STATE_LOCATIONS } from '~/lib/secrets'

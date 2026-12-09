@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #344: a Todoist reopen made while the source was unreachable is replayed from the `pendingSync` marker, also
  * after a restart. The marker records whether Todoist holds the task as completed (`upstreamDone`), so the replay
