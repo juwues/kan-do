@@ -78,8 +78,8 @@ describe('sprintBase (#955)', () => {
   })
 
   it('lets gh-merge-base decide in both directions', () => {
-    const { dir, git, commit } = repo({ nextAhead: false })
-    git('checkout', '-qb', 'feat/5-x', 'origin/next')
+    const { dir, git, commit } = repo()
+    git('checkout', '-qb', 'feat/5-x', 'origin/main')
     commit('b')
     git('config', 'branch.feat/5-x.gh-merge-base', 'next')
     expect(base(dir)).toBe('next')
@@ -102,6 +102,24 @@ describe('sprintBase (#955)', () => {
     expect(base(dir)).toBe('next')
     git('update-ref', '-d', 'refs/remotes/origin/next')
     expect(base(dir)).toBe('main')
+  })
+
+  // a hardening on a branch off `next` leaves origin/next behind (GitHub deletes only the PR's head): a stale config must
+  // not keep a light tier while next holds nothing main lacks, at a sprint start either
+  it('reads main for a gh-merge-base of next while origin/main already contains origin/next', () => {
+    const { dir, git, commit } = repo()
+    git('checkout', '-q', 'main')
+    git('merge', '-q', '--no-ff', '-m', 'hardening', 'next')
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    git('checkout', '-qb', 'feat/9-x', 'origin/main')
+    commit('b')
+    git('config', 'branch.feat/9-x.gh-merge-base', 'next')
+    expect(base(dir)).toBe('main')
+    const start = repo({ nextAhead: false })
+    start.git('checkout', '-qb', 'feat/10-x', 'origin/next')
+    start.commit('b')
+    start.git('config', 'branch.feat/10-x.gh-merge-base', 'next')
+    expect(base(start.dir)).toBe('main')
   })
 
   it('reads the integration branch itself as main (hardening runs there and targets main)', () => {

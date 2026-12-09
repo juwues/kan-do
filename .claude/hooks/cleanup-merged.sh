@@ -106,9 +106,13 @@ free_worktree() {
     run git worktree remove "$wt" || { skipped+=("$branch (worktree removal failed)"); return 1; }
   fi
 }
-# `next` stays while origin has it (after the fetch --prune above): a sprint's integration branch is shared work (#955)
+# `next` stays while origin has it with work of its own (after the fetch --prune above): a sprint's integration branch is
+# shared work (#955). An origin/next that origin/main already contains (left over after a hardening merge) holds none,
+# so a merged local `next` and its worktree go like any other merged branch (a stale one blocks the next `checkout -B next`)
 next_on_origin=0
-git show-ref --verify --quiet refs/remotes/origin/next && next_on_origin=1
+git show-ref --verify --quiet refs/remotes/origin/next \
+  && ! git merge-base --is-ancestor refs/remotes/origin/next refs/remotes/origin/main 2>/dev/null \
+  && next_on_origin=1
 while read -r branch oid; do
   [ -n "$branch" ] && [ "$branch" != "main" ] || continue
   [ "$branch" = next ] && [ "$next_on_origin" = 1 ] && continue

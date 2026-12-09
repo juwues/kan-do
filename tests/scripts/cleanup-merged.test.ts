@@ -61,4 +61,13 @@ describe('cleanup-merged.sh and the sprint branch next (#955)', () => {
     expect(run().status).toBe(0)
     expect(branches()).toEqual(['main'])
   })
+
+  it('removes the local next when origin/next is left over with nothing main lacks (hardening on a branch off next)', () => {
+    const { git, run, branches } = setup()
+    git('merge', '-q', '--no-ff', '-m', 'hardening', 'next')
+    git('push', '-q', 'origin', 'main')
+    expect(run().status).toBe(0)
+    expect(branches()).toEqual(['main'])
+    expect(git('ls-remote', '--heads', 'origin', 'next')).not.toBe('') // origin's next is left alone
+  })
 })

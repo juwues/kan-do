@@ -16,7 +16,7 @@ Sprint tier (#955, limited to `next`): on a branch that `scripts/sprint-base.mjs
 
 ## Cleanup after a merge
 
-`cleanup-merged.sh` (SessionStart; its header lists the safety rules): removes worktrees and branches of merged PRs (into `main` or the sprint branch `next`; `next` itself stays while origin has it) and the `proto/*` branches of closed issues. After merging a PR yourself, run it right away; `--dry-run` previews.
+`cleanup-merged.sh` (SessionStart; its header lists the safety rules): removes worktrees and branches of merged PRs (into `main` or the sprint branch `next`; `next` itself stays while origin has it with commits `main` lacks) and the `proto/*` branches of closed issues. After merging a PR yourself, run it right away; `--dry-run` previews.
 
 ## Guard hook
 

@@ -7,17 +7,18 @@
 ## Integration branch
 
 `next`: created from `main` at each sprint start by the coordinator (ref commands only), deleted on origin by the
-hardening merge. It never deploys: CI pushes run on `main` only (`.github/workflows/ci.yml`), releases on tags, and Workers
+hardening merge: GitHub deletes a merged PR's head (`delete_branch_on_merge`), so the hardening PR's head is `next` itself
+(an agent's `git push origin --delete next` is refused by auto mode). It never deploys: CI pushes run on `main` only (`.github/workflows/ci.yml`), releases on tags, and Workers
 Builds builds only `production` and `proto/*` (`scripts/workers-preview.mjs` `branchKind`; the dev instance has
 non-production builds off, ADR 021). `tests/config/sprint-profile.test.ts` keeps these facts and the name in step.
 
 ## Light checks
 
-How the hooks tell a sprint branch: `scripts/sprint-base.mjs` (header) prints `next` while `origin/next` exists, for a branch
+How the hooks tell a sprint branch: `scripts/sprint-base.mjs` (header) prints `next` while `origin/next` exists with commits `origin/main` lacks, for a branch
 whose `branch.<b>.gh-merge-base` is `next` or that holds a commit only `origin/next` has; anything else, and `next` itself,
 is `main`. A sprint build may set `git config branch.<b>.gh-merge-base next` right after `git reset --keep origin/next` (then
-`gh pr create` defaults to `next` too); without it the first builds of a sprint, while `next` still equals `main`, get the
-full checks. The worktree comes with `node_modules` installed from `main`: after the reset run `npx npm@11.19.0 ci` when `package-lock.json` differs from `origin/main` (a stale `@nuxt/ui` failed `tests/config` at pre-push, twice in one run, 10 min).
+`gh pr create` defaults to `next` too); the first builds of a sprint, while `next` still equals `main`, get the full checks
+either way. The worktree comes with `node_modules` installed from `main`: after the reset run `npx npm@11.19.0 ci` when `package-lock.json` differs from `origin/main` (a stale `@nuxt/ui` failed `tests/config` at pre-push, twice in one run, 10 min).
 
 | Check | Sprint branch / PR into `next` | Everything else |
 |---|---|---|
@@ -48,8 +49,10 @@ error. Done when its build log (under `~/Library/Caches/kan-do-next`) has a line
 One run per sprint, normally without the user, ending in one PR `next` → `main` (agent-workflow "Hardening" is the loop;
 these are kan-do's steps, in order):
 
-1. **Where**: on `next` itself (`spec.sh harden --branch next`). A hardening branch off `next` first sets
-   `git config branch.<b>.gh-merge-base main`, so the hooks run the full set (`scripts/sprint-base.mjs`).
+1. **Where**: on `next` itself (`spec.sh harden --branch next`), never on a branch off `next`: the merge deletes only the
+   PR's head, and a branch off it left `next` on origin for the user to delete (#1126). A `next` left over that way is
+   harmless (`scripts/sprint-base.mjs` and `cleanup-merged.sh` treat it as no sprint) and the next sprint start
+   fast-forwards it.
 2. **Revert, then update**: revert the squash commits of the issues the user dropped (tracker rows `dropped`, their PRs
    in `gh pr list --base next --state merged`), then `git merge origin/main`.
 3. **Deferred items**: collect every merged sprint PR's `## Deferred to hardening`
