@@ -17,6 +17,7 @@ mod relaunch;
 mod reminders;
 mod secrets;
 mod updater;
+mod webview_rate;
 mod window_state;
 
 use std::ffi::OsStr;
@@ -179,6 +180,9 @@ pub fn run() {
       app.manage(secrets::Secrets::native(&keychain_service).with_gh_cli(gh_cli));
       app.manage(data_file::DataFile::for_app(app.handle(), dirs));
       app.state::<data_file::DataFile>().start_watcher();
+      // 120 Hz on a ProMotion display: lift WebKit's 60 fps preference on the main window (#1136, private API, falls
+      // back to 60 Hz). Before the probe, so its explicit `fps-capped` A/B value wins in a profiling run.
+      webview_rate::lift_60fps_cap(app.handle());
       // Frame-timing profile only (debug build plus `KANDO_PERF_WEBKIT`, docs/perf/2026-12-webview-drag-profile.md).
       perf_probe::apply(app.handle());
       Ok(())
