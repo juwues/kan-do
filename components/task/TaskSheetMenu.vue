@@ -2,12 +2,13 @@
 @component TaskSheetMenu
 @kind component
 @category action
-@description The task menu of the task sheet (#705, reverses #244's footer row): one ⋯ button holding open in source, move to source, the ad-hoc mark, copy id and Delete
+@description The task menu of the task sheet (#705, reverses #244's footer row): one ⋯ button holding open in source, move to source, planning for today, the ad-hoc mark, copy id and Delete
 @usage <TaskSheetMenu :delete-label="…" :open-label="…" :move-targets="targets" :adhoc="task.isUnplanned === true" @delete="…" @open="…" @move="…" @update:adhoc="…" @copy-id="…" /> in the title row of the task sheet, left of the close button on desktop, beside the title in the drawer
 @avoid Only the task sheet's task-level actions; card actions are TaskCardContextMenu. Not for actions used all the time: those are rows of the sheet.
 @responsibility
 - One quiet ghost icon button (`i-ph-dots-three-bold`, aria label `task.detail.menuLabel`) that opens a dropdown, end-aligned: open in source, move to source (a sub-menu of the targets, disabled ones with their hint, as in the card menu); the task's own entries, "Kam spontan dazu" and "ID kopieren"; Delete last in the error tone. Groups are set apart by the menu's separator
 - Open and move only exist on boards with a connected source; a Local board's menu holds the task's own entries and Delete
+- Planning for today (#1130, replaces the sheet's Heute switch of #795): an action, not a checkbox (D3): "Für heute einplanen" or, when planned, "Nicht für heute planen" (decided terms plan-for-today / not-today), emitting `update:planned`; on a Jetzt task it is disabled with the hint "Jetzt gehört immer zu heute." (`plannedFixed`); no entry for a done task (`planned` undefined). First of the task's own entries
 - "Kam spontan dazu" (ad-hoc work, #846; reverses the switch in Metadaten of #796) is a checkbox entry: the check mark carries the state, selecting it emits `update:adhoc` and keeps the menu open, so the label under the title is seen to follow
 - "ID kopieren" (#846) only emits: the host copies and reports. The id is shown nowhere in the sheet
 - No Delete for a task whose source is read-only (`deleteLabel` null); the task's own entries always exist, so the button always renders
@@ -37,7 +38,7 @@ import type { SourceId } from '~/types/taskSource'
 
 defineOptions({ name: 'TaskSheetMenu' })
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** "In Notion öffnen"; null or empty when the task has no link to open */
   openLabel?: string | null
   /** The other sources the task can move to; empty on a single-source board */
@@ -46,7 +47,17 @@ const props = defineProps<{
   deleteLabel: string | null
   /** The task is marked as ad-hoc work (`task.isUnplanned`): the entry is checked */
   adhoc?: boolean
-}>()
+  /** The task is planned for today; undefined = no entry (a done task) */
+  planned?: boolean
+  /** The plan cannot change (a Jetzt task is always today's): the entry is disabled with its hint */
+  plannedFixed?: boolean
+}>(), {
+  openLabel: null,
+  adhoc: false,
+  // A default keeps an absent `planned` undefined (no entry): Vue casts an absent boolean prop to false otherwise
+  planned: undefined,
+  plannedFixed: false,
+})
 
 const emit = defineEmits<{
   open: []
@@ -54,6 +65,7 @@ const emit = defineEmits<{
   delete: []
   'update:adhoc': [value: boolean]
   'copy-id': []
+  'update:planned': [value: boolean]
 }>()
 
 const { t } = useI18n()
@@ -78,7 +90,17 @@ const groups = computed<DropdownMenuItem[][]>(() => {
   const destructive: DropdownMenuItem[] = props.deleteLabel
     ? [{ label: props.deleteLabel, icon: ICONS.delete, color: 'error', onSelect: () => emit('delete') }]
     : []
+  const today: DropdownMenuItem[] = props.planned === undefined
+    ? []
+    : [{
+        label: props.planned ? t('task.contextMenu.notToday') : t('task.contextMenu.planForToday'),
+        icon: props.planned ? 'i-ph-sun-dim' : 'i-ph-sun',
+        disabled: props.plannedFixed === true,
+        ...(props.plannedFixed ? { description: t('task.field.plannedTodayHint') } : {}),
+        onSelect: () => emit('update:planned', !props.planned),
+      }]
   const own: DropdownMenuItem[] = [
+    ...today,
     {
       type: 'checkbox',
       label: t('task.field.adhocSwitch'),

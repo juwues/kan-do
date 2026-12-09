@@ -7,7 +7,7 @@
 @avoid Not a list of tasks (the board) and not the note (TaskDetailNotes). The next step on a board card is TaskCardNextStep. A sub task is never a card.
 @responsibility
 - Reads and writes through `useSubtasks` (every change goes through `useTaskSync.editSubtasks`); holds no list of its own
-- Empty (test round 1 of #948, user, 2026-12-03: "more sophisticated, aligned with other empty states"): EmptyState (list icon, "Noch keine Teilaufgaben.", the subline) and below it the ways to start as soft neutral buttons, "Teilaufgabe hinzufügen" (opens the add field; the empty state steps aside while it is open) and, where "Unterteilen" is offered (`useSubtaskSuggestion`, #948 D2: Mac app, Apple Intelligence available), "Schritte vorschlagen": the same request as the carried-over question, loading on the button, the steps become rows and the first row's checkbox takes the focus; a failure toasts and gives the button its focus back. Neutral, not the primary: the sheet's green lamp stays with the task's own action
+- Empty (test round 1 of #948; #1130, user: diverged from EmptyState, which stays left-aligned on the page's reading axis): centred in the pane, the list icon (light, 24 px, `text-dimmed`) leading the sentence "Noch keine Teilaufgaben" (no full stop, the user's request), the subline centred under it, and below them the ways to start as soft neutral buttons, "Teilaufgabe hinzufügen" (opens the add field; the empty state steps aside while it is open) and, where "Unterteilen" is offered (`useSubtaskSuggestion`, #948 D2: Mac app, Apple Intelligence available), "Schritte vorschlagen": the same request as the carried-over question, loading on the button, the steps become rows and the first row's checkbox takes the focus; a failure toasts and gives the button its focus back. Neutral, not the primary: the sheet's green lamp stays with the task's own action
 - Rows (SubtaskRow) in a list named "Teilaufgaben"; a ticked row stays in place
 - Add row (test round 1: "a usual, common pattern, no soft button"): under a list, one quiet full-width row, a plus in the checkboxes' column and "Teilaufgabe hinzufügen" with its text starting at the same x as the row titles' text (test round 2: the label and the open field both sit past the title editor's inline padding), muted until hovered (a ghost button: no fill at rest). It opens the field in its place: Enter adds the typed title at the end and keeps the focus in the field; Escape drops the draft and closes it (the focus goes back to the row); leaving the field adds what was typed and closes it. A pasted text of several lines becomes one row per line (list marks cut off, `parseSubtaskLines`), a one-line paste is ordinary text
 - Delete: at once, with a toast "Teilaufgabe gelöscht" that offers "Rückgängig" (the row comes back where it stood)
@@ -35,12 +35,14 @@
       </template>
     </UCollapsible>
 
-    <!-- Empty: EmptyState's icon, sentence and subline, with the ways to start below it -->
-    <div v-if="showEmpty" class="pt-2" data-testid="subtask-empty">
-      <EmptyState icon="i-ph-list-checks-light" :subline="t('task.subtasks.emptyHint')">
+    <!-- Empty (#1130): centred in the pane, the list icon leading the sentence, the subline and the ways to start under it -->
+    <div v-if="showEmpty" class="flex flex-col items-center pt-2 text-center" data-testid="subtask-empty">
+      <p class="flex items-center gap-2 text-default" data-testid="empty-state-sentence">
+        <UIcon name="i-ph-list-checks-light" class="size-6 shrink-0 text-dimmed" aria-hidden="true" />
         {{ t('task.subtasks.empty') }}
-      </EmptyState>
-      <div class="mt-4 flex flex-wrap items-center gap-2">
+      </p>
+      <p class="mt-1 max-w-md text-body text-pretty text-muted" data-testid="empty-state-subline">{{ t('task.subtasks.emptyHint') }}</p>
+      <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
         <UButton color="neutral" variant="soft" icon="i-ph-plus" data-testid="subtask-empty-add" @click="openAdd">
           {{ t('task.subtasks.add') }}
         </UButton>
@@ -116,7 +118,6 @@ import { useI18n } from 'vue-i18n'
 import { DragDropProvider } from '@dnd-kit/vue'
 import { isSortable } from '@dnd-kit/vue/sortable'
 import { useToast } from '#imports'
-import EmptyState from '~/components/ui/EmptyState.vue'
 import SubtaskRow from '~/components/task/SubtaskRow.vue'
 import { useSubtasks } from '~/composables/useSubtasks'
 import { useSubtaskSuggestion } from '~/composables/useSubtaskSuggestion'

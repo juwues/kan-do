@@ -553,7 +553,7 @@ test.describe('The place "Alle" (#354), desktop', () => {
     expect(await openIds(page)).toEqual(['open-1', 'open-2'])
   })
 
-  test('the sheet of a task off today: four statuses and the switch "Für heute eingeplant" plan it and put it back (#795)', async ({ context, page }) => {
+  test('the sheet of a task off today: four statuses, and the task menu plans it and puts it back (#795, #1130)', async ({ context, page }) => {
     await seedLocalBoard(context, BOARD)
     await gotoAll(page)
     const storedNp1 = (from: Page) => from.evaluate(() => {
@@ -561,65 +561,75 @@ test.describe('The place "Alle" (#354), desktop', () => {
       const found = tasks.find(t => t.id === 'np-1')
       return found ? [found.status, found.notPlanned] : null
     })
-    const status = page.getByTestId('task-status-select')
-    const planned = page.getByRole('switch', { name: 'Für heute eingeplant' })
+    const status = page.getByTestId('task-status-symbol')
     const choose = async (name: string) => {
       await status.click()
       await page.getByRole('option', { name, exact: true }).click()
     }
+    /** The today entry of the sheet's task menu (#1130): its label and whether it is disabled; null when there is none */
+    const todayEntry = async () => {
+      await page.getByTestId('task-menu').click()
+      await expect(page.getByRole('menuitem').first()).toBeVisible()
+      const entry = page.getByRole('menuitem', { name: /für heute/i })
+      const found = (await entry.count()) > 0
+        ? { label: (await entry.first().innerText()).split('\n')[0]!.trim(), disabled: (await entry.first().getAttribute('data-disabled')) !== null }
+        : null
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('menu')).toHaveCount(0)
+      return found
+    }
+    const pickToday = async (label: string) => {
+      await page.getByTestId('task-menu').click()
+      await page.getByRole('menuitem', { name: label }).click()
+    }
 
     await item(page, 'np-1').locator('.task').click()
     await expect(page).toHaveURL(/\/all\/np-1$/)
-    // Offen, off today: the status reads Offen (never "Nicht geplant") and the switch is off
+    // Offen, off today: the status reads Offen (never "Nicht geplant"); no switch, the menu offers to plan it
     await expect(status).toHaveAccessibleName('Status: Offen')
-    await expect(planned).not.toBeChecked()
+    await expect(page.getByRole('switch')).toHaveCount(0)
+    expect(await todayEntry()).toEqual({ label: 'Für heute einplanen', disabled: false })
     await status.click()
     await expect(page.getByRole('option')).toHaveText(['Offen', 'Jetzt', 'Wartet', 'Erledigt'])
     await page.keyboard.press('Escape')
 
-    // On: at the end of Offen, and the sheet stays on the task
-    await planned.click()
-    await expect(planned).toBeChecked()
+    // Planned: at the end of Offen, and the sheet stays on the task
+    await pickToday('Für heute einplanen')
     await expect(page).toHaveURL(/\/all\/np-1$/)
     await expect.poll(() => openIds(page)).toEqual(['open-1', 'open-2', 'np-1'])
     await expect.poll(() => notPlannedIds(page)).toEqual(['np-2'])
+    expect(await todayEntry()).toEqual({ label: 'Nicht für heute planen', disabled: false })
 
     // Off: on top of "Alle Aufgaben"
-    await planned.click()
-    await expect(planned).not.toBeChecked()
+    await pickToday('Nicht für heute planen')
     await expect.poll(() => notPlannedIds(page)).toEqual(['np-1', 'np-2'])
     await expect.poll(() => openIds(page)).toEqual(['open-1', 'open-2'])
 
-    // Wartet keeps it off today (#793): the status reads Wartet, the switch stays off, the card stays under "Alle Aufgaben"
+    // Wartet keeps it off today (#793): the status reads Wartet, the card stays under "Alle Aufgaben"
     await choose('Wartet')
     await expect(status).toHaveAccessibleName('Status: Wartet')
-    await expect(planned).not.toBeChecked()
     await expect.poll(() => storedNp1(page)).toEqual([2, true])
     await expect.poll(() => notPlannedIds(page)).toEqual(['np-1', 'np-2'])
+    expect(await todayEntry()).toEqual({ label: 'Für heute einplanen', disabled: false })
 
-    // Jetzt always belongs to today: starting it plans it; the switch is on and fixed, with its hint
+    // Jetzt always belongs to today: starting it plans it; the entry is fixed, with its hint
     await choose('Jetzt')
     await expect(status).toHaveAccessibleName('Status: Jetzt')
-    await expect(planned).toBeChecked()
-    await expect(planned).toBeDisabled()
-    await expect(page.getByTestId('task-planned-hint')).toHaveText('Jetzt gehört immer zu heute.')
     await expect.poll(() => notPlannedIds(page)).toEqual(['np-2'])
+    expect(await todayEntry()).toEqual({ label: 'Nicht für heute planen', disabled: true })
 
-    // Back to Wartet: it stays planned, and the switch takes it off today without touching the status
+    // Back to Wartet: it stays planned, and the menu takes it off today without touching the status
     await choose('Wartet')
-    await expect(planned).toBeChecked()
-    await expect(planned).toBeEnabled()
-    await expect(page.getByTestId('task-planned-hint')).toHaveCount(0)
     await expect.poll(() => storedNp1(page)).toEqual([2, undefined])
-    await planned.click()
+    await pickToday('Nicht für heute planen')
     await expect(status).toHaveAccessibleName('Status: Wartet')
     await expect.poll(() => storedNp1(page)).toEqual([2, true])
     await expect.poll(() => notPlannedIds(page)).toEqual(['np-1', 'np-2'])
 
-    // Erledigt: the marker plays no part, the row is gone
+    // Erledigt: the marker plays no part, the entry is gone
     await choose('Erledigt')
     await expect(status).toHaveAccessibleName('Status: Erledigt')
-    await expect(planned).toHaveCount(0)
+    expect(await todayEntry()).toBeNull()
   })
 
   test('#567: Offen\'s card opened on Heute stays on the move to "Alle" (#941: it makes a planned task); "Alle Aufgaben" opens its own', async ({ context, page }) => {

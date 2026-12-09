@@ -15,7 +15,7 @@
 - Reduced motion (read when the sheet opens and closes): no grow, no fold and no scaling, a 1 ms fade, same place as without it
 - The panel is `bg-elevated` with the overlay shadow, as every sheet; the scrim is today's `--overlay-scrim` over the whole window (#419), the other cards fade through sheet.css as today
 - Toasts (#991): a `ToastLayer` inside the dialog content takes the app's toaster while `open` is true, so a toast is inside the focus trap and not aria-hidden
-- Close button: first in the tab order inside the sheet (kd#201), aria label `common.close`; the title is the next stop (TaskDetailContent)
+- Close button: first in the tab order inside the sheet (kd#201), aria label `common.close`; the title is the next stop (TaskDetailContent). A 36 px square on the title's first line (`--sheet-control-top`, #1130), the X in its middle, level with the task menu
 - Provides the desktop variant to the hosted content (`OVERLAY_DESKTOP_KEY`), so the nested topic editor and the detail's layout follow the sheet and not the live window width (#199)
 -->
 
@@ -33,7 +33,7 @@
         <div ref="faceRef" class="pointer-events-none absolute inset-s-0 top-0 z-10 overflow-hidden rounded-(--task-card-radius) opacity-0 empty:hidden" aria-hidden="true" inert />
         <div ref="innerRef" class="relative flex min-h-0 flex-1 flex-col">
           <UButton
-            class="absolute inset-e-4 top-4 z-10"
+            class="absolute inset-e-4 top-(--sheet-control-top) z-10"
             color="neutral"
             variant="ghost"
             square

@@ -420,9 +420,20 @@
       "openIn": "In {source} öffnen",
       "menuLabel": "Aufgabenmenü",
       "tabDetails": "Details",
+      "statusTrigger": "Status: {status}",
       "tabsLabel": "Bereich",
       "tabNotesFilled": "vorhanden",
       "adhocBadge": "Ad-hoc"
+    },
+    "timeTracking": {
+      "label": "Zeiterfassung",
+      "used": "{spent} von {box} genutzt",
+      "tracked": "{spent} erfasst",
+      "changeSpent": "Aufgewendete Zeit ändern",
+      "changeBox": "Timebox ändern",
+      "boxField": "Timebox in Minuten",
+      "over": "{time} über der Timebox",
+      "custom": "Eigene"
     },
     "timeStats": {
       "remaining": "{time} übrig"
@@ -522,7 +533,7 @@
       "deleted": "Teilaufgabe gelöscht",
       "add": "Teilaufgabe hinzufügen",
       "addPlaceholder": "Neue Teilaufgabe",
-      "empty": "Noch keine Teilaufgaben.",
+      "empty": "Noch keine Teilaufgaben",
       "emptyHint": "Zerlege die Aufgabe in kleine Schritte, der erste darf winzig sein.",
       "suggest": "Schritte vorschlagen",
       "allDone": "Alle Teilaufgaben sind erledigt. Ist die Aufgabe damit auch erledigt?",

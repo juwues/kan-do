@@ -10,7 +10,7 @@ const target: MoveTarget = { source: 'notion', name: 'Notion', menuName: 'Notion
 
 type Item = { label: string; type?: string; checked?: boolean; onUpdateChecked?: (on: boolean) => void; color?: string; disabled?: boolean; description?: string; children?: Item[]; onSelect?: (event?: Event) => void }
 
-const render = (props: { openLabel?: string | null; moveTargets?: MoveTarget[]; deleteLabel?: string | null; adhoc?: boolean }) =>
+const render = (props: { openLabel?: string | null; moveTargets?: MoveTarget[]; deleteLabel?: string | null; adhoc?: boolean; planned?: boolean; plannedFixed?: boolean }) =>
   mount(TaskSheetMenu, {
     props: { moveTargets: [], deleteLabel: 'Löschen', ...props },
     global: { stubs: { UButton, UDropdownMenu } },
@@ -78,5 +78,27 @@ describe('TaskSheetMenu (#705)', () => {
 
   it('the trigger is named for screen readers', () => {
     expect(render({}).get('[data-testid="task-menu"]').attributes('aria-label')).toBe('Aufgabenmenü')
+  })
+
+  it('planning for today is an action pair before the task\'s own entries; none for a done task (#1130)', () => {
+    const off = render({ planned: false })
+    const entry = groupsOf(off)[0]![0]!
+    expect(entry.label).toBe('Für heute einplanen')
+    expect(entry.type).toBeUndefined()
+    entry.onSelect!()
+    expect(off.emitted('update:planned')).toEqual([[true]])
+
+    const on = render({ planned: true })
+    const planned = groupsOf(on)[0]![0]!
+    expect(planned.label).toBe('Nicht für heute planen')
+    planned.onSelect!()
+    expect(on.emitted('update:planned')).toEqual([[false]])
+
+    expect(groupsOf(render({}))[0]!.map(item => item.label)).toEqual(['Ad-hoc/Ungeplant', 'ID kopieren'])
+  })
+
+  it('a Jetzt task keeps its plan: the entry is disabled with the hint (#1130)', () => {
+    const entry = groupsOf(render({ planned: true, plannedFixed: true }))[0]![0]!
+    expect(entry).toMatchObject({ label: 'Nicht für heute planen', disabled: true, description: 'Jetzt gehört immer zu heute.' })
   })
 })

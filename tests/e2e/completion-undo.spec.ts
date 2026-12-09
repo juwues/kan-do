@@ -42,11 +42,11 @@ test.describe('Undo toast after completing a task', () => {
 
   test('detail sheet status select shows the toast', async ({ page, baseURL }) => {
     await page.goto(`${baseURL}/tasks/seed-open-2`)
-    await page.getByTestId('task-status-select').click()
+    await page.getByTestId('task-status-symbol').click()
     await page.getByRole('option', { name: 'Erledigt', exact: true }).click()
     await expect(toast(page)).toBeVisible()
     await undoButton(toast(page)).click()
-    await expect(page.getByTestId('task-status-select')).toContainText('Offen')
+    await expect(page.getByTestId('task-status-symbol')).toHaveAccessibleName('Status: Offen')
   })
 
   test('drag to Erledigt shows no toast: the card and the drop announcement confirm it (#136)', async ({ page, baseURL }) => {
