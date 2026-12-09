@@ -134,13 +134,33 @@
       "description": "“{running}” is running, “{waiting}” is waiting"
     },
     "focus": {
-      "trigger": "Topic",
-      "endNamed": "Clear topic: {topic}",
-      "chips": "By topic",
-      "chip": "{topic}, {n} task | {topic}, {n} tasks",
-      "pillLead": "Topic:",
-      "hidden": "{n} hidden",
-      "end": "Clear topic"
+      "chip": "{topic}, {n} task | {topic}, {n} tasks"
+    },
+    "view": {
+      "trigger": "View",
+      "triggerChanged": "View, customized",
+      "filterHeading": "Filter",
+      "clearFilters": "Clear filters",
+      "topic": "Topic",
+      "topicAll": "All topics",
+      "topicCount": "{n} topics",
+      "priority": "Priority",
+      "showHeading": "Show",
+      "stackBy": "Stack by",
+      "lanesToday": "Lanes in Open",
+      "lanesAll": "Lanes in both columns",
+      "laneOff": "Off",
+      "laneSource": "Storage location",
+      "noTopic": "No topic",
+      "noActivity": "No activity",
+      "linkOff": "Link with {place}",
+      "linkHintOff": "{place} then takes over this view.",
+      "linkOn": "Today and All linked",
+      "linkHintOn": "Changes apply to both. Turned off, each keeps this view.",
+      "linkedToast": "{place} now shows the same view as {from}.",
+      "pill": "Filtered by {names}, {n} hidden",
+      "placeToday": "Today",
+      "placeAll": "All"
     },
     "notPlanned": {
       "title": "All tasks",
@@ -204,7 +224,7 @@
       },
       "auswahl": {
         "title": "A lot to do?",
-        "text": "Stacked by topic or priority, picking is easier. You'll also find stacks under “{more}”."
+        "text": "Stacked by topic or priority, picking is easier. You'll also find stacks under “{view}”."
       },
       "abschluss": {
         "title": "Done for today?",

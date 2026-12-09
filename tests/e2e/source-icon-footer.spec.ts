@@ -11,7 +11,7 @@ import {
   WORST_CASE_FOOTER_TASKS,
   type SeedTask,
 } from './helpers/seed'
-import { openMore } from './helpers/appNav'
+import { openView } from './helpers/boardView'
 import { openAddSheet } from './helpers/addSheet'
 import { measureMarkContrast } from './helpers/contrast'
 
@@ -305,7 +305,7 @@ test.describe('grouping on a mixed board', () => {
     await enableSourceOnCard(context)
     await page.goto('/tasks')
     await expect(card(page, 'local-open-1')).toBeVisible()
-    const options = (await openMore(page)).getByRole('group', { name: 'Gruppieren nach' }).getByRole('button')
+    const options = (await openView(page)).getByRole('group', { name: 'Stapeln nach' }).getByRole('button')
     await expect(options).toHaveCount(3)
     await expect(options.nth(0)).toHaveText('Thema')
     await expect(options.nth(0)).toHaveAttribute('aria-pressed', 'true') // the persisted custom key is not offered: the board shows the first option
@@ -323,9 +323,9 @@ test.describe('grouping on a mixed board', () => {
     await enableSourceOnCard(context)
     await page.goto('/tasks')
     await expect(page.locator('.task').first()).toBeVisible()
-    const panel = await openMore(page)
+    const panel = await openView(page)
     await panel.getByRole('switch', { name: /Karten stapeln/ }).click()
-    await expect(panel.getByRole('group', { name: 'Gruppieren nach' }).getByRole('button')).toHaveCount(4)
+    await expect(panel.getByRole('group', { name: 'Stapeln nach' }).getByRole('button')).toHaveCount(4)
   })
 })
 

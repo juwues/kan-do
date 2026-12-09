@@ -1,9 +1,9 @@
 import { COLUMN_ITEM_SELECTOR } from "~/utils/columnItemSelector";
-import type { GroupKey } from "~/types/boardGrouping";
+import type { GroupKey, LaneKey } from "~/types/boardGrouping";
 import type { ColumnItem } from "~/types/columnItem";
 import type { Task } from "~/types/task";
 import type { DeletedGap } from "~/types/deletedGap";
-import { getRenderedTaskOrder, groupTasksByKey, shouldTaskBeGrouped } from "~/utils/taskGrouping";
+import { getRenderedTaskOrder, groupTasksByKey, shouldTaskBeGrouped, splitIntoLanes } from "~/utils/taskGrouping";
 
 /** Whether a node is a draggable item of a column list: a card wrapper or a collapsed stack */
 export const isColumnItemNode = (el: Element): boolean => el.matches(COLUMN_ITEM_SELECTOR);
@@ -36,6 +36,8 @@ export interface BuildColumnItemsOptions {
   groups?: Map<string, Task[]>;
   /** The gaps of cards deleted inside their undo window that belong to this column (#422) */
   gaps?: DeletedGap[];
+  /** What the column's lanes split by (#1131); `off` or missing = no lanes. With lanes, `groups` is not used */
+  laneKey?: LaneKey;
 }
 
 /** What the order of gaps reads: the task id, the anchor it hangs on and when the delete was requested. */
@@ -134,8 +136,14 @@ export function placeGaps(items: ColumnItem[], gaps: DeletedGap[], loneMembers?:
  */
 export function buildColumnItems(options: BuildColumnItemsOptions): ColumnItem[] {
   const { tasks, groupKey, expandedKeys, groupLabel, isMuted } = options;
-  const groups = groupKey === null ? undefined : (options.groups ?? groupTasksByKey(tasks, groupKey));
-  const draggableIds = getRenderedTaskOrder(tasks, groupKey, expandedKeys, groups).draggableIds;
+  const laneKey = options.laneKey ?? "off";
+  const lanes = splitIntoLanes(tasks, laneKey);
+  // Without lanes the one lane is the column, and a caller's precomputed groups apply; with lanes each lane groups its own
+  const groupsOf = (laneTasks: Task[]) => (groupKey === null
+    ? undefined
+    : laneKey === "off" ? (options.groups ?? groupTasksByKey(laneTasks, groupKey)) : groupTasksByKey(laneTasks, groupKey));
+  const laneGroups = lanes.map((lane) => groupsOf(lane.tasks));
+  const draggableIds = getRenderedTaskOrder(tasks, groupKey, expandedKeys, laneKey === "off" ? laneGroups[0] : undefined, laneKey).draggableIds;
   const indexById = new Map(draggableIds.map((id, index) => [id, index]));
   // An id missing from the rendered order means this list and getRenderedTaskOrder disagree. Index 0
   // would collide with the first sortable, so a stray item goes past the end instead.
@@ -163,44 +171,52 @@ export function buildColumnItems(options: BuildColumnItemsOptions): ColumnItem[]
   });
 
   const items: ColumnItem[] = [];
-  if (groupKey === null) {
-    items.push(...tasks.map((task) => card(task)));
-  } else {
-    items.push(...tasks.filter((task) => !shouldTaskBeGrouped(task, groupKey)).map((task) => card(task)));
-    for (const [key, members] of groups ?? []) {
-      const front = members[0];
-      if (front === undefined || members.length < 2) {
-        items.push(...members.map((task) => card(task)));
-      } else if (expandedKeys.includes(key)) {
-        const label = groupLabel(key);
-        items.push({
-          kind: "stack-header",
-          key: stackHeaderKey(key),
-          groupKey: key,
-          label,
-          count: members.length,
-          firstTask: front,
-          itemIndex: 0,
-        });
-        items.push(...members.map((task, index) => card(task, { key, index, size: members.length, label })));
-      } else {
-        items.push({
-          kind: "stack",
-          key: `stack:${key}`,
-          groupKey: key,
-          label: groupLabel(key),
-          tasks: members,
-          muted: !!members[0] && isMuted(members[0]),
-          itemIndex: 0,
-          sortableIndex: sortableIndexOf(front.id),
-        });
+  lanes.forEach((lane, laneIndex) => {
+    const groups = laneGroups[laneIndex];
+    // With lanes a stack of the same key can stand in two lanes: its item keys carry the lane (Vue keys stay unique)
+    const scoped = (key: string) => (laneKey === "off" ? key : `${lane.id}\u0000${key}`);
+    if (laneKey !== "off") items.push({ kind: "lane", key: `lane:${lane.id}`, label: lane.label, first: laneIndex === 0, itemIndex: 0 });
+    if (groupKey === null) {
+      items.push(...lane.tasks.map((task) => card(task)));
+    } else {
+      items.push(...lane.tasks.filter((task) => !shouldTaskBeGrouped(task, groupKey)).map((task) => card(task)));
+      for (const [key, members] of groups ?? []) {
+        const front = members[0];
+        if (front === undefined || members.length < 2) {
+          items.push(...members.map((task) => card(task)));
+        } else if (expandedKeys.includes(key)) {
+          const label = groupLabel(key);
+          items.push({
+            kind: "stack-header",
+            key: stackHeaderKey(scoped(key)),
+            groupKey: key,
+            label,
+            count: members.length,
+            firstTask: front,
+            itemIndex: 0,
+          });
+          items.push(...members.map((task, index) => card(task, { key, index, size: members.length, label })));
+        } else {
+          items.push({
+            kind: "stack",
+            key: `stack:${scoped(key)}`,
+            groupKey: key,
+            label: groupLabel(key),
+            tasks: members,
+            muted: !!members[0] && isMuted(members[0]),
+            itemIndex: 0,
+            sortableIndex: sortableIndexOf(front.id),
+          });
+        }
       }
     }
-  }
+  });
   // A group of one card has no header: a gap that hung on that header goes in front of the card (#438)
   const loneMembers = new Map<string, string>();
-  for (const [key, members] of groups ?? []) {
-    if (members.length === 1) loneMembers.set(key, members[0]!.id);
+  for (const groups of laneGroups) {
+    for (const [key, members] of groups ?? []) {
+      if (members.length === 1) loneMembers.set(key, members[0]!.id);
+    }
   }
   return placeGaps(items, options.gaps ?? [], loneMembers).map((item, itemIndex) => ({ ...item, itemIndex }));
 }

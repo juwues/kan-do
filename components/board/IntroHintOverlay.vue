@@ -142,7 +142,7 @@ const note = computed<Note | null>(() => {
     id,
     icon: appConfig.ui.icons.tip,
     title: t(introHintTitleKey(id)),
-    text: t(introHintTextKey(id, isPhone.value), { more: t('nav.more'), dayClose: t('nav.dayClose') }),
+    text: t(introHintTextKey(id, isPhone.value), { more: t('nav.more'), view: t('board.view.trigger'), dayClose: t('nav.dayClose') }),
   }
 })
 

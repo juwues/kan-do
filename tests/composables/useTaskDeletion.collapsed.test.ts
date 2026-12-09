@@ -84,8 +84,7 @@ describe('gap order follows the card order in a collapsed stack (#502)', () => {
     tasksStore = useTasksStore()
     boardStore = useBoardStore()
     boardStore.setSingleSource('local')
-    boardStore.setGroupingEnabled(true)
-    boardStore.setGroupingKey('topic')
+    boardStore.updateView('today', v => ({ ...v, stack: { enabled: true, key: 'topic' } }))
     api = useTaskDeletion()
   })
 

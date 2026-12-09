@@ -3,7 +3,9 @@ import { ref, computed } from "vue";
 import { TaskStatus } from "~/types/taskStatus";
 import type { Task } from "@/types/task";
 import type { IColumn, IBoardConfig, SortField, SortDirection } from "~/types/state";
-import type { BoardGroupingState, GroupKey } from "~/types/boardGrouping";
+import type { BoardGroupingState, GroupKey, BoardView, BoardViews, LaneKey, ViewPlace } from "~/types/boardGrouping";
+import { LANE_KEYS, cloneView, cloneViews, plainView } from "~/types/boardGrouping";
+import { PRIORITY_LEVELS } from "~/lib/priority";
 import { POSITION_GAP, getPositionBetween, needsRebalancing, rebalancePositions } from "@/types/taskPosition";
 import { mapHelpers } from "~/utils/mapHelpers";
 import { dayKey, isValidDayKey } from "~/utils/recapDay";
@@ -75,6 +77,54 @@ export function sanitizeFocus(raw: unknown): BoardFocus | null {
   return { topic, day };
 }
 
+/** A stacking state as `grouping` stored it (#135): anything else reads as off */
+function sanitizeStack(raw: unknown): BoardGroupingState {
+  if (!raw || typeof raw !== 'object') return { enabled: false, key: null };
+  const { enabled, key } = raw as Record<string, unknown>;
+  const validKey = key === 'topic' || key === 'activity' || key === 'priority' || (typeof key === 'string' && key.startsWith('custom:'));
+  return { enabled: enabled === true, key: validKey ? (key as GroupKey) : null };
+}
+
+/** One place's view (#1131): a malformed field reads as the plain view's, unknown keys are dropped */
+export function sanitizeBoardView(raw: unknown): BoardView {
+  if (!raw || typeof raw !== 'object') return plainView();
+  const { topics, priorities, filterDay, stack, lanes } = raw as Record<string, unknown>;
+  const levels = PRIORITY_LEVELS as readonly number[];
+  return {
+    topics: Array.isArray(topics) ? [...new Set(topics.filter((t): t is string => typeof t === 'string' && t.trim() !== ''))] : [],
+    priorities: Array.isArray(priorities) ? [...new Set(priorities.filter((p): p is number => typeof p === 'number' && levels.includes(p)))] : [],
+    filterDay: isValidDayKey(filterDay) ? filterDay : null,
+    stack: sanitizeStack(stack),
+    lanes: typeof lanes === 'string' && (LANE_KEYS as readonly string[]).includes(lanes) ? (lanes as LaneKey) : 'off',
+  };
+}
+
+/**
+ * The persisted views of both places (#1131). Nothing stored (older data) stays null: `boardViews` then reads them from the
+ * old topic focus and grouping (`legacyViews`). A stored value that is not an object reads as the plain views.
+ */
+export function sanitizeBoardViews(raw: unknown): BoardViews | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== 'object') return { today: plainView(), all: plainView(), linked: false };
+  const { today, all, linked } = raw as Record<string, unknown>;
+  return { today: sanitizeBoardView(today), all: sanitizeBoardView(all), linked: linked === true };
+}
+
+/**
+ * Backward-compatible read (#1131): before the views, one topic focus (#161) and one grouping (#135) served both places.
+ * Both places take them over: the focus topic as the one picked topic (it still ends with its day), the grouping as the stacking.
+ */
+export function legacyViews(focus: unknown, grouping: unknown): BoardViews {
+  const old = sanitizeFocus(focus);
+  const place = (): BoardView => ({
+    ...plainView(),
+    topics: old ? [old.topic] : [],
+    filterDay: old ? old.day : null,
+    stack: sanitizeStack(grouping),
+  });
+  return { today: place(), all: place(), linked: false };
+}
+
 /**
  * A persisted `notPlannedOrder` (#354) that is not a list of ids reads as empty (older data has none); entries that
  * are not a non-empty string and repeats are left out.
@@ -130,8 +180,13 @@ export const useBoardStore = defineStore("board", () => {
     key: null,
   });
   
-  /** The topic focus (#161), persisted; null = no focus. Read it through `activeFocusTopic`, which ends it with its day. */
+  /** The topic focus (#161), persisted by older builds; since #1131 only read once into `boardViews` when `views` is missing. */
   const focus = ref<BoardFocus | null>(null);
+  /**
+   * The views of Heute and Alle (#1131), persisted; null until the first change (older data): `boardViews` reads the old
+   * `focus` and `grouping` then. Read through `boardViews` / `viewOf`, write through `updateView`, `setViewsLinked`, `restoreViews`.
+   */
+  const views = ref<BoardViews | null>(null);
   /**
    * The order of "Alle Aufgaben" (#354), persisted: the ids of the tasks put back by hand, newest first. A
    * not-planned task that is not listed (it never was on the board) follows them in stored order
@@ -206,12 +261,22 @@ export const useBoardStore = defineStore("board", () => {
     () => (id: IntegrationSourceId) => isSourceAvailable(id) && (boardConfig.value.sources?.connected.includes(id) ?? false),
   );
 
-  /** The topic the board is focused on right now: null when there is none or it was set on an earlier day. */
+  /** Both places' views (#1131): the stored ones, or the old focus and grouping read as views (older data) */
+  const boardViews = computed<BoardViews>(() => views.value ?? legacyViews(focus.value, grouping.value));
+
+  /** The view a place shows */
+  const viewOf = computed(() => (place: ViewPlace): BoardView => boardViews.value[place]);
+
+  /**
+   * The filters a place applies right now (#1131, D3): none once the day they were set on has passed. `today` is reactive
+   * across midnight, so a window left open overnight drops them without a reload; stacking and lanes stay.
+   */
   const { today } = useToday();
-  const activeFocusTopic = computed<string | null>(() => {
-    const current = focus.value;
-    // `today` is reactive across midnight, so a window left open overnight drops the focus without a reload.
-    return current && current.day === dayKey(today.value) ? current.topic : null;
+  const activeFilterOf = computed(() => (place: ViewPlace): { topics: string[]; priorities: number[] } => {
+    const view = boardViews.value[place];
+    return view.filterDay === dayKey(today.value)
+      ? { topics: view.topics, priorities: view.priorities }
+      : { topics: [], priorities: [] };
   });
 
   // Actions
@@ -365,26 +430,38 @@ export const useBoardStore = defineStore("board", () => {
     boardConfig.value = rest;
   }
 
-  function setGroupingEnabled(enabled: boolean) {
-    grouping.value.enabled = enabled;
+  /**
+   * Changes the view of `place` (#1131): `change` gets a copy and returns the new view. While linked the result is
+   * written to both places (D6), so they stay equal. The first change writes the views read from older data.
+   */
+  function updateView(place: ViewPlace, change: (view: BoardView) => BoardView) {
+    const current = cloneViews(boardViews.value);
+    const next = change(cloneView(current[place]));
+    views.value = current.linked
+      ? { today: cloneView(next), all: cloneView(next), linked: true }
+      : { ...current, [place]: next };
   }
 
-  function setGroupingKey(key: GroupKey | null) {
-    grouping.value.key = key;
+  /** Links the places with `from`'s view (the other place takes it over), or unlinks them: each keeps the shared view */
+  function setViewsLinked(from: ViewPlace, linked: boolean) {
+    const current = cloneViews(boardViews.value);
+    views.value = linked
+      ? { today: cloneView(current[from]), all: cloneView(current[from]), linked: true }
+      : { ...current, linked: false };
   }
 
-  /** Focuses the board on one topic for today (#161). */
-  function setFocus(topic: string) {
-    focus.value = { topic, day: dayKey(new Date()) };
+  /** Puts back views taken before (the undo of a link) */
+  function restoreViews(snapshot: BoardViews) {
+    views.value = cloneViews(snapshot);
   }
 
-  function clearFocus() {
-    focus.value = null;
-  }
-
-  /** A topic rename or merge (`useTopicManagement`) carries an active focus on `from` over to `to`. */
+  /** A topic rename or merge (`useTopicManagement`) carries a picked topic `from` over to `to`, in both places. */
   function renameFocusTopic(from: string, to: string) {
     if (focus.value?.topic === from) focus.value = { ...focus.value, topic: to };
+    const current = boardViews.value;
+    if (![current.today, current.all].some((view) => view.topics.includes(from))) return;
+    const rename = (view: BoardView): BoardView => ({ ...view, topics: [...new Set(view.topics.map((t) => (t === from ? to : t)))] });
+    views.value = { today: rename(cloneView(current.today)), all: rename(cloneView(current.all)), linked: current.linked };
   }
 
   function saveScrollPosition(pos: { top: number; left: number }) {
@@ -659,9 +736,13 @@ export const useBoardStore = defineStore("board", () => {
     columns,
     grouping,
     focus,
-    activeFocusTopic,
-    setFocus,
-    clearFocus,
+    views,
+    boardViews,
+    viewOf,
+    activeFilterOf,
+    updateView,
+    setViewsLinked,
+    restoreViews,
     renameFocusTopic,
     scrollPosition,
     confirmingTaskIds,
@@ -694,8 +775,6 @@ export const useBoardStore = defineStore("board", () => {
     disconnectIntegration,
     setTodoistApiToken,
     clearTodoistApiToken,
-    setGroupingEnabled,
-    setGroupingKey,
     saveScrollPosition,
     startConfirmation,
     clearConfirmation,
@@ -714,14 +793,17 @@ export const useBoardStore = defineStore("board", () => {
 }, {
   persist: {
     key: 'board-store',
-    pick: ['boardConfig', 'columns', 'grouping', 'focus', 'notPlannedOrder'],
+    // `grouping` and `focus` are the pre-#1131 fields: read into `boardViews` while `views` is missing, never written since
+    pick: ['boardConfig', 'columns', 'grouping', 'focus', 'views', 'notPlannedOrder'],
     // The Todoist token lives in the Keychain on desktop (ADR 007).
     omit: persistOmitFor('board-store'),
-    afterHydrate: (ctx: { store: { boardConfig: IBoardConfig; focus: unknown; notPlannedOrder: unknown; $persist: () => void } }) => {
+    afterHydrate: (ctx: { store: { boardConfig: IBoardConfig; focus: unknown; views: unknown; notPlannedOrder: unknown; $persist: () => void } }) => {
       // The focus (#161) of older data is missing; a malformed one reads as none. In memory only: the next
       // mutation persists it (hydration must not write by itself, below). An earlier day's focus stays until then
       // and `activeFocusTopic` ignores it.
       ctx.store.focus = sanitizeFocus(ctx.store.focus);
+      // The views (#1131): missing stays null (read from focus and grouping), malformed parts read as the plain view; no write
+      ctx.store.views = sanitizeBoardViews(ctx.store.views);
       // The order of "Alle Aufgaben" (#354) follows the same rule: missing or malformed reads as empty, no write
       ctx.store.notPlannedOrder = sanitizeNotPlannedOrder(ctx.store.notPlannedOrder);
       const hydrated = ctx.store.boardConfig;

@@ -199,7 +199,13 @@ import BoardColumnItem from "~/components/board/BoardColumnItem.vue";
 import ColumnDropZone from "~/components/board/ColumnDropZone.vue";
 import { TaskStatus } from "~/types/taskStatus";
 import type { Task } from "~/types/task";
-import type { GroupKey } from "~/types/boardGrouping";
+import type { GroupKey, LaneKey } from "~/types/boardGrouping";
+import { laneIdOf, splitIntoLanes,
+  getGroupLabel,
+  getRenderedTaskOrder,
+  getStackKeys,
+  groupTasksByKey,
+  isGroupingActiveFor } from "~/utils/taskGrouping";
 import type { ColumnItem } from "~/types/columnItem";
 import type { SortField, SortDirection } from "~/types/state";
 import { buildColumnItems, withCapacityItem } from "~/utils/columnItems";
@@ -207,13 +213,6 @@ import { useDayCapacity } from "~/composables/useDayCapacity";
 import { useOpenCapacityLine } from "~/composables/useOpenCapacityLine";
 import { useBoardPlace } from "~/composables/useBoardPlace";
 import { boardPlaceLocation, openColumnTitleKey } from "~/lib/boardPlace";
-import {
-  getGroupLabel,
-  getRenderedTaskOrder,
-  getStackKeys,
-  groupTasksByKey,
-  isGroupingActiveFor,
-} from "~/utils/taskGrouping";
 import { useTasksStore } from "~/store/tasks";
 import { useBoardStore } from "~/store/board";
 import { useBoardDragState } from "~/composables/useBoardDragState";
@@ -297,6 +296,11 @@ const props = defineProps({
   groupingKey: {
     type: String as PropType<GroupKey | null>,
     default: null,
+  },
+  /** Offen only (#1131): what the place's lanes split the list by; `off` everywhere else */
+  laneKey: {
+    type: String as PropType<LaneKey>,
+    default: "off",
   },
 });
 
@@ -436,6 +440,7 @@ const baseItems = computed<ColumnItem[]>(() =>
     isMuted: isTaskMuted,
     groups: groupedTasks.value,
     gaps: columnGaps.value,
+    laneKey: isOpenColumn.value ? props.laneKey : "off",
   }),
 );
 
@@ -480,8 +485,55 @@ const extraItems = computed<{ item: ColumnItem; status: TaskStatus }[]>(() => {
   }));
 });
 
+type ListEntry = { item: ColumnItem; status: TaskStatus; todayExtra: boolean };
+
+/** The task an item stands for in a lane: a card's, a stack's front, a header's first, a gap's deleted card; none for the line */
+function laneTaskOf(item: ColumnItem): Task | null {
+  if (item.kind === "card") return item.task;
+  if (item.kind === "stack") return item.tasks[0] ?? null;
+  if (item.kind === "stack-header") return item.firstTask;
+  if (item.kind === "gap") return item.gap.task;
+  return null;
+}
+
+/**
+ * With lanes (#1131) "Für heute" on "Alle" puts its Jetzt and Wartet cards into their lane, behind that lane's own cards, so a
+ * card never stands under another lane's label; a lane only they fill gets its label too. Lanes keep the order of
+ * `splitIntoLanes` over all the cards; the capacity line stays behind the item it followed.
+ */
+function lanedEntries(key: Exclude<LaneKey, "off">): ListEntry[] {
+  const byLane = new Map<string, { own: ListEntry[]; extras: ListEntry[] }>();
+  const bucket = (id: string) => byLane.get(id) ?? byLane.set(id, { own: [], extras: [] }).get(id)!;
+  let current = "";
+  for (const item of columnItems.value) {
+    if (item.kind === "lane") {
+      current = item.key.slice("lane:".length);
+      continue;
+    }
+    const task = laneTaskOf(item);
+    const id = task ? laneIdOf(task, key) : current;
+    current = id;
+    bucket(id).own.push({ item, status: props.taskStatus, todayExtra: false });
+  }
+  for (const extra of extraItems.value) {
+    const task = laneTaskOf(extra.item);
+    if (task) bucket(laneIdOf(task, key)).extras.push({ item: extra.item, status: extra.status, todayExtra: true });
+  }
+  const shown = [...props.tasks, ...props.todayExtras];
+  const entries: ListEntry[] = [];
+  splitIntoLanes(shown, key).forEach((lane, index) => {
+    const members = byLane.get(lane.id);
+    if (!members) return;
+    entries.push({ item: { kind: "lane", key: `lane:${lane.id}`, label: lane.label, first: index === 0, itemIndex: 0 }, status: props.taskStatus, todayExtra: false });
+    entries.push(...members.own, ...members.extras);
+  });
+  return entries.map((entry, itemIndex) => ({ ...entry, item: { ...entry.item, itemIndex } }));
+}
+
 /** What the list renders, top to bottom: Offen's items up to the line, the extras of "Alle", the line and what follows it (#817) */
-const listEntries = computed<{ item: ColumnItem; status: TaskStatus; todayExtra: boolean }[]>(() => {
+const listEntries = computed<ListEntry[]>(() => {
+  const laneKey = isOpenColumn.value ? props.laneKey : "off";
+  if (laneKey !== "off" && extraItems.value.length > 0) return lanedEntries(laneKey);
   const own = (item: ColumnItem) => ({ item, status: props.taskStatus, todayExtra: false });
   const shift = extraItems.value.length;
   return [

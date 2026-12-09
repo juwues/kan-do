@@ -1,10 +1,11 @@
-import type { GroupKey } from "~/types/boardGrouping";
+import type { GroupKey, LaneKey } from "~/types/boardGrouping";
 import type { Task, TaskCustomEntry } from "~/types/task";
 import { TaskStatus } from "~/types/taskStatus";
 import { getActiveLocale, translate } from "~/lib/i18n";
 import { formatDateTime } from "~/utils/localeFormat";
 import { getPriorityLabel } from "~/utils/taskStatusMappings";
 import { normalizePriority } from "~/lib/priority";
+import type { SourceId } from "~/types/taskSource";
 
 export const EMPTY_GROUP_KEY = "__EMPTY__";
 
@@ -205,13 +206,20 @@ export function getStackKeys(
  * Ungrouped tasks and single-card groups are always draggable.
  * Built on the same helpers as the BoardColumn template. `groups` is `groupTasksByKey(tasks,
  * groupKey)` when the caller already computed it (BoardColumn does once per update).
+ * With lanes (#1131, `laneKey` other than `off`) the order is lane by lane (`splitIntoLanes`), each lane ordered as above:
+ * stacks are built inside a lane, never across two (`groups` does not apply then).
  */
 export function getRenderedTaskOrder(
   tasks: Task[],
   groupKey: GroupKey | null,
   expandedKeys: readonly string[] = [],
   groups?: Map<string, Task[]>,
+  laneKey: LaneKey = "off",
 ): RenderedTaskOrder {
+  if (laneKey !== "off") {
+    const parts = splitIntoLanes(tasks, laneKey).map((lane) => getRenderedTaskOrder(lane.tasks, groupKey, expandedKeys));
+    return { rendered: parts.flatMap((part) => part.rendered), draggableIds: parts.flatMap((part) => part.draggableIds) };
+  }
   if (groupKey === null) {
     return { rendered: [...tasks], draggableIds: tasks.map(task => task.id) };
   }
@@ -223,4 +231,77 @@ export function getRenderedTaskOrder(
     rendered: [...ungrouped, ...entries.flatMap(([, members]) => members)],
     draggableIds: [...ungrouped, ...draggable].map(task => task.id),
   };
+}
+
+/**
+ * Lanes of a column (#1131): the cards split into groups by one property, each under a quiet label
+ * (DESIGN.md "Groups of cards": no line, no box). Pure: the column's item list (`buildColumnItems`), its rendered order
+ * for the drag (`getRenderedTaskOrder`) and "Alle Aufgaben" share this one partition, so what is drawn and what a drop
+ * maps against never differ.
+ * - Order: priority from high to low; topic, activity and storage location by name; the lane without a value last
+ * - Within a lane the cards keep their order in the column
+ * - Lanes only show cards: an empty lane is never made
+ */
+
+export type LaneTask = Pick<Task, 'topic' | 'priority' | 'activity' | 'source'>
+
+export interface Lane<T> {
+  /** Stable id within a column, e.g. `topic:Angebote`, `priority:3`, `topic:` for the lane without a topic */
+  id: string
+  label: string
+  tasks: T[]
+}
+
+/** The lanes a place offers (#1131): Speicherort only on a board with tasks from more than one storage location */
+export function laneChoices(multipleSources: boolean): LaneKey[] {
+  return multipleSources ? ['off', 'topic', 'priority', 'activity', 'source'] : ['off', 'topic', 'priority', 'activity']
+}
+
+/** The key a place renders lanes with: `source` while only one storage location holds tasks reads as no lanes */
+export function effectiveLaneKey(key: LaneKey, multipleSources: boolean): LaneKey {
+  return laneChoices(multipleSources).includes(key) ? key : 'off'
+}
+
+function laneValue(task: LaneTask, key: Exclude<LaneKey, 'off'>): string {
+  switch (key) {
+    case 'priority': return String(normalizePriority(task.priority))
+    case 'source': return task.source
+    case 'activity': return task.activity?.trim() ?? ''
+    case 'topic': return task.topic?.trim() ?? ''
+  }
+}
+
+/** The lane id of one task, so the drag can tell whether a slot lies in the task's own lane */
+export function laneIdOf(task: LaneTask, key: Exclude<LaneKey, 'off'>): string {
+  return `${key}:${laneValue(task, key)}`
+}
+
+function laneLabel(value: string, key: Exclude<LaneKey, 'off'>): string {
+  if (key === 'priority') return getPriorityLabel(Number(value))
+  if (key === 'source') return translate(`source.name.${value as SourceId}`)
+  if (value !== '') return value
+  return translate(key === 'topic' ? 'board.view.noTopic' : 'board.view.noActivity')
+}
+
+/**
+ * Splits `tasks` into lanes by `key`, in lane order, each lane in the input order. `off` gives one lane without a label
+ * (`id` ''), so callers handle both cases on one path.
+ */
+export function splitIntoLanes<T extends LaneTask>(tasks: readonly T[], key: LaneKey): Lane<T>[] {
+  if (key === 'off') return [{ id: '', label: '', tasks: [...tasks] }]
+  const byValue = new Map<string, T[]>()
+  for (const task of tasks) {
+    const value = laneValue(task, key)
+    const list = byValue.get(value)
+    if (list) list.push(task)
+    else byValue.set(value, [task])
+  }
+  const lanes = [...byValue].map(([value, members]) => ({ value, id: `${key}:${value}`, label: laneLabel(value, key), tasks: members }))
+  lanes.sort((a, b) => {
+    if (key === 'priority') return Number(b.value) - Number(a.value)
+    // The lane without a value goes last
+    if ((a.value === '') !== (b.value === '')) return a.value === '' ? 1 : -1
+    return a.label.localeCompare(b.label)
+  })
+  return lanes.map(({ id, label, tasks: members }) => ({ id, label, tasks: members }))
 }

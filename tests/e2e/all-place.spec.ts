@@ -4,6 +4,7 @@ import { dropSettled, edgeDwell, finger, hover, pickUp } from './helpers/dnd'
 import { dwell, settleAnimations } from './helpers/settle'
 import { EDGE_HOLD_DWELL_MS } from './helpers/constants'
 import { appNav } from './helpers/appNav'
+import { closeView, openView } from './helpers/boardView'
 import { openTaskMenu } from './helpers/taskMenu'
 import { moveByMenuKeys, notTodayByMenu, planByMenu } from './helpers/planMenu'
 
@@ -348,21 +349,22 @@ test.describe('The place "Alle" (#354), desktop', () => {
     await expect(page.getByTestId('not-planned-create')).toBeFocused()
   })
 
-  test('the topic focus is one state for both places and filters "Alle Aufgaben" and Offen', async ({ context, page }) => {
+  test('a topic filter on "Alle" filters "Alle Aufgaben" and Offen; Heute keeps its own view (#1131)', async ({ context, page }) => {
     await seedLocalBoard(context, BOARD)
     await gotoAll(page)
-    await page.getByTestId('focus-trigger').click()
+    const panel = await openView(page)
     // Counted over what this place shows: two cards each
-    await expect(page.getByTestId('focus-chip')).toHaveText(['Büro2', 'Kunden2'])
-    await page.getByTestId('focus-chip').filter({ hasText: 'Büro' }).click()
+    await expect(panel.getByTestId('view-topic-chip')).toHaveText(['Büro2', 'Kunden2'])
+    await panel.getByTestId('view-topic-chip').filter({ hasText: 'Büro' }).click()
+    await closeView(page)
     await expect.poll(() => notPlannedIds(page)).toEqual(['np-2'])
     await expect.poll(() => openIds(page)).toEqual(['open-1'])
 
-    // The same focus on Heute
+    // Heute is not filtered by it
     await toHeute(page).click()
     await atRest(page)
-    await expect(page.getByTestId('focus-pill')).toBeVisible()
-    expect(await openIds(page)).toEqual(['open-1'])
+    await expect(page.getByTestId('focus-pill')).toHaveCount(0)
+    expect(await openIds(page)).toEqual(['open-1', 'open-2'])
 
     // Planning the last matching card leaves "Keine Aufgaben gefunden."
     await placeLink(page, 'all').click()
@@ -1247,12 +1249,12 @@ test.describe('The app bar with "Alle" on a small phone (#354)', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
   })
 
-  // #381: the funnel hung off the group's right edge and was cut off by the screen at 360 px
+  // #381: the funnel hung off the group's right edge and was cut off by the screen at 360 px (since #1131 the view trigger)
   for (const path of ['/tasks', '/all']) {
-    test(`the topic focus funnel lies inside the screen on ${path}, clear of ⋯, with its 44 px target`, async ({ context, page }) => {
+    test(`the view trigger lies inside the screen on ${path}, clear of ⋯, with its 44 px target`, async ({ context, page }) => {
       await seedLocalBoard(context, BOARD)
       await page.goto(path)
-      const funnel = page.getByTestId('focus-trigger')
+      const funnel = page.getByTestId('view-trigger')
       await expect(funnel).toBeVisible()
       await expect(appNav(page)).not.toHaveAttribute('data-moving', 'true')
       await settleAnimations(page)

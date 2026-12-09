@@ -10,9 +10,11 @@ import { finishedFasterThanPlan } from '~/lib/completionPace'
 import { canSwapIntoProgress, checkWipMove } from '~/utils/wipGuard'
 import { useTaskSwap } from '~/composables/useTaskSwap'
 import { useStackExpansion } from '~/composables/useStackExpansion'
-import { deriveGroupKeyForTask, getRenderedTaskOrder, isGroupingActiveFor, shouldTaskBeGrouped } from '~/utils/taskGrouping'
+import { deriveGroupKeyForTask, getRenderedTaskOrder, isGroupingActiveFor, shouldTaskBeGrouped, laneIdOf } from '~/utils/taskGrouping'
 import { useBoardGrouping } from '~/composables/useBoardGrouping'
 import { useBoardFocus } from '~/composables/useBoardFocus'
+import { useBoardView } from '~/composables/useBoardView'
+import type { LaneKey } from '~/types/boardGrouping'
 import { withoutInCardTask } from '~/composables/useInCardAdding'
 import { isSortable } from '@dnd-kit/vue/sortable'
 import { isColumnItemNode } from '~/utils/columnItems'
@@ -63,8 +65,9 @@ export function useBoardDndKit() {
   const { captureCompletionSnapshots, notifyCompletedBlock } = useCompletionUndo()
   const { swapIntoProgress } = useTaskSwap()
   const stacks = useStackExpansion()
-  const { effectiveGroupKey } = useBoardGrouping()
+  const { effectiveGroupKey, groupingEnabled } = useBoardGrouping()
   const { applyFocus } = useBoardFocus()
+  const { laneKey } = useBoardView()
 
   function getTasksByStatus(status: TaskStatus) {
     switch (status) {
@@ -89,14 +92,18 @@ export function useBoardDndKit() {
 
   /** The group key a column renders with, or null when it is not grouped (#135). */
   function getColumnGroupKey(status: TaskStatus) {
-    const { enabled } = boardStore.grouping
     const key = effectiveGroupKey.value
-    return isGroupingActiveFor(status, enabled, key) ? key : null
+    return isGroupingActiveFor(status, groupingEnabled.value, key) ? key : null
   }
 
-  /** A column's rendered order and draggable cards, with the stacks the user has expanded (#147) */
+  /** What a column's lanes split by (#1131): only Offen has lanes on the board's columns */
+  function getColumnLaneKey(status: TaskStatus): LaneKey {
+    return status === TaskStatus.Open ? laneKey.value : 'off'
+  }
+
+  /** A column's rendered order and draggable cards, with the stacks the user has expanded (#147) and its lanes (#1131) */
   function getRenderedOrder(status: TaskStatus) {
-    return getRenderedTaskOrder(getRenderedTasks(status), getColumnGroupKey(status), stacks.expandedKeys(status))
+    return getRenderedTaskOrder(getRenderedTasks(status), getColumnGroupKey(status), stacks.expandedKeys(status), undefined, getColumnLaneKey(status))
   }
 
   /**
@@ -338,10 +345,11 @@ export function useBoardDndKit() {
     if (!first) return
     const movingIds = new Set(moving.map(t => t.id))
     const groupKey = getColumnGroupKey(status)
+    const lanes = getColumnLaneKey(status)
     const expanded = stacks.expandedKeys(status)
-    const before = getRenderedTaskOrder(tasks, groupKey, expanded).rendered.map(t => t.id)
+    const before = getRenderedTaskOrder(tasks, groupKey, expanded, undefined, lanes).rendered.map(t => t.id)
 
-    const { rendered, draggableIds } = getRenderedTaskOrder(tasks.filter(t => !movingIds.has(t.id)), groupKey, expanded)
+    const { rendered, draggableIds } = getRenderedTaskOrder(tasks.filter(t => !movingIds.has(t.id)), groupKey, expanded, undefined, lanes)
     const indexOf = (id: string | undefined) => rendered.findIndex(t => t.id === id)
     // The last rendered task of a draggable item: for a collapsed stack (listed by its front task)
     // its last member, so a slot "after" a stack is behind all of it
@@ -378,9 +386,15 @@ export function useBoardDndKit() {
       const lastUngrouped = rendered.findLastIndex(t => !shouldTaskBeGrouped(t, groupKey))
       if (at <= lastUngrouped) return
     }
+    // Lanes (#1131, D5): a drop outside the card's own lane changes none of its values; the card lands at the end of its lane
+    if (lanes !== 'off') {
+      const own = laneIdOf(first, lanes)
+      const mates = rendered.flatMap((t, i) => (laneIdOf(t, lanes) === own ? [i] : []))
+      if (mates.length > 0 && (at < Math.min(...mates) || at > Math.max(...mates) + 1)) at = Math.max(...mates) + 1
+    }
     rendered.splice(at, 0, ...moving)
 
-    const after = getRenderedTaskOrder(rendered, groupKey, expanded).rendered.map(t => t.id)
+    const after = getRenderedTaskOrder(rendered, groupKey, expanded, undefined, lanes).rendered.map(t => t.id)
     if (after.every((id, i) => id === before[i])) return
     const renderedIds = new Set(after)
     const hidden = getTasksByStatus(status).map(t => t.id).filter(id => !renderedIds.has(id))
