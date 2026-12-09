@@ -108,6 +108,10 @@ The floating Now window is always on top, so it is never shown in a sandbox run.
 
 `npm run desktop:check -- --port <free port>` runs this recipe unattended (own dev server, a Jetzt task, invisible windows), stops its own processes when the pill is ready and fails on a compiler warning, a `[WARN]`/`[ERROR]` log line, a panic, a forwarded browser error or Vite discovering dependencies at runtime; known-harmless lines are listed with their reason in `scripts/tauri-dev-check.mjs` (`ALLOWED`). Run it after a change under `src-tauri/`, to plugins or to `nuxt.config.ts`.
 
+## Frame timing in the real webview
+
+An invisible window never renders, and a window behind other windows counts as hidden to WebKit. For frame timing (rAF cadence, drag frames, a resting board), `scripts/webview-perf/run-webview.mjs` runs this recipe with the window on screen behind every other window, never focused, and `KANDO_PERF_WEBKIT=no-occlusion` (debug builds only, `src-tauri/src/perf_probe.rs`), against a production build with an in-page harness. Two traps it records: WebKit's `performance.now()` has 1 ms resolution, and macOS Low Power Mode halves WebKit's rendering rate (check `pmset -g | grep lowpowermode`). Method and results: `docs/perf/2026-12-webview-drag-profile.md`.
+
 ## Stopping only your own process
 
 ```bash
