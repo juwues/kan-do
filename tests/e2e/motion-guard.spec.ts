@@ -268,11 +268,11 @@ const FLOWS: Flow[] = [
     url: '/tasks',
     before: async (page) => {
       await push(page, '/tasks/seed-open-1')
-      await expect(page.getByTestId('task-status-select')).toBeVisible()
+      await expect(page.getByTestId('task-status-symbol')).toBeVisible()
       await page.waitForTimeout(1200) // the sheet's own opening first
     },
     run: async (page) => {
-      const status = page.getByTestId('task-status-select')
+      const status = page.getByTestId('task-status-symbol')
       await status.click()
       await page.getByRole('option', { name: 'Wartet', exact: true }).click()
       await page.waitForTimeout(450)

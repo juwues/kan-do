@@ -157,10 +157,10 @@ test.describe('Apple Reminders source (#551)', () => {
     await page.getByRole('tab', { name: /^Notiz/ }).click()
     await expect(page.getByTestId('task-notes').getByText('Hafermilch')).toBeVisible()
     await expect(page.getByTestId('task-notes').getByRole('button')).toHaveCount(0)
-    // No link to open, nowhere to move, nothing to delete: the task menu (#846: it always renders, it holds the task's own entries) offers only the ad-hoc mark and "ID kopieren"
+    // No link to open, nowhere to move, nothing to delete: the task menu (#846: it always renders, it holds the task's own entries) offers only planning for today (#1130), the ad-hoc mark and "ID kopieren"
     await taskMenu(page).click()
     await expect(page.getByRole('menuitemcheckbox')).toHaveText(['Ad-hoc/Ungeplant'])
-    await expect(page.getByRole('menuitem')).toHaveText(['ID kopieren'])
+    await expect(page.getByRole('menuitem')).toHaveText([/für heute/i, 'ID kopieren'])
     await expect(page.getByRole('menuitem', { name: /^Löschen/ })).toHaveCount(0)
     await expect(page.getByRole('menuitem', { name: /öffnen/ })).toHaveCount(0)
     await expect(page.getByRole('menuitem', { name: /Verschieben|Speichern in/ })).toHaveCount(0)

@@ -440,9 +440,20 @@
       "openIn": "Open in {source}",
       "menuLabel": "Task menu",
       "tabDetails": "Details",
+      "statusTrigger": "Status: {status}",
       "tabsLabel": "Section",
       "tabNotesFilled": "written",
       "adhocBadge": "Came up on the spot"
+    },
+    "timeTracking": {
+      "label": "Time tracking",
+      "used": "{spent} of {box} used",
+      "tracked": "{spent} tracked",
+      "changeSpent": "Change time spent",
+      "changeBox": "Change timebox",
+      "boxField": "Timebox in minutes",
+      "over": "{time} over the timebox",
+      "custom": "Custom"
     },
     "timeStats": {
       "remaining": "{time} left"
@@ -542,7 +553,7 @@
       "deleted": "Subtask deleted",
       "add": "Add subtask",
       "addPlaceholder": "New subtask",
-      "empty": "No subtasks yet.",
+      "empty": "No subtasks yet",
       "emptyHint": "Break the task into small steps, and the first one can be tiny.",
       "suggest": "Suggest steps",
       "allDone": "All subtasks are done. Is the task done too?",

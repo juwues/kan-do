@@ -370,8 +370,21 @@ export default defineAppConfig({
       }
     },
     select: {
+      variants: {
+        // `symbol` is the task sheet's status before the title (TaskStatusSymbol, #1130): ghost's look (no fill at rest, the
+        // neutral ghost button's hover fill, the neutral focus outline) on a square at the field height; the value holds the
+        // symbol alone and there is no chevron. Set it nowhere else
+        variant: {
+          symbol: {
+            base: 'w-(--field-h) justify-center text-highlighted bg-transparent hover:bg-(--fill-on-canvas) active:bg-(--fill-on-canvas-hover) outline-inverted/25 focus-visible:outline-3',
+            value: 'flex',
+            trailing: 'hidden'
+          }
+        }
+      },
       slots: {
-        content: `rounded-lg shadow-(--shadow-overlay) ${MENU_MOTION}`,
+        // `z-(--z-popover)` as selectMenu and dropdownMenu: a select inside the task sheet (TaskStatusSymbol, #1130) opens over its scrim
+        content: `z-(--z-popover) rounded-lg shadow-(--shadow-overlay) ${MENU_MOTION}`,
         // The `lg` item (p-2, text-sm) is 16 + 18.2 = 34.2 px at 1.3; `min-h-9` keeps the 36 px row it had before kd#190.
         // Below `md` a row is at least 44 px, centred (the phone floor, #342)
         item: 'min-h-9 max-md:min-h-11 max-md:items-center',
@@ -379,6 +392,8 @@ export default defineAppConfig({
           'h-(--field-h) disabled:cursor-not-allowed disabled:opacity-50'
         ]
       },
+      // Compound variants merge after the size classes: the symbol's square keeps no padding
+      compoundVariants: [{ variant: 'symbol', class: { base: 'px-0', content: 'w-auto min-w-40' } }],
       defaultVariants: {
         size: 'lg'
       }
@@ -495,8 +510,9 @@ export default defineAppConfig({
         { color: ['primary', 'error'], variant: 'solid', square: false, class: 'min-w-24 justify-center' },
         // `xs` is the action of an alert or toast: no floor here, the notice's own 44 px rule applies on a phone
         { size: 'xs', class: 'max-md:min-h-0' },
-        // Icon-only buttons: 44 x 44 on a phone, 36 x 36 on desktop (the one height), the icon centred
-        { square: true, class: 'max-md:min-h-11 max-md:min-w-11 max-md:justify-center md:min-w-9' },
+        // Icon-only buttons: 44 x 44 on a phone, 36 x 36 on desktop (the one height), the icon centred at both (#1130: on desktop
+        // the icon sat at the start of the 36 px box, 6 px left and 10 px right, the off-centre close X of the task sheet)
+        { square: true, class: 'max-md:min-h-11 max-md:min-w-11 justify-center md:min-w-9' },
         // The round icon button (#602, source-2): one look for the circle that sits on the paper or a card's edge. A call site
         // opts in with `data-round` (geometry and the phone rule) and, off the canvas fill, `data-fill`; it keeps only its
         // placement (position, opacity, z-index). Unlayered host CSS still wins over these utilities, so a host that restates

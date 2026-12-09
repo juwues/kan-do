@@ -1,4 +1,3 @@
 - tablist "Bereich":
-  - tab "Details"
   - tab "Teilaufgaben Frage offen" [selected]
   - tab "Notiz"

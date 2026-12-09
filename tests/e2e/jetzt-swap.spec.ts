@@ -174,18 +174,18 @@ test.describe('swap by keyboard and the task sheet (#162)', () => {
 
   test('the task sheet status field swaps instead of the refusal toast, and the sheet stays open', async ({ baseURL, page }) => {
     await page.goto(`${baseURL}/tasks/open-2`)
-    await page.getByTestId('task-status-select').click()
+    await page.getByTestId('task-status-symbol').click()
     await page.getByRole('option', { name: 'Jetzt', exact: true }).click()
 
     await expect(toast(page)).toContainText('„Dokumentation lesen“ läuft, „Review schreiben“ wartet')
     await expect(page.getByText('Verschieben nicht möglich')).toHaveCount(0)
-    await expect(page.getByTestId('task-status-select')).toContainText('Jetzt')
+    await expect(page.getByTestId('task-status-symbol')).toHaveAccessibleName('Status: Jetzt')
     await expect(page).toHaveURL(/\/tasks\/open-2/)
   })
 
   test('a task from Erledigt still gets the refusal toast in the sheet', async ({ baseURL, page }) => {
     await page.goto(`${baseURL}/tasks/${DONE.id}`)
-    await page.getByTestId('task-status-select').click()
+    await page.getByTestId('task-status-symbol').click()
     await page.getByRole('option', { name: 'Jetzt', exact: true }).click()
     await expect(page.getByText('Verschieben nicht möglich').first()).toBeVisible()
     await expect(toast(page)).toHaveCount(0)
