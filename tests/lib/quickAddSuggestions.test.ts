@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { activityStep, cleanNewValue, existingValueFor, filterRest, newValueFor, rankValues, timeboxStep, toStep, topicStep } from '~/lib/quickAddSuggestions'
 

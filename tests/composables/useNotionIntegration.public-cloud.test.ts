@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** #742: the factory never builds a Notion client on the public cloud, so a stored token cannot reach the server. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'

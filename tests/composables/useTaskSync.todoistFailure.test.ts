@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { switchSource, sourceOf } from '../helpers/taskSource'
 import { setActivePinia, createPinia } from 'pinia'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { TaskStatus } from '~/types/taskStatus'
 import type { Task, TaskCustomValue } from '~/types/task'

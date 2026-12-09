@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #800: the rules of the intro hints. The order, the three-day rule (days away do not count), the quiet day after
  * "Schließen", and the tolerant reader of the stored record.

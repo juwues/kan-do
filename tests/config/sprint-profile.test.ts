@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -38,7 +39,7 @@ describe('sprint integration branch (#955)', () => {
     const section = /^## Sprint\n([\s\S]*?)(?=^## )/m.exec(read('.claude/issue-workflow.md'))?.[1] ?? ''
     expect(/^- light checks: (.*)$/m.exec(section)?.[1]).toMatch(/tests\/config.*rendered scan.*design gate/)
     expect(/^- deferred: (.*)$/m.exec(section)?.[1]).not.toMatch(/rendered scan|design gate/)
-    expect(read('.claude/hooks/verify.sh')).toContain('run config-tests npx vitest run tests/config')
+    expect(read('.claude/hooks/verify.sh')).toContain('step config-tests npx vitest run tests/config')
     expect(read('.githooks/pre-push')).toContain('exec npx vitest run tests/config')
   })
 

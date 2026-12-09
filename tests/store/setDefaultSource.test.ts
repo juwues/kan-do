@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** #324: the default source is changed in place on the connected sources (sequences, not single calls). */
 import { describe, it, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'

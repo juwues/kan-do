@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { ESTIMATE_GROUPS, INK_STEPS } from '~/lib/inkRamp'
 import de from '~/i18n/locales/de.json'

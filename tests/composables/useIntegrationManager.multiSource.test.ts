@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #318: `fetchTasks` fetches every connected source in parallel through its adapter and merges per
  * source. These tests drive sequences, not single calls: a source that fails and then recovers, a switch

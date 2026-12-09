@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #940: the pure parts of sub tasks. The tolerant read of a stored list, pasted text to titles, the progress the card
  * and the tab show, the next write a push sends (`nextSubtaskWrite`) and the merge of a fetched list.

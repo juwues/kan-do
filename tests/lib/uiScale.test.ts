@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_UI_SCALE, UI_SCALE_STEPS, isUiScale, sanitizeUiScale, stepUiScale, type UiScale } from '~/lib/uiScale'
 

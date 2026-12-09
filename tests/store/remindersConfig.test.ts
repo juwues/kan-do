@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #551: `remindersConfig` (the per-list answers and the done-occurrence ledger) is additive and tolerant: nothing stored
  * means no lists, a malformed role reads as Thema, a malformed ledger entry is dropped, hydrating writes nothing (#273).

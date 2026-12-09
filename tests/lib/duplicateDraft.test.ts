@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { duplicateDraft } from '~/lib/duplicateDraft'
 import { TaskStatus } from '~/types/taskStatus'

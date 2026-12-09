@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #800: which intro hint shows on the board. One at a time, only on "Heute" without a task sheet, never while a
  * notice about the board is up; "Start" is due with cards in Offen and an empty Jetzt, and a card in Jetzt ends it

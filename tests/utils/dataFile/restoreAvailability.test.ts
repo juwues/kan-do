@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { restoreBlockedBy } from '~/utils/dataFile/restoreAvailability'
 import type { DataStatus } from '~/types/dataFile'

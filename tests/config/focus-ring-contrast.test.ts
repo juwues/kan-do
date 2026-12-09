@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { PAPER, SHEET, mainCss, rampStep, type Rgb } from './helpers/tokens'
 

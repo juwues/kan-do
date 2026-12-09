@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #949: Notion sub-items in the tasks store. The fetch's preview (`sourceSubItems`) follows the source; the yes turns
  * the previews into checklists and takes the sub-item tasks off at once (one with a waiting change stays until its push

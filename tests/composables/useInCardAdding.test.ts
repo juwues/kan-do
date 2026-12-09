@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #758: the task an open in-card flow has stored is left out of the board's lists (Offen, "Alle Aufgaben" and the
  * DnD mapping read the same helper) until the flow ends; a flow that ends late never clears another flow's task.

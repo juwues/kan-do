@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #553: how `mergeTasks` treats a source that plans by date (`planningByDate`, Apple Reminders). The adapter delivers
  * `sourceNotPlanned = 'not-today'` for a date that is not today (or today before the day has begun); the merge moves a task

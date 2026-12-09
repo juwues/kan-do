@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { getErrorMessageKey, isNetworkError, LocalizedError } from '~/lib/errorMessages'
 import { setTestLocale } from '../helpers/i18n'

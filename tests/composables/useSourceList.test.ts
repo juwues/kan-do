@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** #324: the rows of the Speicherorte page, derived from the sources config and the per-source health. */
 import { describe, it, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** #1021: "Speichern" of the tab "Eigenschaften" follows any mapped field, not only the sub tasks one. */
 import { describe, it, expect } from 'vitest'
 import { propertyMappingDiffers } from '~/utils/notionPropertyMapping'

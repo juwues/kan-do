@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 // The contract of kan-do's Todoist calls (#1004): the real `@todoist/sdk` runs through `TodoistIntegration` against a

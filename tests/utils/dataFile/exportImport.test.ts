@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { SECRET_STATE_LOCATIONS, SECRET_STATE_PATHS } from '~/lib/secrets'
 import { CURRENT_SCHEMA_VERSION } from '~/utils/dataFile/envelope'

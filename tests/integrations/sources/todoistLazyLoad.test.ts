@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // The Todoist integration is loaded on the first call (#275). In the browser that load is a chunk request, which can

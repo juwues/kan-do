@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, vi } from 'vitest'
 import { LEARNED, createEstimator } from '~/lib/learnedEstimate'
 import * as similarity from '~/lib/timeboxSimilarity'

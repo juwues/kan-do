@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #286: the timer driver writes the seconds a timer collected in one step (`addTrackedSeconds`), whatever the
  * task's status is at that moment (the stop flush runs after the status changed), and the user's absolute time

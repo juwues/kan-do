@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #949: the board's answer to "Unterelemente als Teilaufgaben zeigen?" (`useNotionSubItems`). Yes stops a leaving
  * Jetzt card's timer through the normal stop and pushes its time (the only Notion write), turns every parent's preview

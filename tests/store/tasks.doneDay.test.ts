@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * kd#131: a corrected done day lives on the task (`completedAt` + `completedAtCorrected`), moves the task between
  * "done today" and "done before today", survives a fetch of its source and ends with the completion it corrected.

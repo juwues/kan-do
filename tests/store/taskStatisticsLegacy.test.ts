@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #537: stored `taskStatistics` from before the day-end counts and discarded time existed still loads, a malformed
  * stored field never reaches the page, and hydrating writes nothing (#273).

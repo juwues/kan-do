@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { lostFieldsForMove } from '~/utils/moveFields'
 import { SOURCE_IDS, type SourceId } from '~/types/taskSource'

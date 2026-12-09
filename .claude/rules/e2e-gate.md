@@ -9,7 +9,7 @@ paths:
 
 # Pre-merge E2E gate
 
-The tiers (docs-only skip, style-only, smoke + mapped specs, sprint, `E2E_GATE=full` as the only whole-suite switch) are in the header of `scripts/e2e-gate.mjs` and the `$comment` of `.claude/hooks/e2e-gate.json`; repo scoping, the machine-wide lock and the resume of a failed run are in `.claude/hooks/e2e-before-merge.sh` and its tests (`tests/scripts/e2e-before-merge-hook.test.ts`). `tests/scripts/e2e-gate.test.ts` holds the map coverage, the risk flags and the card geometry rule (#971); `tests/scripts/ci-e2e-plan.test.ts` holds the output shape (`tier`, `specs`) CI reuses (`scripts/ci-e2e-plan.mjs`).
+The tiers (docs-only skip, style-only, smoke + mapped specs, sprint, `E2E_GATE=full` as the only whole-suite switch) are in the header of `scripts/e2e-gate.mjs` and the `$comment` of `.claude/hooks/e2e-gate.json`; repo scoping, the machine-wide lock and the resume of a failed run are in `.claude/hooks/e2e-before-merge.sh` and its tests (`tests/scripts/e2e-before-merge-hook.*.test.ts`, split for speed, #1127). `tests/scripts/e2e-gate.test.ts` holds the map coverage, the risk flags and the card geometry rule (#971); `tests/scripts/ci-e2e-plan.test.ts` holds the output shape (`tier`, `specs`) CI reuses (`scripts/ci-e2e-plan.mjs`).
 
 - A new `map` rule is `risk: true` when its area is in the profile's "Risk areas" (a marker, nothing reads it since the `fast` tier is gone, #962).
 - A rule whose specs measure geometry that a stylesheet alone can move (card width, gaps) gets `style: true`: the style-only tier then runs it too (#971: #969 changed the card width and the gate selected none of the specs that measure it).

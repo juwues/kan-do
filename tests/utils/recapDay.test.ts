@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { blockWhen, dateOfDayKey, dayKey, dayMonthName, isRecapDue, isValidDayKey, nextDayKey, recapWhen } from '~/utils/recapDay'
 

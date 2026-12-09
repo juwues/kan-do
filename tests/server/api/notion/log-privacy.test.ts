@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createApp, toNodeListener } from 'h3'
 import type { EventHandler } from 'h3'

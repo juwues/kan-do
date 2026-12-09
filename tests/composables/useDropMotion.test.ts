@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useBoardDragState } from '~/composables/useBoardDragState'
 import { DND_MOTION, useDropMotion } from '~/composables/useDropMotion'

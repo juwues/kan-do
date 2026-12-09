@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { fieldsForSource } from '~/utils/sourceFields'
 import { SOURCE_IDS } from '~/types/taskSource'

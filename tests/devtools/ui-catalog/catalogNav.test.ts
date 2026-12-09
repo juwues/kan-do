@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import {
   TOKEN_SECTIONS, areaTitle, filterGroups, groupOfRow, kitGroups, matchesSearch, neighbours, parseView, partGroups, searchWords, tilePreview, viewQuery,

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * kd#4: a user edit of a task's total time spent. The edit is absolute: it wins over a fetch (Notion's
  * `mergeTasks` otherwise keeps the larger time), survives a later timer tick, and a completed task's

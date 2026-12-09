@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
 // The guard sends a board that is already set up away from /welcome (#561): one predicate with pages/tasks.vue

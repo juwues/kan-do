@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #940: sub tasks in `mergeTasks`. A source with sub tasks of its own (Todoist) says what the list is when nothing of
  * the task waits; a task with an unpushed change, one being pushed or one written since the fetch began keeps its own

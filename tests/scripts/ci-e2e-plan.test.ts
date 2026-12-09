@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { forcesFull, MAX_SHARDS, planE2e, shardCount, SPECS_PER_SHARD } from '../../scripts/ci-e2e-plan.mjs'
 

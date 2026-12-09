@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { PERSISTED_KEYS } from '~/lib/dataStorage'
 import { commitReplace, planReplace, storesFromBlobs, WebTransferError, type BlobStorage, type StoredBlobs } from '~/utils/dataFile/webReplace'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #552: how the welcome flow's endings set the sources when Reminders may already be connected: Notion joins Reminders
  * (mixed board, Notion the default, the Reminders tasks stay), the old single-source switch without it, and the Local

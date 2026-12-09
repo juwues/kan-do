@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { bulletsFor, latestWithHighlights, parseBundle, retryingOnce, versionsToShow, type BundledNotes } from '~/lib/releaseNotes'
 import { getUpdateNotes } from '~/lib/updateNotes'

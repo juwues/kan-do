@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import type { Ref } from 'vue'
 import { createI18n } from 'vue-i18n'

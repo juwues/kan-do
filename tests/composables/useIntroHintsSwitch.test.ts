@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #804: turning the intro hints off. One path for the link on a hint and the settings button: the record's `on` goes
  * false (the answered hints stay) and a toast confirms it; "Erneut zeigen" starts again from the first without a toast.

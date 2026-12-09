@@ -21,8 +21,22 @@ export function hookRepo({ sprint, modeFile }: { sprint: boolean, modeFile?: str
   mkdirSync(join(repo, 'node_modules'))
   mkdirSync(join(repo, '.nuxt'))
   mkdirSync(bin)
+  // A command named in STUB_SLOW (`|`-separated) sleeps STUB_SLOW_SECONDS (default 3) and then logs `end <command>`, with
+  // the pids of the stub and its sleep in `<log>.pids`; one named in STUB_FAIL prints `stub failure: <command>` and exits 1.
   for (const tool of ['npm', 'npx']) {
-    writeFileSync(join(bin, tool), `#!/usr/bin/env bash\necho "${tool} $*" >>"${log}"\n`)
+    writeFileSync(join(bin, tool), [
+      '#!/usr/bin/env bash',
+      `cmd="${tool} $*"`,
+      `echo "$cmd" >>"${log}"`,
+      'case "|${STUB_SLOW:-}|" in *"|$cmd|"*)',
+      '  sleep "${STUB_SLOW_SECONDS:-3}" &',
+      `  echo "$$ $!" >>"${log}.pids"`,
+      '  wait $!',
+      `  echo "end $cmd" >>"${log}" ;;`,
+      'esac',
+      'case "|${STUB_FAIL:-}|" in *"|$cmd|"*) echo "stub failure: $cmd"; exit 1 ;; esac',
+      '',
+    ].join('\n'))
     chmodSync(join(bin, tool), 0o755)
   }
   const env = { PATH: `${bin}:${process.env.PATH}`, HOME: dir, TMPDIR: dir, GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
@@ -51,7 +65,15 @@ export function hookRepo({ sprint, modeFile }: { sprint: boolean, modeFile?: str
       return [] // no check ran
     }
   }
-  return { root, repo, env, git, calls, cleanup: () => rmSync(dir, { recursive: true, force: true }) }
+  /** The pids of every slow stub and its sleep (STUB_SLOW) */
+  const slowPids = () => {
+    try {
+      return readFileSync(`${log}.pids`, 'utf8').trim().split(/\s+/).map(Number)
+    } catch {
+      return []
+    }
+  }
+  return { root, repo, env, git, calls, slowPids, cleanup: () => rmSync(dir, { recursive: true, force: true }) }
 }
 
 /** The checks both hooks run in every tier before the unit tests. */

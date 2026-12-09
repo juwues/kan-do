@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { BUMP_FILES } from '../../scripts/release/preflight.mjs'
 import {

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * #341: the tasks page's background read of the Notion property schema is not a setup flow. A 401 on it marks
  * Notion as broken (the sync button's popover offers the repair) and opens nothing by itself.

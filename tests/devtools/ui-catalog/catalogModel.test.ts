@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { axesInUse, buildCompactMatrix, buildMatrix, exampleProps, groupByCategory, resolveSlot, resolveValue, sampleKeys, themeAxes, type ManifestRow } from '~/dev-tools/ui-catalog/catalogModel'
 import type { CatalogEntry } from '~/catalog/types'

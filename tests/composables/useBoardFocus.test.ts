@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The read side of the topic focus (#161): what stays visible, what the chips count and what the pill says.
  * Real Pinia stores.

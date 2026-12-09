@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** #553: the hint that explains why a Reminders task is where it is: put back, planned by Reminders' date, a series held here. */
 import { describe, it, expect } from 'vitest'
 import { remindersHint, ruleKeyOf } from '~/lib/remindersHint'

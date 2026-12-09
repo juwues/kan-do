@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { cssTimeMs, directionOf, isSettled, rubberStep, snapTo, springStep, type Rubber } from '~/lib/navSpring'
 
