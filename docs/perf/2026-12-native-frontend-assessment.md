@@ -2,7 +2,7 @@
 
 **Question:** Would a different runtime or framework (Swift, Rust or both, instead of Nuxt in Tauri's webview) make the Mac app feel snappier, mainly in terms of performance? The look stays as it is.
 
-**Status:** assessment, not a decision. The measurements it asks for are in [`2026-12-webview-drag-profile.md`](2026-12-webview-drag-profile.md) (in progress).
+**Status:** assessment, not a decision. Measured in the real desktop webview on 2026-12-09: [`2026-12-webview-drag-profile.md`](2026-12-webview-drag-profile.md) (summary in "Measured in the desktop webview" below). Fixes: #1135, #1136, #1137.
 
 ---
 
@@ -12,7 +12,8 @@
 - 🦀 **Moving the task data into Rust gives no speed gain.** The data is tiny, and the time goes into rendering, not computing.
 - 🍎 **If you go native, use Swift (SwiftUI/AppKit), not a Rust UI framework.**
 - 💸 **A native frontend is a rewrite of about 65k lines plus a second UI kept forever** (the web and phone versions stay).
-- 🔬 **Next step: measure the drag in the real desktop webview, then fix it there.** Decide on native only if a display-rate drag stays out of reach.
+- 🔬 **Measured: the webview can drag at ~117 fps on a 70-task board** once two WebKit throttles are lifted. What holds it back today is fixable without a rewrite: Low Power Mode (a user setting, halves the frame rate), WebKit's 60 Hz cap, and one dnd-kit hot spot.
+- ➡️ **Next step: fix those three in the webview (#1135, #1136, #1137), then re-measure.** Decide on native only if a steady display-rate drag stays out of reach.
 
 ---
 
@@ -33,12 +34,45 @@ Costs measured so far, in Chromium (issue #275, #376):
 
 ---
 
+## Measured in the desktop webview (2026-12-09)
+
+Sandboxed Tauri window (WKWebView) vs headless Chromium, same production build, synthetic boards. Full method and numbers: [`2026-12-webview-drag-profile.md`](2026-12-webview-drag-profile.md).
+
+**Frame rate (`requestAnimationFrame`) on the 120 Hz built-in display:**
+
+| Low Power Mode | WebKit default | 60 fps preference off |
+|---|---|---|
+| On (the user's setting, also on mains power) | 30 Hz | 60 Hz |
+| Off | 60 Hz | **120 Hz** |
+
+**Board drag:**
+
+| Board | As run today (Low Power Mode on, 60 Hz cap) | WKWebView at 120 Hz | Chromium at 60 Hz |
+|---|---|---|---|
+| 70 tasks | 30 fps, no long frames | ~117 fps, 4–6 long frames (18–23 ms) per two drags | 0 long frames |
+| 300 tasks | 28 fps, 3.7 % long frames up to 152 ms | ~99 fps, 66–78 ms frames when cards shift | 0 long frames (max 13 ms) |
+
+**Resting board with a Jetzt task:** about 1 frame/s and a few ms/s in both engines. Fine.
+
+**What the numbers say:**
+
+- 🔋 **Low Power Mode halves WebKit's frame rate.** It's a user setting; "Only on Battery" doubles the rate on mains power at once.
+- 🎚️ **WebKit caps at 60 Hz by default.** A private WebKit preference lifts it to 120 Hz → #1136.
+- 🐢 **The long frames are one dnd-kit hot spot:** `getAnimations()` on every shifted card at each sort step, 14 ms (70 tasks) / 54 ms (300 tasks) in WebKit, near 0 in Chromium → #1135.
+- 🎯 **Steady frames are dnd-kit's per-move hit test** (1.8–4.3 ms), which shrinks if off-screen cards are skipped → #1137.
+- ✅ **No whole-page restyles** and no measurable `:has()` cost any more in WKWebView.
+- ❓ **Not measured:** input latency, hover cost with a real pointer, a native app's behaviour in Low Power Mode, a few unexplained 40–260 ms pauses right after drags.
+
+**Verdict:** after #1135 and #1136, a steady 120 Hz drag on a 70-task board is plausible in the webview (estimated). Only a native frontend would remove the rest: WebKit's Low Power Mode throttle (if native isn't throttled too), the private-API dependency, and ~1–2 ms of JS/DOM work per frame.
+
+---
+
 ## Where native would make a difference
 
 | Area | Gap vs native | Why |
 |---|---|---|
-| **Drag and drop** | 🔴 Large | dnd-kit runs on the JS main thread; every pointer move goes through Vue reactivity and layout. A native drag moves a Core Animation layer and restyles nothing. |
-| **Frame rate of JS motion** | 🟠 Possibly large | WebKit has historically capped `requestAnimationFrame` at 60 Hz on 120 Hz (ProMotion) displays. If that still holds, JS-driven motion runs at half the native rate. *To be measured.* |
+| **Drag and drop** | 🟠 Moderate (measured) | dnd-kit runs on the JS main thread. Measured: ~117 fps on 70 tasks with long frames when cards shift, all from one fixable hot spot (#1135). A native drag moves a Core Animation layer and restyles nothing. |
+| **Frame rate of JS motion** | 🟡 Fixable (measured) | WKWebView caps at 60 Hz on 120 Hz displays, and Low Power Mode halves it. The cap lifts through a private WebKit preference (#1136). |
 | Cold launch | 🟡 Small to moderate | Webview start and Nuxt hydration take several hundred ms; you notice it once per launch. |
 | Scrolling, typing, CSS animations | 🟢 None | Already composited natively. |
 | Memory (~100–200 MB vs ~40 MB) | 🟢 Not perceptible | Only matters on paper. |
@@ -49,7 +83,7 @@ Costs measured so far, in Chromium (issue #275, #376):
 
 ### 1. Stay in the webview and fix the remaining costs ✅ recommended first
 
-- Targets: fewer elements restyled per drag (CSS containment, cutting back the `:has()` rules), the dragged card on a pure `transform` layer, checking and lifting the rAF cap (a WebKit preference, possibly settable from `src-tauri`).
+- Targets, from the measurements: dnd-kit's per-card `getAnimations()` (#1135), the 60 Hz cap (#1136), skipping off-screen cards in the hit test (#1137). The suspected restyle and `:has()` costs did not show up in WKWebView.
 - Cost: days. Keeps the web and phone versions, every test, the design system and the agent tooling.
 
 ### 2. Native frontend in Swift with the current look
@@ -81,8 +115,8 @@ Costs measured so far, in Chromium (issue #275, #376):
 
 ## Recommendation and decision path
 
-1. **Measure** the board drag in the real desktop webview, plus the rAF cadence on a ProMotion display, a resting board, and Chromium for comparison → `2026-12-webview-drag-profile.md`.
-2. **Fix** the top causes inside the webview.
+1. ~~**Measure** the board drag in the real desktop webview, plus the rAF cadence on a ProMotion display, a resting board, and Chromium for comparison~~ → done 2026-12-09, `2026-12-webview-drag-profile.md`.
+2. **Fix** the top causes inside the webview: #1135, #1136, #1137. Quick win meanwhile: Low Power Mode on "Only on Battery".
 3. **Re-measure.** If the drag reaches a steady display rate → done; no rewrite.
 4. **If not:** build a spike, the board's four columns with drag in SwiftUI, and compare it side by side with the Tauri board. Only a gap you can feel justifies option 2, together with the decision whether the Mac app may diverge from the web app.
 
