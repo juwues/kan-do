@@ -926,6 +926,20 @@
       ]
     },
     {
+      "area": "the task sheet's status symbol and Zeiterfassung (#1130): the status list, the time spent and timebox fields, the timebox offer with the suggestion replacing the nearest preset (lib/timeTracking.ts)",
+      "paths": [
+        "components/task/TaskStatusSymbol.vue",
+        "components/task/TaskTimeTracking.vue",
+        "lib/timeTracking.ts"
+      ],
+      "specs": [
+        "task-detail",
+        "completion-undo",
+        "jetzt-swap",
+        "state-structure"
+      ]
+    },
+    {
       "area": "sub tasks (#940): the checklist in the task sheet's tab (add, paste, tick, rename, delete with undo, reorder by keyboard and by drag in its own dnd-kit provider, the all-done question) and the next step on the board card (its tick must never start a card drag or open the sheet); the list is written through useTaskSync.editSubtasks into the stored task; Notion sub-items as sub tasks (#949: the card hint, the question in the tab, the conversion). Flagged risk: it touches the task store, useTaskSync and a control on the draggable card",
       "risk": true,
       "paths": [

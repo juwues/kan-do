@@ -58,8 +58,7 @@ test('requirements sections 1-10 hold on one mixed board', async ({ context, pag
 
   // 9. The task sheet follows the task's own source
   await page.goto('/tasks/page-1')
-  // #870: the Notion properties are the tab "Eigenschaften" of the sheet; the footer line names the source
-  await page.getByRole('tab', { name: /^Eigenschaften/ }).click()
+  // #1130: the Notion properties follow the standard ones in the property column; the footer line names the source
   await expect(page.getByTestId('task-custom-properties')).toBeVisible()
   await expect(page.getByTestId('task-detail-source')).toHaveText('Notion')
   await page.goto('/tasks/local-open-1')

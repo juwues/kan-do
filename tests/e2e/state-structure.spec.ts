@@ -556,30 +556,40 @@ test.describe('task sheet', () => {
   })
 })
 
-test.describe('task sheet: time spent row (kd#4)', () => {
+test.describe('task sheet: Zeiterfassung (kd#4, #1130)', () => {
   // A waiting task (no timer ticks): 30 of 60 min, with a Timebox
   const WAITING_WITH_TIME: SeedTask = {
     id: 'time-edit-1', title: 'Wartende Aufgabe', status: 2, priority: 1, activity: null, topic: null, topicColorCode: null,
     timeSpentSeconds: 1800, timeBoxSeconds: 3600, custom: {},
   }
-  const timeSpentRow = (page: Page) => page.getByTestId('task-property-row').filter({ hasText: 'Aufgewendet' })
+  // No timebox: the sentence "erfasst" and the offer
+  const WAITING_NO_BOX: SeedTask = { ...WAITING_WITH_TIME, id: 'time-edit-2', timeBoxSeconds: null }
+  const timeTracking = (page: Page) => page.getByTestId('time-tracking')
 
-  test('time and time left beside it (1280)', async ({ context, page }) => {
+  test('the sentence, the line and the time left (1280)', async ({ context, page }) => {
     await seedLocalBoard(context, [WAITING_WITH_TIME], {}, undefined, { once: true })
     await page.goto('/tasks/time-edit-1')
-    await expect(timeSpentRow(page)).toBeVisible()
+    await expect(timeTracking(page)).toBeVisible()
     await settleAnimations(page)
-    await expect(timeSpentRow(page)).toMatchAriaSnapshot({ name: 'time-spent-row-1280.aria.yml' })
+    await expect(timeTracking(page)).toMatchAriaSnapshot({ name: 'time-tracking-1280.aria.yml' })
+  })
+
+  test('without a timebox: the offer (1280)', async ({ context, page }) => {
+    await seedLocalBoard(context, [WAITING_NO_BOX], {}, undefined, { once: true })
+    await page.goto('/tasks/time-edit-2')
+    await expect(page.getByTestId('timebox-offer')).toBeVisible()
+    await settleAnimations(page)
+    await expect(timeTracking(page)).toMatchAriaSnapshot({ name: 'time-tracking-offer-1280.aria.yml' })
   })
 
   test('the minutes field is open (390)', async ({ context, page }) => {
     await page.setViewportSize(MOBILE)
     await seedLocalBoard(context, [WAITING_WITH_TIME], {}, undefined, { once: true })
     await page.goto('/tasks/time-edit-1')
-    await timeSpentRow(page).getByRole('button', { name: /^Aufgewendete Zeit: / }).click()
+    await timeTracking(page).getByRole('button', { name: /^Aufgewendete Zeit ändern: / }).click()
     await expect(page.getByTestId('time-spent-edit-input')).toBeVisible()
     await settleAnimations(page)
-    await expect(timeSpentRow(page)).toMatchAriaSnapshot({ name: 'time-spent-row-edit-390.aria.yml' })
+    await expect(timeTracking(page)).toMatchAriaSnapshot({ name: 'time-tracking-edit-390.aria.yml' })
   })
 })
 

@@ -1,3 +1,0 @@
-- text: Aufgewendet
-- spinbutton "Aufgewendete Zeit in Minuten": /\d+/
-- text: /min \d+ min übrig/

@@ -62,7 +62,7 @@ test.describe('the checklist in the task sheet', () => {
     await seedLocalBoard(context)
     const list = await openChecklist(page, 'seed-open-2')
     const empty = list.getByTestId('subtask-empty')
-    await expect(empty.getByTestId('empty-state-sentence')).toHaveText('Noch keine Teilaufgaben.')
+    await expect(empty.getByTestId('empty-state-sentence')).toHaveText('Noch keine Teilaufgaben')
     await expect(empty.getByTestId('empty-state-subline')).toHaveText('Zerlege die Aufgabe in kleine Schritte, der erste darf winzig sein.')
     // The web build has no Apple Intelligence: no suggestion
     await expect(list.getByTestId('subtask-suggest')).toHaveCount(0)
@@ -332,7 +332,7 @@ test.describe('the checklist in the task sheet', () => {
   test('a task of a source without sub tasks (Notion) has no tab; the Local task beside it has', async ({ context, page }) => {
     await seedMixedBoard(context)
     await page.goto('/tasks/page-1')
-    await expect(page.getByRole('tab', { name: /^Details/ })).toBeVisible()
+    await expect(page.getByRole('tab', { name: /^Notiz/ })).toBeVisible()
     await expect(page.getByRole('tab', { name: /^Teilaufgaben/ })).toHaveCount(0)
     await page.goto('/tasks/local-open-1')
     await expect(page.getByRole('tab', { name: /^Teilaufgaben/ })).toBeVisible()
