@@ -978,6 +978,16 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
   const startButton = (page: Page) => page.getByTestId('new-day-note-start')
   const storedTask = (page: Page, id: string) =>
     page.evaluate(taskId => (JSON.parse(localStorage.getItem('tasks-store') ?? '{}') as { tasks?: Array<Record<string, unknown>> }).tasks?.find(task => task.id === taskId) ?? null, id)
+  /**
+   * The stored time of a task that was in Jetzt while the page ran (#1119): its timer counts wall-clock seconds from
+   * the page load (#1053) until the task leaves Jetzt, so a slow run stores a few seconds more. At least `seconds` (the
+   * time is kept), at most `seconds` plus the whole seconds since `since` (taken right before `goto`; nothing else is added).
+   */
+  const expectKeptTime = async (page: Page, id: string, seconds: number, since: number) => {
+    const stored = (await storedTask(page, id))?.timeSpentSeconds as number
+    expect(stored, `the time of ${id}`).toBeGreaterThanOrEqual(seconds)
+    expect(stored, `the time of ${id}`).toBeLessThanOrEqual(seconds + Math.ceil((Date.now() - since) / 1000) + 1)
+  }
   const storedRecap = (page: Page) =>
     page.evaluate(() => JSON.parse(localStorage.getItem('day-recap-store') ?? '{}') as { lastNewDay?: string, noticeClosedDay?: string, sentBack?: { day: string, ids: string[], from?: string } })
   /** The block of the last planned day on top of "Alle Aufgaben" (#741) */
@@ -1002,6 +1012,7 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
 
   test('"Neuen Tag planen" is the fresh start: nothing moved before the click; then Jetzt, Offen and Wartet are one panel on top, and the board is empty', async ({ page, context }) => {
     await seedNewDayBoard(context, { tasks: newDayBackTasks() })
+    const since = Date.now()
     await page.goto('/tasks')
     // the recap looks at yesterday's board: Jetzt, both Offen cards and the Wartet card are "noch offen"
     await expect(summary(page)).toHaveText('Du hast gestern 4 von 8 Aufgaben erledigt.')
@@ -1069,7 +1080,8 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await expect(page.locator('#column-progress .task-wrapper')).toHaveCount(0)
     // the sentence counts the panel's cards: Jetzt, both Offen cards and the Wartet card (#515)
     await expect(sentence(page)).toHaveText('4 Aufgaben von gestern liegen unter Alle.')
-    expect(await storedTask(page, 'nd-now-1')).toMatchObject({ status: 0, notPlanned: true, timeSpentSeconds: 1800 })
+    expect(await storedTask(page, 'nd-now-1')).toMatchObject({ status: 0, notPlanned: true })
+    await expectKeptTime(page, 'nd-now-1', 1800, since)
     expect(await storedTask(page, 'nd-waiting-1')).toMatchObject({ status: 2, notPlanned: true })
 
     // once per day: a reload and a return to the app move nothing again and bring no recap and no notice
@@ -1235,6 +1247,7 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
   test.describe('data stored before the fresh start existed (no `lastNewDay`)', () => {
     test('"Neuen Tag planen" in the recap takes yesterday\'s cards off the board, once', async ({ page, context }) => {
       await seedNewDayBoard(context, { tasks: newDayBackTasks(), lastNewDay: null })
+      const since = Date.now()
       await page.goto('/tasks')
       await expect(planButton(page)).toBeFocused()
       await expectBoardUntouched(page)
@@ -1249,7 +1262,8 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
       expect(await openIds(page)).toEqual([])
       await expect(note(page)).toHaveCount(0)
       expect(await storedRecap(page)).toMatchObject({ lastNewDay: dayKeyDaysAgo(0), sentBack: { day: dayKeyDaysAgo(0), ids: ['nd-now-1', 'nd-open-2', 'nd-open-1'] } })
-      expect(await storedTask(page, 'nd-now-1')).toMatchObject({ status: 0, notPlanned: true, timeSpentSeconds: 1800 })
+      expect(await storedTask(page, 'nd-now-1')).toMatchObject({ status: 0, notPlanned: true })
+      await expectKeptTime(page, 'nd-now-1', 1800, since)
 
       // a reload brings no recap, no notice and no second move
       await page.reload()
@@ -1748,12 +1762,15 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     const keep = (page: Page) => page.getByTestId('new-day-time-note-keep')
     const storedSeconds = async (page: Page) => (await storedTask(page, 'nd-now-1'))!.timeSpentSeconds as number
 
+    /** Returns the time right before the page load, for `expectKeptTime` */
     async function openBoard(page: Page, context: Parameters<typeof seedNewDayBoard>[0], seconds: number, way: 'skip' | 'plan' = 'skip') {
       await seedNewDayBoard(context, { tasks: newDayBackTasks() })
       await seedAfterMidnight(context, { taskId: 'nd-now-1', seconds })
+      const since = Date.now()
       await page.goto('/tasks')
       await (way === 'plan' ? planButton(page) : continueButton(page)).click()
       await settled(page)
+      return since
     }
 
     test('a skipped day: it names the stretch and the task, removes nothing, the task stays in Jetzt; it survives a reload and "Zeit behalten" ends it', async ({ page, context }) => {
@@ -1801,23 +1818,26 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     })
 
     test('with "Neuen Tag planen": the cards go off the board, the time is whole, and "Zeit abziehen" takes exactly that time off the card', async ({ page, context }) => {
-      await openBoard(page, context, 600, 'plan')
+      const since = await openBoard(page, context, 600, 'plan')
       await expect(timeNote(page)).toContainText('Timer lief nach Mitternacht 10 min weiter')
-      expect(await storedTask(page, 'nd-now-1')).toMatchObject({ status: 0, notPlanned: true, timeSpentSeconds: 1800 })
+      expect(await storedTask(page, 'nd-now-1')).toMatchObject({ status: 0, notPlanned: true })
+      await expectKeptTime(page, 'nd-now-1', 1800, since)
+      // the task left Jetzt with the click: its timer stopped, so the time is fixed from here and the take-off is exact
+      const kept = await storedSeconds(page)
       await takeOff(page).click()
       await expect(timeNote(page)).toHaveCount(0)
-      expect(await storedTask(page, 'nd-now-1')).toMatchObject({ status: 0, notPlanned: true, timeSpentSeconds: 1200 })
+      expect(await storedTask(page, 'nd-now-1')).toMatchObject({ status: 0, notPlanned: true, timeSpentSeconds: kept - 600 })
       await page.reload()
       await expect(board(page)).toBeVisible()
       await expect(timeNote(page)).toHaveCount(0)
-      expect(await storedTask(page, 'nd-now-1')).toMatchObject({ timeSpentSeconds: 1200 })
+      expect(await storedTask(page, 'nd-now-1')).toMatchObject({ timeSpentSeconds: kept - 600 })
     })
 
     test('a stretch under a minute is not asked about', async ({ page, context }) => {
-      await openBoard(page, context, 40, 'plan')
+      const since = await openBoard(page, context, 40, 'plan')
       await expect(side(page)).toBeVisible()
       await expect(timeNote(page)).toHaveCount(0)
-      expect(await storedTask(page, 'nd-now-1')).toMatchObject({ timeSpentSeconds: 1800 })
+      await expectKeptTime(page, 'nd-now-1', 1800, since)
     })
 
     test('on a skipped day it is its own note below the notice; each is answered on its own', async ({ page, context }) => {

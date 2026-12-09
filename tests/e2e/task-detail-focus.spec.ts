@@ -197,11 +197,22 @@ test.describe('desktop sheet', () => {
     await page.goto('/tasks/add')
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
+    // The page notes the moment the sheet starts leaving (#1119): a check after the click is a Playwright round trip,
+    // which under load starts after the 200 ms slide-out and the route change, when the form is gone for good
+    await dialog.evaluate((el) => {
+      new MutationObserver((_, observer) => {
+        if (el.getAttribute('data-state') !== 'closed') return
+        observer.disconnect()
+        const slides = el.getAnimations().filter(animation => animation.playState === 'running')
+        const leave: Record<string, unknown> = { path: location.pathname, form: !!el.querySelector('input'), sliding: slides.length > 0 };
+        (window as unknown as { __sheetLeave: unknown }).__sheetLeave = leave
+        void Promise.all(slides.map(animation => animation.finished)).then(() => { leave.pathAtEnd = location.pathname })
+      }).observe(el, { attributes: true, attributeFilter: ['data-state'] })
+    })
     await dialog.getByRole('button', { name: 'Abbrechen' }).click()
-    // Still on the nested route while the sheet leaves, with the form still rendered
-    await expect(page).toHaveURL(/\/tasks\/add/)
-    await expect(dialog.locator('input').first()).toBeAttached()
     await expect(page).toHaveURL(/\/tasks$/)
+    // Still on the nested route while the sheet leaves, to the end of its slide, with the form still rendered
+    expect(await page.evaluate(() => (window as unknown as { __sheetLeave?: unknown }).__sheetLeave)).toEqual({ path: '/tasks/add', form: true, sliding: true, pathAtEnd: '/tasks/add' })
   })
 })
 
