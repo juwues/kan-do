@@ -50,9 +50,10 @@ const VISUAL = config.visual!.specs
 /** The rendered design scan a file adds (`design` in e2e-gate.json). */
 const designFor = (file: string) => (config.design?.paths ?? []).some(glob => matchesGlob(file, glob)) ? config.design!.specs : []
 
-const select = (input: { files?: string[] | null, body?: string, env?: Record<string, string>, styleOnlyVue?: string[] }) =>
+const select = (input: { files?: string[] | null, filesComplete?: boolean, body?: string, env?: Record<string, string>, styleOnlyVue?: string[] }) =>
   selectE2e({
     files: input.files === undefined ? ['components/settings/DataBackupList.vue'] : input.files,
+    filesComplete: input.filesComplete,
     body: input.body,
     env: input.env,
     config,
@@ -88,6 +89,12 @@ describe('selectE2e', () => {
   it('treats a full page of files from gh as a possibly truncated list', () => {
     const files = Array.from({ length: 100 }, (_, i) => `components/ui/File${i}.vue`)
     expect(select({ files }).tier).toBe('full')
+  })
+
+  it('trusts a complete file list of any length (paginated REST in the hook, git diff in CI)', () => {
+    const files = Array.from({ length: 250 }, (_, i) => `tests/store/file${i}.test.ts`)
+    expect(select({ files: [...files, 'components/Board.vue'], filesComplete: true }).tier).toBe('targeted')
+    expect(select({ files, filesComplete: true }).tier).toBe('skip')
   })
 
   // One file per former full glob and the specs (beyond smoke) its area must run.
@@ -741,9 +748,10 @@ describe('bodySpecNames and parsePr', () => {
 
   it('normalises the gh JSON and treats a missing file list as unresolved', () => {
     expect(parsePr({ files: [{ path: 'a.ts' }], body: 'b', baseRefName: 'dev', headRefOid: 'abc' }))
-      .toEqual({ files: ['a.ts'], body: 'b', baseRefName: 'dev', headRefOid: 'abc' })
-    expect(parsePr({})).toEqual({ files: null, body: '', baseRefName: 'main', headRefOid: 'HEAD' })
+      .toEqual({ files: ['a.ts'], filesComplete: false, body: 'b', baseRefName: 'dev', headRefOid: 'abc' })
+    expect(parsePr({})).toEqual({ files: null, filesComplete: false, body: '', baseRefName: 'main', headRefOid: 'HEAD' })
     expect(parsePr(undefined).files).toBeNull()
+    expect(parsePr({ files: [], filesComplete: true }).filesComplete).toBe(true)
   })
 })
 

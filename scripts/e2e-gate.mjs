@@ -72,7 +72,7 @@ const STYLE_ONLY = /\.css$|^tests\/e2e\/snapshots\//
 const SNAPSHOT_SPEC = /^tests\/e2e\/snapshots\/([^/]+)\.spec\.ts\//
 /** @param {string} file @returns {string | null} basename of the spec that owns a changed baseline file, else `null` */
 export const snapshotSpec = file => SNAPSHOT_SPEC.exec(file)?.[1] ?? null
-/** `gh pr view --json files` returns at most 100 files; a full page may be a truncated list. */
+/** `gh pr view --json files` returns at most 100 files; a full page may be a truncated list unless the input says `filesComplete: true`. */
 const GH_FILE_LIMIT = 100
 
 /** @param {string} file @param {string[]} globs */
@@ -286,7 +286,7 @@ export function isStyleOnlyVue(before, after) {
  *   `base` is the PR's base branch (`baseRefName`, default `main`); the integration branch selects the sprint tier (#955)
  * @returns {{ tier: 'skip' | 'style' | 'full' | 'targeted' | 'sprint', reason: string, specs: string[], unmapped: string[], unknown: string[], byText: string[], key: string }}
  */
-export function selectE2e({ files, body = '', config, existingSpecs, env = {}, base = 'main', isStyleOnlyVueFile = () => ({ styleOnly: false, failed: false }), specsImportingHelper = () => [], changedStrings = () => ({ strings: [], failed: [] }), specsMentioning: findByText = () => [] }) {
+export function selectE2e({ files, filesComplete = false, body = '', config, existingSpecs, env = {}, base = 'main', isStyleOnlyVueFile = () => ({ styleOnly: false, failed: false }), specsImportingHelper = () => [], changedStrings = () => ({ strings: [], failed: [] }), specsMentioning: findByText = () => [] }) {
   const exists = new Set(existingSpecs)
   /** @type {string[]} changed `.vue` files whose judgement failed */
   const failed = []
@@ -311,7 +311,8 @@ export function selectE2e({ files, body = '', config, existingSpecs, env = {}, b
   const resolved = Array.isArray(files) && files.length > 0
   const full = (reason) => result('full', reason, [...exists].sort())
   // A truncated list is never judged docs-only; the env switch beats the docs-only skip.
-  const truncated = resolved && files.length >= GH_FILE_LIMIT
+  // A list the caller marks complete (REST pagination in the hook, `git diff` in CI) is never truncated, however long (#1128 selected full for 257 files).
+  const truncated = resolved && !filesComplete && files.length >= GH_FILE_LIMIT
   if (resolved && !truncated && env.E2E_GATE !== 'full' && files.every(isSkippable)) return result('skip', 'docs-only')
 
   if (env.E2E_GATE === 'full') return full('E2E_GATE=full')
@@ -438,6 +439,7 @@ export function parsePr(json) {
   const pr = json ?? {}
   return {
     files: Array.isArray(pr.files) ? pr.files.map(file => (typeof file === 'string' ? file : file.path)) : null,
+    filesComplete: pr.filesComplete === true,
     body: typeof pr.body === 'string' ? pr.body : '',
     baseRefName: typeof pr.baseRefName === 'string' && pr.baseRefName ? pr.baseRefName : 'main',
     headRefOid: typeof pr.headRefOid === 'string' && pr.headRefOid ? pr.headRefOid : 'HEAD',

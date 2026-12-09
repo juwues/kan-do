@@ -154,7 +154,7 @@ gate_dir=${wt:-$(pwd)}
 # a failed files call leaves '{}' and the gate then runs everything.
 if files=$(gh api --paginate "repos/$repo/pulls/$num/files" -q '.[].filename' 2>/dev/null); then
   pr_json=$(printf '%s' "$pr" | jq --arg files "$files" \
-    '{files: ($files | split("\n") | map(select(length > 0) | {path: .})), body: (.body // ""), baseRefName: .base.ref, headRefOid: .head.sha}') || pr_json='{}'
+    '{files: ($files | split("\n") | map(select(length > 0) | {path: .})), filesComplete: true, body: (.body // ""), baseRefName: .base.ref, headRefOid: .head.sha}') || pr_json='{}'
 else
   pr_json='{}'
 fi

@@ -82,7 +82,7 @@ function gateDecision(env) {
   if (!head) return null
   const mergeBase = git('merge-base', `origin/${base}`, head)
   const files = git('diff', '--name-only', mergeBase, head).split('\n').filter(Boolean)
-  const stdin = JSON.stringify({ files, body: env.PR_BODY ?? '', baseRefName: base, headRefOid: head })
+  const stdin = JSON.stringify({ files, filesComplete: true, body: env.PR_BODY ?? '', baseRefName: base, headRefOid: head })
   const gateEnv = { ...env, ...(forcesFull(files) ? { E2E_GATE: 'full' } : {}) }
   const out = execFileSync('node', [join(ROOT, 'scripts/e2e-gate.mjs')], { input: stdin, encoding: 'utf8', env: gateEnv, maxBuffer: 64 * 1024 * 1024 })
   return JSON.parse(out)
