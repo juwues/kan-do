@@ -213,12 +213,12 @@ npm run generate                                   # the production build the ha
 # Chromium (headless, no window):
 node scripts/webview-perf/run-chromium.mjs --sizes 70,300 [--only split|rest] [--trace] [--out /tmp/chromium.json]
 # WKWebView (sandboxed tauri dev, window behind every other window, never focused; first run compiles the debug app):
-node scripts/webview-perf/run-webview.mjs --sizes 70,300 --display builtin --webkit no-occlusion[,fps-uncapped] \
+node scripts/webview-perf/run-webview.mjs --sizes 70,300 --display builtin --webkit no-occlusion[,fps-capped] \
      [--only split|rest] [--plan raf] [--no-jetzt] [--out /tmp/webkit.json]
 ```
 
 - `--only split` runs the per-API breakdown, `--only rest` the resting board, `--plan raf` only the rAF cadence; no option runs the full plan (rAF, 3+3 drags, 2+2 split drags, rest).
 - `--display external` puts the window on the main display.
-- `--webkit` takes `no-occlusion` (needed for any number), `fps-uncapped` (60 fps preference off) and `fps-capped`. These options are read only by debug builds, in `src-tauri/src/perf_probe.rs`.
+- `--webkit` takes `no-occlusion` (needed for any number), `fps-capped` (60 fps preference back on, the pre-#1136 baseline), `fps-uncapped` (off; the default of every build since #1136, `src-tauri/src/webview_rate.rs`) and `fps-missing` (runs the lookup with a key WebKit lacks: a warning, the preference untouched). These options are read only by debug builds, in `src-tauri/src/perf_probe.rs`.
 - Each run prints a JSON summary per board and writes the raw frames to `--out`.
 - Check `pmset -g | grep lowpowermode` before comparing runs.

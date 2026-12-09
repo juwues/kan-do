@@ -110,7 +110,7 @@ The floating Now window is always on top, so it is never shown in a sandbox run.
 
 ## Frame timing in the real webview
 
-An invisible window never renders, and a window behind other windows counts as hidden to WebKit. For frame timing (rAF cadence, drag frames, a resting board), `scripts/webview-perf/run-webview.mjs` runs this recipe with the window on screen behind every other window, never focused, and `KANDO_PERF_WEBKIT=no-occlusion` (debug builds only, `src-tauri/src/perf_probe.rs`), against a production build with an in-page harness. Two traps it records: WebKit's `performance.now()` has 1 ms resolution, and macOS Low Power Mode halves WebKit's rendering rate (check `pmset -g | grep lowpowermode`). Method and results: `docs/perf/2026-12-webview-drag-profile.md`.
+An invisible window never renders, and a window behind other windows counts as hidden to WebKit. For frame timing (rAF cadence, drag frames, a resting board), `scripts/webview-perf/run-webview.mjs` runs this recipe with the window on screen behind every other window, never focused, and `KANDO_PERF_WEBKIT=no-occlusion` (debug builds only, `src-tauri/src/perf_probe.rs`), against a production build with an in-page harness. Two traps it records: WebKit's `performance.now()` has 1 ms resolution, and macOS Low Power Mode halves WebKit's rendering rate (check `pmset -g | grep lowpowermode`). Every build lifts WebKit's 60 fps preference on the main window (#1136, `src-tauri/src/webview_rate.rs`), so the window follows a ProMotion display; `--webkit no-occlusion,fps-capped` gives the 60 Hz baseline. Method and results: `docs/perf/2026-12-webview-drag-profile.md`.
 
 ## Stopping only your own process
 

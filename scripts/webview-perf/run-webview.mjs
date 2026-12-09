@@ -5,12 +5,13 @@
  * activation, `focus:false`), loading the production build from `server.mjs` with the in-page harness.
  *
  *   node scripts/webview-perf/run-webview.mjs --sizes 70,300 [--port 3192] [--display builtin|external]
- *        [--webkit no-occlusion,fps-uncapped] [--quick] [--plan full|raf] [--out <file.json>]
+ *        [--webkit no-occlusion,fps-capped] [--quick] [--plan full|raf] [--out <file.json>]
  *
  * The window must render to be measured, and an invisible window does not: it is put on screen *behind every other
  * window* (`alwaysOnBottom`, the doc's "Capturing the window" variant), never focused, and `KANDO_PERF_WEBKIT=no-occlusion`
- * (debug-build hook `src-tauri/src/perf_probe.rs`) keeps WebKit from treating the covered window as hidden. `fps-uncapped`
- * turns WebKit's `PreferPageRenderingUpdatesNear60FPSEnabled` off. `--display builtin` places the window on the
+ * (debug-build hook `src-tauri/src/perf_probe.rs`) keeps WebKit from treating the covered window as hidden. Every build
+ * switches WebKit's `PreferPageRenderingUpdatesNear60FPSEnabled` off since #1136 (uncapped is the default); `fps-capped`
+ * turns it back on for a 60 Hz baseline, `fps-uncapped` sets the default explicitly. `--display builtin` places the window on the
  * built-in (ProMotion) display, `external` on the main display. The run stops only its own processes (by PID, cwd
  * checked) and diffs the real data folders afterwards.
  */

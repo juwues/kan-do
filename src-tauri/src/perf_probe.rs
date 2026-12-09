@@ -6,9 +6,12 @@
 //! - `no-occlusion`: `-[WKWebView _setWindowOcclusionDetectionEnabled:NO]` (private). The sandbox window sits behind
 //!   every other window (docs/testing/tauri-dev-sandbox.md "Capturing the window"); an occluded window counts as hidden
 //!   to WebKit, which then stops rendering, so a frame-timing run needs the page to keep counting as visible.
-//! - `fps-uncapped`: turns the WebKit feature `PreferPageRenderingUpdatesNear60FPSEnabled` off through the private
-//!   `-[WKPreferences _setEnabled:forFeature:]`, so rendering updates may follow a display above 60 Hz (ProMotion).
-//! - `fps-capped`: turns the same feature on (WebKit's default), for an A/B run with an explicit value.
+//! - `fps-capped`: turns the WebKit feature `PreferPageRenderingUpdatesNear60FPSEnabled` back on (WebKit's default, 60 Hz
+//!   at most), for an A/B baseline. Every build switches it off at startup since #1136 (`webview_rate.rs`), so the
+//!   uncapped rate is the default.
+//! - `fps-uncapped`: turns the same feature off explicitly (the default since #1136; kept for older run commands).
+//! - `fps-missing`: runs the shipped lookup with a feature key WebKit lacks, to show that a macOS without the feature
+//!   leaves the preference untouched and only logs a warning (the 60 Hz fallback of #1136).
 //!
 //! Every step logs what it found and did (`perf_probe:` lines in the sandbox log), including a selector WebKit lacks.
 
@@ -35,13 +38,9 @@ pub fn apply<R: tauri::Runtime>(_app: &tauri::AppHandle<R>) {}
 
 #[cfg(all(target_os = "macos", debug_assertions))]
 mod native {
-  use objc2::rc::Retained;
-  use objc2::runtime::{AnyClass, AnyObject, Bool, Sel};
+  use objc2::runtime::{AnyObject, Bool, Sel};
   use objc2::{msg_send, sel};
-  use objc2_foundation::NSString;
   use std::ffi::c_void;
-
-  const FPS_FEATURE: &str = "PreferPageRenderingUpdatesNear60FPSEnabled";
 
   unsafe fn responds(object: &AnyObject, selector: Sel) -> bool {
     let answer: Bool = unsafe { msg_send![object, respondsToSelector: selector] };
@@ -67,34 +66,14 @@ mod native {
     } else {
       None
     };
-    unsafe { set_fps_feature(view, fps) };
-  }
-
-  /// Logs the feature's current value and, with `enabled`, sets it.
-  unsafe fn set_fps_feature(view: &AnyObject, enabled: Option<bool>) {
-    let Some(class) = AnyClass::get(c"WKPreferences") else { return };
-    if !unsafe { msg_send![class, respondsToSelector: sel!(_features)] } {
-      log::warn!("perf_probe: WKPreferences has no _features");
-      return;
+    if options.iter().any(|o| o == "fps-missing") {
+      let outcome = unsafe {
+        crate::webview_rate::native::set_named_on_webview(webview, "KandoNoSuchWebKitFeature", Some(false))
+      };
+      outcome.log("perf_probe");
     }
-    let config: Retained<AnyObject> = unsafe { msg_send![view, configuration] };
-    let prefs: Retained<AnyObject> = unsafe { msg_send![&*config, preferences] };
-    let features: Retained<AnyObject> = unsafe { msg_send![class, _features] };
-    let count: usize = unsafe { msg_send![&*features, count] };
-    for index in 0..count {
-      let feature: Retained<AnyObject> = unsafe { msg_send![&*features, objectAtIndex: index] };
-      let key: Retained<NSString> = unsafe { msg_send![&*feature, key] };
-      if key.to_string() != FPS_FEATURE {
-        continue;
-      }
-      let before: Bool = unsafe { msg_send![&*prefs, _isEnabledForFeature: &*feature] };
-      if let Some(value) = enabled {
-        let _: () = unsafe { msg_send![&*prefs, _setEnabled: Bool::new(value), forFeature: &*feature] };
-      }
-      let after: Bool = unsafe { msg_send![&*prefs, _isEnabledForFeature: &*feature] };
-      log::info!("perf_probe: {FPS_FEATURE} {} -> {}", before.as_bool(), after.as_bool());
-      return;
-    }
-    log::warn!("perf_probe: feature {FPS_FEATURE} not found among {count} WebKit features");
+    // The shipped switch (`webview_rate`, #1136) already ran; this logs the value and applies an explicit A/B value.
+    let outcome = unsafe { crate::webview_rate::native::set_on_webview(webview, fps) };
+    outcome.log("perf_probe");
   }
 }
