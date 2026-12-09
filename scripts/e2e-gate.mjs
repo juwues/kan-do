@@ -273,13 +273,14 @@ export function isStyleOnlyVue(before, after) {
  *   body?: string,
  *   config: { smoke: string[], map: { paths: string[], specs: string[], risk?: boolean, style?: boolean }[], design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] }, sprint?: { specs: string[] } },
  *   existingSpecs: string[],
+ *   filesComplete?: boolean,
  *   env?: Record<string, string | undefined>,
  *   base?: string,
  *   specsImportingHelper?: (helpers: string[]) => string[],
  *   changedStrings?: (files: string[]) => { strings: string[], failed: string[] },
  *   specsMentioning?: (strings: string[]) => string[],
  *   isStyleOnlyVueFile?: (file: string) => { styleOnly: boolean, failed: boolean },
- * }} input `files` null/empty = the list could not be resolved; `isStyleOnlyVueFile` judges a changed `.vue`
+ * }} input `files` null/empty = the list could not be resolved, `filesComplete` = the caller paged it fully (100+ files are no truncation guess then); `isStyleOnlyVueFile` judges a changed `.vue`
  *   file from the diff against the merge base (default: never style-only); a file whose judgement `failed`
  *   (git could not read a side, #380) is named in the `reason` of a non-style decision; `changedStrings` reads the
  *   labels and test ids the diff changed (#525, default none) and `specsMentioning` finds the specs that name one
