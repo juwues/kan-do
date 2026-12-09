@@ -2,7 +2,8 @@
 # Stop hook: block Claude from finishing while lint / typecheck / design scans / unit tests fail.
 # Exit 2 feeds stderr back to Claude so it keeps working; exit 0 lets it stop.
 # Mirrors `npm run verify` (plus the rendered design scan); E2E runs in the pre-merge hook. Lint, typecheck and
-# design:detect run beside the unit tests, the rendered scan after them (#1127); the ledger row lists each step's seconds.
+# design:detect (one after another) run beside the unit tests, the rendered scan after them (#1127); the ledger row lists
+# each step's seconds.
 # Sprint tier (#955, the user's decision of 2026-12-01, limited to `next`): a branch that targets the sprint integration
 # branch `next` (`scripts/sprint-base.mjs`) runs lint, typecheck, design:detect, the unit tests of code changed against
 # `origin/next`, the config and ratchet tests (`tests/config`, which `--changed` misses) and the rendered design scan of
@@ -30,6 +31,7 @@ if [ "$blocks" -ge 3 ]; then
 fi
 
 # One row per run for the workflow retro (agent-workflow `aw-retro`, profile "Retro"): date, hook, ref, tier, specs, seconds, result, flaky, tree fingerprint.
+# A verify row holds the step seconds in the specs column (#1127): lint=33,typecheck=64,design-detect=1,unit-tests=80,scan=0.
 log_check() {
   local f
   f="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/agent-ledgers/checks.tsv" || return 0
@@ -105,42 +107,39 @@ verify_root() {
     return 0
   fi
 
-  # The checks run side by side (#1127): lint, typecheck and design:detect start in the background while the unit tests
-  # run, so the hook takes about as long as its slowest check instead of their sum. Every job is awaited; a failure names
-  # every failing step in a fixed order. Each job writes "<exit code> <seconds>" to <label>.rc and its output to <label>.out.
-  local jobs_dir labels=() pids=() label
+  # The checks run side by side (#1127): lint, typecheck and design:detect, one after another, in one background job while
+  # the unit tests run in another, so the hook takes about as long as the longer of the two instead of the sum of all.
+  # Lint never runs beside typecheck: `nuxt typecheck` rewrites `.nuxt/eslint.config.mjs`, which ESLint loads (the unit
+  # tests read only `.nuxt/ui`, which it leaves alone). Every step runs, also after a failed one, and the hook waits for
+  # both jobs (in a `wait`, so a TERM stops it at once). Each step writes "<exit code> <seconds>" to <label>.rc and its
+  # output to <label>.out.
+  local jobs_dir labels=(lint typecheck design-detect) label static_pid unit_pid
   jobs_dir=$(mktemp -d "${TMPDIR:-/tmp}/kando-verify-jobs.XXXXXX")
   jobs_dirs+=("$jobs_dir")
-  job() {
-    local label=$1
+  step() {
+    local label=$1 started=$SECONDS rc=0
     shift
-    labels+=("$label")
-    (
-      local started=$SECONDS rc=0
-      "$@" >"$jobs_dir/$label.out" 2>&1 || rc=$?
-      echo "$rc $((SECONDS - started))" >"$jobs_dir/$label.rc"
-    ) &
-    pids+=($!)
+    "$@" >"$jobs_dir/$label.out" 2>&1 || rc=$?
+    echo "$rc $((SECONDS - started))" >"$jobs_dir/$label.rc"
   }
-  job lint npm run lint:ci
-  job typecheck npm run typecheck
-  job design-detect npm run design:detect
+  { step lint npm run lint:ci; step typecheck npm run typecheck; step design-detect npm run design:detect; } &
+  static_pid=$!
   if [ "$tier" = sprint ]; then
     # `--changed origin/next` runs the tests that import a changed file (base `next` implies the ref exists, sprint-base.mjs);
     # the config and ratchet tests read files, not imports, so `--changed` misses them (#973: PR #964 went red in CI).
-    job unit-tests npx vitest run --changed "origin/$base" --passWithNoTests
-    wait "${pids[@]: -1}"
-    job config-tests npx vitest run tests/config tests/scripts/e2e-gate.test.ts
+    labels+=(unit-tests config-tests)
+    { step unit-tests npx vitest run --changed "origin/$base" --passWithNoTests; step config-tests npx vitest run tests/config tests/scripts/e2e-gate.test.ts; } &
   else
-    job unit-tests npx vitest run
+    labels+=(unit-tests)
+    { step unit-tests npx vitest run; } &
   fi
-  wait "${pids[@]}"
-  pids=()
+  unit_pid=$!
+  wait "$static_pid" "$unit_pid"
 
   # Step seconds for the ledger row's fifth column (#1127), e.g. lint=33,typecheck=64,design-detect=1,unit-tests=80.
   local times="" failed=() rc secs
   for label in "${labels[@]}"; do
-    read -r rc secs <"$jobs_dir/$label.rc" 2>/dev/null || { rc=1; secs=0; }
+    { read -r rc secs <"$jobs_dir/$label.rc"; } 2>/dev/null || { rc=1; secs=0; }
     times+="${times:+,}$label=$secs"
     [ "$rc" = 0 ] || failed+=("$label")
   done
@@ -162,8 +161,11 @@ verify_root() {
   # sprint branch too, judged on its own change against `origin/next` (#973).
   # Exit 2 = the scan could not run (no Chromium, failed build, server timeout): not a finding, so it warns and does not block.
   if [ -f scripts/design-scan.mjs ]; then
+    # a background job in a `wait`, like the checks above: a TERM at the hook's timeout stops the scan's build and server too
     local scan_out scan_rc=0 scan_started=$SECONDS
-    scan_out=$(node scripts/design-scan.mjs 2>&1) || scan_rc=$?
+    node scripts/design-scan.mjs >"$jobs_dir/scan.out" 2>&1 &
+    wait $! || scan_rc=$?
+    scan_out=$(cat "$jobs_dir/scan.out")
     times+=",scan=$((SECONDS - scan_started))"
     case "$scan_rc" in
       0) ;;

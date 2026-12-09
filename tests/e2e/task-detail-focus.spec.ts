@@ -206,7 +206,8 @@ test.describe('desktop sheet', () => {
         const slides = el.getAnimations().filter(animation => animation.playState === 'running')
         const leave: Record<string, unknown> = { path: location.pathname, form: !!el.querySelector('input'), sliding: slides.length > 0 };
         (window as unknown as { __sheetLeave: unknown }).__sheetLeave = leave
-        void Promise.all(slides.map(animation => animation.finished)).then(() => { leave.pathAtEnd = location.pathname })
+        // a slide cut short (the sheet removed early) rejects `finished`: then `pathAtEnd` stays unset and the check below fails
+        void Promise.all(slides.map(animation => animation.finished)).then(() => { leave.pathAtEnd = location.pathname }, () => {})
       }).observe(el, { attributes: true, attributeFilter: ['data-state'] })
     })
     await dialog.getByRole('button', { name: 'Abbrechen' }).click()

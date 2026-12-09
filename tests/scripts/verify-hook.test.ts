@@ -98,6 +98,14 @@ describe('verify.sh runs its checks side by side (#1127)', () => {
     expect(calls.at(-1)).toBe('design-scan')
   })
 
+  // review of PR #1128: `nuxt typecheck` rewrites `.nuxt/eslint.config.mjs`, which ESLint loads
+  it('typecheck starts only after lint ended, and design:detect after typecheck', () => {
+    const { status, calls } = runVerify({ sprint: false }, { STUB_SLOW: 'npm run lint:ci|npm run typecheck', STUB_SLOW_SECONDS: '1' })
+    expect(status).toBe(0)
+    expect(calls.indexOf('npm run typecheck')).toBeGreaterThan(calls.indexOf('end npm run lint:ci'))
+    expect(calls.indexOf('npm run design:detect')).toBeGreaterThan(calls.indexOf('end npm run typecheck'))
+  })
+
   it('lint and the unit tests both failing: one block names both in order, shows both outputs, logs the first', () => {
     const { status, stderr, calls, row } = runVerify({ sprint: false }, { STUB_FAIL: 'npx vitest run|npm run lint:ci' })
     expect(status).toBe(2)
