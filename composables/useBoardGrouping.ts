@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBoardGlide } from '~/composables/useBoardGlide'
 import { useBoardStore } from '~/store/board'
+import { useBoardView } from '~/composables/useBoardView'
 import { useNotionConfigStore } from '~/store/notionConfig'
 import { useTasksStore } from '~/store/tasks'
 import type { GroupKey, GroupingOption } from '~/types/boardGrouping'
@@ -14,6 +15,7 @@ import { buildGroupingOptions } from '~/utils/groupingOptions'
  * key is never rewritten for that: while it is not offered the board shows the first option (display only),
  * so a Notion `custom:*` choice is back as soon as the board is single-source again. Only an explicit choice
  * in the menu writes the key. Turning stacking on or off and picking the key glide the cards to their new places (#610).
+ * Since #1131 stacking belongs to the view of the place that shows (`useBoardView`): Heute and Alle stack on their own.
  */
 export function useBoardGrouping() {
   const { t } = useI18n()
@@ -21,6 +23,11 @@ export function useBoardGrouping() {
   const tasksStore = useTasksStore()
   const notionConfigStore = useNotionConfigStore()
   const { around } = useBoardGlide()
+  const { view, place } = useBoardView()
+
+  /** Stacking of the place that shows: on, and the stored key */
+  const grouping = computed(() => view.value.stack)
+  const groupingEnabled = computed(() => grouping.value.enabled)
 
   const groupingOptions = computed<GroupingOption[]>(() =>
     buildGroupingOptions({
@@ -33,27 +40,25 @@ export function useBoardGrouping() {
   )
 
   const effectiveGroupKey = computed<GroupKey | null>(() => {
-    const key = boardStore.grouping.key
+    const key = grouping.value.key
     if (!key) return null
     if (groupingOptions.value.some((option) => option.value === key)) return key
     return groupingOptions.value[0]?.value ?? null
   })
 
-  /** Switching stacking on with no key picks the first offered option (the Mehr panel's "Karten stapeln", #470) */
+  /** Switching stacking on with no key picks the first offered option (the view panel's "Karten stapeln", #470, #1131) */
   function setGroupingEnabled(enabled: boolean) {
-    void around(() => {
-      boardStore.setGroupingEnabled(enabled)
-      if (enabled && !boardStore.grouping.key) {
-        const firstOption = groupingOptions.value[0]?.value ?? null
-        if (firstOption) boardStore.setGroupingKey(firstOption)
-      }
-    })
+    const firstOption = groupingOptions.value[0]?.value ?? null
+    void around(() => boardStore.updateView(place.value, current => ({
+      ...current,
+      stack: { enabled, key: enabled && !current.stack.key ? firstOption : current.stack.key },
+    })))
   }
 
-  /** An explicit choice of a group-by chip writes the persisted key */
+  /** An explicit choice of a stack-by chip writes the persisted key */
   function setGroupingKey(key: GroupKey | null) {
-    void around(() => boardStore.setGroupingKey(key))
+    void around(() => boardStore.updateView(place.value, current => ({ ...current, stack: { ...current.stack, key } })))
   }
 
-  return { groupingOptions, effectiveGroupKey, setGroupingEnabled, setGroupingKey }
+  return { groupingOptions, groupingEnabled, effectiveGroupKey, setGroupingEnabled, setGroupingKey }
 }

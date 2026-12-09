@@ -44,7 +44,11 @@ const mockDragState = ref({
 
 vi.mock('~/store/tasks', () => ({ useTasksStore: () => mockTasksStore }))
 vi.mock('~/store/board', () => ({ useBoardStore: () => mockBoardStore }))
-vi.mock('~/composables/useBoardGrouping', () => ({ useBoardGrouping: () => ({ effectiveGroupKey: { get value() { return mockBoardStore.grouping.key } } }) }))
+vi.mock('~/composables/useBoardGrouping', () => ({ useBoardGrouping: () => ({
+  effectiveGroupKey: { get value() { return mockBoardStore.grouping.key } },
+  groupingEnabled: { get value() { return mockBoardStore.grouping.enabled } },
+}) }))
+vi.mock('~/composables/useBoardView', () => ({ useBoardView: () => ({ laneKey: { value: 'off' }, applyFilter: <T>(tasks: readonly T[]) => [...tasks] }) }))
 const captureCompletionSnapshotMock = vi.fn(() => ({ taskId: 'snap' }))
 const notifyCompletedMock = vi.fn()
 vi.mock('~/composables/useCompletionUndo', () => ({

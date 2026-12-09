@@ -14,7 +14,7 @@
  *   in Offen and an empty Jetzt, "Weiter" with a card in Jetzt, "Auswahl" with four or more in Offen and an empty Jetzt,
  *   "Abschluss" with something done today and an empty Jetzt (#801). Their ends: a card in Jetzt, a card that was in
  *   Jetzt now in Erledigt or Wartet (a change, not a state: a Wartet card the board starts with ends nothing), cards
- *   stacked (`grouping.enabled`), the day-close stage opened
+ *   stacked (stacking on in either place's view, #1131), the day-close stage opened
  * - `planDue` (#803): the hint "Planen", the planning note of "Alle" (BoardPlanNote), is due: the hints run, today is not the quiet
  *   day, it has not ended, the old note was not answered (`dayRecap.planNoteSeen`), no board notice is up and tasks wait under "Alle".
  *   The place and an empty "Heute" are BoardPlanNote's. Its step is a card planned into Offen or Jetzt (`useIntroHintSteps`)
@@ -79,7 +79,7 @@ export function useIntroHintSteps(): void {
 
   const stateSteps: Record<Exclude<IntroHintId, 'weiter'> | typeof INTRO_PLAN_HINT, () => boolean> = {
     start: () => tasksStore.tasksProgress.length > 0,
-    auswahl: () => boardStore.grouping.enabled,
+    auswahl: () => boardStore.boardViews.today.stack.enabled || boardStore.boardViews.all.stack.enabled,
     abschluss: () => dayCloseOpen.value,
     // "Planen" (#803): a card is planned into Offen or Jetzt. A Wartet card the board starts with ends nothing, like for "Weiter".
     [INTRO_PLAN_HINT]: () => tasksStore.tasksOpen.length + tasksStore.tasksProgress.length > 0,

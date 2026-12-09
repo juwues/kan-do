@@ -48,10 +48,11 @@ describe('MorePanel: the Mehr panel (#470)', () => {
     resync.mockClear()
   })
 
-  it('on the board: Auf dieser Seite (stack, Tag abschließen), then Navigation, then the sync footer', () => {
+  it('on the board: Auf dieser Seite (Tag abschließen; Karten stapeln moved to the view panel, #1131), then Navigation, then the sync footer', () => {
     const w = render()
     const text = w.text()
-    const order = ['Auf dieser Seite', 'Karten stapeln', 'Tag abschließen', 'Navigation', 'Papierkorb', 'Einstellungen', 'Jetzt synchronisieren']
+    expect(text).not.toContain('Karten stapeln')
+    const order = ['Auf dieser Seite', 'Tag abschließen', 'Navigation', 'Papierkorb', 'Einstellungen', 'Jetzt synchronisieren']
     const positions = order.map(label => text.indexOf(label))
     expect(positions.every(p => p >= 0)).toBe(true)
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
@@ -120,7 +121,7 @@ describe('MorePanel: the Mehr panel (#470)', () => {
     route.path = '/settings'
     await nextTick()
     expect(w.find('[data-testid="more-settings"]').exists()).toBe(true)
-    expect(w.find('[data-testid="more-stack"]').exists()).toBe(true)
+    expect(w.find('[data-testid="more-day-close"]').exists()).toBe(true)
   })
 
   it('keeps its rows when the route and `open` change in the same tick (#595)', async () => {
@@ -130,7 +131,7 @@ describe('MorePanel: the Mehr panel (#470)', () => {
     await w.setProps({ open: false })
     await nextTick()
     expect(w.find('[data-testid="more-settings"]').exists()).toBe(true)
-    expect(w.find('[data-testid="more-stack"]').exists()).toBe(true)
+    expect(w.find('[data-testid="more-day-close"]').exists()).toBe(true)
   })
 
   it.each(['/all', '/tasks', '/statistics', '/trash', '/settings'])('on %s the places are the pill\'s segments: no Heute and Statistik rows', (path) => {
@@ -163,34 +164,6 @@ describe('MorePanel: the Mehr panel (#470)', () => {
     expect(row.exists()).toBe(true)
     expect(row.attributes('href')).toBe('/settings/updates')
     expect(row.attributes('disabled')).toBeUndefined()
-  })
-
-  it('Karten stapeln picks the first group option when none is set and shows the chips', async () => {
-    const board = useBoardStore()
-    const w = render()
-    expect(w.find('[role="group"]').exists()).toBe(false)
-
-    await w.find('[data-testid="more-stack"]').trigger('click')
-
-    expect(board.grouping.enabled).toBe(true)
-    expect(board.grouping.key).toBe('topic')
-    const group = w.find('[role="group"]')
-    expect(group.attributes('aria-label')).toBe('Gruppieren nach')
-    const chips = group.findAll('button')
-    expect(chips.map(c => c.text())).toEqual(['Thema', 'Aktivität', 'Priorität'])
-    expect(chips.map(c => c.attributes('aria-pressed'))).toEqual(['true', 'false', 'false'])
-
-    await chips[1]!.trigger('click')
-    expect(board.grouping.key).toBe('activity')
-    expect(w.findAll('[role="group"] button').map(c => c.attributes('aria-pressed'))).toEqual(['false', 'true', 'false'])
-
-    await chips[2]!.trigger('click')
-    expect(board.grouping.key).toBe('priority')
-    expect(w.findAll('[role="group"] button').map(c => c.attributes('aria-pressed'))).toEqual(['false', 'false', 'true'])
-
-    await w.find('[data-testid="more-stack"]').trigger('click')
-    expect(board.grouping.enabled).toBe(false)
-    expect(w.find('[role="group"]').exists()).toBe(false)
   })
 
   it('Tag abschließen asks the host to close the panel first (emits dayClose)', async () => {

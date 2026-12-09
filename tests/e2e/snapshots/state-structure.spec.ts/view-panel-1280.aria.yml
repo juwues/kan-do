@@ -1,0 +1,30 @@
+- region "Filtern":
+  - heading "Filtern" [level=2]
+  - paragraph: Thema
+  - group "Thema":
+    - button "Baustelle, 2 Aufgaben"
+    - button "Büro, 2 Aufgaben"
+  - paragraph: Priorität
+  - group "Priorität":
+    - button "Hoch"
+    - button "Normal"
+    - button "Niedrig"
+- separator
+- region "Anzeigen":
+  - heading "Anzeigen" [level=2]
+  - switch "Karten stapeln" [checked]
+  - text: Karten stapeln Stapelt ähnliche Aufgaben in den Spalten Offen, Wartet und Erledigt.
+  - group "Stapeln nach":
+    - button "Thema" [pressed]
+    - button "Aktivität"
+    - button "Priorität"
+  - paragraph: Bahnen in Offen
+  - group "Bahnen in Offen":
+    - button "Aus" [pressed]
+    - button "Thema"
+    - button "Priorität"
+    - button "Aktivität"
+- separator
+- switch "Mit Alle verknüpfen"
+- text: Mit Alle verknüpfen
+- paragraph: Alle übernimmt dann diese Ansicht.

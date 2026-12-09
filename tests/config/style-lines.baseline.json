@@ -36,11 +36,7 @@
     "reason": "keep: board and card geometry, motion and states, justified as a whole (the plan's session 4); it may only shrink"
   },
   "components/board/BoardFocusBar.vue": {
-    "count": 79,
-    "reason": "keep: board and card geometry, motion and states, justified as a whole (the plan's session 4); it may only shrink"
-  },
-  "components/board/BoardFocusTrigger.vue": {
-    "count": 17,
+    "count": 60,
     "reason": "keep: board and card geometry, motion and states, justified as a whole (the plan's session 4); it may only shrink"
   },
   "components/board/BoardNotPlanned.vue": {
@@ -58,6 +54,10 @@
   "components/board/BoardPageDots.vue": {
     "count": 44,
     "reason": "keep: board and card geometry, motion and states, justified as a whole (the plan's session 4); it may only shrink"
+  },
+  "components/board/BoardViewTrigger.vue": {
+    "count": 5,
+    "reason": "keep: the app bar trigger's hover and open fill, taken over from BoardFocusTrigger (#1131, which drops its 17 lines); it may only shrink"
   },
   "components/board/ColumnDropZone.vue": {
     "count": 22,

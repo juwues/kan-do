@@ -86,8 +86,8 @@ for (const { label, size } of VIEWPORTS) {
       const group = (await appNav(page).locator('.app-nav-group').boundingBox())!
       const pill = (await appNav(page).locator('.app-nav-pill').boundingBox())!
       const more = (await moreButton(page).boundingBox())!
-      // Centred; on a phone with the topic focus funnel (#381) group and funnel are centred together
-      const funnel = size.width < 768 ? await page.getByTestId('focus-trigger').boundingBox() : null
+      // Centred; on a phone with the view trigger (#381, #1131) group and trigger are centred together
+      const funnel = size.width < 768 ? await page.getByTestId('view-trigger').boundingBox() : null
       const right = funnel ? funnel.x + funnel.width : group.x + group.width
       expect(Math.abs((group.x + right) / 2 - size.width / 2)).toBeLessThanOrEqual(2)
       if (size.width >= 768) {
@@ -458,13 +458,14 @@ for (const { label, size } of VIEWPORTS) {
     test('the panel holds the board controls only on the board, the rest on every page, and never Thema', async ({ page }) => {
       await page.goto('/tasks')
       let panel = await openMore(page)
-      await expect(panel.getByRole('switch', { name: 'Karten stapeln' })).toBeVisible()
+      // Stacking lives in the view panel since #1131
+      await expect(panel.getByRole('switch', { name: 'Karten stapeln' })).toHaveCount(0)
       await expect(panel.getByTestId('more-day-close')).toBeVisible()
       await expect(panel.getByTestId('more-trash')).toBeVisible()
       await expect(panel.getByTestId('more-settings')).toBeVisible()
       await expect(panel.getByTestId('more-update')).toHaveCount(0) // the web build has no App-Update row
       await expect(panel.getByTestId('more-sync')).toHaveCount(0) // a Local board has nothing to sync (#763)
-      await expect(panel.getByTestId('focus-trigger')).toHaveCount(0)
+      await expect(panel.getByTestId('view-trigger')).toHaveCount(0)
       await closeMore(page)
 
       for (const path of ['/statistics', '/trash', '/settings']) {

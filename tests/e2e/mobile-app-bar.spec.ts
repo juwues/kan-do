@@ -69,8 +69,8 @@ test.describe('Mobile app bar', () => {
     const more = (await moreButton(page).boundingBox())!;
     // No wordmark on a phone (kd#24): the group starts at the pill
     await expect(page.getByTestId('app-nav-brand')).toBeHidden();
-    // With the topic focus funnel (#381) group and funnel are centred together
-    const funnel = await page.getByTestId('focus-trigger').boundingBox();
+    // With the view trigger (#381, #1131) group and trigger are centred together
+    const funnel = await page.getByTestId('view-trigger').boundingBox();
     const left = pill.x;
     const right = 390 - (funnel ? funnel.x + funnel.width : more.x + more.width);
     expect(Math.abs(left - right)).toBeLessThanOrEqual(2); // the group is centred

@@ -414,6 +414,36 @@ describe('useBoardDndKit: Erledigt indices refer to the tasks it renders (#124)'
   })
 })
 
+describe('useBoardDndKit: lanes in Offen (#1131)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    switchSource('local')
+    useBoardStore().updateView('today', v => ({ ...v, lanes: 'topic' }))
+  })
+
+  const laneOrder = () => getRenderedTaskOrder(useTasksStore().tasksOpen, null, [], undefined, 'topic').rendered.map(t => t.id)
+
+  it('a drop inside the own lane reorders it', () => {
+    const tasksStore = useTasksStore()
+    ;[['a1', 'A'], ['b1', 'B'], ['a2', 'A']].forEach(([id, topic]) => tasksStore.addTask(makeTask({ id, topic })))
+    expect(laneOrder()).toEqual(['a1', 'a2', 'b1'])
+    const { onDragEnd } = useBoardDndKit()
+    onDragEnd(drop('a2', TaskStatus.Open, TaskStatus.Open, 0, 1))
+    expect(laneOrder()).toEqual(['a2', 'a1', 'b1'])
+  })
+
+  it('a drop into another lane keeps the topic and lands at the end of its own lane', () => {
+    const tasksStore = useTasksStore()
+    ;[['a1', 'A'], ['a2', 'A'], ['b1', 'B'], ['b2', 'B']].forEach(([id, topic]) => tasksStore.addTask(makeTask({ id, topic })))
+    const { onDragEnd } = useBoardDndKit()
+    // a1 dropped between b1 and b2 (draggables a2 b1 b2 without it: index 2)
+    onDragEnd(drop('a1', TaskStatus.Open, TaskStatus.Open, 2, 0))
+    expect(tasksStore.task('a1')!.topic).toBe('A')
+    expect(laneOrder()).toEqual(['a2', 'a1', 'b1', 'b2'])
+  })
+})
+
 describe('useBoardDndKit: grouped columns map indices to the rendered order (#135)', () => {
   // Rendered order of a grouped column: ungrouped first, then groups by first task; stacks (2+)
   // are not sortables, so dnd-kit indices count only ungrouped and single-card wrappers
@@ -422,8 +452,7 @@ describe('useBoardDndKit: grouped columns map indices to the rendered order (#13
     vi.clearAllMocks()
     const boardStore = useBoardStore()
     switchSource('local')
-    boardStore.setGroupingEnabled(true)
-    boardStore.setGroupingKey('topic')
+    boardStore.updateView('today', v => ({ ...v, stack: { enabled: true, key: 'topic' } }))
   })
 
   const add = (status: TaskStatus, entries: Array<[string, string | null]>) => {
@@ -744,8 +773,7 @@ describe('useBoardDndKit: members of an expanded stack are draggable (#147)', ()
     useStackExpansion().reset()
     const boardStore = useBoardStore()
     switchSource('local')
-    boardStore.setGroupingEnabled(true)
-    boardStore.setGroupingKey('topic')
+    boardStore.updateView('today', v => ({ ...v, stack: { enabled: true, key: 'topic' } }))
   })
 
   const add = (status: TaskStatus, entries: Array<[string, string | null]>) => {

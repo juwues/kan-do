@@ -134,13 +134,33 @@
       "description": "„{running}“ läuft, „{waiting}“ wartet"
     },
     "focus": {
-      "trigger": "Thema",
-      "endNamed": "Thema beenden: {topic}",
-      "chips": "Nach Thema",
-      "chip": "{topic}, {n} Aufgabe | {topic}, {n} Aufgaben",
-      "pillLead": "Thema:",
-      "hidden": "{n} ausgeblendet",
-      "end": "Thema beenden"
+      "chip": "{topic}, {n} Aufgabe | {topic}, {n} Aufgaben"
+    },
+    "view": {
+      "trigger": "Ansicht",
+      "triggerChanged": "Ansicht, angepasst",
+      "filterHeading": "Filtern",
+      "clearFilters": "Filter entfernen",
+      "topic": "Thema",
+      "topicAll": "Alle Themen",
+      "topicCount": "{n} Themen",
+      "priority": "Priorität",
+      "showHeading": "Anzeigen",
+      "stackBy": "Stapeln nach",
+      "lanesToday": "Bahnen in Offen",
+      "lanesAll": "Bahnen in beiden Spalten",
+      "laneOff": "Aus",
+      "laneSource": "Speicherort",
+      "noTopic": "Ohne Thema",
+      "noActivity": "Ohne Aktivität",
+      "linkOff": "Mit {place} verknüpfen",
+      "linkHintOff": "{place} übernimmt dann diese Ansicht.",
+      "linkOn": "Heute und Alle verknüpft",
+      "linkHintOn": "Was du änderst, gilt für beide. Ausgeschaltet behalten beide diese Ansicht.",
+      "linkedToast": "{place} zeigt jetzt dieselbe Ansicht wie {from}.",
+      "pill": "Gefiltert nach {names}, {n} ausgeblendet",
+      "placeToday": "Heute",
+      "placeAll": "Alle"
     },
     "notPlanned": {
       "title": "Alle Aufgaben",
@@ -204,7 +224,7 @@
       },
       "auswahl": {
         "title": "Viel zu tun?",
-        "text": "Gestapelt nach Thema oder Priorität wählst du leichter aus. Die Stapel findest du auch unter „{more}“."
+        "text": "Gestapelt nach Thema oder Priorität wählst du leichter aus. Die Stapel findest du auch unter „{view}“."
       },
       "abschluss": {
         "title": "Fertig für heute?",

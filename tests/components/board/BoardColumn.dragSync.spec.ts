@@ -89,8 +89,7 @@ beforeEach(() => {
   useStackExpansion().reset()
   const boardStore = useBoardStore()
   boardStore.setSingleSource('local')
-  boardStore.setGroupingEnabled(true)
-  boardStore.setGroupingKey('topic')
+  boardStore.updateView('today', v => ({ ...v, stack: { enabled: true, key: 'topic' } }))
 })
 afterEach(() => {
   wrapper?.unmount()

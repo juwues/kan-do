@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
 import { seedMixedBoard, DEFAULT_NOTION_SEED_CONFIG, MIXED_SEED_TASKS, enableSourceOnCard } from './helpers/seed'
+import { closeView, openView } from './helpers/boardView'
 import { closeMore, goToPlace, moreButton, openDayClose, openMore, openSettings, sourceAction } from './helpers/appNav'
 import { openAddSheet } from './helpers/addSheet'
 
@@ -40,12 +41,12 @@ test('requirements sections 1-10 hold on one mixed board', async ({ context, pag
   // the icon (#704): 7 icons before that fetch, 6 after. The count retries until the fetch has landed (#750).
   await expect(page.getByTestId('task-source-icon')).toHaveCount(MIXED_SEED_TASKS.length - 1)
   await expect(page.locator('.task[data-task-id="page-2"]').getByTestId('task-source-icon')).toHaveCount(0)
-  const panel = await openMore(page)
+  const panel = await openView(page)
   await panel.getByRole('switch', { name: /Karten stapeln/ }).click()
   // 9. Grouping on a mixed board offers properties every source has: topic, activity and priority, no custom property
-  await expect(panel.getByRole('group', { name: 'Gruppieren nach' }).getByRole('button')).toHaveCount(3)
+  await expect(panel.getByRole('group', { name: 'Stapeln nach' }).getByRole('button')).toHaveCount(3)
   await panel.getByRole('switch', { name: /Karten stapeln/ }).click() // grouping off again: single cards for the rest of the walk
-  await closeMore(page)
+  await closeView(page)
   await expect(page.getByText(/nach Verbindung|Verbindung filtern/i)).toHaveCount(0)
 
   // 5. Sync: healthy sources leave the sync button a plain refresh; no card shows a cloud or a health state

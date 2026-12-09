@@ -17,6 +17,7 @@ import { useTasksStore, type PendingTaskDelete } from '~/store/tasks'
 import { useTrashStore } from '~/store/trash'
 import { useTaskStatisticsStore } from '~/store/taskStatistics'
 import { useBoardStore } from '~/store/board'
+import { useBoardPlace } from '~/composables/useBoardPlace'
 import { useTaskSync } from '~/composables/useTaskSync'
 import { stopTaskTimer } from '~/composables/useTaskTimerDriver'
 import { useStackExpansion } from '~/composables/useStackExpansion'
@@ -155,6 +156,7 @@ export function useTaskDeletion() {
   const tasksStore = useTasksStore()
   const trashStore = useTrashStore()
   const boardStore = useBoardStore()
+  const { place: boardPlace } = useBoardPlace()
   const { commitTaskDelete, updateTaskStatus } = useTaskSync()
   const undoWindow = useUndoWindow('delete')
   const { announceStack } = useStackExpansion()
@@ -232,9 +234,10 @@ export function useTaskDeletion() {
     }
   }
 
-  /** The group a task stacks in on this board (the persisted grouping key), null when it is in no group. */
+  /** The group a task stacks in on this board (the stacking of the place that shows, #1131), null when it is in no group. */
   function groupKeyOf(task: Task): string | null {
-    const by = boardStore.grouping.enabled ? boardStore.grouping.key : null
+    const { stack } = boardStore.viewOf(boardPlace.value)
+    const by = stack.enabled ? stack.key : null
     return by && shouldTaskBeGrouped(task, by) ? deriveGroupKeyForTask(task, by) : null
   }
 

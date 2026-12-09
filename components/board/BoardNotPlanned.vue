@@ -10,7 +10,8 @@
 - Cards: TaskCard as the board shows it (the source icon only on a board with two or more sources, #609: one rule for both columns); a click, a tap or Enter on the focused card opens its sheet under `/all/:id`, so closing returns to "Alle". No card menu. Each card is a BoardNotPlannedItem
 - Drag (#355): a card can be carried onto Offen with the board's own drag (it is planned and lands where it is dropped). The side is one dnd-kit droppable (`data.notPlannedZone`) for a card or stack from Offen: while one is held over it the side shows a wash (no note: the model says it, #609, #581), and the drop takes it off today's board, on top of this list. The cards never make room for one another: no sorting here
 - Pick: a round button per card ("Für heute einplanen", named with the task's title). In the card's top right corner (#469 D2: #467's edge arrow would land on the neighbour card at the 12 px gap), in the soft primary look (primary wash, green arrow; #467), on a phone and a touch-only device only: desktop with a pointer has none, the drag and the card menu plan there (user, #1129). The move is `usePlanMoves().planForToday`; keyboard focus goes on to the next card's button
-- Order: `tasksStore.tasksNotPlanned` (put back by hand first, newest first); the topic focus filters it like a column (`useBoardFocus`)
+- Order: `tasksStore.tasksNotPlanned` (put back by hand first, newest first); the view's filters apply to it like a column (`useBoardFocus`)
+- Lanes (#1131): with the place's lanes on, "Weitere Aufgaben" splits into one group per lane, labelled by the lane (the block "Von gestern" stays one panel above them)
 - A new day (#356, #387, #469, #741): the tasks that were planned and not done when the user last left the board, and are still not planned, stand on top in one block (BoardNotPlannedGroup `panel`), for that one day only: the Jetzt and Offen tasks the fresh start (or the evening's day close) took off the board (`useNewDay().groupIds`, in their board order), then the Wartet tasks it took off today (`waitingIds`; they keep waiting, #794). The block is named by the day they are from (`blockDay`: "Von gestern", "Von {weekday}" 2 to 6 days back, "Vom {date}" beyond), with no count (#1009), and one quiet button "Alle für heute einplanen" (a phone: "Alle einplanen") that plans every task of the block as a single pick does (`usePlanAll`: toast with "Rückgängig"; a waiting task lands back in Wartet, #794). A block with no tasks (also under the topic focus) is not in the DOM. Every other task follows under the label "Weitere Aufgaben", which shows only with the block, a gap of 1.5 rem below it. Pick, drag and the focus hand-over work across both groups. A task whose status is Wartet shows its status badge in the block and in the list (#797)
 - The one-time note after "Neuen Tag planen" (#711, #741): on a phone BoardPlanNote stands first in the body as one line with a close control; on desktop it is in the empty "Für heute" column (BoardColumn), not here
 - Limit (#357): when Notion holds more "not planned" pages than a sync loads (`notionConfig.notPlannedLimited`, the most recently edited 500), one muted line under the list says so
@@ -120,9 +121,30 @@
           />
         </TransitionGroup>
       </BoardNotPlannedGroup>
+      <!-- Lanes (#1131): every other task split by the place's lane key, one group per lane under its quiet label -->
+      <BoardNotPlannedGroup
+        v-for="(lane, laneIndex) in otherLanes"
+        :key="lane.id"
+        :class="{ 'mt-6': laneIndex > 0 || hasPanel }"
+        :title="lane.label"
+        :heading-id="`${othersHeadingId}-${laneIndex}`"
+        data-testid="not-planned-lane"
+        data-private
+      >
+        <TransitionGroup tag="ul" name="not-planned-item" class="not-planned__grid">
+          <BoardNotPlannedItem
+            v-for="(task, index) in lane.tasks"
+            :key="task.id"
+            :task="task"
+            :index="panelTasks.length + lane.start + index"
+            @open="openTask"
+            @pick="pick"
+          />
+        </TransitionGroup>
+      </BoardNotPlannedGroup>
       <!-- Every other task; labelled "Weitere Aufgaben" only while the block stands above it -->
       <BoardNotPlannedGroup
-        v-show="others.length > 0"
+        v-show="others.length > 0 && otherLanes.length === 0"
         :class="{ 'mt-6': hasPanel }"
         :title="hasPanel ? t('board.notPlanned.others') : undefined"
         :heading-id="othersHeadingId"
@@ -168,6 +190,8 @@ import BoardNotPlannedItem from '~/components/board/BoardNotPlannedItem.vue'
 import BoardPlanNote from '~/components/board/BoardPlanNote.vue'
 import { useTasksStore } from '~/store/tasks'
 import { useBoardFocus } from '~/composables/useBoardFocus'
+import { useBoardView } from '~/composables/useBoardView'
+import { splitIntoLanes } from '~/utils/taskGrouping'
 import { useBoardPlace } from '~/composables/useBoardPlace'
 import { usePlanMoves } from '~/composables/usePlanMoves'
 import { usePlanAll } from '~/composables/usePlanAll'
@@ -242,8 +266,22 @@ const others = computed(() => {
   const inPanel = new Set(panelTasks.value.map(task => task.id))
   return shown.value.filter(task => !inPanel.has(task.id))
 })
+/** The place's lanes (#1131) over the other tasks; none while lanes are off. `start` is the lane's first index among them */
+const { laneKey } = useBoardView()
+const otherLanes = computed(() => {
+  if (laneKey.value === 'off') return []
+  let start = 0
+  return splitIntoLanes(others.value, laneKey.value).map((lane) => {
+    const entry = { ...lane, start }
+    start += lane.tasks.length
+    return entry
+  })
+})
 /** The cards in the order they are rendered, across the groups */
-const renderedOrder = computed(() => [...panelTasks.value, ...others.value].map(task => task.id))
+const renderedOrder = computed(() => [
+  ...panelTasks.value,
+  ...(otherLanes.value.length > 0 ? otherLanes.value.flatMap(lane => lane.tasks) : others.value),
+].map(task => task.id))
 const blockHeadingId = useId()
 const othersHeadingId = useId()
 /** The block's title names the day its tasks are from (#741, 2B): "Von gestern", "Von Samstag", "Vom 14. November" */

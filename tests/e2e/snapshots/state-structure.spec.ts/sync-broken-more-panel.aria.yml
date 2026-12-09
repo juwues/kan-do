@@ -1,7 +1,5 @@
 - region "Auf dieser Seite":
   - heading "Auf dieser Seite" [level=2]
-  - switch "Karten stapeln"
-  - text: Karten stapeln Stapelt ähnliche Aufgaben in den Spalten Offen, Wartet und Erledigt.
   - button "Tag abschließen"
 - separator
 - region "Navigation":

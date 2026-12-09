@@ -16,8 +16,7 @@ const MARK_STUB = { template: '<span data-testid="topic-mark" />' }
 /** Mounts the pill with the board grouped by `by` (the pill reads the grouping from the board store) */
 function render(by: GroupKey | null, props: { groupKey: string, label: string, count?: number }) {
   const board = useBoardStore()
-  board.setGroupingEnabled(by !== null)
-  board.setGroupingKey(by)
+  board.updateView('today', v => ({ ...v, stack: { enabled: by !== null, key: by } }))
   return mount(TaskStackPill, {
     props: { count: 3, firstTask: front, ...props },
     global: { stubs: { TaskPriorityBadge: PRIORITY_STUB, TopicMark: MARK_STUB, UIcon: { props: ['name'], template: '<i class="icon" :data-name="name" />' } } },

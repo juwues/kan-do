@@ -4,6 +4,7 @@ import { settleAnimations } from './helpers/settle'
 import { moveByMenuKeys, notTodayByMenu, planByMenu } from './helpers/planMenu'
 import { appNav, goToPlace, openDayClose, openMore, openSettings } from './helpers/appNav'
 import { expectContrast } from './helpers/contrast'
+import { pickTopic } from './helpers/boardView'
 import { clippedBy, expectStageCentred, expectStageFits } from './helpers/recapStage'
 import {
   MIXED_SEED_TASKS, atDaysAgo, dayKeyDaysAgo, newDayBackTasks, newDayTasks, seedAfterMidnight, seedDayRecapStore, seedMixedBoard, seedNewDayBoard,
@@ -1388,10 +1389,7 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await startButton(page).click()
     await expect(page).toHaveURL(/\/all$/)
     // the funnel has cards to filter only under "Alle" (Heute's Offen is empty): the focus is set there
-    const focusOn = async (topic: string) => {
-      await page.getByTestId('focus-trigger').click()
-      await page.getByTestId('focus-chip').filter({ hasText: topic }).click()
-    }
+    const focusOn = async (topic: string) => pickTopic(page, topic)
     await expect.poll(() => groupIds(page, 'panel')).toHaveLength(4)
     // the focus leaves one task of the group: the sentence says one, and "Alle" shows exactly that one
     await focusOn('Büro')
@@ -1401,7 +1399,7 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await expect(page).toHaveURL(/\/all$/)
     await expect.poll(() => groupIds(page, 'panel')).toEqual(['nd-open-1'])
     // the focus leaves none of the group (a task that was held before matches): no sentence, no link to nothing
-    await page.getByTestId('focus-trigger').click() // the funnel ends the focus that is on
+    await focusOn('Büro') // several topics filter as any: take Büro off, Garten on
     await focusOn('Garten')
     await goToPlace(page, 'Heute')
     await expect(sentence(page)).toHaveCount(0)
@@ -1416,8 +1414,7 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await expect(page).toHaveURL(/\/all$/)
     await expect.poll(() => groupIds(page, 'panel')).toHaveLength(4)
     // the focus leaves only the former Wartet task: the sentence says one and "Alle" shows exactly that card
-    await page.getByTestId('focus-trigger').click()
-    await page.getByTestId('focus-chip').filter({ hasText: 'Garten' }).click()
+    await pickTopic(page, 'Garten')
     await goToPlace(page, 'Heute')
     await expect(sentence(page)).toHaveText('Eine Aufgabe von gestern liegt unter Alle.')
     await sentence(page).getByRole('link', { name: 'Alle' }).click()
@@ -1505,15 +1502,13 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await page.goto('/all')
     await startButton(page).click()
     await expect.poll(() => groupIds(page, 'panel')).toHaveLength(4)
-    await page.getByTestId('focus-trigger').click()
-    await page.getByTestId('focus-chip').filter({ hasText: 'Keller' }).click()
+    await pickTopic(page, 'Keller')
     await expect(block(page)).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 3 })).toHaveCount(0)
     await expect.poll(() => groupIds(page, 'others')).toEqual(['nd-held-1'])
     // only what was waiting matches: it is the block's one card
-    await page.getByTestId('focus-trigger').click()
-    await page.getByTestId('focus-trigger').click()
-    await page.getByTestId('focus-chip').filter({ hasText: 'Garten' }).click()
+    await pickTopic(page, 'Keller')
+    await pickTopic(page, 'Garten')
     await expect(block(page)).toBeVisible()
     await expect.poll(() => groupIds(page, 'panel')).toEqual(['nd-waiting-1'])
   })
