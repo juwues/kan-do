@@ -6,7 +6,7 @@
 @usage `<BoardFocusBar />` once in Board.vue, before the columns (desktop), and `<BoardFocusBar phone />` at the head of the active page of the phone board (#608); it reads `useBoardView`. The filters are picked in the view panel (BoardViewPanel).
 @avoid Not a filter toolbar and not where filters are picked: the pill is a status, its ✕ is the only control.
 @responsibility
-- Desktop: a centred row at the top of the board in the flow; its height grows 0 → full over `--duration-base` (200 ms, rule 82: the columns move with it, no one-frame jump; reduced motion: instant) and back when the pill goes
+- Desktop: a centred row at the top of the board in the flow; its height grows 0 → full over `--duration-slow` with the board's glide of the same filter change and shrinks over `--duration-base` (rule 82: the columns move with it, no one-frame jump; reduced motion: instant; it mounts open and the growth is scripted, so the glide reads the final layout, #1131)
 - Phone (#608, rule 85: only the app bar is fixed over a list): the bar is the first item of the active page's scroll container (`phone`), so it scrolls away with the list; nothing floats over the cards. Every page carries a bar (only the `active` one is exposed, the rest are inert and aria-hidden), so a page change mounts nothing mid-slide and the lists never jump; a bar opening on a scrolled page scrolls the list back to the top
 - Names: the picked topics, then the picked priority levels, joined as a list of the locale (Intl.ListFormat: "Angebote, Hoch und Niedrig")
 - The pill is a polite status region, so the hidden number is read out when it changes; ✕ is named "Filter entfernen"
@@ -53,11 +53,12 @@ import { useI18n } from 'vue-i18n'
 import { useIsPhone } from '~/composables/useIsDesktop'
 import { useBoardView } from '~/composables/useBoardView'
 import { getPriorityLabel } from '~/utils/taskStatusMappings'
+import { MOTION } from '~/lib/motionTokens'
 
 defineOptions({ name: 'BoardFocusBar' })
 
-/** Mirrors `--duration-base` (DESIGN.md "Motion") */
-const BAR_MS = 200
+/** `--duration-base` (DESIGN.md "Motion") */
+const BAR_MS = MOTION.baseMs
 
 /**
  * Phone: rendered inside the page's scroll container, in the flow (#608). Every page carries a bar so a page change mounts
@@ -78,9 +79,13 @@ const names = computed(() => {
 })
 
 /**
- * The height grows in the flow (#608): `mounted` is the element, `grown` its open state. Opening mounts it closed and grows it
- * on the next frame; closing shrinks it and unmounts after the transition. A bar that is open when it mounts (the phone's page
- * changed) starts grown, so nothing animates. Reduced motion (the global rule zeroes the transition) unmounts at once.
+ * The height grows in the flow (#608): `mounted` is the element, `grown` its open state. Opening mounts it open, so the
+ * board's glide of the same filter change (useBoardGlide) reads the columns' final heights with the bar's room taken, and
+ * then plays the growth as a scripted animation from 0 before the first frame is drawn (#1131: a bar that mounted closed
+ * made the glide hold the lists at heights without its room, so the board stood 52 px past the window and snapped back
+ * when the glide ended; it grows over the glide's 300 ms). Closing shrinks it (the CSS transition) and unmounts after it; opening again while it shrinks
+ * turns the transition back. A bar that is open when it mounts (the phone's page changed) starts grown, so nothing
+ * animates. Reduced motion: no growth, and closing unmounts at once.
  */
 const wanted = computed(() => showsPill.value)
 /** What the bar shows, kept while it shrinks away: its content must not vanish before the height has gone (#608) */
@@ -97,11 +102,11 @@ let hideTimer: ReturnType<typeof setTimeout> | undefined
 watch(wanted, async (open) => {
   clearTimeout(hideTimer)
   if (open) {
+    const arriving = !mounted.value
     mounted.value = true
-    await nextTick()
-    // Force a frame at height 0 before growing: the browser needs the closed style once
-    if (import.meta.client) void rootEl.value?.offsetHeight
     grown.value = true
+    await nextTick()
+    if (arriving) growIn()
     revealOnPhone()
     return
   }
@@ -109,6 +114,13 @@ watch(wanted, async (open) => {
   const still = import.meta.client && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   hideTimer = setTimeout(() => { mounted.value = false }, still ? 0 : BAR_MS)
 })
+/** The arriving bar's height from 0 to full over the board glide's `--duration-slow`: the filter change that brings it re-lays the columns over the same time, so the room it takes and the room the lists give back match in every frame */
+function growIn() {
+  const el = rootEl.value
+  if (!import.meta.client || !el || typeof el.animate !== 'function') return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  el.animate({ gridTemplateRows: ['0fr', '1fr'] }, { duration: MOTION.slowMs, easing: MOTION.standard })
+}
 /** Phone: a bar that opens above the fold of a scrolled page is brought into view, else the tap seems to do nothing (#608) */
 function revealOnPhone() {
   if (!props.phone || !props.active || !import.meta.client) return

@@ -131,9 +131,12 @@ export function useBoardGlide() {
       if ((!dx && !dy) || (!onScreen(was) && !onScreen(now))) continue
       animations.push(el.animate({ transform: [`translate(${dx}px, ${dy}px)`, 'none'] }, options))
     }
-    for (const list of document.querySelectorAll<HTMLElement>(LISTS)) {
+    // Every list's new height is read before any list animates: a list held at its old height at the first keyframe
+    // changes the board's height, and a list that fills its column, read after it, would be held at a wrong height and
+    // snap when the glide ends (#1131: Wartet held at its old height kept the board tall while the filter bar took its room)
+    const lists = [...document.querySelectorAll<HTMLElement>(LISTS)].map(list => ({ list, now: list.getBoundingClientRect().height }))
+    for (const { list, now } of lists) {
       const was = heights.get(list)
-      const now = list.getBoundingClientRect().height
       if (was === undefined || Math.abs(was - now) < 1) continue
       // A list that fills its column (`flex: 1`) ignores `height`: the basis carries the size, with the flex factors held off
       animations.push(list.animate({ height: [`${was}px`, `${now}px`], flexBasis: [`${was}px`, `${now}px`], flexGrow: [0, 0], flexShrink: [0, 0] }, options))
