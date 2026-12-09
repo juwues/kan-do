@@ -138,4 +138,21 @@ describe('verify.sh runs its checks side by side (#1127)', () => {
     await expect.poll(() => repo.slowPids().filter(alive), { timeout: 5000 }).toEqual([])
     expect(repo.calls()).not.toContain('end npx vitest run')
   })
+
+  // review of PR #1128: a chain killed during its first step must not start the next one
+  it.each([
+    [false, 'npm run lint:ci', 'npm run typecheck'],
+    [true, 'npx vitest run --changed origin/next --passWithNoTests', 'npx vitest run tests/config tests/scripts/e2e-gate.test.ts'],
+  ])('a hook killed during a step (sprint %s) starts no later step of that chain', async (sprint, slow, next) => {
+    const repo = repoFor({ sprint })
+    const child = spawn('bash', [join(repo.root, '.claude/hooks/verify.sh')], { env: { ...repo.env, STUB_SLOW: slow, STUB_SLOW_SECONDS: '30', CLAUDE_PROJECT_DIR: repo.repo } })
+    child.stdin.end('{"session_id":"verify-hook-test"}')
+    await expect.poll(() => repo.slowPids().length, { timeout: 10_000 }).toBe(2)
+    const exited = new Promise(resolve => child.on('exit', resolve))
+    child.kill('SIGTERM')
+    await exited
+    await expect.poll(() => repo.slowPids().filter(alive), { timeout: 5000 }).toEqual([])
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    expect(repo.calls()).not.toContain(next)
+  })
 })

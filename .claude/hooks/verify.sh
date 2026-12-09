@@ -40,14 +40,18 @@ log_check() {
 
 # The checks run as background jobs (#1127): when the hook ends early (killed at its timeout, interrupted), no check may
 # run on behind it; their output directories go with the hook in every case.
+# A job is a chain of steps: the parent dies before its children (a dead chain starts no next step), and a `stop` flag
+# in each jobs directory, set first, keeps a step that is just starting from running (review of PR #1128).
 jobs_dirs=()
 kill_tree() {
-  local child
-  for child in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$child"; done
+  local child children
+  children=$(pgrep -P "$1" 2>/dev/null)
   kill "$1" 2>/dev/null
+  for child in $children; do kill_tree "$child"; done
 }
 stop_jobs() {
-  local child
+  local child dir
+  for dir in "${jobs_dirs[@]}"; do : >"$dir/stop"; done
   for child in $(pgrep -P $$ 2>/dev/null); do kill_tree "$child"; done
   [ ${#jobs_dirs[@]} -eq 0 ] || rm -rf "${jobs_dirs[@]}"
 }
@@ -119,6 +123,7 @@ verify_root() {
   step() {
     local label=$1 started=$SECONDS rc=0
     shift
+    [ -e "$jobs_dir/stop" ] && return 0
     "$@" >"$jobs_dir/$label.out" 2>&1 || rc=$?
     echo "$rc $((SECONDS - started))" >"$jobs_dir/$label.rc"
   }
