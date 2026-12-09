@@ -269,7 +269,8 @@ describe('e2e-before-merge hook: gate lock and progress (#830)', () => {
 
   it('after a timeout keeps what passed before the kill; a retry that has nothing left passes without a run', () => {
     const t = setup()
-    const timedOut = t.run({ FAKE_NPM: 'sleep', FAKE_PASS: '3', E2E_GATE_BUDGET_SECONDS: '1' })
+    // 4 s, not 1: under load the fake run did not even start inside 1 s (0 of 13 kept, push of #1127); it hangs for 60 s anyway
+    const timedOut = t.run({ FAKE_NPM: 'sleep', FAKE_PASS: '3', E2E_GATE_BUDGET_SECONDS: '4' })
     expect(timedOut.status).toBe(2)
     expect(timedOut.stderr).toContain('E2E TIMEOUT')
     const all = t.specsOf(t.npmCalls()[0])
