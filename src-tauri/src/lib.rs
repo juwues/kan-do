@@ -12,6 +12,7 @@ mod identifier_migration;
 mod logging;
 mod menu;
 mod overlay;
+mod perf_probe;
 mod relaunch;
 mod reminders;
 mod secrets;
@@ -178,6 +179,8 @@ pub fn run() {
       app.manage(secrets::Secrets::native(&keychain_service).with_gh_cli(gh_cli));
       app.manage(data_file::DataFile::for_app(app.handle(), dirs));
       app.state::<data_file::DataFile>().start_watcher();
+      // Frame-timing profile only (debug build plus `KANDO_PERF_WEBKIT`, docs/perf/2026-12-webview-drag-profile.md).
+      perf_probe::apply(app.handle());
       Ok(())
     })
     .build(context)
