@@ -20,9 +20,8 @@ is wrapped in this component so it can be dragged and sorted within/across colum
 - Mark a member of an expanded stack with data-from-stack="<group key>" (#147): a click on it is not
   an outside click for the column's expanded stacks
 - `todayExtra` (#797): a Jetzt or Wartet card that "Heute" lists on the place "Alle" carries `data-today-extra="<status>"`; it is a sortable of its own status inside Offen's list
-- "Nicht für heute planen" (#354): on the place "Alle" an Offen card (and a Wartet card listed in "Heute" there, #797) carries a round arrow button centred on its left edge, soft primary (#467; desktop
-  only, shown on hover and keyboard focus, named with the task's title); it takes the card off today's board through
-  `usePlanMoves().notToday`. Its click and keys stay out of the card's own handlers and the drag
+- No plan arrow (#1129): "Nicht für heute planen" on "Alle" is the drag or the card menu (TaskCardContextMenu); the round arrow
+  of #354 / #467 on the card's left edge is gone with the room it took from the text (#1132)
 -->
 <script setup lang="ts">
 import { ref, computed, useId } from 'vue'
@@ -34,11 +33,6 @@ import { useTaskDeletion } from '~/composables/useTaskDeletion'
 import { findCardElement, neighbourCardId } from '~/utils/neighbourCard'
 import { focusFirstAvailable } from '~/utils/focusRecovery'
 import type { TaskStatus } from '~/types/taskStatus'
-import { canBeOffToday } from '~/lib/taskPlanning'
-import { useBoardPlace } from '~/composables/useBoardPlace'
-import { usePlanMoves } from '~/composables/usePlanMoves'
-import { useIsPhone } from '~/composables/useIsDesktop'
-import { ICONS } from '~/lib/icons'
 
 defineOptions({ name: 'SortableTaskWrapper' })
 
@@ -97,21 +91,6 @@ function openDetails(event: KeyboardEvent) {
 
 const { deleteTaskWithUndo } = useTaskDeletion()
 
-// "Nicht für heute planen" (#354): only an Offen card on the place "Alle", and never on a phone (no paper beside the card there)
-const { isAll } = useBoardPlace()
-const { notToday } = usePlanMoves()
-const isPhone = useIsPhone()
-// A Wartet card listed in "Heute" there (#797) leaves today the same way and keeps Wartet; a Jetzt card always belongs to today
-const showNotToday = computed(() => isAll.value && canBeOffToday(props.taskStatus) && !isPhone.value)
-
-/** Takes the card off today's board. A keyboard user's focus was on the arrow that leaves with it: it goes to the neighbour card. */
-async function putBack(event: MouseEvent) {
-  const hadFocus = document.activeElement === event.currentTarget
-  const neighbour = neighbourCardId(props.taskId)
-  if (!(await notToday(props.taskId)) || !hadFocus) return
-  if (neighbour) focusFirstAvailable([() => findCardElement(neighbour)])
-}
-
 /**
  * Delete (and Backspace, the Mac "delete" key) deletes the focused card (#579). `.self` on the listener keeps a key
  * pressed in a control inside the card out. A held key would delete the neighbour focus just moved to, so repeats are
@@ -142,67 +121,11 @@ function deleteFocusedCard(event: KeyboardEvent) {
     :aria-label="task?.title"
     :aria-describedby="positionText ? positionId : undefined"
     :aria-roledescription="t('board.dnd.roleDescription')"
-    :class="[{ 'kando-dnd-dragged': isDragging, 'task-wrapper--not-today': showNotToday }, dropMotionClasses]"
+    :class="[{ 'kando-dnd-dragged': isDragging }, dropMotionClasses]"
     @keydown.enter.self="openDetails"
     @keydown.delete.self="deleteFocusedCard"
   >
     <slot />
-    <!-- "Nicht für heute planen" (#354): on "Alle" an Offen card has the mirrored arrow on the paper left of it, towards "Nicht
-         geplant". Desktop only; on a phone the card menu does it -->
-    <UTooltip v-if="showNotToday" :text="t('board.notPlanned.notToday')">
-      <UButton
-        class="plan-arrow task-wrapper__not-today"
-        data-round="arrow"
-        data-fill="primary"
-        color="neutral"
-        variant="ghost"
-        square
-        :icon="ICONS.stepBack"
-        :aria-label="t('board.notPlanned.notTodayNamed', { title: task?.title ?? '' })"
-        data-testid="not-today-arrow"
-        @pointerdown.stop
-        @click.stop="putBack"
-        @keydown.stop
-      />
-    </UTooltip>
     <span v-if="positionText" :id="positionId" hidden>{{ positionText }}</span>
   </div>
 </template>
-
-<style scoped>
-/* "Nicht für heute planen" (#354): centred on the card's left edge (#467), towards "Alle Aufgaben"; the wrapper spans the list's width and
-   the card is centred in it. Shown under the pointer and on keyboard focus (the pick arrow on the other side is the
-   one a first-time user must find; Offen stays as calm as on Heute). */
-/* Only while the arrow is there: a positioned wrapper on every card changes how the board is layered, which moved
-   the Wartet headline's glyphs by a sub-pixel on Heute (visual baselines) */
-.task-wrapper--not-today {
-  position: relative;
-}
-
-.task-wrapper__not-today {
-  position: absolute;
-  top: 50%;
-  right: calc(50% + min(var(--task-card-width), 100%) / 2 - 1rem); /* #467: the button's centre on the card's left edge (2 rem button) */
-  translate: 0 -50%;
-  opacity: 0;
-}
-
-.task-wrapper:hover > .task-wrapper__not-today,
-.task-wrapper:focus-visible > .task-wrapper__not-today,
-.task-wrapper__not-today:focus-visible {
-  opacity: 1;
-}
-
-/* A touch-only device at desktop width has no hover to reveal the arrow, and an invisible target that takes a card off
-   the day must not exist: there the card's menu button (TaskCard, shown under the same query) carries "Nicht für heute planen" */
-@media (hover: none) {
-  .task-wrapper__not-today {
-    display: none;
-  }
-}
-
-/* A dragged card and its placeholder carry no arrow */
-.task-wrapper.kando-dnd-dragged > .task-wrapper__not-today {
-  display: none;
-}
-</style>

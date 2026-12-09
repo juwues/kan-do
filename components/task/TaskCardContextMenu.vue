@@ -7,10 +7,13 @@
   On touch (phone width, tablets): the card's corner menu button (#296, rendered by TaskCard from the opener this
   component provides) opens it anchored at the button; a press-and-hold opens nothing, it belongs to the drag, and
   the touch contextmenu event (Android fires one after a hold) is swallowed.
-  Keyboard: the ContextMenu key or Shift+F10 on the focused card (its `.task-wrapper`, a parent of this
-  component) opens the menu at the card; on close focus returns to the card (kd#23), or to the button when it opened the menu.
+  Keyboard: the ContextMenu key or Shift+F10 on the focused card (its `.task-wrapper`, or `.not-planned__card` under
+  "Alle Aufgaben", a parent of this component) opens the menu at the card; on close focus returns to the card (kd#23), or to the button when it opened the menu.
+  An item that takes the card out of its list ("Für heute einplanen", "Nicht für heute planen", #1129: the arrows that
+  did it by keyboard are gone) hands a keyboard user's focus to the next card, else the one before it; the last card of
+  "Alle Aufgaben" hands it to "Aufgabe erstellen" (#658).
   If a drag starts while the menu is open it is closed immediately.
-@usage Used in BoardColumn to provide the right-click / corner-button menu on task cards
+@usage Used in BoardColumn to provide the right-click / corner-button menu on task cards, and around the cards under "Alle Aufgaben" (BoardNotPlannedItem, #1129) without the corner button (`cornerButton` false: the pick arrow holds that corner)
 @avoid Only wraps TaskCard for the right-click / corner-button menu; not for stack headers or other rows.
 @responsibility
 - Provides context menu with task actions (status, timebox, delete, etc.)
@@ -93,6 +96,8 @@ import type { Task } from "~/types/task";
 import { useTaskContextMenu } from "~/composables/useTaskContextMenu";
 import { TASK_CARD_MENU_KEY } from "~/lib/taskCardMenu";
 import { useBoardDragState } from "~/composables/useBoardDragState";
+import { findCardElement, neighbourCardId } from "~/utils/neighbourCard";
+import { focusFirstAvailable } from "~/utils/focusRecovery";
 
 defineOptions({ name: "TaskCardContextMenu" });
 
@@ -101,10 +106,12 @@ const { t } = useI18n();
 /**
  * Props for TaskCardContextMenu component.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** The task object to show context menu for */
   task: Task;
-}>();
+  /** Whether the card shows the corner menu button on touch (#296); off where the corner holds another control (#1129) */
+  cornerButton?: boolean;
+}>(), { cornerButton: true });
 
 const emit = defineEmits<{
   /** Emitted when task is deleted */
@@ -178,6 +185,27 @@ const wrapperEl = ref<HTMLElement | null>(null);
 let cardEl: HTMLElement | null = null;
 /** The element that opened the menu by key (the card) or by tap (its corner button, #296); focus goes back to it on close */
 let menuOpener: HTMLElement | null = null;
+/** Where focus goes when an item took the card out of its list (#1129, #658); resolved at open, while the card is there */
+let leaveFocus: Array<() => HTMLElement | null> = [];
+
+/**
+ * The cards that take focus when the card leaves its list: under "Alle Aufgaben" the next card as rendered (across its
+ * groups), else the one before, else "Aufgabe erstellen" (#658); a board card's next or previous sibling (`neighbourCardId`).
+ */
+function resolveLeaveFocus(card: HTMLElement): Array<() => HTMLElement | null> {
+  const item = card.closest<HTMLElement>("[data-not-planned-id]");
+  if (item) {
+    const items = Array.from(document.querySelectorAll<HTMLElement>("[data-not-planned-id]"));
+    const at = items.indexOf(item);
+    const ids = [items[at + 1], items[at - 1]].flatMap((el) => (el?.dataset.notPlannedId ? [el.dataset.notPlannedId] : []));
+    return [
+      ...ids.map((id) => () => document.querySelector<HTMLElement>(`[data-not-planned-id="${CSS.escape(id)}"] .not-planned__card`)),
+      () => document.querySelector<HTMLElement>('[data-testid="not-planned-create"]'),
+    ];
+  }
+  const neighbour = card.dataset.taskId ? neighbourCardId(card.dataset.taskId) : null;
+  return neighbour ? [() => findCardElement(neighbour)] : [];
+}
 /** The synthetic contextmenu events dispatched for a key press (they skip the touch guard) */
 const keyboardEvents = new WeakSet<Event>();
 
@@ -200,6 +228,7 @@ function handleCardKeydown(event: KeyboardEvent) {
   // Stops the browser's own contextmenu event, which would open the menu a second time
   event.preventDefault();
   menuOpener = cardEl;
+  leaveFocus = resolveLeaveFocus(cardEl);
   nativeGuardUntil = Date.now() + 500;
   const rect = cardEl.getBoundingClientRect();
   const synthetic = new MouseEvent("contextmenu", {
@@ -220,6 +249,7 @@ function handleCardKeydown(event: KeyboardEvent) {
  */
 function openFromButton(trigger: HTMLElement) {
   menuOpener = trigger;
+  leaveFocus = cardEl ? resolveLeaveFocus(cardEl) : [];
   const rect = trigger.getBoundingClientRect();
   const synthetic = new MouseEvent("contextmenu", {
     bubbles: true,
@@ -231,10 +261,10 @@ function openFromButton(trigger: HTMLElement) {
   wrapperEl.value?.dispatchEvent(synthetic);
   setTimeout(() => { if (!isOpen.value) menuOpener = null; }, 500);
 }
-provide(TASK_CARD_MENU_KEY, openFromButton);
+provide(TASK_CARD_MENU_KEY, props.cornerButton ? openFromButton : null);
 
 onMounted(() => {
-  cardEl = wrapperEl.value?.closest<HTMLElement>(".task-wrapper") ?? null;
+  cardEl = wrapperEl.value?.closest<HTMLElement>(".task-wrapper, .not-planned__card") ?? null;
   cardEl?.addEventListener("keydown", handleCardKeydown);
   document.addEventListener("contextmenu", swallowNativeContextmenu, true);
 });
@@ -243,15 +273,33 @@ onBeforeUnmount(() => {
   document.removeEventListener("contextmenu", swallowNativeContextmenu, true);
 });
 
+/** Focus lost: on the page itself, or on an element the last render took out of the document */
+const focusLost = () => !document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected;
+
 watch(isOpen, async (open) => {
   if (open || !menuOpener) return;
   const card = menuOpener;
+  const fallbacks = leaveFocus;
   menuOpener = null;
+  leaveFocus = [];
   await nextTick();
   // reka returns focus to its (non-focusable) trigger; an item that navigated away or moved the card keeps its own focus
-  if (card.isConnected && (!document.activeElement || document.activeElement === document.body)) {
-    card.focus({ preventScroll: true });
-  }
+  if (!focusLost()) return;
+  if (card.isConnected) card.focus({ preventScroll: true });
+  // The item took the card out of its list (#1129): focus goes on to its neighbour, as the plan arrows did
+  else focusFirstAvailable(fallbacks);
+});
+
+// An item that takes the card out of its list unmounts this menu with the card before the close above runs (its watcher
+// stops with it): the hand-on happens here, once the render that removed the card is done
+onBeforeUnmount(() => {
+  if (!menuOpener || leaveFocus.length === 0) return;
+  const fallbacks = leaveFocus;
+  menuOpener = null;
+  leaveFocus = [];
+  void nextTick(() => {
+    if (focusLost()) focusFirstAvailable(fallbacks);
+  });
 });
 
 // ── A tap that closes the menu does nothing else (#326) ────────────────────────────────────────────────────────

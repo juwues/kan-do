@@ -26,7 +26,8 @@ App-Reset, and on desktop Updates and GitHub-Zugriff; below them a "Rechtliches"
 - "System": `ListRow` link rows (`to`, kd#179; #683 sizing), every sub-page has one; a tab click `router.replace`s the query, so back from a sub-page returns to the tab it was opened from
 - "Arbeitszeit pro Tag" (#306): a `SettingSelectRow` (`USelect`) under the Fokus row in the same sheet, hairline between the rows; "Automatisch" (the default: the day length is learned from tracked work) or 1-12 h in 30 min steps (`settingsStore.workingHoursMinutes`, minutes, null = automatic); the divider moves at once. Phone: label and help above, the select full width. Pattern: aligned with the Fokus switch row (label, help, control on the right)
 - "Hinweise zum Einstieg" (#804): the second sheet of the Board tab, `IntroHintsSheet` ("Kurz erklärt": the row that turns the intro hints off or on again, and the help with their texts); a sheet per concern (#333)
-- "Größe der Anzeige" (#845): the Board tab's second sheet, "Darstellung", with one row: a `SettingSelectRow` with the steps of `lib/uiScale.ts` (80 to 125 %, 100 % marked as the standard; `settingsStore.uiScale`); the whole app changes size at once (`plugins/ui-scale.client.ts`). In the desktop app the help names the shortcuts (Cmd/Ctrl with + and -). Pattern: reused SettingSelectRow, which the Arbeitszeit row uses too
+- "Speicherort auf Karten zeigen" (#1129): the second row of "Darstellung", a `SettingSwitchRow` (`settingsStore.showSourceOnCard`, default off); on, cards show their source icon on a board with two or more storage locations. Always shown, so it is there before a second location is connected (#1129 D5)
+- "Größe der Anzeige" (#845): the Board tab's second sheet, "Darstellung", with a first row: a `SettingSelectRow` with the steps of `lib/uiScale.ts` (80 to 125 %, 100 % marked as the standard; `settingsStore.uiScale`); the whole app changes size at once (`plugins/ui-scale.client.ts`). In the desktop app the help names the shortcuts (Cmd/Ctrl with + and -). Pattern: reused SettingSelectRow, which the Arbeitszeit row uses too
 - Known trade-off: the Board tab holds Fokus and Arbeitszeit in one sheet and the hints in a second, a sheet per concern (#333)
 - No visible page header (#670): the app bar's third segment reads "Einstellungen"; the layout keeps the title as an sr-only h1
 - Same sub-page pattern as /settings/updates: one flat column, no cards
@@ -105,6 +106,15 @@ App-Reset, and on desktop Updates and GitHub-Zugriff; below them a "Rechtliches"
               :items="uiScaleItems"
               :model-value="settingsStore.uiScale"
               @update:model-value="settingsStore.setUiScale"
+            />
+            <!-- The source icon on cards (#1129): off by default; it shows only on a board with two or more storage locations -->
+            <SettingSwitchRow
+              id="source-on-card"
+              class="mt-6 border-t border-default pt-6"
+              :label="t('settings.sourceOnCard.label')"
+              :help="t('settings.sourceOnCard.help')"
+              :model-value="settingsStore.showSourceOnCard"
+              @update:model-value="settingsStore.setShowSourceOnCard"
             />
           </PageSheet>
 
@@ -210,6 +220,7 @@ import { useBoardStore } from '~/store/board'
 import { useSettingsStore } from '~/store/settings'
 import IntroHintsSheet from '~/components/settings/IntroHintsSheet.vue'
 import SettingSelectRow from '~/components/settings/SettingSelectRow.vue'
+import SettingSwitchRow from '~/components/settings/SettingSwitchRow.vue'
 import { WORKING_MINUTES } from '~/lib/dayCapacity'
 import { DEFAULT_UI_SCALE, UI_SCALE_STEPS } from '~/lib/uiScale'
 import { formatPercent } from '~/utils/localeFormat'

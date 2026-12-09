@@ -2,13 +2,14 @@
 @component BoardNotPlannedItem
 @kind component
 @category layout
-@description One card under "Alle Aufgaben" on the place "Alle" (#354, #355): the task's card, the arrow that plans it for today, and its registration with the board's drag so it can be carried onto Offen
+@description One card under "Alle Aufgaben" on the place "Alle" (#354, #355): the task's card with the board's card menu (#1129), the arrow that plans it for today on a phone or a touch-only device, and its registration with the board's drag so it can be carried onto Offen
 @usage Rendered by BoardNotPlanned, one per task, as the list's `li` (one root node per list item)
-@avoid Not a board card: no status, no card menu, no delete key, never a drop target for another card (SortableTaskWrapper is the card of a column). Not for a static list of cards (trash, recap).
+@avoid Not a board card: no status column, no delete key, never a drop target for another card (SortableTaskWrapper is the card of a column). Not for a static list of cards (trash, recap).
 @responsibility
 - Status (#797): a task that waits and is off today shows its "Wartet" badge in the card's foot (TaskCard `statusBadge`); an Offen task shows none
 - Card: TaskCard as the board shows it (the source icon by the board's one rule: two or more sources, #609); a click, a tap or Enter on the focused card opens its sheet (`open`)
-- Pick: a round button ("Für heute einplanen", named with the task's title; `pick`). Soft primary look (#467, not the solid button: One Lamp Rule). In the card's top right corner at every width (#469 D2; #467's edge arrow would cover the neighbour card in the pair 12 px apart); desktop hides it at rest and shows it on hover and keyboard focus (#373; touch-only devices keep it visible), a phone has it always. A press on it never starts a drag
+- Card menu (#1129): `TaskCardContextMenu` around the card, as on a board card: right-click, the Menu key or Shift+F10 on the focused card; "Für heute einplanen" is among its quick actions. No corner menu button (`corner-button` off): on a phone and a touch-only device the corner holds the pick arrow, and the card's sheet has the actions there (#1129 D4)
+- Pick: a round button ("Für heute einplanen", named with the task's title; `pick`). Soft primary look (#467, not the solid button: One Lamp Rule). In the card's top right corner (#469 D2), on a phone and a touch-only device only: desktop with a pointer has none, the drag and the card menu plan there (user, #1129). A press on it never starts a drag
 - Drag (#355): the `li` is a dnd-kit sortable of the group `NOT_PLANNED_GROUP` that accepts only itself, so the cards of this side never make room for one another; the card box is the handle (pointer, touch hold, Space). dnd-kit moves the `li` into Offen's list while it previews a slot there; `useBoardDndKit` puts it back before it stores anything
 - Named for assistive tech like a board card: role=group, the task's title, the board's role description
 -->
@@ -28,7 +29,9 @@
       :aria-roledescription="t('board.dnd.roleDescription')"
       @keydown.enter.self="openFromKey"
     >
-      <TaskCard :task="task" corner-room status-badge @open="(id: string) => emit('open', id)" />
+      <TaskCardContextMenu :task="task" :corner-button="false">
+        <TaskCard :task="task" corner-room status-badge @open="(id: string) => emit('open', id)" />
+      </TaskCardContextMenu>
     </div>
     <UTooltip :text="t('board.notPlanned.plan')" :disabled="isPhone">
       <UButton
@@ -52,6 +55,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TaskCard from '~/components/task/TaskCard.vue'
+import TaskCardContextMenu from '~/components/task/TaskCardContextMenu.vue'
 import { useColumnSortable } from '~/composables/useColumnSortable'
 import { useDropMotionClasses } from '~/composables/useDropMotion'
 import { useIsPhone } from '~/composables/useIsDesktop'
@@ -154,18 +158,18 @@ function openFromKey(event: KeyboardEvent) {
   display: none;
 }
 
-/* Desktop with a pointer (#373): hidden at rest, as "Nicht für heute planen" beside an Offen card (SortableTaskWrapper); shown
-   under the pointer and on keyboard focus of the card or the arrow. Opacity, not display: the arrow stays in the tab
-   order. A touch-only device keeps it visible (no hover to find it with); a phone has it in the card's corner. */
+/* Desktop with a pointer (#1129): no arrow; the drag and the card menu plan the card. A phone and a touch-only device (no
+   hover, no right-click) keep it in the card's corner. `display: none` takes it out of the tab order too. */
 @media (--desktop) and (hover: hover) {
   .not-planned__pick {
-    opacity: 0;
+    display: none;
   }
+}
 
-  .not-planned__item:hover .not-planned__pick,
-  .not-planned__item:has(.not-planned__card:focus-visible) .not-planned__pick,
-  .not-planned__pick:focus-visible {
-    opacity: 1;
-  }
+/* The card menu's trigger box (TaskCardContextMenu) spans the focusable box, so the card keeps its width */
+.not-planned__card > :deep(div) {
+  display: flex;
+  justify-content: center;
+  width: 100%;
 }
 </style>

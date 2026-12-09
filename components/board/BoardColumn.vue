@@ -585,10 +585,14 @@ const featureFlags = useFeatureFlags();
  */
 const showAddSlot = computed(() => isOpenColumn.value && !props.staticMode);
 
-/** The marker stroke (#469, one per view): Jetzt on "Heute", and Offen, headed "Für heute", on "Alle" (hidden on "Heute", where it fades with the move) */
+/**
+ * The marker stroke (#469, one per view): Jetzt on "Heute" only. "Für heute" on "Alle" has none (user, #1129): the stroke
+ * tied it to Jetzt, which sits on another level. Offen keeps the stroke's room without the stroke (`hidden`) on both places,
+ * so its title and add button stand where they stood and the place move never shifts them
+ */
 const headerMarker = computed<'shown' | 'hidden' | undefined>(() => {
   if (props.taskStatus === TaskStatus.Progress) return 'shown'
-  if (props.taskStatus === TaskStatus.Open) return place.value === 'all' ? 'shown' : 'hidden'
+  if (props.taskStatus === TaskStatus.Open) return 'hidden'
   return undefined
 })
 

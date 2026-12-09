@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
-import { seedMixedBoard, DEFAULT_NOTION_SEED_CONFIG, MIXED_SEED_TASKS } from './helpers/seed'
+import { seedMixedBoard, DEFAULT_NOTION_SEED_CONFIG, MIXED_SEED_TASKS, enableSourceOnCard } from './helpers/seed'
 import { closeMore, goToPlace, moreButton, openDayClose, openMore, openSettings, sourceAction } from './helpers/appNav'
 import { openAddSheet } from './helpers/addSheet'
 
@@ -30,6 +30,7 @@ const NOTION_WITH_TOPIC = {
 test('requirements sections 1-10 hold on one mixed board', async ({ context, page, baseURL, browser }) => {
   test.setTimeout(120_000)
   await seedMixedBoard(context, undefined, { once: true, notionConfig: NOTION_WITH_TOPIC })
+  await enableSourceOnCard(context)
   await page.goto('/tasks')
   await expect(card(page, 'Fokusaufgabe vorbereiten')).toBeVisible()
 

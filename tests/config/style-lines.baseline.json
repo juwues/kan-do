@@ -67,10 +67,6 @@
     "count": 409,
     "reason": "keep: board and card geometry, motion and states, justified as a whole (the plan's session 4); it may only shrink"
   },
-  "components/board/SortableTaskWrapper.vue": {
-    "count": 35,
-    "reason": "keep: board and card geometry, motion and states, justified as a whole (the plan's session 4); it may only shrink"
-  },
   "components/board/TaskDraftCard.vue": {
     "count": 21,
     "reason": "keep: board and card geometry, motion and states, justified as a whole (the plan's session 4); it may only shrink"

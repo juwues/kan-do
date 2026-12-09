@@ -88,13 +88,13 @@ const TWO_LINE_BUTTONS = ['components/nav/MorePanel.vue']
 
 /**
  * Buttons that stay 32 px on desktop by design (#424), all drawn by their own unlayered CSS and all 44 px on a phone: the
- * round icon-only buttons of the board's chrome (the Offen header's add button on the title line, the plan arrows beside a
- * card, the stack header's close button) and the stack/notice actions, whose geometry is tied to the 32 px title line, the
+ * round icon-only buttons of the board's chrome (the Offen header's add button on the title line, the pick arrow in a
+ * "Alle Aufgaben" card's corner, the stack header's close button) and the stack/notice actions, whose geometry is tied to the 32 px title line, the
  * card corner and the 48 px note strip (`--task-note-height`). A new entry needs a reason a reviewer can weigh.
  */
 const SMALLER_BY_DESIGN: Record<string, string> = {
   'components/board/BoardColumnHeader.vue': 'round add button on the 32 px title line, out of the flow',
-  'assets/css/board.css': '`.plan-arrow`: round soft-green arrow centred on the edge of a card (#467), 32 px like the header add button',
+  'assets/css/board.css': '`.plan-arrow`: round soft-green pick arrow in a "Alle Aufgaben" card\'s corner on a phone or touch-only device (#467, #1129), 32 px like the header add button',
   'components/task/TaskStackHeader.vue': 'round close button in the stack header, same look as the header add button',
   'components/task/TaskCard.vue': 'the card-corner menu button (#296): a 28 px circle with a 44 px hit area, tied to the card corner',
   'components/board/NewCardFlow.vue': '`.ncf__nav` on a 128 px card: the head ends 12 px above the answer row',

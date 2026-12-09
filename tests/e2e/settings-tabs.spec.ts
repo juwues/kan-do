@@ -57,7 +57,7 @@ test.describe('Hinweise zum Einstieg in the Board tab (#804)', () => {
     await expect(list).toContainText('Viel zu tun?Gestapelt nach Thema oder Priorität wählst du leichter aus. Die Stapel findest du auch unter „Mehr“.')
     await expect(list).toContainText('Fertig für heute?Wähle„Tag abschließen“ und sieh dir eine kleine Tagesauswertung an.')
     // the planning note of "Alle" in its own words (#741): the desktop sentence here, the phone's one line below
-    await expect(list).toContainText('Schiebe sie in die heutige Auswahl oder drücke den Pfeil-Button. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.')
+    await expect(list).toContainText('Schiebe sie in die heutige Auswahl oder wähle im Menü einer Karte (Rechtsklick) „Für heute einplanen“. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.')
     await hintsButton(page).click()
     await expect(list.locator('li')).toHaveCount(6)
 
