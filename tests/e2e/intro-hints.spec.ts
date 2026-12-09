@@ -517,7 +517,7 @@ test('the first open on "Alle": one note there, the planning note does not follo
   await page.goto('/all')
   await expect(hint(page)).toHaveAttribute('data-hint', 'welcome')
   await expect(page.getByTestId('intro-note-title')).toHaveText('Deine Aufgaben sind da')
-  await expect(hint(page)).toContainText('Fahre über eine Karte: Der Pfeil plant sie für heute ein.')
+  await expect(hint(page)).toContainText('Schiebe eine Karte nach „Für heute“ oder wähle in ihrem Menü (Rechtsklick) „Für heute einplanen“.')
   await expect(page.getByTestId('intro-hint-steps')).toHaveCount(0)
   await page.getByTestId('intro-hint-close').click()
   await expect(hint(page)).toHaveCount(0)

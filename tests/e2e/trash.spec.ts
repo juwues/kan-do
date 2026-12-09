@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { elapse, elapseWindow, installClock, pinnedNow, startOfDay } from './helpers/clock'
-import { seedLocalBoard, seedMixedBoard, seedTrash, trashTask, SEED_TASKS, MIXED_SEED_TASKS } from './helpers/seed'
+import { seedLocalBoard, seedMixedBoard, seedTrash, trashTask, SEED_TASKS, MIXED_SEED_TASKS, enableSourceOnCard } from './helpers/seed'
 import { closeMore, goToPlace, openMore, openTrash } from './helpers/appNav'
 import { showColumnPage } from './helpers/dnd'
 
@@ -518,6 +518,7 @@ test.describe('trash on a mixed board (#422)', () => {
   test.beforeEach(async ({ context }) => {
     await installClock(context)
     await seedMixedBoard(context, MIXED_SEED_TASKS, { defaultSource: 'local', once: true })
+    await enableSourceOnCard(context)
   })
 
   test('a Notion task and a Local task: each restores through its own source, the page returns to Notion once', async ({ page }) => {

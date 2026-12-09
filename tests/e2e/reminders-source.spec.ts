@@ -171,7 +171,7 @@ test.describe('Apple Reminders source (#551)', () => {
   })
 
   test('a mixed board shows the Reminders source icon, 16px, bundled', async ({ context, page }) => {
-    await seedRemindersBoard(context, { tasks: SEED_TASKS.slice(0, 2) })
+    await seedRemindersBoard(context, { tasks: SEED_TASKS.slice(0, 2), sourceOnCard: true })
     await page.goto('/tasks')
     await expect(column(page, 'open').getByText('Milch kaufen')).toBeVisible()
 

@@ -9,7 +9,7 @@
 - Headline: BoardColumnHeader with the same 40 px row below it as every column, so the first card sits level with Offen's first. It reads "Alle Aufgaben" (#701; the app bar pill stays "Alle"), at the Display step on every width, as "Heute" heads Offen; the region's spoken name is the same key (`board.notPlanned.title`). It carries the round add button (#380; right beside the headline, 0.75 rem from it, on every width, #941: the button hangs out of the flow, so the headline stays centred; while the empty note offers "Aufgabe erstellen" the button fades out in place, 200 ms, #609): a task made on "Alle" is not planned and lands here, so the button sits where the task appears (#567: it opens the Heute flow, an AddTaskSlot `in-card` at the top of this list, which makes the task not planned; the empty note's "Aufgabe erstellen" opens the same card; the sheet under `/all/add` stays for the palette, nav and menu); Offen's ("Für heute") button on "Alle" makes a planned task in its own column (#941). The card is one card wide, centred above the panel and the cards (a place in the first grid cell would leave a gap beside it, and moving it between groups would lose the typed title), and the note gives way while it is open; the task is stored once its title is confirmed (#758) and shows as the card until it ends, a title not yet confirmed is lost when "Alle" is left
 - Cards: TaskCard as the board shows it (the source icon only on a board with two or more sources, #609: one rule for both columns); a click, a tap or Enter on the focused card opens its sheet under `/all/:id`, so closing returns to "Alle". No card menu. Each card is a BoardNotPlannedItem
 - Drag (#355): a card can be carried onto Offen with the board's own drag (it is planned and lands where it is dropped). The side is one dnd-kit droppable (`data.notPlannedZone`) for a card or stack from Offen: while one is held over it the side shows a wash (no note: the model says it, #609, #581), and the drop takes it off today's board, on top of this list. The cards never make room for one another: no sorting here
-- Pick: a round button per card ("Für heute einplanen", named with the task's title). In the card's top right corner at every width (#469 D2: #467's edge arrow would land on the neighbour card at the 12 px gap), in the soft primary look (primary wash, green arrow; #467); desktop hides it at rest and shows it on hover and keyboard focus, as "Nicht für heute planen" is in the Heute column (#373; it was quiet at rest so a first-time user found it, #354 D1e; a touch-only device keeps it visible); a phone has it always, where a board card has its menu button. The move is `usePlanMoves().planForToday`; keyboard focus goes on to the next card's button
+- Pick: a round button per card ("Für heute einplanen", named with the task's title). In the card's top right corner (#469 D2: #467's edge arrow would land on the neighbour card at the 12 px gap), in the soft primary look (primary wash, green arrow; #467), on a phone and a touch-only device only: desktop with a pointer has none, the drag and the card menu plan there (user, #1129). The move is `usePlanMoves().planForToday`; keyboard focus goes on to the next card's button
 - Order: `tasksStore.tasksNotPlanned` (put back by hand first, newest first); the topic focus filters it like a column (`useBoardFocus`)
 - A new day (#356, #387, #469, #741): the tasks that were planned and not done when the user last left the board, and are still not planned, stand on top in one block (BoardNotPlannedGroup `panel`), for that one day only: the Jetzt and Offen tasks the fresh start (or the evening's day close) took off the board (`useNewDay().groupIds`, in their board order), then the Wartet tasks it took off today (`waitingIds`; they keep waiting, #794). The block is named by the day they are from (`blockDay`: "Von gestern", "Von {weekday}" 2 to 6 days back, "Vom {date}" beyond), with no count (#1009), and one quiet button "Alle für heute einplanen" (a phone: "Alle einplanen") that plans every task of the block as a single pick does (`usePlanAll`: toast with "Rückgängig"; a waiting task lands back in Wartet, #794). A block with no tasks (also under the topic focus) is not in the DOM. Every other task follows under the label "Weitere Aufgaben", which shows only with the block, a gap of 1.5 rem below it. Pick, drag and the focus hand-over work across both groups. A task whose status is Wartet shows its status badge in the block and in the list (#797)
 - The one-time note after "Neuen Tag planen" (#711, #741): on a phone BoardPlanNote stands first in the body as one line with a close control; on desktop it is in the empty "Für heute" column (BoardColumn), not here
@@ -299,7 +299,8 @@ async function pick(id: string, event: MouseEvent) {
 /**
  * "Alle für heute einplanen" of the block (#741: every task of it, a waiting one returns to Wartet). A block whose tasks all
  * moved leaves the DOM with the button that was focused, so a keyboard user's focus goes on: to the first card's pick button
- * of the list below, else to "Aufgabe erstellen" / the add button (the places a single pick hands on to as well).
+ * of the list below (its card on desktop, which has no pick button, #1129), else to "Aufgabe erstellen" / the add button
+ * (the places a single pick hands on to as well).
  */
 async function planPanel(ids: string[], event: MouseEvent) {
   const button = event.currentTarget as HTMLElement | null
@@ -310,9 +311,11 @@ async function planPanel(ids: string[], event: MouseEvent) {
   // The button is still there (a task of the panel stayed): the focus is where it was
   if (button?.isConnected) return
   const body = bodyEl.value
-  // A pointer click hands on to the card itself: its pick button shows on keyboard focus only (#373), and a focused hidden
-  // button would raise its tooltip over nothing
-  const next = body?.querySelector<HTMLElement>(`[data-testid="not-planned-list-others"] ${event.detail === 0 ? '.not-planned__pick' : '.not-planned__card'}`)
+  // A pointer click hands on to the card itself (a focused button would raise its tooltip over nothing); a key press to the
+  // first card's pick button where it shows (phone, touch-only), else to the card: desktop has no pick button (#1129)
+  const others = body?.querySelector<HTMLElement>('[data-testid="not-planned-list-others"]')
+  const pickButton = event.detail === 0 ? others?.querySelector<HTMLElement>('.not-planned__pick') : null
+  const next = pickButton && pickButton.offsetParent !== null ? pickButton : others?.querySelector<HTMLElement>('.not-planned__card')
   const target = next ?? focusFallback()
   target?.focus({ preventScroll: true })
 }

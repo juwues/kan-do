@@ -7,6 +7,7 @@ import {
   DEFAULT_NOTION_SEED_CONFIG,
   MIXED_SEED_TASKS,
   type SeedTask,
+  enableSourceOnCard,
 } from './helpers/seed'
 import { goToPlace, openDayClose, openMore } from './helpers/appNav'
 import { openTaskMenu } from './helpers/taskMenu'
@@ -250,6 +251,7 @@ test.describe('day close and statistics ignore sources (#325)', () => {
     await seedMixedBoard(context, ARCHIVE_TASKS.map((t) => (t.id === 'page-4' ? { ...t, completedAt: TODAY } : t)).concat([
       mixedTask({ id: 'local-open-x', title: 'Lokal: Noch offen', status: 0, source: 'local' }),
     ]), { once: true })
+    await enableSourceOnCard(context)
     await page.goto('/tasks')
     await expect(page.getByTestId('task-source-icon').first()).toBeVisible() // the board does show them
 

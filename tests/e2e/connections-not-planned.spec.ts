@@ -2,6 +2,7 @@ import { test, expect, type BrowserContext, type Page, type Request } from '@pla
 import stubSchema from '../fixtures/notion/database-schema.json' with { type: 'json' }
 import { buildSettingsStore, buildTasksStore, seedNotionBoard, DEFAULT_NOTION_SEED_CONFIG, type SeedTask } from './helpers/seed'
 import { goToPlace } from './helpers/appNav'
+import { planByMenu } from './helpers/planMenu'
 
 /**
  * #357: what a connection brings in as "not planned".
@@ -95,7 +96,7 @@ test.describe('Todoist: a task seen for the first time starts under "Alle Aufgab
     await expect(offen).toHaveText([/Angebot schreiben/, /Rechnung prüfen/])
     await expect(column(page, 'open').locator('.task-wrapper[data-today-extra]')).toHaveText([/Plan zeichnen.*Jetzt/, /Rückruf abwarten.*Wartet/])
 
-    await notPlanned(page).locator('[data-not-planned-id]', { hasText: 'Neu aus Todoist' }).getByTestId('not-planned-pick').click()
+    await planByMenu(page, notPlanned(page).locator('[data-not-planned-id]', { hasText: 'Neu aus Todoist' }))
     await expect(offen).toHaveText([/Angebot schreiben/, /Rechnung prüfen/, /Neu aus Todoist/])
 
     // the next sync (a reload) moves nothing; nothing was written to Todoist
@@ -144,7 +145,7 @@ test.describe('Notion: statuses that mean "not planned" (#357)', () => {
     await expect(column(page, 'open').getByText(TITLE)).toHaveCount(0)
 
     const plan = statusWrite(page)
-    await notPlanned(page).locator('[data-not-planned-id]', { hasText: TITLE }).getByTestId('not-planned-pick').click()
+    await planByMenu(page, notPlanned(page).locator('[data-not-planned-id]', { hasText: TITLE }))
     expect(writtenStatus(await plan)).toBe('Today')
     await expect(column(page, 'open').getByText(TITLE)).toBeVisible()
     await page.reload()

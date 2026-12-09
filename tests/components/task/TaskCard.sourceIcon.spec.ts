@@ -8,6 +8,7 @@ import { TaskStatus } from '~/types/taskStatus'
 import type { Task } from '~/types/task'
 import { useTasksStore } from '~/store/tasks'
 import { useIntegrationHealthStore } from '~/store/integrationHealth'
+import { useSettingsStore } from '~/store/settings'
 
 vi.mock('~/composables/useStackExpansion', () => ({ useStackExpansion: () => ({ shouldBlockModal: () => false }) }))
 vi.mock('~/composables/useSheetSpotlight', () => ({ useSheetSpotlight: () => ({ spotlightTaskId: { value: null } }) }))
@@ -32,7 +33,33 @@ const render = (current: Task, draft = false) =>
 const icon = (w: ReturnType<typeof render>) => w.findComponent(TaskSourceIcon)
 
 describe('TaskCard source icon (#323)', () => {
-  beforeEach(() => setActivePinia(createPinia()))
+  // The setting of #1129 on: these cases pin the board rule; the setting has its own case below
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    useSettingsStore().setShowSourceOnCard(true)
+  })
+
+  it('shows none on a mixed board while "Speicherort auf Karten zeigen" is off (#1129, the default), and shows at once when it is turned on and off again', async () => {
+    const settings = useSettingsStore()
+    settings.setShowSourceOnCard(false)
+    const tasks = useTasksStore()
+    tasks.addTask(task())
+    tasks.addTask(task({ id: 't2', source: 'local', externalId: null }))
+    const w = render(tasks.task('t1')!)
+    expect(icon(w).exists()).toBe(false)
+    settings.setShowSourceOnCard(true)
+    await w.vm.$nextTick()
+    expect(icon(w).attributes('aria-label')).toBe('Notion')
+    settings.setShowSourceOnCard(false)
+    await w.vm.$nextTick()
+    expect(icon(w).exists()).toBe(false)
+  })
+
+  it('stays off on a one-source board with the setting on', () => {
+    const tasks = useTasksStore()
+    tasks.addTask(task())
+    expect(icon(render(tasks.task('t1')!)).exists()).toBe(false)
+  })
 
   it('shows none while the board holds one source, and names the source once two are present (a sequence)', async () => {
     const tasks = useTasksStore()

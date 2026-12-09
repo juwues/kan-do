@@ -41,6 +41,10 @@ import { freshIntroHints, INTRO_WELCOME_HINT, needsShownDay, sanitizeIntroHints,
  * `jetztUsed` (#853): a card was in Jetzt at least once, so the dashed placeholder of the empty Jetzt never shows again.
  * Outside the hints record, because it also holds for an install without one. Additive: nothing stored or a non-boolean
  * reads as `false` (no write); such an install sees the placeholder, as before, until its next card in Jetzt.
+ *
+ * `showSourceOnCard` (#1129): cards show their source icon on a board with tasks from two or more sources (TaskCard), default
+ * off ("Speicherort auf Karten zeigen" in Einstellungen › Darstellung). Additive: nothing stored or a non-boolean reads as
+ * `false` (no write), so an install from before #1129 no longer shows the icon until the user turns it on.
  */
 export const useSettingsStore = defineStore('settings', () => {
   const focusEnabled = ref(true)
@@ -137,6 +141,12 @@ export const useSettingsStore = defineStore('settings', () => {
     introHints.value = { ...record, ownJetzt: true }
   }
 
+  const showSourceOnCard = ref(false)
+
+  function setShowSourceOnCard(value: boolean) {
+    showSourceOnCard.value = value
+  }
+
   const jetztUsed = ref(false)
 
   /** A card is in Jetzt (#853): the dashed placeholder has done its work. Written once. */
@@ -166,18 +176,21 @@ export const useSettingsStore = defineStore('settings', () => {
     setWorkingHoursMinutes,
     uiScale,
     setUiScale,
+    showSourceOnCard,
+    setShowSourceOnCard,
   }
 }, {
   persist: {
     key: 'settings-store',
-    pick: ['focusEnabled', 'floatingNowEnabled', 'autoUpdateCheck', 'workingHoursMinutes', 'introHints', 'uiScale', 'jetztUsed'],
-    afterHydrate: (ctx: { store: { workingHoursMinutes: unknown; floatingNowEnabled: unknown; autoUpdateCheck: unknown; introHints: unknown; uiScale: unknown; jetztUsed: unknown } }) => {
+    pick: ['focusEnabled', 'floatingNowEnabled', 'autoUpdateCheck', 'workingHoursMinutes', 'introHints', 'uiScale', 'jetztUsed', 'showSourceOnCard'],
+    afterHydrate: (ctx: { store: { workingHoursMinutes: unknown; floatingNowEnabled: unknown; autoUpdateCheck: unknown; introHints: unknown; uiScale: unknown; jetztUsed: unknown; showSourceOnCard: unknown } }) => {
       ctx.store.workingHoursMinutes = sanitizeWorkingMinutes(ctx.store.workingHoursMinutes)
       if (typeof ctx.store.floatingNowEnabled !== 'boolean') ctx.store.floatingNowEnabled = true
       if (typeof ctx.store.autoUpdateCheck !== 'boolean') ctx.store.autoUpdateCheck = true
       ctx.store.introHints = sanitizeIntroHints(ctx.store.introHints)
       ctx.store.uiScale = sanitizeUiScale(ctx.store.uiScale)
       if (typeof ctx.store.jetztUsed !== 'boolean') ctx.store.jetztUsed = false
+      if (typeof ctx.store.showSourceOnCard !== 'boolean') ctx.store.showSourceOnCard = false
     },
   },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

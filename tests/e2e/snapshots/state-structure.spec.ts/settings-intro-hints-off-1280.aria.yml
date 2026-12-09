@@ -27,4 +27,4 @@
     - listitem:
       - heading "Die Aufgaben des Tages planen" [level=3]
       - paragraph: Wähle aus, was heute dran ist
-      - paragraph: Schiebe sie in die heutige Auswahl oder drücke den Pfeil-Button. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.
+      - paragraph: Schiebe sie in die heutige Auswahl oder wähle im Menü einer Karte (Rechtsklick) „Für heute einplanen“. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.
