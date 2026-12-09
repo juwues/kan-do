@@ -17,7 +17,7 @@ paths:
 ---
 # Drag-and-drop rules (board, cards, stacks; `@dnd-kit/vue`)
 
-`composables/useBoardDndKit.ts` orchestrates; its module header and the doc comments of `useColumnSortable`, `useDropMotion`, `restoreDraggedElement`, `resolvePlanDrop`, `canSwapIntoProgress` and `moveOrSwapToStatus` explain the mechanisms. `tests/config/rule-contracts.test.ts` holds: registration only through `useColumnSortable`, no `setDragImage`, no store write in `onDragOver`, no `:has()` rooted at the board or `<html>`, no `<template v-for>` around board items. What no test holds:
+`composables/useBoardDndKit.ts` orchestrates; its module header and the doc comments of `useColumnSortable`, `useDropMotion`, `restoreDraggedElement`, `resolvePlanDrop`, `canSwapIntoProgress` and `moveOrSwapToStatus` explain the mechanisms. `tests/config/rule-contracts.test.ts` holds: registration only through `useColumnSortable`, no `setDragImage`, no store write in `onDragOver`, no `:has()` rooted at the board or `<html>` or on a card (#1135: WebKit restyles every card at each sort step), no `<template v-for>` around board items. What no test holds:
 
 - **Moves are written on drop:** `onDragEnd` persists (`onDragStart` only ends the timebox nudge); the context menu, palette and sheet move or swap through `useTaskOperations.moveOrSwapToStatus`, never a copy of the WIP or swap condition.
 - **Transitions:** `DragOverlay` is viewport-fixed outside `.board-container`; any transition on `.board` during a drag desyncs it from the placeholder (`.board.dragging { transition: none }`, `board.css`). A new rule under `.board.dragging` keys on a class or attribute of its subject, never `*` under a toggled ancestor; measure with `npm run perf:audit -- --only drag` (#285).
