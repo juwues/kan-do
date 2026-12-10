@@ -59,6 +59,10 @@ export const CATALOG_GROUNDS: readonly CatalogGround[] = ['card', 'header', 'tri
 export type CatalogOpens = 'open' | 'contextmenu' | 'mount'
 export const CATALOG_OPENS: readonly CatalogOpens[] = ['open', 'contextmenu', 'mount']
 
+/** A sample that is not the component alone (#1155): `card-layer` = the component is a layer over a fixture card (a nudge, a burst), so the sample is a frame with that card and the component on it. */
+export type CatalogScene = 'card-layer'
+export const CATALOG_SCENES: readonly CatalogScene[] = ['card-layer']
+
 export interface CatalogExample {
   /** Unique within the entry; also the fingerprint key. */
   id: string
@@ -67,6 +71,13 @@ export interface CatalogExample {
   props?: CatalogProps
   /** Default slot content: text, or an i18n key. */
   slot?: string | I18nRef
+  /**
+   * The sample is a scene (#1155): `card-layer` draws a TaskCard of the fixture's `task` (a `preview`, so it never nudges or confirms by itself) in a frame and the
+   * component over it, like the app layers it over a card. The fixture returns `{ task, layer }`: the card's task and the props of the layer.
+   */
+  scene?: CatalogScene
+  /** The sample plays a one-shot animation that has no resting look: a Replay button remounts it, and it is marked `data-kd-motion` instead of `data-kd-sample`, so the fingerprint and the sample counts skip it. */
+  replay?: boolean
   /** Entries with `host: 'board'`: the column of the demo board whose tasks are passed as the `tasks` prop (`none`: an empty list). */
   demoTasks?: CatalogDemoTasks
   /**

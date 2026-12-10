@@ -8,6 +8,7 @@
 - The current page's fill is the solid neutral marker (`bg-inverted`), never green (The One Lamp Rule) and never the faint light fill of the library, which reads as nothing on the paper (#1150)
 - A tier or group row is a disclosure button (a link with a folding chevron inside fails axe `aria-allowed-attr`); its view is one step away (breadcrumb, overview headings, "All token groups"); collapsed to an icon rail, a tier opens its groups as a popover of links and a link shows its name as a tooltip
 - Rows are 32 px on a desktop and 44 px below 1024 px, where the tree is the phone drawer (DESIGN.md touch floor)
+- A component without a live sample (`missing`, from the coverage of the overview, #1155) carries a dashed circle after its name and ", no live sample" for a screen reader, so the gap is not colour alone
 - Links are plain router links to `/ui?…`, so every view has an address and the back button works; each is at least 24 px high
 - Pattern: navigate between the catalog's places, aligned with the Nuxt UI dashboard template (vertical UNavigationMenu, nested children, tooltip and popover when collapsed)
 - Chrome of the dev tool: English, light only
@@ -26,7 +27,7 @@
       :ui="{ link: 'min-h-8 max-lg:min-h-11', childLink: 'min-h-8 max-lg:min-h-11', separator: 'my-2' }"
     >
       <template #item-label="{ item }">
-        {{ item.label }}<span v-if="holds(item)" class="sr-only">, holds the current page</span>
+        {{ item.label }}<UIcon v-if="item.noSample" name="i-ph-circle-dashed" class="ml-1.5 inline-block size-4 align-text-bottom opacity-70" aria-hidden="true" data-kd-no-sample-marker /><span v-if="item.noSample" class="sr-only">, no live sample</span><span v-if="holds(item)" class="sr-only">, holds the current page</span>
       </template>
     </UNavigationMenu>
   </nav>
@@ -45,7 +46,9 @@ const props = withDefaults(defineProps<{
   view: CatalogView
   /** The icon rail of the sidebar. */
   collapsed?: boolean
-}>(), { collapsed: false })
+  /** Names of the components without a live sample (`coverage().missing`). */
+  missing?: string[]
+}>(), { collapsed: false, missing: () => [] })
 
 /** The current page: a solid neutral fill, its icon and chevron in the same inverted text. */
 const PAGE_UI = { linkLeadingIcon: 'text-inverted', linkTrailingIcon: 'text-inverted' }
@@ -67,7 +70,7 @@ function dress(item: NavigationMenuItem, top = false): NavigationMenuItem {
   }
 }
 
-const items = computed(() => navTree(props.manifest, props.view).map(list => list.map(item => dress(item, true))))
+const items = computed(() => navTree(props.manifest, props.view, new Set(props.missing)).map(list => list.map(item => dress(item, true))))
 
 /** Re-mount when the page moves to another group or tier, so the branch of the new page opens by itself; inside one group the folds stay as the user left them. */
 const openKey = computed(() => {

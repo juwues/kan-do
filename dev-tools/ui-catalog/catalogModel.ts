@@ -225,3 +225,28 @@ export function exampleProps(example: CatalogExample, t: (key: string) => string
   const props = resolveProps(example.props, t)
   return example.open ? { ...props, open: true } : props
 }
+
+/**
+ * Whether an entry renders a live sample (#1155): a theme matrix, variants, states or an overlay stage. An entry with a
+ * `sampleNote`, an entry without samples and a component without an entry have none. The tile, the nav and the coverage line share this.
+ */
+export function hasLiveSample(entry: CatalogEntry | undefined): boolean {
+  if (!entry || entry.sampleNote) return false
+  return Boolean(entry.matrix) || (entry.variants?.length ?? 0) > 0 || entry.states.length > 0
+}
+
+export interface Coverage {
+  /** Manifest rows whose entry renders a live sample. */
+  covered: number
+  /** Every manifest row: a row without an entry is a gap (#1155 D3). */
+  total: number
+  /** Names of the rows without a live sample, in manifest order. */
+  missing: string[]
+}
+
+/** How much of the manifest shows a live sample: every row counts, so a feature part without an entry is a visible gap. */
+export function coverage(manifest: Pick<ManifestRow, 'name'>[], entries: CatalogEntry[]): Coverage {
+  const byName = new Map(entries.map(entry => [entry.component, entry]))
+  const missing = manifest.filter(row => !hasLiveSample(byName.get(row.name))).map(row => row.name)
+  return { covered: manifest.length - missing.length, total: manifest.length, missing }
+}

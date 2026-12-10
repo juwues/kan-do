@@ -10,12 +10,14 @@
 - Entries with a `host` render inside it (UiCatalogBoardHost: throwaway Pinia with the demo board, #77) and receive the `tasks` of `demoTasks`
 - A `fixture` runs inside the sample (and its host), so it reads and seeds the sample's own stores; its props go over the entry's
 - An entry with `stage` (#1154) renders inside UiCatalogOverlayStage, open (an example's own `content` merged over the stage's defaults): a menu gets its skeleton ground as its default slot (the anchor it opens at), `slots` fill named slots with one paragraph each, `actions` fill the footer with buttons (the last one primary); the stage's breakpoint is the viewport choice (390 px: the phone form), else the window's
+- An example with `scene: 'card-layer'` (#1155) renders the component as a layer over a fixture card (UiCatalogCardLayerScene); `replay` marks it `data-kd-motion` instead of `data-kd-sample` (no resting look to fingerprint) and adds a Replay button that mounts the host and the fixture again, so the animation plays from its start
 - Resolve `{ $t: key }` copy with the active app locale, so the language toggle switches the sample copy and nothing else
 -->
 <template>
   <div
-    :class="stage ? 'block w-full min-w-0' : 'inline-flex max-w-full min-w-0 items-center *:max-w-full'"
-    :data-kd-sample="preview ? undefined : sampleKey"
+    :class="stage ? 'block w-full min-w-0' : replay && !preview ? 'inline-flex max-w-full min-w-0 flex-col items-start gap-3' : 'inline-flex max-w-full min-w-0 items-center *:max-w-full'"
+    :data-kd-sample="preview || replay ? undefined : sampleKey"
+    :data-kd-motion="replay && !preview ? sampleKey : undefined"
     :data-kd-preview="preview ? sampleKey : undefined"
     :data-kd-state="state || undefined"
   >
@@ -43,9 +45,13 @@
         </FixtureScope>
       </HostScope>
     </UiCatalogOverlayStage>
-    <UiCatalogBoardHost v-else-if="host === 'board'" v-slot="{ tasksFor }">
+    <UiCatalogBoardHost v-else-if="host === 'board'" :key="replays" v-slot="{ tasksFor }">
       <FixtureScope v-slot="{ fixtureProps }" :fixture="fixture" :context="fixtureContext">
-        <component :is="component" v-bind="{ ...resolvedProps, ...(demoTasks ? { tasks: tasksFor(demoTasks) } : {}), ...fixtureProps }" />
+        <UiCatalogCardLayerScene
+          v-if="scene === 'card-layer'"
+          :layer="component" :task="fixtureProps.task as Task" :layer-props="(fixtureProps.layer as Record<string, unknown> | undefined)" :clip="replay"
+        />
+        <component :is="component" v-else v-bind="{ ...resolvedProps, ...(demoTasks ? { tasks: tasksFor(demoTasks) } : {}), ...fixtureProps }" />
       </FixtureScope>
     </UiCatalogBoardHost>
     <FixtureScope v-else v-slot="{ fixtureProps }" :fixture="fixture" :context="fixtureContext">
@@ -54,17 +60,19 @@
         <template v-else-if="resolvedSlot !== undefined">{{ resolvedSlot }}</template>
       </component>
     </FixtureScope>
+    <UButton v-if="replay && !preview" color="neutral" variant="outline" size="sm" icon="i-ph-arrow-counter-clockwise" label="Replay" @click="replays += 1" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, defineComponent, h, type Component, type PropType } from 'vue'
+import { computed, defineComponent, h, ref, type Component, type PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMediaQuery } from '@vueuse/core'
 import { DESKTOP_QUERY } from '~/composables/useIsDesktop'
-import type { CatalogDemoTasks, CatalogGround, CatalogHost, CatalogOpens, CatalogProps, CatalogStage, I18nRef } from '~/catalog/types'
+import type { CatalogDemoTasks, CatalogGround, CatalogHost, CatalogOpens, CatalogProps, CatalogScene, CatalogStage, I18nRef } from '~/catalog/types'
 import type { Task } from '~/types/task'
 import UiCatalogBoardHost from './BoardSampleHost.vue'
+import UiCatalogCardLayerScene from './CardLayerScene.vue'
 import UiCatalogOverlayStage from './OverlayStage.vue'
 import UiCatalogSkeleton from './Skeleton.vue'
 import { resolveProps, resolveSlot } from './catalogModel'
@@ -85,6 +93,9 @@ const props = defineProps<{
   demoTasks?: CatalogDemoTasks
   /** The fixture of the example, already loaded (useCatalog). */
   fixture?: CatalogFixture
+  /** A layer over a fixture card (#1155), and a one-shot animation with a Replay button: see `CatalogExample`. */
+  scene?: CatalogScene
+  replay?: boolean
   /** Tile preview: the same sample, outside the fingerprint. */
   preview?: boolean
   /** Overlay entries (#1154): the stage the example opens on, and its parts. */
@@ -129,6 +140,9 @@ const HostScope = defineComponent({
   },
 })
 
+/** Replay (#1155): the board host and the fixture inside it mount again, so a one-shot animation plays from its start. */
+const replays = ref(0)
+
 const { t, locale } = useI18n()
 const fixtureContext = computed(() => ({ t, locale: locale.value }))
 const resolvedProps = computed(() => {
@@ -148,3 +162,11 @@ const resolvedActions = computed(() => (props.actions ?? []).map(label => resolv
 const windowDesktop = useMediaQuery(DESKTOP_QUERY)
 const stageDesktop = computed(() => props.viewport !== 'mobile' && windowDesktop.value)
 </script>
+
+<style>
+/* A sample holds the nudge's countdown at its start (#1155): the layer would otherwise leave itself after 8 s, and a sample has no resting look once it is gone */
+[data-kd-sample] .nudge__bar,
+[data-kd-preview] .nudge__bar {
+  animation-play-state: paused !important;
+}
+</style>
