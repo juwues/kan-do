@@ -229,7 +229,7 @@ const allKit = computed(() => kitGroups(manifest))
 const allParts = computed(() => partGroups(manifest))
 /** The gaps view (#1172): the overview's groups with only the rows that have no live sample, in the overview's order. */
 const gapGroups = computed(() => groupsOfRows([...allKit.value, ...allParts.value], new Set(coverage.value.missing)))
-const gapsIntro = computed(() => (coverage.value.missing.length ? `${coverage.value.missing.length} of ${coverage.value.total} rows have no live sample yet. A tile shows a skeleton of its kind and the marker; its page says why.` : undefined))
+const gapsIntro = computed(() => (coverage.value.missing.length ? `${coverage.value.missing.length} of ${coverage.value.total} rows have no live sample yet. Tiles show a skeleton and a dashed-circle marker; the component page says why.` : undefined))
 const kitCount = computed(() => manifest.filter(row => row.tier === 'kit').length)
 
 const kit = computed(() => {

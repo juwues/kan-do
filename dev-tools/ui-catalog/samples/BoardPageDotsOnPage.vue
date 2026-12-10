@@ -56,8 +56,8 @@ const props = defineProps<{ page: number, offsetPx: number, live: boolean, count
 .page-dots-frame__card {
   height: 1.5rem;
   border-radius: var(--radius-lg);
-  background: var(--ui-bg);
-  box-shadow: var(--shadow-task);
+  /* a plain outline, not the skeleton's white pill: the tiles that say "No live sample" use that look, and these only stand for a page */
+  box-shadow: inset 0 0 0 1px var(--ui-border-accented);
 }
 .page-dots-frame__caption {
   position: absolute;
