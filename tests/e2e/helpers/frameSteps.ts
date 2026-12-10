@@ -176,7 +176,11 @@ export async function startFrames(page: Page, selector = 'body *'): Promise<Fram
       const cls = String(h.getAttribute('class') ?? '').split(/\s+/).filter(Boolean).slice(0, 3).join('.')
       const tid = h.getAttribute('data-testid')
       const text = (h.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 24)
-      return `${el.tagName.toLowerCase()}${tid ? `[${tid}]` : ''}${h.id ? `#${h.id}` : ''}${cls ? `.${cls}` : ''}${text ? ` "${text}"` : ''}`
+      // A Nuxt UI part carries its slot and role (a listbox row reads as "option", not as a board header, #1161); after the text so the allow-list regexes keep matching.
+      const slot = h.getAttribute('data-slot')
+      const role = h.getAttribute('role')
+      const part = slot || role ? ` {${[slot, role].filter(Boolean).join(' ')}}` : ''
+      return `${el.tagName.toLowerCase()}${tid ? `[${tid}]` : ''}${h.id ? `#${h.id}` : ''}${cls ? `.${cls}` : ''}${text ? ` "${text}"` : ''}${part}`
     }
     ;(window as unknown as { __frameSteps: unknown }).__frameSteps = {
       stop: (maxStep: number, jumpMin: number, maxJumpFrames: number, maxJumpMs: number) => {

@@ -77,5 +77,6 @@ these are kan-do's steps, in order):
    `printf '{"tool_input":{"command":"E2E_GATE=full gh pr merge <pr>"}}' | bash .claude/hooks/e2e-before-merge.sh`
    (`run_in_background`, `timeout: 7200000`; exit 0 = passed and stamped, 2 = blocked, its message says why). The
    coordinator's merge of the same head finds the `<sha>.full` stamp and runs nothing; any later commit needs a new run.
+   A sprint that touched a Nuxt UI theme slot, a listbox or an `overflow` rule also runs `motion-guard` as a flake proof first (`--repeat-each=10 --retries=0`, profile "Verification"): a jump that shows in half the runs passes the gate's single run and reached `main` CI red (#1161, 16 of 30 runs failed).
 9. **Hardening rule**: fix only what changes no visible behaviour. A changed flow, text, state or look is one decision
    request on the sprint tracker, never a silent fix.
