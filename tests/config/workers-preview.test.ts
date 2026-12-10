@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import { shouldShipDevPages } from '../../lib/devPages'
 import { MAX_NAME, SUBDOMAIN, WORKER, branchKind, isNotFound, previewBuildEnv, previewName, previewUrl } from '../../scripts/workers-preview.mjs'
 
@@ -101,15 +101,18 @@ describe('workers-preview.mjs build (the wiring, with a stand-in for npm)', () =
   const fakeBin = mkdtempSync(join(tmpdir(), 'kd-1158-'))
   writeFileSync(join(fakeBin, 'npm'), '#!/bin/sh\necho "built UI=$KANDO_UI_CATALOG DEV=$KANDO_DEV_INSTANCE"\n')
   chmodSync(join(fakeBin, 'npm'), 0o755)
+  afterAll(() => rmSync(fakeBin, { recursive: true, force: true }))
   const build = (branch?: string) => {
     const env: Record<string, string | undefined> = { ...process.env, PATH: `${fakeBin}${delimiter}${process.env.PATH}`, KANDO_UI_CATALOG: undefined, KANDO_DEV_INSTANCE: undefined, WORKERS_CI_BRANCH: branch }
-    return spawnSync('node', [resolve(root, 'scripts/workers-preview.mjs'), 'build'], { env: env as NodeJS.ProcessEnv, encoding: 'utf8' }).stdout.trim()
+    const result = spawnSync('node', [resolve(root, 'scripts/workers-preview.mjs'), 'build'], { env: env as NodeJS.ProcessEnv, encoding: 'utf8' })
+    expect(result.status).toBe(0)
+    return result.stdout.trim()
   }
 
   it('hands the flag to the build of a proto/* branch only', () => {
     expect(build('proto/1151-catalog-shell')).toBe('built UI=1 DEV=')
     expect(build('production')).toBe('built UI= DEV=')
     expect(build(undefined)).toBe('built UI= DEV=')
-    expect(build('main')).not.toContain('built')
+    expect(build('main')).toMatch(/^workers-preview: branch main is neither production nor proto\/\*: no build/)
   })
 })
