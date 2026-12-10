@@ -127,6 +127,12 @@ export interface CatalogEntry {
   stage?: CatalogStage
   /** Stage only: how the overlay opens (default `open`). */
   opens?: CatalogOpens
+  /**
+   * A block whose buttons and links reach app state its fixture does not cover (#1162: the web export reads the real
+   * storage, "Lösen" opens the app's one conflict modal): a click on a button or link of its samples does nothing (the
+   * stage's activation rule, `stageGuard.ts`); focus, hover and the look stay. Not needed with `stage` (already inert).
+   */
+  inertActions?: boolean
   /** A feature part: the route of the screen it lives on (`/statistics`), linked from its page on `/ui`. */
   screen?: string
   /** Why the entry has no live sample (a block that reads a store, a composable or a page's data): shown instead of the samples; variants and states then stay empty. */

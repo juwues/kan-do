@@ -15,8 +15,11 @@
  *   applies), only while the file is healthy and no conflict copies own the notice; `dismissCloudNotice` (#289)
  *   hides it for the rest of the app session (memory only)
  * - On web every call is a no-op or rejects with `unavailable`; `available` is false
+ * - `/ui` seam (#1162): inside a component below a `DATA_FOLDER_OVERRIDE_KEY` provider it returns that fixture instead of
+ *   the module state (`useModuleStateOverride`); the app provides none
  */
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, type InjectionKey, type Ref } from 'vue'
+import { useModuleStateOverride } from '~/composables/useModuleStateOverride'
 import { applyDataStatus, changeLocation, dataState, getDataBackend, inspectFolder, snapshotMirror } from '~/lib/dataStorage'
 import { DataError, toDataError } from '~/lib/dataBackendTauri'
 import { buildExport, parseImport, type ImportFailure } from '~/utils/dataFile/exportImport'
@@ -35,8 +38,12 @@ const BLOCKING: readonly DataStatus[] = [
 
 export type BackupsLoad = 'idle' | 'loading' | 'ready' | 'error'
 
+/** The status object `useDataFolder` reads (`dataState` in the app, a fixture's own on `/ui`). */
+export type DataFolderState = typeof dataState
+export interface BackupsState { load: BackupsLoad; items: BackupEntry[] }
+
 /** Module-level so the page and its modals share one list. */
-const backupsState = reactive<{ load: BackupsLoad; items: BackupEntry[] }>({ load: 'idle', items: [] })
+const backupsState = reactive<BackupsState>({ load: 'idle', items: [] })
 
 export interface ImportPreview {
   /** Stripped envelope text that `applyImport` hands to Rust. */
@@ -80,27 +87,63 @@ export function resetCloudNoticeDismissal() {
   cloudNoticeDismissed.value = false
 }
 
-export function useDataFolder() {
-  const available = computed(() => dataState.available)
-  const status = computed(() => dataState.status)
+/**
+ * The read side of `useDataFolder`: every derived value from one status object, one backup list and the notice's
+ * dismissal flag. The app passes its module state; a `/ui` fixture its own, so a sample derives exactly what the app would.
+ */
+export function dataFolderViews(state: DataFolderState, backups: BackupsState, dismissed: Ref<boolean>) {
+  const available = computed(() => state.available)
+  const status = computed(() => state.status)
   /** The cloud state the notice shows; every status other than `ok` and conflict copies come first, `uploaded` never shows, a dismissed notice (#289) stays hidden for the session. */
   const cloudNotice = computed<CloudSync | null>(() => {
-    const sync = dataState.cloudSync
-    if (!dataState.available || dataState.status !== 'ok' || dataState.conflictCopies.length > 0) return null
+    const sync = state.cloudSync
+    if (!state.available || state.status !== 'ok' || state.conflictCopies.length > 0) return null
     if (!sync?.visible || sync.state === 'uploaded') return null
-    return cloudNoticeDismissed.value ? null : sync
+    return dismissed.value ? null : sync
   })
+  /** Anything that needs the user's attention: the notice shows for every non-`ok` status. */
+  const needsAttention = computed(
+    () => state.available && (state.status !== 'ok' || state.conflictCopies.length > 0 || cloudNotice.value !== null),
+  )
+  const isReadOnly = computed(() => BLOCKING.includes(state.status))
+  /** Why restore and import are off in this state (null: allowed), shared by every button that replaces the data. */
+  const restoreBlock = computed(() => restoreBlockedBy(state.status))
+  return {
+    state,
+    available,
+    status,
+    needsAttention,
+    cloudNotice,
+    isReadOnly,
+    restoreBlock,
+    backups: computed(() => backups.items),
+    backupsLoad: computed(() => backups.load),
+    conflict: computed(() => state.conflict),
+    conflictCopies: computed(() => state.conflictCopies),
+    backupError: computed(() => state.backupError),
+  }
+}
+
+/** What `useDataFolder` returns; a `/ui` fixture implements the same shape with actions that do nothing. */
+export type DataFolder = ReturnType<typeof moduleDataFolder>
+
+/**
+ * Provided only by a `/ui` catalog fixture (dev tool, #1162): the data folder its sample renders from. The app never
+ * provides it, so every app caller gets the module state.
+ */
+export const DATA_FOLDER_OVERRIDE_KEY: InjectionKey<DataFolder> = Symbol('data-folder-override')
+
+/** The data folder: a `/ui` fixture's inside a sample that provides one (component setup only), else the module state. */
+export function useDataFolder(): DataFolder {
+  return useModuleStateOverride(DATA_FOLDER_OVERRIDE_KEY) ?? moduleDataFolder()
+}
+
+function moduleDataFolder() {
+  const views = dataFolderViews(dataState, backupsState, cloudNoticeDismissed)
   /** "Ausblenden" (#289): hides the cloud notice until the next reload or restart. */
   function dismissCloudNotice() {
     cloudNoticeDismissed.value = true
   }
-  /** Anything that needs the user's attention: the notice shows for every non-`ok` status. */
-  const needsAttention = computed(
-    () => dataState.available && (dataState.status !== 'ok' || dataState.conflictCopies.length > 0 || cloudNotice.value !== null),
-  )
-  const isReadOnly = computed(() => BLOCKING.includes(dataState.status))
-  /** Why restore and import are off in this state (null: allowed), shared by every button that replaces the data. */
-  const restoreBlock = computed(() => restoreBlockedBy(dataState.status))
 
   /** Opens the picker; null when cancelled. Otherwise the folder plus what it holds. */
   async function chooseFolder(): Promise<FolderChoice | null> {
@@ -222,25 +265,14 @@ export function useDataFolder() {
   }
 
   return {
-    state: dataState,
-    available,
-    status,
-    needsAttention,
-    cloudNotice,
+    ...views,
     dismissCloudNotice,
-    isReadOnly,
-    restoreBlock,
     chooseFolder,
     applyFolder,
     startFresh,
     revealInFinder,
     flushNow,
     refresh,
-    backups: computed(() => backupsState.items),
-    backupsLoad: computed(() => backupsState.load),
-    conflict: computed(() => dataState.conflict),
-    conflictCopies: computed(() => dataState.conflictCopies),
-    backupError: computed(() => dataState.backupError),
     refreshBackups,
     backupNow,
     restore,

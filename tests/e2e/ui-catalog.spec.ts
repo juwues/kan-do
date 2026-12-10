@@ -101,6 +101,23 @@ test.describe('/ui component pages: previews from fixtures (kd#127)', () => {
     await expect(card.getByTestId('catalog-sample-note')).toHaveCount(0)
   })
 
+  test('a desktop data part renders from a data-folder fixture; its buttons write nothing (#1162)', async ({ page }) => {
+    await openCatalog(page, 'c=DataStorageNotice')
+    const card = page.locator('#component-DataStorageNotice')
+    await expect(card.getByTestId('catalog-sample-note')).toHaveCount(0)
+    const conflict = card.locator('[data-kd-sample="DataStorageNotice:variant:conflict"]')
+    await expect(conflict.getByTestId('data-storage-notice')).toBeVisible()
+    const before = await page.evaluate(() => Object.keys(window.localStorage).sort().map(key => [key, window.localStorage.getItem(key)]))
+    // "Lösen" would open the app's one conflict modal: the sample's actions do nothing
+    await conflict.getByRole('button').first().click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await openCatalog(page, 'c=DataBackupList')
+    const list = page.locator('[data-kd-sample="DataBackupList:variant:list"]')
+    await expect(list.getByTestId('data-backup-row')).toHaveCount(8)
+    await list.getByTestId('data-backup-now').click()
+    expect(await page.evaluate(() => Object.keys(window.localStorage).sort().map(key => [key, window.localStorage.getItem(key)]))).toEqual(before)
+  })
+
   test('a whole page such as Board says why it has no live sample', async ({ page }) => {
     await openCatalog(page, 'c=Board')
     const card = page.locator('#component-Board')
@@ -284,6 +301,11 @@ test.describe('/ui overlays on a sample stage', () => {
       await expectPageFree(page)
       await openCatalog(page, 'c=AppDialog', viewport)
       for (const id of ['sm', 'md', 'lg']) await expectContained(page, `AppDialog:variant:${id}`)
+      await expectPageFree(page)
+      // #1162: a data modal from its data-folder fixture, both conflict forms
+      await openCatalog(page, 'c=DataConflictModal', viewport)
+      for (const id of ['both', 'reload']) await expectContained(page, `DataConflictModal:variant:${id}`)
+      await expect(stageOf(page, 'DataConflictModal:variant:both').getByTestId('data-conflict-theirs')).toContainText('44')
       await expectPageFree(page)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
     })
