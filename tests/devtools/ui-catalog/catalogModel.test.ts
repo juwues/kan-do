@@ -26,7 +26,7 @@ describe('groupByCategory', () => {
       row('Alpha', 'action', 'component'),
       row('Field', 'input', 'primitive'),
     ])
-    expect(sections.map(s => s.title)).toEqual(['Eingabe', 'Aktion', 'Layout'])
+    expect(sections.map(s => s.title)).toEqual(['Input', 'Action', 'Layout'])
     expect(sections[1]!.rows.map(r => r.name)).toEqual(['Beta', 'Alpha', 'Block'])
   })
 })

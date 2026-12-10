@@ -3,22 +3,23 @@
 @description One component on an overview of `/ui` (kd#127): a small live preview, its name, what it is and a link to its page.
 @usage <UiCatalogComponentTile :row="row" :resolved="resolved[row.name]" /> inside a list (it renders an `li`)
 @responsibility
-- Show one sample of the entry (`tilePreview`: the default cell of a library matrix, else the first variant or state), scaled down, clipped and inert: a tile is a picture of the component, its page is where it is used
+- Show one sample of the entry (`tilePreview`: the default cell of a library matrix, else the first variant or state) at full scale on white (#1151: a chip or a checkbox at 75 % was hard to read, and most kit components live on a white sheet), clipped and inert: a tile is a picture of the component, its page is where it is used
+- The tile is a white card on the paper with the page sheets' resting shadow (`--shadow-task`); hover and keyboard focus draw a ring, never a second shadow
 - Nothing in the preview takes pointer events, whatever a component sets on its own parts: a clipped control still has a box outside the tile, and axe (and a pointer) would find it over the links around it
 - A component without a sample shows its kind in the preview area instead, so every tile has the same shape
 - The name is the link; it stretches over the whole tile, so the tile is one target and reads as one link in a screen reader. The link's own box is 24 px high: axe measures that box, not the stretched area (WCAG 2.2 target size)
 - Chrome of the dev tool: English, light only, semantic tokens
 -->
 <template>
-  <li class="relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-default bg-default focus-within:border-inverted hover:border-accented" :data-kd-tile="row.name">
-    <div class="tile-preview flex h-28 items-center justify-center overflow-hidden border-b border-default bg-page p-3" aria-hidden="true" inert>
-      <div v-if="preview && component" class="pointer-events-none flex max-h-full max-w-full scale-75 items-center justify-center">
+  <li class="relative flex min-w-0 flex-col overflow-hidden rounded-lg bg-default shadow-(--shadow-task) ring-1 ring-transparent focus-within:ring-inverted hover:ring-accented" :data-kd-tile="row.name">
+    <div class="tile-preview flex h-34 items-center justify-center overflow-hidden border-b border-default bg-default p-3" aria-hidden="true" inert>
+      <div v-if="preview && component" class="pointer-events-none flex max-h-full max-w-full items-center justify-center">
         <UiCatalogSample
           :component="component" :sample-key="`${row.name}:${preview.group}:${preview.example.id}`" :props="preview.example.props" :slot-text="preview.example.slot" :open="preview.example.open"
           :trigger="preview.example.trigger" :host="resolved?.entry.host" :demo-tasks="preview.example.demoTasks" :fixture="preview.example.fixture ? resolved?.fixtures[preview.example.fixture] : undefined" preview
         />
       </div>
-      <span v-else class="font-display text-lg text-dimmed">{{ resolved?.entry.launch ? 'overlay' : row.kind }}</span>
+      <span v-else class="text-sm text-muted">{{ resolved?.entry.launch ? 'overlay' : row.kind }}</span>
     </div>
     <div class="min-w-0 space-y-0.5 p-3">
       <NuxtLink :to="{ path: '/ui', query: { c: row.name } }" class="block min-h-6 truncate font-mono text-sm/6 text-highlighted after:absolute after:inset-0 focus-visible:outline-none">

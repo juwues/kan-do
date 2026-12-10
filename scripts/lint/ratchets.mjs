@@ -3,7 +3,7 @@
  * `tests/config/`, that may only fall. A file above its count fails (a new file has 0), a baseline above the real count
  * fails too ("lower it"), so a cleanup that removes a raw `<button>` or a `:ui` binding has to say so in the same PR.
  *
- * - `raw-button`: `<button>` elements in shipped Vue UI. A button is a `UButton` (DESIGN.md "Components", `/ui` Aktion
+ * - `raw-button`: `<button>` elements in shipped Vue UI. A button is a `UButton` (DESIGN.md "Components", `/ui` Action
  *   entries) or the `ListRow` action row; a raw one needs a reason in the baseline.
  * - `ui-prop`: `:ui="…"` / `ui="…"` bindings, and the `*-ui` forwarding props (`:desktop-ui`, `:picker-ui`, …) that carry call-site classes into a `:ui`. Visual identity belongs in the `app.config.ts` theme or in tokens (epic #58
  *   D1, DESIGN.md "Guards"); the call-site `ui` prop only places a part.
@@ -27,7 +27,7 @@ export const RATCHETS = {
     baseline: 'tests/config/raw-button.baseline.json',
     pattern: /<button(?=[\s>/])/g,
     unit: 'raw <button> element',
-    fix: 'use UButton (ghost or soft, color neutral; DESIGN.md "Components", /ui Aktion entries) or the ListRow action row; a kept raw button needs a reason in the baseline',
+    fix: 'use UButton (ghost or soft, color neutral; DESIGN.md "Components", /ui Action entries) or the ListRow action row; a kept raw button needs a reason in the baseline',
   },
   'ui-prop': {
     baseline: 'tests/config/ui-prop.baseline.json',

@@ -4,8 +4,10 @@
  * Nuxt, so vitest covers it directly (tests/devtools/ui-catalog/catalogNav.test.ts).
  *
  * The page is one route. `?v=` names the view (`tokens`, `tokens.<group>`, `kit`, `kit.<category>`, `parts`,
- * `parts.<area>`, `all`), `?c=<Name>` opens one component, `?q=` filters by words. No `v` is the overview.
+ * `parts.<area>`, `all`), `?c=<Name>` opens one component, `?q=` opens the full search results (#1153). No `v` is the
+ * overview. `?vp=mobile` (the sample viewport, #1152) rides along on every view and is not part of it.
  */
+import type { NavigationMenuItem } from '@nuxt/ui'
 import type { CatalogCategory, CatalogEntry, CatalogExample } from '~/catalog/types'
 import { CATEGORY_TITLES, type ManifestRow, type ThemeAxis } from './catalogModel'
 
@@ -16,14 +18,17 @@ export type CatalogView
     | { kind: 'parts', area?: string }
     | { kind: 'all' }
     | { kind: 'component', name: string }
+    | { kind: 'search', query: string }
 
 type Query = Record<string, unknown>
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 
-/** The view an address names. An unknown component, category or area falls back to the nearest thing that exists. */
+/** The view an address names. An unknown component, category or area falls back to the nearest thing that exists; a component wins over a search, a search over `v`. */
 export function parseView(query: Query, rows: ManifestRow[]): CatalogView {
   const name = text(query.c)
   if (name && rows.some(row => row.name === name)) return { kind: 'component', name }
+  const search = text(query.q).trim()
+  if (search) return { kind: 'search', query: search }
   const [head, tail] = text(query.v).split('.', 2)
   if (head === 'tokens') return { kind: 'tokens', group: tail || undefined }
   if (head === 'all') return { kind: 'all' }
@@ -39,6 +44,7 @@ export function parseView(query: Query, rows: ManifestRow[]): CatalogView {
 /** The query that names a view; the overview is the bare address. */
 export function viewQuery(view: CatalogView): Record<string, string> {
   if (view.kind === 'component') return { c: view.name }
+  if (view.kind === 'search') return { q: view.query }
   if (view.kind === 'tokens') return { v: view.group ? `tokens.${view.group}` : 'tokens' }
   if (view.kind === 'kit') return { v: view.category ? `kit.${view.category}` : 'kit' }
   if (view.kind === 'parts') return { v: view.area ? `parts.${view.area}` : 'parts' }
@@ -64,7 +70,7 @@ export const TOKEN_SECTIONS: { id: string, title: string }[] = [
 ]
 export const tokenSectionTitle = (id: string) => TOKEN_SECTIONS.find(section => section.id === id)?.title ?? id
 
-/** Display names of the feature areas (the folders under `components/`); an area not listed shows its folder name. */
+/** Display names of the feature areas (the folders under `components/`); every area of the manifest has one (catalogNav.test.ts), the folder name is only a fallback. */
 export const AREA_TITLES: Record<string, string> = {
   app: 'App',
   board: 'Board',
@@ -80,6 +86,8 @@ export const AREA_TITLES: Record<string, string> = {
   nav: 'App bar',
   feedback: 'Feedback',
   updates: 'Updates',
+  legal: 'Legal',
+  overlay: 'Now window',
 }
 export const areaTitle = (area: string) => AREA_TITLES[area] ?? area
 
@@ -168,4 +176,95 @@ export function tilePreview(entry: CatalogEntry | undefined, axes: ThemeAxis[]):
   if (variant) return { group: 'variant', example: variant }
   const state = entry.states[0]
   return state ? { group: 'state', example: state } : undefined
+}
+
+/** Where a catalog link points: always `/ui`, the view in the query (the page's guard adds `vp`, #1152). */
+const to = (view: CatalogView) => ({ path: '/ui', query: viewQuery(view) })
+
+/** The address of a component page, a group view or a search: what the sidebar marks as the current place. */
+function placeOf(view: CatalogView, rows: ManifestRow[]): { group: string, component?: string, v: string } {
+  if (view.kind === 'component') {
+    const row = rows.find(candidate => candidate.name === view.name)
+    return { group: row ? groupOfRow(row).id : '', component: view.name, v: '' }
+  }
+  const v = viewQuery(view).v ?? ''
+  return { group: v, v }
+}
+
+/** The class of a group or tier that holds the current page: its title reads stronger, the page itself carries the fill. */
+export const NAV_HOLDS_CURRENT = 'text-highlighted'
+
+/** A tier or group row: a disclosure (a button with `aria-expanded`), its `to` only used by the rail's popover. */
+const TRIGGER = { type: 'trigger' as const }
+
+/**
+ * The sidebar of `/ui` as one tree (#1150): Overview; Tokens ▸ all groups and the sections; Kit ▸ category ▸ components;
+ * Feature parts ▸ area ▸ components; then "Everything on one page" in a second list. The branch of the current place is
+ * open; the current page is `active` (the fill) with `aria-current="page"`. A tier or group row is a disclosure button,
+ * not a link: the library draws a link with a folding chevron as a span with `aria-expanded` inside the link, which axe
+ * refuses (`aria-allowed-attr`); a button cannot carry `aria-current`, so the row that holds the page is marked by
+ * `NAV_HOLDS_CURRENT` (and a screen-reader note, CatalogNav.vue). Group views stay one step away: the breadcrumb, the
+ * overview's group headings and, in the icon rail, the popover links (`to`). The full search results (`?q=`) add a
+ * "Results: …" place on top, and it is the only current one (#1153).
+ */
+export function navTree(rows: ManifestRow[], view: CatalogView): NavigationMenuItem[][] {
+  const searching = view.kind === 'search'
+  const place: { group: string, component?: string, v: string } = searching ? { group: '', v: '' } : placeOf(view, rows)
+  const page = (on: boolean) => (on ? { 'active': true, 'aria-current': 'page' as const } : { active: false })
+  /** A tier or group row that holds the current page (or, for a group view, is it). */
+  const branch = (holds: boolean) => (holds ? { active: false, class: NAV_HOLDS_CURRENT } : { active: false })
+  const inTier = (id: 'tokens' | 'kit' | 'parts') => place.group === id || place.group.startsWith(`${id}.`)
+
+  const component = (row: ManifestRow): NavigationMenuItem => ({
+    label: row.name,
+    to: to({ kind: 'component', name: row.name }),
+    ...page(place.component === row.name),
+  })
+  const group = (item: CatalogGroup): NavigationMenuItem => ({
+    label: item.title,
+    badge: item.rows.length,
+    to: { path: '/ui', query: { v: item.id } },
+    ...TRIGGER,
+    defaultOpen: place.group === item.id,
+    ...branch(place.group === item.id),
+    children: item.rows.map(component),
+  })
+  const overview = view.kind === 'overview'
+  return [[
+    ...(view.kind === 'search' ? [{ label: `Results: ${view.query}`, icon: 'i-ph-magnifying-glass', to: to(view), ...page(true) }] : []),
+    { label: 'Overview', icon: 'i-ph-squares-four', to: to({ kind: 'overview' }), ...page(overview) },
+    {
+      label: 'Tokens',
+      icon: 'i-ph-palette',
+      to: to({ kind: 'tokens' }),
+      ...TRIGGER,
+      defaultOpen: inTier('tokens'),
+      ...branch(inTier('tokens')),
+      children: [
+        { label: 'All token groups', to: to({ kind: 'tokens' }), ...page(place.v === 'tokens') },
+        ...TOKEN_SECTIONS.map(section => ({ label: section.title, to: to({ kind: 'tokens', group: section.id }), ...page(place.v === `tokens.${section.id}`) })),
+      ],
+    },
+    {
+      label: 'Kit',
+      icon: 'i-ph-cube',
+      to: to({ kind: 'kit' }),
+      ...TRIGGER,
+      // the overview opens the kit: the first thing to look at
+      defaultOpen: inTier('kit') || overview,
+      ...branch(inTier('kit')),
+      children: kitGroups(rows).map(group),
+    },
+    {
+      label: 'Feature parts',
+      icon: 'i-ph-puzzle-piece',
+      to: to({ kind: 'parts' }),
+      ...TRIGGER,
+      defaultOpen: inTier('parts'),
+      ...branch(inTier('parts')),
+      children: partGroups(rows).map(group),
+    },
+  ], [
+    { label: 'Everything on one page', icon: 'i-ph-rows', to: to({ kind: 'all' }), ...page(place.v === 'all') },
+  ]]
 }

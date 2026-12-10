@@ -26,6 +26,16 @@ async function openCatalog(page: Page, view: string, viewport = { width: 1280, h
 }
 
 const button = (page: Page) => page.locator('#component-UButton')
+
+/**
+ * An arrow key as a hand presses it. Reka's radio checks the radio that takes the focus a tick after the focus, while
+ * an arrow key is still down; Playwright's `press` releases it at once, so the radio would only take the focus.
+ */
+async function arrowRight(page: Page) {
+  await page.keyboard.down('ArrowRight')
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-checked') === 'true')
+  await page.keyboard.up('ArrowRight')
+}
 const values = (page: Page) => button(page).getByRole('group', { name: 'Values', exact: true })
 
 test.describe('/ui component page: UButton', () => {
@@ -105,7 +115,7 @@ test.describe('/ui one-page view: sections and texts', () => {
     const part = page.locator('#components')
     // section titles only: a live sample may carry its own h3 (StatsOutliers, TaskDetailMetadata)
     const titles = await part.locator('h3').evaluateAll(els => els.filter(el => !el.closest('[data-kd-sample]')).map(el => el.textContent?.trim()))
-    expect(titles).toEqual(['Eingabe', 'Aktion', 'Navigation', 'Feedback', 'Overlay', 'Darstellung', 'Layout'])
+    expect(titles).toEqual(['Input', 'Action', 'Navigation', 'Feedback', 'Overlay', 'Display', 'Layout'])
     await expect(part.locator('#component-UButton')).toContainText('The one button of the app')
     // the one-page view starts on the whole theme: it is what the fingerprint reads
     await expect(part.locator('[data-kd-sample^="UButton:matrix:"]')).toHaveCount(7 * 4 * 2)
@@ -118,31 +128,71 @@ test.describe('/ui language toggle and viewport switch', () => {
   test('de/en switches the sample copy, not the chrome, and is remembered like the app locale', async ({ page }) => {
     await openCatalog(page, 'c=UButton')
     await expect(sampleText(page)).toHaveText('Speichern')
-    const language = page.getByRole('banner').getByRole('group', { name: 'Sample language' })
-    await language.getByRole('button', { name: 'en' }).click()
+    // the kit SegmentedChoice (#1152): one radio group, arrow keys move the choice
+    const language = page.getByRole('banner').getByRole('radiogroup', { name: 'Sample language' })
+    await language.getByRole('radio', { name: 'de' }).focus()
+    await arrowRight(page)
     await expect(sampleText(page)).toHaveText('Save')
     await expect(button(page).locator('[data-kd-sample="UButton:state:icon-leading"]')).toContainText('Drop here to mark the task as done')
     // chrome stays English and unchanged
     await expect(button(page).getByText('Description')).toBeVisible()
-    await expect(language.getByRole('button', { name: 'en' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(language.getByRole('radio', { name: 'en' })).toBeChecked()
     expect(await page.evaluate(() => window.localStorage.getItem('kando-locale'))).toBe('en')
 
     await page.reload()
     await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
     await expect(sampleText(page)).toHaveText('Save')
-    await language.getByRole('button', { name: 'de' }).click()
+    await language.getByRole('radio', { name: 'de' }).click()
     await expect(sampleText(page)).toHaveText('Speichern')
   })
 
-  test('the viewport switch narrows the sample frame to 390 px and back', async ({ page }) => {
+  test('the viewport switch narrows the samples inside the sheet to 390 px, keeps it in the address and on every link (#1151, #1152)', async ({ page }) => {
     await openCatalog(page, 'c=UButton')
-    const frame = button(page).locator('[data-kd-sample-frame]')
+    // each part has its own frame; the theme matrix comes first
+    const frame = button(page).locator('[data-kd-sample-frame]').first()
+    const sheet = button(page).locator('[data-kd-component-sheet]')
+    const sheetWidth = (await sheet.boundingBox())!.width
     expect((await frame.boundingBox())!.width).toBeGreaterThan(390)
-    const viewport = page.getByRole('banner').getByRole('group', { name: 'Viewport' })
-    await viewport.getByRole('button', { name: '390 px' }).click()
+    const viewport = page.getByRole('banner').getByRole('radiogroup', { name: 'Viewport' })
+    await viewport.getByRole('radio', { name: 'Desktop' }).focus()
+    await arrowRight(page)
+    await expect(viewport.getByRole('radio', { name: '390 px' })).toBeChecked()
+    await expect(page).toHaveURL(/vp=mobile/)
     await expect.poll(async () => (await frame.boundingBox())!.width).toBeLessThanOrEqual(390)
-    await viewport.getByRole('button', { name: 'Desktop' }).click()
-    await expect.poll(async () => (await frame.boundingBox())!.width).toBeGreaterThan(390)
+    // the samples narrow, the sheet keeps its width
+    expect((await sheet.boundingBox())!.width).toBe(sheetWidth)
+
+    // a reload and a shared link keep it
+    await page.reload()
+    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expect(page.getByRole('banner').getByRole('radio', { name: '390 px' })).toBeChecked()
+    await expect.poll(async () => (await frame.boundingBox())!.width).toBeLessThanOrEqual(390)
+
+    // every catalog link carries it: a neighbour, then the breadcrumb
+    await page.getByRole('navigation', { name: 'Neighbours' }).getByRole('link').last().click()
+    await expect(page).toHaveURL(/c=(?!UButton)[^&]+.*vp=mobile|vp=mobile.*c=(?!UButton)/)
+    await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Action' }).click()
+    await expect(page).toHaveURL(/v=kit\.action/)
+    await expect(page).toHaveURL(/vp=mobile/)
+
+    // Desktop drops it again
+    await page.getByRole('banner').getByRole('radio', { name: 'Desktop' }).click()
+    await expect(page).not.toHaveURL(/vp=/)
+  })
+
+  test('the docs lie flat, every sample sits on the one white sheet; an entry without samples has no sheet (#1151)', async ({ page }) => {
+    await openCatalog(page, 'c=UButton')
+    const sheet = button(page).locator('[data-kd-component-sheet]')
+    await expect(sheet).toHaveCount(1)
+    await expect(sheet.getByRole('heading', { level: 3 })).toHaveText(['Theme matrix', 'States'])
+    expect(await button(page).locator('[data-kd-sample]').count()).toBe(await sheet.locator('[data-kd-sample]').count())
+    await expect(sheet.getByText('The one button of the app')).toHaveCount(0)
+    await expect(button(page).getByRole('heading', { level: 3, name: 'When to use' })).toBeVisible()
+    await expect(sheet).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+
+    await openCatalog(page, 'c=WhatsNewDialog')
+    await expect(page.getByTestId('catalog-sample-note')).toBeVisible()
+    await expect(page.locator('[data-kd-component-sheet]')).toHaveCount(0)
   })
 })
 

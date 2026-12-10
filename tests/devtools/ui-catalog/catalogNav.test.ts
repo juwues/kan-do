@@ -1,8 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import type { NavigationMenuItem } from '@nuxt/ui'
 import {
-  TOKEN_SECTIONS, areaTitle, filterGroups, groupOfRow, kitGroups, matchesSearch, neighbours, parseView, partGroups, searchWords, tilePreview, viewQuery,
+  AREA_TITLES, NAV_HOLDS_CURRENT, TOKEN_SECTIONS, areaTitle, filterGroups, groupOfRow, kitGroups, matchesSearch, navTree, neighbours, parseView, partGroups, searchWords, tilePreview, viewQuery,
 } from '~/dev-tools/ui-catalog/catalogNav'
+import { buildManifest } from '../../../scripts/ui-manifest.mjs'
 import type { ManifestRow, ThemeAxis } from '~/dev-tools/ui-catalog/catalogModel'
 import type { CatalogEntry } from '~/catalog/types'
 
@@ -42,9 +44,24 @@ describe('parseView and viewQuery', () => {
 
   it('a component wins over the view, and every view round-trips through its query', () => {
     expect(parseView({ c: 'UButton', v: 'tokens' }, rows)).toEqual({ kind: 'component', name: 'UButton' })
-    for (const query of [{}, { v: 'tokens' }, { v: 'tokens.motion' }, { v: 'kit' }, { v: 'kit.action' }, { v: 'parts' }, { v: 'parts.statistics' }, { v: 'all' }, { c: 'ListRow' }]) {
+    for (const query of [{}, { v: 'tokens' }, { v: 'tokens.motion' }, { v: 'kit' }, { v: 'kit.action' }, { v: 'parts' }, { v: 'parts.statistics' }, { v: 'all' }, { c: 'ListRow' }, { q: 'menu' }]) {
       expect(viewQuery(parseView(query, rows))).toEqual(query)
     }
+  })
+})
+
+describe('the search view (#1153)', () => {
+  it('`q` opens the full results; a component wins over it, it wins over `v`; a blank `q` is no search', () => {
+    expect(parseView({ q: '  stats ring ' }, rows)).toEqual({ kind: 'search', query: 'stats ring' })
+    expect(parseView({ q: 'menu', v: 'tokens' }, rows)).toEqual({ kind: 'search', query: 'menu' })
+    expect(parseView({ q: 'menu', c: 'UButton' }, rows)).toEqual({ kind: 'component', name: 'UButton' })
+    expect(parseView({ q: '   ', v: 'kit' }, rows)).toEqual({ kind: 'kit', category: undefined })
+    expect(viewQuery({ kind: 'search', query: 'menu' })).toEqual({ q: 'menu' })
+  })
+
+  it('the viewport (`vp`) rides along and is not part of the view (#1152)', () => {
+    expect(parseView({ c: 'UButton', vp: 'mobile' }, rows)).toEqual({ kind: 'component', name: 'UButton' })
+    expect(viewQuery(parseView({ v: 'kit', vp: 'mobile' }, rows))).toEqual({ v: 'kit' })
   })
 })
 
@@ -52,8 +69,8 @@ describe('groups', () => {
   it('the kit is grouped by category in page order, smallest kind first; feature parts stay out', () => {
     const groups = kitGroups(rows)
     expect(groups.map(group => [group.id, group.title, group.rows.map(r => r.name)])).toEqual([
-      ['kit.action', 'Aktion', ['UButton']],
-      ['kit.display', 'Darstellung', ['TopicMark', 'ListRow']],
+      ['kit.action', 'Action', ['UButton']],
+      ['kit.display', 'Display', ['TopicMark', 'ListRow']],
     ])
   })
 
@@ -68,11 +85,86 @@ describe('groups', () => {
   })
 
   it('a row knows its group and its neighbours in it', () => {
-    expect(groupOfRow(rows[0]!)).toEqual({ tier: 'kit', id: 'kit.action', title: 'Aktion' })
+    expect(groupOfRow(rows[0]!)).toEqual({ tier: 'kit', id: 'kit.action', title: 'Action' })
     expect(groupOfRow(rows[3]!)).toEqual({ tier: 'parts', id: 'parts.statistics', title: 'Statistics' })
     expect(neighbours(rows[3]!, rows).previous?.name).toBe('StatsRing')
     expect(neighbours(rows[3]!, rows).next).toBeUndefined()
     expect(neighbours(rows[0]!, rows)).toEqual({ previous: undefined, next: undefined })
+  })
+})
+
+describe('English group titles (#1150)', () => {
+  it('every feature area of the real manifest has a title: no folder name shows in the chrome', () => {
+    const areas = new Set((buildManifest() as ManifestRow[]).filter(r => r.tier === 'feature').map(r => r.area))
+    expect([...areas].filter(area => !(area in AREA_TITLES))).toEqual([])
+    expect(areaTitle('legal')).toBe('Legal')
+    expect(areaTitle('overlay')).toBe('Now window')
+  })
+})
+
+describe('navTree (#1150)', () => {
+  type Item = NavigationMenuItem & { 'aria-current'?: string }
+  const flat = (items: Item[]): Item[] => items.flatMap(item => [item, ...flat((item.children ?? []) as Item[])])
+  const tree = (query: Record<string, string>) => navTree(rows, parseView(query, rows)) as Item[][]
+  const find = (lists: Item[][], label: string) => flat(lists.flat()).find(item => item.label === label)!
+  const current = (lists: Item[][]) => flat(lists.flat()).filter(item => item['aria-current']).map(item => [item.label, item['aria-current']])
+  const open = (lists: Item[][]) => flat(lists.flat()).filter(item => item.defaultOpen).map(item => item.label)
+  const holding = (lists: Item[][]) => flat(lists.flat()).filter(item => item.class === NAV_HOLDS_CURRENT).map(item => item.label)
+
+  it('lists Overview, Tokens, Kit and Feature parts, every group with its components and count, then the one-page view on its own', () => {
+    const lists = tree({})
+    expect(lists[0]!.map(item => item.label)).toEqual(['Overview', 'Tokens', 'Kit', 'Feature parts'])
+    expect(lists[1]!.map(item => item.label)).toEqual(['Everything on one page'])
+    expect(find(lists, 'Tokens').children!.map(item => item.label)).toEqual(['All token groups', ...TOKEN_SECTIONS.map(section => section.title)])
+    // a tier or group row is a disclosure button (axe refuses the library's link with a chevron inside); its `to` serves the rail's popover
+    expect(['Tokens', 'Kit', 'Feature parts', 'Display'].map(label => find(lists, label).type)).toEqual(['trigger', 'trigger', 'trigger', 'trigger'])
+    expect(find(lists, 'Kit').children!.map(item => [item.label, item.badge, item.children!.map((child: NavigationMenuItem) => child.label)])).toEqual([
+      ['Action', 1, ['UButton']],
+      ['Display', 2, ['TopicMark', 'ListRow']],
+    ])
+    expect(find(lists, 'UButton').to).toEqual({ path: '/ui', query: { c: 'UButton' } })
+    expect(find(lists, 'Display').to).toEqual({ path: '/ui', query: { v: 'kit.display' } })
+  })
+
+  it('the overview is the current page and opens the kit', () => {
+    const lists = tree({})
+    expect(current(lists)).toEqual([['Overview', 'page']])
+    expect(open(lists)).toEqual(['Kit'])
+  })
+
+  it('a component page opens its branch: the component is the page, its group and tier hold it', () => {
+    const kit = tree({ c: 'ListRow' })
+    expect(current(kit)).toEqual([['ListRow', 'page']])
+    expect(holding(kit)).toEqual(['Kit', 'Display'])
+    expect(open(kit)).toEqual(['Kit', 'Display'])
+    expect(find(kit, 'ListRow').active).toBe(true)
+    expect(find(kit, 'Display').active).toBe(false)
+    const part = tree({ c: 'StatsTile' })
+    expect(current(part)).toEqual([['StatsTile', 'page']])
+    expect(holding(part)).toEqual(['Feature parts', 'Statistics'])
+    expect(open(part)).toEqual(['Feature parts', 'Statistics'])
+  })
+
+  it('a group view opens and marks its group; a token section, all token groups and the one-page view are pages of their own', () => {
+    expect(current(tree({ v: 'kit.action' }))).toEqual([])
+    expect(holding(tree({ v: 'kit.action' }))).toEqual(['Kit', 'Action'])
+    expect(open(tree({ v: 'kit.action' }))).toEqual(['Kit', 'Action'])
+    expect(holding(tree({ v: 'kit' }))).toEqual(['Kit'])
+    expect(current(tree({ v: 'tokens.motion' }))).toEqual([['Motion', 'page']])
+    expect(holding(tree({ v: 'tokens.motion' }))).toEqual(['Tokens'])
+    expect(open(tree({ v: 'tokens.motion' }))).toEqual(['Tokens'])
+    expect(current(tree({ v: 'tokens' }))).toEqual([['All token groups', 'page']])
+    expect(current(tree({ v: 'all' }))).toEqual([['Everything on one page', 'page']])
+    expect(open(tree({ v: 'all' }))).toEqual([])
+  })
+
+  it('the full search results add "Results: …" on top, the only current place; nothing else opens', () => {
+    const lists = tree({ q: 'menu' })
+    expect(lists[0]![0]).toMatchObject({ label: 'Results: menu', to: { path: '/ui', query: { q: 'menu' } }, active: true })
+    expect(current(lists)).toEqual([['Results: menu', 'page']])
+    expect(open(lists)).toEqual([])
+    expect(holding(lists)).toEqual([])
+    expect(flat(lists.flat()).filter(item => item.active).map(item => item.label)).toEqual(['Results: menu'])
   })
 })
 
@@ -81,7 +173,7 @@ describe('search', () => {
     expect(searchWords('  Task   form ')).toEqual(['task', 'form'])
     expect(matchesSearch(rows[5]!, ['task', 'sheet'])).toBe(true)
     expect(matchesSearch(rows[5]!, ['task', 'ring'])).toBe(false)
-    expect(matchesSearch(rows[0]!, ['aktion'])).toBe(true)
+    expect(matchesSearch(rows[0]!, ['action'])).toBe(true)
     expect(matchesSearch(rows[4]!, ['statistics'])).toBe(true)
     expect(matchesSearch(rows[4]!, [])).toBe(true)
   })
