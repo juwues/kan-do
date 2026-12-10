@@ -1360,6 +1360,7 @@
         "composables/useIntroHints.ts",
         "composables/useIntroHintsSwitch.ts",
         "composables/useRemindersHint.ts",
+        "composables/useNewCardFlowPreview.ts",
         "lib/introHints.ts",
         "lib/remindersHint.ts",
         "components/settings/IntroHintsSheet.vue"

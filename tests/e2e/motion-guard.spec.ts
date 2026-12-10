@@ -35,6 +35,17 @@ const SETUP_PAGE_SCROLL: AllowedJump = { match: /flow-root|brand-flight/, issue:
 /** In-app navigation: the sampler lives in one document, so a flow never reloads the page. */
 const push = (page: Page, path: string) => page.evaluate(path => (window as unknown as { useNuxtApp: () => { $router: { push: (p: string) => Promise<unknown> } } }).useNuxtApp().$router.push(path), path)
 
+/**
+ * Waits until the board glide of #610 has ended (no scripted animation is running). A press or a key, Escape of `closeView` included,
+ * ends a running glide at its final state by design (a drag must never measure a travelling card): a flow that closes the panel
+ * or clicks again 300 to 400 ms after a re-lay would, on a loaded runner whose glide starts late, cut that glide short, and the
+ * sampler would read the cut as a snap (#1179). A person lets the glide end before the next press; the guard's own thresholds stay as they are.
+ * Call it after the state the click changed shows on the page: the glide is created in the same task that renders that state, so it
+ * exists by then and this never passes before it has started. Finished animations (`fill: forwards`) and looping ones do not count.
+ */
+const glideEnded = (page: Page) => page.waitForFunction(() => !document.getAnimations().some(a =>
+  !(a instanceof CSSAnimation) && !(a instanceof CSSTransition) && a.playState !== 'finished' && a.effect?.getComputedTiming().iterations !== Infinity))
+
 /** `MOTION_GUARD_STRICT=1` ignores every allow list: the way to see what is still open. */
 const STRICT = process.env.MOTION_GUARD_STRICT === '1'
 
@@ -151,6 +162,7 @@ const FLOWS: Flow[] = [
       await panel.getByTestId('view-topic-chip').first().click()
       await expect(page.getByTestId('focus-pill-topic')).toBeVisible()
       await page.waitForTimeout(300)
+      await glideEnded(page) // the pick re-lays the board: Escape of `closeView` would cut its glide (#1179)
       await closeView(page)
       await page.getByTestId('focus-end-topic').click()
       await expect(page.getByTestId('focus-bar')).toHaveCount(0)
@@ -289,11 +301,17 @@ const FLOWS: Flow[] = [
     run: async (page) => {
       const panel = await openView(page)
       await panel.getByTestId('view-stack-topic').click()
+      await expect(panel.getByTestId('view-stack-topic')).toHaveAttribute('aria-checked', 'true')
       await page.waitForTimeout(400)
+      await glideEnded(page)
       await panel.getByTestId('view-stack-activity').click()
+      await expect(panel.getByTestId('view-stack-activity')).toHaveAttribute('aria-checked', 'true')
       await page.waitForTimeout(400)
+      await glideEnded(page)
       await panel.getByTestId('view-stack-off').click()
+      await expect(panel.getByTestId('view-stack-off')).toHaveAttribute('aria-checked', 'true')
       await page.waitForTimeout(400)
+      await glideEnded(page)
       await closeView(page)
     },
   },
@@ -303,9 +321,13 @@ const FLOWS: Flow[] = [
     run: async (page) => {
       const panel = await openView(page)
       await panel.getByTestId('view-lane-priority').click()
+      await expect(panel.getByTestId('view-lane-priority')).toHaveAttribute('aria-checked', 'true')
       await page.waitForTimeout(400)
+      await glideEnded(page)
       await panel.getByTestId('view-lane-off').click()
+      await expect(panel.getByTestId('view-lane-off')).toHaveAttribute('aria-checked', 'true')
       await page.waitForTimeout(400)
+      await glideEnded(page)
       await closeView(page)
     },
   },
