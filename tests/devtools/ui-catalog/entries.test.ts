@@ -260,6 +260,13 @@ describe('catalog entries (#66)', () => {
     expect((nav.variants ?? []).every(example => /^appNav/.test(example.fixture ?? ''))).toBe(true)
   })
 
+  it('the phone-only page dots render in a stand-in frame, never as a blank tile or a note (#1171)', () => {
+    const entry = loaded.find(l => l.entry.component === 'BoardPageDots')!.entry
+    expect(entry.sample).toBe('BoardPageDotsOnPage')
+    expect(entry.sampleNote).toBeUndefined()
+    expect([...(entry.variants ?? []), ...entry.states].length).toBeGreaterThan(0)
+  })
+
   it('a stand-in sample (#1164) is for an app component, needs examples and must exist; every stand-in is used', () => {
     const path = 'catalog/overlay/ToastLayer.catalog.ts'
     const entry = loaded.find(l => l.entry.component === 'ToastLayer')!.entry
