@@ -31,11 +31,12 @@ either way. The worktree comes with `node_modules` installed from `main`: after 
 
 Tests a sprint build writes: logic with a branch, and the profile's "Risk areas"; the rest of the cases go under the PR's
 `## Deferred to hardening`.
+The sprint tier runs only `smoke` and the touched specs, so a red spec reaches `next` unseen and is found at hardening or in a later merge (24 min in one run, #1130/#1146). Close two gaps in the build: a UI PR names `phone-hit-areas` in its `E2E-specs:` line (the 390px floor is not in `smoke`), and a control that changes kind or is removed gets an `rg` of its old role and label over `tests/e2e` (name or update every spec that pins it).
 
 ## Deferred to hardening
 
 Visual baselines, ARIA state snapshots, screenshots at 390px and other viewports, the copy pass, the code review, the
-remaining test cases, migrations of persisted shapes. (The rendered scan and the design gate run in the sprint build since
+remaining test cases, migrations of persisted shapes. Not deferred: a baseline the sprint gate selects anyway (the touched spec file, a failing style judge) is re-recorded in the build. (The rendered scan and the design gate run in the sprint build since
 #973; hardening runs one final scan over the merged `next`.)
 
 ## Test build
