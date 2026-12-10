@@ -4,7 +4,7 @@ import { settleAnimations } from './helpers/settle'
 import { moveByMenuKeys, notTodayByMenu, planByMenu } from './helpers/planMenu'
 import { appNav, goToPlace, openDayClose, openMore, openSettings } from './helpers/appNav'
 import { expectContrast } from './helpers/contrast'
-import { pickTopic } from './helpers/boardView'
+import { pickLanes, pickTopic } from './helpers/boardView'
 import { clippedBy, expectStageCentred, expectStageFits } from './helpers/recapStage'
 import {
   MIXED_SEED_TASKS, atDaysAgo, dayKeyDaysAgo, newDayBackTasks, newDayTasks, seedAfterMidnight, seedDayRecapStore, seedMixedBoard, seedNewDayBoard,
@@ -1163,6 +1163,23 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await expect(side(page).locator('[data-not-planned-id="nd-held-1"] .not-planned__card')).toBeFocused()
     // a single announcement for the whole block, not the last task's title
     await expect(page.getByTestId('plan-announcement')).toHaveText('4 Aufgaben sind für heute geplant.')
+  })
+
+  test('with groups on "Alle" every task below the block is one card, and keyboard focus after "Alle für heute einplanen" lands on a shown card (#1131 hardening)', async ({ page, context }) => {
+    await seedNewDayBoard(context, { tasks: newDayBackTasks() })
+    await page.goto('/tasks')
+    await planButton(page).click()
+    await settled(page)
+    await pickLanes(page, 'topic')
+    // One sortable per task (.claude/rules/drag-and-drop.md "Place Alle"): the list without groups must not hold a hidden copy
+    await expect(side(page).locator('[data-not-planned-id="nd-held-1"]')).toHaveCount(1)
+    await block(page).getByTestId('nps-group-plan-all').focus()
+    await page.keyboard.press('Enter')
+    await expect(block(page)).toHaveCount(0)
+    for (const id of ['nd-held-1', 'nd-open-1', 'nd-open-2']) await expect(side(page).locator(`[data-not-planned-id="${id}"]`)).toHaveCount(id === 'nd-held-1' ? 1 : 0)
+    const focused = side(page).locator('[data-not-planned-id="nd-held-1"] .not-planned__card')
+    await expect(focused).toBeFocused()
+    await expect(focused).toBeVisible()
   })
 
   test('at 390 px the quiet button stays in the title row with the short text, and the title row is evenly padded (#741)', async ({ page, context }) => {

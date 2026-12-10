@@ -144,7 +144,7 @@
       </BoardNotPlannedGroup>
       <!-- Every other task; labelled "Weitere Aufgaben" only while the block stands above it -->
       <BoardNotPlannedGroup
-        v-show="others.length > 0 && otherLanes.length === 0"
+        v-show="flatOthers.length > 0"
         :class="{ 'mt-6': hasPanel }"
         :title="hasPanel ? t('board.notPlanned.others') : undefined"
         :heading-id="othersHeadingId"
@@ -157,7 +157,7 @@
           data-testid="not-planned-list-others"
         >
           <BoardNotPlannedItem
-            v-for="(task, index) in others"
+            v-for="(task, index) in flatOthers"
             :key="task.id"
             :task="task"
             :index="panelTasks.length + index"
@@ -277,10 +277,15 @@ const otherLanes = computed(() => {
     return entry
   })
 })
+/**
+ * The list without lanes. It stays mounted (`v-show`, as before #1131) but holds no card while lanes are on: a task is one
+ * sortable at any time (.claude/rules/drag-and-drop.md "Place Alle"), and a hidden copy would also take the keyboard focus
+ */
+const flatOthers = computed(() => (otherLanes.value.length > 0 ? [] : others.value))
 /** The cards in the order they are rendered, across the groups */
 const renderedOrder = computed(() => [
   ...panelTasks.value,
-  ...(otherLanes.value.length > 0 ? otherLanes.value.flatMap(lane => lane.tasks) : others.value),
+  ...(otherLanes.value.length > 0 ? otherLanes.value.flatMap(lane => lane.tasks) : flatOthers.value),
 ].map(task => task.id))
 const blockHeadingId = useId()
 const othersHeadingId = useId()
@@ -351,9 +356,11 @@ async function planPanel(ids: string[], event: MouseEvent) {
   const body = bodyEl.value
   // A pointer click hands on to the card itself (a focused button would raise its tooltip over nothing); a key press to the
   // first card's pick button where it shows (phone, touch-only), else to the card: desktop has no pick button (#1129)
-  const others = body?.querySelector<HTMLElement>('[data-testid="not-planned-list-others"]')
-  const pickButton = event.detail === 0 ? others?.querySelector<HTMLElement>('.not-planned__pick') : null
-  const next = pickButton && pickButton.offsetParent !== null ? pickButton : others?.querySelector<HTMLElement>('.not-planned__card')
+  // The first card below: of the list without lanes, or of the first lane (#1131)
+  const first = [...(body?.querySelectorAll<HTMLElement>('[data-not-planned-id]') ?? [])]
+    .find(item => !item.closest('[data-testid="not-planned-list-panel"]'))
+  const pickButton = event.detail === 0 ? first?.querySelector<HTMLElement>('.not-planned__pick') : null
+  const next = pickButton && pickButton.offsetParent !== null ? pickButton : first?.querySelector<HTMLElement>('.not-planned__card')
   const target = next ?? focusFallback()
   target?.focus({ preventScroll: true })
 }
