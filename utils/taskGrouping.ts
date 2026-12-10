@@ -252,9 +252,9 @@ export interface Lane<T> {
   tasks: T[]
 }
 
-/** The lanes a place offers (#1131): Speicherort only on a board with tasks from more than one storage location */
+/** The groups ("Gruppieren") a place offers (#1131), in the order of the stack keys: Speicherort only on a board with tasks from more than one storage location */
 export function laneChoices(multipleSources: boolean): LaneKey[] {
-  return multipleSources ? ['off', 'topic', 'priority', 'activity', 'source'] : ['off', 'topic', 'priority', 'activity']
+  return multipleSources ? ['off', 'topic', 'activity', 'priority', 'source'] : ['off', 'topic', 'activity', 'priority']
 }
 
 /** The key a place renders lanes with: `source` while only one storage location holds tasks reads as no lanes */

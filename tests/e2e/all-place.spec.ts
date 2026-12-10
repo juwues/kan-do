@@ -363,7 +363,7 @@ test.describe('The place "Alle" (#354), desktop', () => {
     // Heute is not filtered by it
     await toHeute(page).click()
     await atRest(page)
-    await expect(page.getByTestId('focus-pill')).toHaveCount(0)
+    await expect(page.getByTestId('focus-bar')).toHaveCount(0)
     expect(await openIds(page)).toEqual(['open-1', 'open-2'])
 
     // Planning the last matching card leaves "Keine Aufgaben gefunden."

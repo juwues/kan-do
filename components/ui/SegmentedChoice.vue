@@ -2,7 +2,7 @@
 @component SegmentedChoice
 @kind primitive
 @category input
-@description A quiet segmented group for "pick one of a few short words" that sits several times on one view (first used for the answer per Reminders list, #552; no screen uses it since #575 made that answer a switch): a muted track with the picked segment lifted onto the page surface with a hairline, never a green fill.
+@description A quiet segmented group for "pick one of a few short words" that sits several times on one view (first used for the answer per Reminders list, #552; since #1131 the view panel's Gruppieren and Karten stapeln): a muted track with the picked segment lifted onto the page surface with a hairline, never a green fill.
 @usage <SegmentedChoice v-model="range" :options="[{ value: 'day', label: t('…day') }, { value: 'week', label: t('…week') }]" :label="t('…choiceLabel', { row })" item-testid="row-range" />; `label` names the radio group for screen readers; `item-testid` becomes `<item-testid>-<value>` on each segment.
 @avoid Not for a single answer in a flow (ChoiceChip: its picked state is the solid primary, so five rows of it would be five lamps), not for options with a description (ChoiceCard) and not for switching a view (tabs, the app bar's pill).
 @responsibility
@@ -10,12 +10,14 @@
 - The picked segment is a lifted fill (page surface, a hairline, medium weight; no shadow: a control inside a sheet never casts one): The One Lamp Rule allows one solid green per view, so no option here is green
 - Segments are `--field-h` high (36 px, 44 px on a phone, the touch target) and keep their words on one line; the group does not grow with its host (`inline-flex`)
 - `disabled` dims the whole group to 50 % with the `not-allowed` cursor (the one disabled look, DESIGN.md "States") and takes it out of the tab order
+- `block`: the track spans its row and the segments share it; segments that do not fit on one line wrap (the view panel, #1131)
 - Pattern: pick one of a few words, diverged from ChoiceChip (solid picked fill): five rows would show five solid greens (The One Lamp Rule); the look follows UTabs `variant="pill"` (a muted track, the picked option a raised light chip) but is a radio group (arrow keys, one answer per list) and not navigation
 -->
 <template>
   <RadioGroupRoot
     v-model="model"
     class="segmented-choice"
+    :class="{ 'is-block': block }"
     :aria-label="label"
     :disabled="disabled"
     orientation="horizontal"
@@ -44,6 +46,8 @@ defineProps<{
   label: string;
   disabled?: boolean;
   itemTestid?: string;
+  /** Spans its row and the segments share it; a row too narrow for every word wraps the segments onto a second line */
+  block?: boolean;
 }>();
 
 const model = defineModel<T>({ required: true });
@@ -88,6 +92,17 @@ const model = defineModel<T>({ required: true });
   color: var(--ui-text-highlighted);
   font-weight: 500;
   box-shadow: 0 0 0 1px var(--ui-border-accented);
+}
+/* Block (the view panel's Gruppieren and Karten stapeln, #1131): the track spans its row and the segments share it; when the
+   words do not fit (five options, a long Notion property) the segments wrap and the track turns from a pill into a rounded box */
+.segmented-choice.is-block {
+  display: flex;
+  flex-wrap: wrap;
+  /* Half a row: one row stays a pill, two rows read as one rounded box with pill ends */
+  border-radius: calc(var(--field-h) / 2);
+}
+.segmented-choice.is-block .segmented-choice__item {
+  flex: 1 1 auto;
 }
 /* Phone: the track spans its row, so the segments share it (three full-width targets, not a left-packed tail) */
 @media (--phone) {

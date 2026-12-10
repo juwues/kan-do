@@ -1,13 +1,14 @@
 import { test, expect, type Page } from '@playwright/test'
 import { newDayTasks, seedLocalBoard, seedNewDayBoard, type SeedTask } from './helpers/seed'
 import { openMore } from './helpers/appNav'
-import { clearFilters, closeView, filterPillText, openView, pickLanes, pickTopic, toggleStacking, viewPanel, viewTrigger } from './helpers/boardView'
+import { clearFilters, closeView, filterHidden, filterPillTexts, openView, pickLanes, pickStacking, pickTopic, viewPanel, viewTrigger } from './helpers/boardView'
 import { pickUp, hover, dropSettled } from './helpers/dnd'
 
 /**
  * #161, #1131: the board's view. The sliders icon beside ⋯ opens one panel: topic and priority chips filter Offen, Wartet
- * and Erledigt (several at once; within a property any, across properties all) and show the pill "Gefiltert nach …,
- * n ausgeblendet". A card in Jetzt is never hidden. Lanes split Offen under quiet labels; a drag into another lane keeps
+ * and Erledigt (several at once; within a property any, across properties all) and show one pill per property ("Thema:
+ * Baustelle oder Büro", each with its ✕), then "n ausgeblendet". A card in Jetzt is never hidden. Gruppieren splits Offen
+ * under quiet labels; a drag into another lane keeps
  * the task's values. Heute and Alle keep their own view; the link makes the other place take this one, with Rückgängig.
  * The filters are kept across a reload (they end with their day: unit tests). Drags use page.mouse
  * (docs/testing/e2e-dnd-patterns.md).
@@ -41,7 +42,8 @@ const list = (page: Page, column: 'open' | 'progress' | 'waiting' | 'done') => p
 const ids = (page: Page, column: 'open' | 'progress' | 'waiting' | 'done') =>
   list(page, column).locator(':scope > .task-wrapper').evaluateAll(els => els.map(el => el.getAttribute('data-task-id')))
 const trigger = (page: Page) => viewTrigger(page)
-const pillText = (page: Page) => filterPillText(page)
+const pillTexts = (page: Page) => filterPillTexts(page)
+const hidden = (page: Page) => filterHidden(page)
 
 async function gotoBoard(page: Page) {
   await page.goto('/tasks')
@@ -63,13 +65,15 @@ test.describe('board view: filters (#161, #1131)', () => {
     await expect(panel.getByTestId('view-topic-chip')).toHaveText(['Büro4', 'Baustelle3'])
     await panel.getByTestId('view-topic-chip').filter({ hasText: 'Baustelle' }).click()
     await expect(panel.getByTestId('view-topic-chip').filter({ hasText: 'Baustelle' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(pillText(page)).toHaveText('Gefiltert nach Baustelle, 5 ausgeblendet')
+    await expect(pillTexts(page)).toHaveText(['Thema: Baustelle'])
+    await expect(hidden(page)).toHaveText('5 ausgeblendet')
     // The columns follow while the panel is open
     expect(await ids(page, 'open')).toEqual(['a1', 'a2'])
     await panel.getByTestId('view-topic-chip').filter({ hasText: 'Büro' }).click()
     await panel.getByTestId('view-priority-chip').filter({ hasText: 'Hoch' }).click()
     await closeView(page)
-    await expect(pillText(page)).toHaveText('Gefiltert nach Baustelle, Büro und Hoch, 6 ausgeblendet')
+    await expect(pillTexts(page)).toHaveText(['Thema: Baustelle oder Büro', 'Priorität: Hoch'])
+    await expect(hidden(page)).toHaveText('6 ausgeblendet')
     await expect(trigger(page)).toHaveAccessibleName('Ansicht, angepasst')
     expect(await ids(page, 'open')).toEqual(['a1', 'b2'])
     expect(await ids(page, 'waiting')).toEqual([])
@@ -85,10 +89,12 @@ test.describe('board view: filters (#161, #1131)', () => {
   test('a reload keeps the filters; "Filter entfernen" in the panel ends them', async ({ page }) => {
     await gotoBoard(page)
     await pickTopic(page, 'Büro')
-    await expect(pillText(page)).toHaveText('Gefiltert nach Büro, 4 ausgeblendet')
+    await expect(pillTexts(page)).toHaveText(['Thema: Büro'])
+    await expect(hidden(page)).toHaveText('4 ausgeblendet')
 
     await page.reload()
-    await expect(pillText(page)).toHaveText('Gefiltert nach Büro, 4 ausgeblendet')
+    await expect(pillTexts(page)).toHaveText(['Thema: Büro'])
+    await expect(hidden(page)).toHaveText('4 ausgeblendet')
     expect(await ids(page, 'open')).toEqual(['b1', 'b2'])
 
     const panel = await openView(page)
@@ -113,7 +119,7 @@ test.describe('board view: filters (#161, #1131)', () => {
   test('a drop on a filtered column lands at the previewed slot; hidden cards keep their order behind it', async ({ page }) => {
     await gotoBoard(page)
     await pickTopic(page, 'Baustelle')
-    await expect(pillText(page)).toBeVisible()
+    await expect(pillTexts(page)).toHaveCount(1)
 
     await pickUp(page, card(page, 'a2'))
     await hover(page, card(page, 'a1'), { fromTop: 10 })
@@ -128,7 +134,8 @@ test.describe('board view: filters (#161, #1131)', () => {
   test('a Jetzt card pulled out to a hidden topic is hidden at once and counted', async ({ page }) => {
     await gotoBoard(page)
     await pickTopic(page, 'Baustelle')
-    await expect(pillText(page)).toHaveText('Gefiltert nach Baustelle, 5 ausgeblendet')
+    await expect(pillTexts(page)).toHaveText(['Thema: Baustelle'])
+    await expect(hidden(page)).toHaveText('5 ausgeblendet')
 
     await pickUp(page, card(page, 'run'))
     await hover(page, card(page, 'a1'))
@@ -136,7 +143,8 @@ test.describe('board view: filters (#161, #1131)', () => {
     await dropSettled(page)
 
     await expect(card(page, 'run')).toHaveCount(0)
-    await expect(pillText(page)).toHaveText('Gefiltert nach Baustelle, 6 ausgeblendet')
+    await expect(pillTexts(page)).toHaveText(['Thema: Baustelle'])
+    await expect(hidden(page)).toHaveText('6 ausgeblendet')
   })
 })
 
@@ -159,7 +167,7 @@ test.describe('board view: lanes, stacking and the link (#1131)', () => {
     await dropSettled(page)
     expect(await ids(page, 'open')).toEqual(['a2', 'a1', 'b1', 'b2', 'n1'])
     // Stacks stay inside their lane: stacking by topic makes one stack per lane
-    await toggleStacking(page)
+    await pickStacking(page, 'topic')
     await expect(laneLabels(page)).toHaveText(['Baustelle', 'Büro', 'Ohne Thema'])
     await expect(list(page, 'open').locator(':scope > .task-stack')).toHaveCount(2)
   })
@@ -171,7 +179,8 @@ test.describe('board view: lanes, stacking and the link (#1131)', () => {
     await expect(laneLabels(page)).toHaveCount(0)
     const panel = await openView(page)
     await expect(panel.getByTestId('view-lanes')).toBeVisible()
-    await expect(panel).toContainText('Bahnen in beiden Spalten')
+    await expect(panel.getByRole('radiogroup', { name: 'Gruppieren' })).toBeVisible()
+    await expect(panel).not.toContainText('Bahnen')
     await panel.getByTestId('view-link').click()
     // Alle linked from Alle: Heute takes Alle's plain view
     const toasts = page.locator('[data-slot="viewport"]')
@@ -246,7 +255,7 @@ test.describe('filter pill placement (#608, #1131)', () => {
     const overflow = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
     await expect.poll(overflow).toBeLessThanOrEqual(0)
     await pickTopic(page, 'Baustelle')
-    await expect(page.getByTestId('focus-pill')).toBeVisible()
+    await expect(page.getByTestId('focus-pill-topic')).toBeVisible()
     await expect.poll(overflow).toBeLessThanOrEqual(0)
   })
 
@@ -256,7 +265,7 @@ test.describe('filter pill placement (#608, #1131)', () => {
     await gotoBoard(page)
     const before = (await card(page, 'a1').boundingBox())!.y
     await pickTopic(page, 'Baustelle')
-    await expect(page.getByTestId('focus-pill')).toBeVisible()
+    await expect(page.getByTestId('focus-pill-topic')).toBeVisible()
     await expect.poll(async () => (await card(page, 'a1').boundingBox())!.y - before).toBeGreaterThan(20)
     expect(await page.getByTestId('focus-bar').evaluate(el => getComputedStyle(el).transitionDuration)).toMatch(/^0s$/)
   })
@@ -269,7 +278,7 @@ test.describe('filter pill placement (#608, #1131)', () => {
     await page.goto('/tasks')
     await expect(card(page, 'a1')).toBeVisible()
     await pickTopic(page, 'Baustelle')
-    const pill = page.getByTestId('focus-pill')
+    const pill = page.getByTestId('focus-pill-topic')
     await expect(pill).toBeVisible()
     // Not fixed anywhere up the tree, and inside the Offen page's scroll container
     const fixed = await pill.evaluate((el) => {
@@ -277,7 +286,7 @@ test.describe('filter pill placement (#608, #1131)', () => {
       return false
     })
     expect(fixed).toBe(false)
-    await expect(page.locator('#column-open').getByTestId('focus-pill')).toHaveCount(1)
+    await expect(page.locator('#column-open').getByTestId('focus-pill-topic')).toHaveCount(1)
     const top = (await pill.boundingBox())!.y
     await page.locator('#column-open').evaluate(el => el.scrollBy(0, 400))
     await expect.poll(async () => (await pill.boundingBox())!.y).toBeLessThan(top - 100)
@@ -292,7 +301,7 @@ test.describe('filter pill placement (#608, #1131)', () => {
     await pickInPanel(page, 'Baustelle')
     await closeView(page)
     await expect.poll(async () => page.locator('#column-open').evaluate(el => el.scrollTop)).toBe(0)
-    await expect(page.getByTestId('focus-pill')).toBeInViewport()
+    await expect(page.getByTestId('focus-pill-topic')).toBeInViewport()
     // One exposed bar only: the other pages' bars carry no test id
     await expect(page.getByTestId('focus-bar')).toHaveCount(1)
   })

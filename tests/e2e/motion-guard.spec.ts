@@ -149,10 +149,10 @@ const FLOWS: Flow[] = [
       const panel = await openView(page)
       await page.waitForTimeout(300) // a person picks after the panel has opened
       await panel.getByTestId('view-topic-chip').first().click()
-      await expect(page.getByTestId('focus-pill')).toBeVisible()
+      await expect(page.getByTestId('focus-pill-topic')).toBeVisible()
       await page.waitForTimeout(300)
       await closeView(page)
-      await page.getByTestId('focus-end').click()
+      await page.getByTestId('focus-end-topic').click()
       await expect(page.getByTestId('focus-bar')).toHaveCount(0)
     },
     // The trigger's tooltip ("Ansicht") floats over the bar: reka places it on its first frame; nothing in the flow moves
@@ -284,15 +284,15 @@ const FLOWS: Flow[] = [
     },
   },
   {
-    name: 'Karten stapeln on, another group-by, off (#610, since #1131 in the view panel)',
+    name: 'Karten stapeln on, another group-by, off (#610, since #1131 one choice in the view panel)',
     url: '/tasks',
     run: async (page) => {
       const panel = await openView(page)
-      await panel.getByTestId('view-stack').click()
+      await panel.getByTestId('view-stack-topic').click()
       await page.waitForTimeout(400)
-      await panel.getByTestId('view-stack-by').getByRole('button').nth(1).click()
+      await panel.getByTestId('view-stack-activity').click()
       await page.waitForTimeout(400)
-      await panel.getByTestId('view-stack').click()
+      await panel.getByTestId('view-stack-off').click()
       await page.waitForTimeout(400)
       await closeView(page)
     },
@@ -530,7 +530,7 @@ test.describe('the board glide', () => {
         const frames = (a.effect as KeyframeEffect | null)?.getKeyframes() ?? []
         return frames.some(f => String((f as { transform?: string }).transform ?? '').startsWith('translate('))
       }).length
-      ;(document.querySelector('[data-testid="view-stack"]') as HTMLElement).click()
+      ;(document.querySelector('[data-testid="view-stack-topic"]') as HTMLElement).click()
       await new Promise(resolve => setTimeout(resolve, 30))
       const during = count()
       window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
@@ -538,7 +538,7 @@ test.describe('the board glide', () => {
     })
     expect(counts.during, 'cards travel to their stacks').toBeGreaterThan(0)
     expect(counts.after, 'a press ends the glide').toBe(0)
-    await expect(panel.getByTestId('view-stack')).toBeVisible()
+    await expect(panel.getByTestId('view-stack-topic')).toHaveAttribute('aria-checked', 'true')
   })
 
   test('reduced motion: nothing travels', async ({ page }) => {
@@ -546,8 +546,8 @@ test.describe('the board glide', () => {
     await page.goto('/tasks')
     const panel = await openView(page)
     await page.waitForTimeout(400)
-    await panel.getByTestId('view-stack').click()
-    await expect(panel.getByTestId('view-stack-by')).toBeVisible()
+    await panel.getByTestId('view-stack-topic').click()
+    await expect(panel.getByTestId('view-stack-topic')).toHaveAttribute('aria-checked', 'true')
     expect(await travelling(page)).toBe(0)
   })
 })

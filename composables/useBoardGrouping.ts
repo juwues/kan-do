@@ -46,7 +46,7 @@ export function useBoardGrouping() {
     return groupingOptions.value[0]?.value ?? null
   })
 
-  /** Switching stacking on with no key picks the first offered option (the view panel's "Karten stapeln", #470, #1131) */
+  /** Switching stacking on with no key picks the first offered option (the intro hint's "Karten stapeln", #470, #1131) */
   function setGroupingEnabled(enabled: boolean) {
     const firstOption = groupingOptions.value[0]?.value ?? null
     void around(() => boardStore.updateView(place.value, current => ({
@@ -55,10 +55,16 @@ export function useBoardGrouping() {
     })))
   }
 
-  /** An explicit choice of a stack-by chip writes the persisted key */
-  function setGroupingKey(key: GroupKey | null) {
-    void around(() => boardStore.updateView(place.value, current => ({ ...current, stack: { ...current.stack, key } })))
+  /**
+   * Stacking as one choice (#1131 round 2, the panel's "Karten stapeln" segments): a key turns it on with that key and
+   * writes it; `null` ("Aus") turns it off and keeps the stored key, so turning it on elsewhere brings it back
+   */
+  function setStacking(key: GroupKey | null) {
+    void around(() => boardStore.updateView(place.value, current => ({
+      ...current,
+      stack: key ? { enabled: true, key } : { ...current.stack, enabled: false },
+    })))
   }
 
-  return { groupingOptions, groupingEnabled, effectiveGroupKey, setGroupingEnabled, setGroupingKey }
+  return { groupingOptions, groupingEnabled, effectiveGroupKey, setGroupingEnabled, setStacking }
 }

@@ -12,18 +12,17 @@
 - separator
 - region "Anzeigen":
   - heading "Anzeigen" [level=2]
-  - switch "Karten stapeln" [checked]
-  - text: Karten stapeln Stapelt ähnliche Aufgaben in den Spalten Offen, Wartet und Erledigt.
-  - group "Stapeln nach":
-    - button "Thema" [pressed]
-    - button "Aktivität"
-    - button "Priorität"
-  - paragraph: Bahnen in Offen
-  - group "Bahnen in Offen":
-    - button "Aus" [pressed]
-    - button "Thema"
-    - button "Priorität"
-    - button "Aktivität"
+  - radiogroup "Gruppieren":
+    - radio "Aus" [checked]
+    - radio "Thema"
+    - radio "Aktivität"
+    - radio "Priorität"
+  - radiogroup "Karten stapeln":
+    - radio "Aus"
+    - radio "Thema" [checked]
+    - radio "Aktivität"
+    - radio "Priorität"
+  - paragraph: Stapelt ähnliche Aufgaben in den Spalten Offen, Wartet und Erledigt.
 - separator
 - switch "Mit Alle verknüpfen"
 - text: Mit Alle verknüpfen
