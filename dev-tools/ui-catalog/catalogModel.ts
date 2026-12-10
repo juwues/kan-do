@@ -227,7 +227,7 @@ export function exampleProps(example: CatalogExample, t: (key: string) => string
 }
 
 /**
- * Whether an entry renders a live sample (#1155): a theme matrix, variants, states or an overlay stage. An entry with a
+ * Whether an entry renders a live sample (#1155): a theme matrix, variants or states (an overlay entry has them: its examples are the stages, `validateEntry` rejects a stage without samples). An entry with a
  * `sampleNote`, an entry without samples and a component without an entry have none. The tile, the nav and the coverage line share this.
  */
 export function hasLiveSample(entry: CatalogEntry | undefined): boolean {

@@ -83,6 +83,7 @@ describe('catalog entries (#66)', () => {
     expect(entryProblems(path, withScene({}, { fixture: undefined }), manifest)).toEqual(expect.arrayContaining([expect.stringContaining('takes its card from a fixture')]))
     expect(entryProblems(path, withScene({ host: undefined }), manifest)).toEqual(expect.arrayContaining([expect.stringContaining("host: 'board'")]))
     expect(entryProblems(path, withScene({}, { scene: 'wobbly' }), manifest)).toEqual(expect.arrayContaining([expect.stringContaining('unknown scene "wobbly"')]))
+    expect(entryProblems(path, withScene({ host: undefined }, { scene: undefined, replay: true }), manifest)).toEqual(expect.arrayContaining([expect.stringContaining('Replay mounts the board host')]))
     expect(entryProblems(path, withScene({ stage: 'menu' }), manifest)).toEqual(expect.arrayContaining([expect.stringContaining('do not combine')]))
   })
 

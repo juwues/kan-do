@@ -14,11 +14,12 @@ const fixture: CatalogFixture = () => {
   const task = tasks.tasksProgress[0]!
   tasks.updateTask(task.id, { timeBoxSeconds: null })
   board.startTimeboxNudge(task.id)
+  // flush `post`: the layer's own watchers see the nudge end first (a chip's picked state resets only when `active` really turns false), then it is asked again
   watch(() => board.timeboxNudgeTaskId, (id) => {
     if (id !== null) return
     tasks.updateTask(task.id, { timeBoxSeconds: null })
     board.timeboxNudgeTaskId = task.id
-  })
+  }, { flush: 'post' })
   return { task, layer: { task } }
 }
 export default fixture

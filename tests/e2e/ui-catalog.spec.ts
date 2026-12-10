@@ -364,7 +364,11 @@ test.describe('/ui samples that need the board host or a fixed date (#1155)', ()
     expect(Math.abs(card.height - box.height)).toBeLessThanOrEqual(1)
     const before = await page.evaluate(() => [window.localStorage.getItem('tasks-store'), window.localStorage.getItem('board-store')])
     await layer.getByRole('button', { name: '15 min' }).click()
-    // the layer leaves with the answer and comes back after it: the sample can be tried out again
+    // the layer leaves with the answer and comes back after it: the sample can be tried out again, with another chip (the picked one is reset)
+    await expect(layer.getByRole('button', { name: '15 min' })).not.toHaveClass(/is-picked/)
+    await layer.getByRole('button', { name: '30 min' }).click()
+    await expect(layer.getByRole('button', { name: '60 min' })).toBeVisible()
+    await layer.getByRole('button', { name: '60 min' }).click()
     await expect(layer.getByRole('button', { name: '15 min' })).toBeVisible()
     expect(await page.evaluate(() => [window.localStorage.getItem('tasks-store'), window.localStorage.getItem('board-store')])).toEqual(before)
     // the countdown is held: the layer is still there after its 8 s would have run out

@@ -87,7 +87,7 @@ describe('the UCalendar sample (#1155)', () => {
     expect(props.modelValue.day).toBeGreaterThan(CALENDAR_MONTH.day)
     // November 2026 starts on a Sunday: with no fixed sixth week the next month shows its 1st to 6th at most, so the real today never appears (stable over time)
     expect(UCalendarEntry.variants?.[0]?.props).toMatchObject({ fixedWeeks: false })
-    // the month is over: even its last trailing day (Dec 6) lies behind the date this tool was built on
-    expect(new Date(2026, 11, 6).getTime()).toBeLessThan(new Date(2027, 0, 1).getTime())
+    // the month is over: even its last trailing day (Dec 6) lies behind today, so the calendar never marks the real today (stays true from Dec 7 2026 on)
+    expect(Date.now()).toBeGreaterThan(new Date(2026, 11, 7).getTime())
   })
 })
