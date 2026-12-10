@@ -1,6 +1,10 @@
 import type { CatalogEntry } from '../types'
 
-/** Nuxt UI command palette (#73): used once, inside the `CommandPalette` modal. */
+/**
+ * Nuxt UI command palette (#73): used once, inside the `CommandPalette` modal. On its stage (#1154) it renders inline in a
+ * panel (it is no overlay itself); the groups are entry data, no command runs (#1154 D3). The real palette is exercised by
+ * `command-palette.spec.ts` (empty and loading included).
+ */
 export default {
   component: 'UCommandPalette',
   source: 'nuxt-ui',
@@ -11,7 +15,34 @@ export default {
   avoid: 'Not for navigation by pointer (AppNav, MorePanel) and not a select (USelectMenu); the palette is desktop and keyboard only.',
   alternatives: ['CommandPalette', 'UKbd'],
   theme: 'command-palette',
-  sampleNote:
-    'it filters through a fuse index over groups and lives inside the palette modal\'s focus trap; the samples would be inert and unfocusable, so CommandPalette is exercised by command-palette.spec.ts (empty and loading included).',
-  states: [],
+  stage: 'menu',
+  opens: 'mount',
+  variants: [
+    {
+      id: 'commands',
+      label: 'grouped commands, no query yet',
+      props: {
+        autofocus: false,
+        back: false,
+        placeholder: { $t: 'commandPalette.placeholder' },
+        groups: [
+          { id: 'actions', label: { $t: 'commandPalette.groupActions' }, items: [{ label: { $t: 'commandPalette.addTask' }, icon: 'i-ph-plus', kbds: ['n'] }, { label: { $t: 'commandPalette.dayClose' }, icon: 'i-ph-sun-horizon' }] },
+          { id: 'places', label: { $t: 'commandPalette.groupPlaces' }, items: [{ label: { $t: 'commandPalette.openStatistics' }, icon: 'i-ph-chart-bar' }, { label: { $t: 'commandPalette.openSettings' }, icon: 'i-ph-gear' }] },
+        ],
+      },
+    },
+  ],
+  states: [
+    {
+      id: 'empty',
+      state: 'empty',
+      label: 'a query that matches nothing',
+      props: {
+        autofocus: false,
+        back: false,
+        searchTerm: 'Kalender',
+        groups: [{ id: 'actions', label: { $t: 'commandPalette.groupActions' }, items: [{ label: { $t: 'commandPalette.addTask' }, icon: 'i-ph-plus' }] }],
+      },
+    },
+  ],
 } satisfies CatalogEntry

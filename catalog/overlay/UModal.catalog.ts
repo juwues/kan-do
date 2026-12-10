@@ -1,6 +1,6 @@
 import type { CatalogEntry } from '../types'
 
-/** Nuxt UI UModal; its entry carries the text (a library component has no doc block). */
+/** Nuxt UI UModal; its entry carries the text (a library component has no doc block). Open in a window crop (#1154). */
 export default {
   component: 'UModal',
   source: 'nuxt-ui',
@@ -11,9 +11,9 @@ export default {
   avoid: 'Never bare in a component or page (AppDialog). Not for a hint on hover (UTooltip), a small menu next to a control (UPopover) or an inline notice (UAlert); no ad-hoc max-width classes and no identity classes in :ui (they belong in the theme).',
   alternatives: ['ResponsiveOverlay', 'UDrawer', 'USlideover'],
   theme: 'modal',
-  // Opened, an overlay covers the page, so the sample is the closed trigger (a button); the open look is the app blocks' and the fingerprint specs' (overlay-scrim, overlay-elevation, modal-style).
+  stage: 'window',
   variants: [
-    { id: 'trigger', label: 'trigger (closed)', props: { title: { $t: 'common.settings' } }, slot: { $t: 'common.settings' }, trigger: true },
+    { id: 'dialog', label: 'title, body and footer (the theme default width)', props: { title: { $t: 'common.settings' }, description: { $t: 'whatsNew.description' } }, slots: { body: { $t: 'task.contextMenu.customPrompt' } }, actions: [{ $t: 'common.cancel' }, { $t: 'common.save' }] },
   ],
   states: [],
 } satisfies CatalogEntry

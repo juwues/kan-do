@@ -6,6 +6,6 @@ export default {
   source: 'app',
   alternatives: ['DataRestoreModal', 'UModal'],
   screen: '/settings/data',
-  sampleNote: 'is an overlay: opened, it covers the page it is shown in, so it has no inline sample. It opens from its trigger in the app; it needs the desktop data file state.',
+  sampleNote: "reads the desktop data file state of `useDataFolder` (module-level): a sample would change the running app's conflict state, so it is not on an overlay stage yet; #1162 brings it with a fixture seam.",
   states: [],
 } satisfies CatalogEntry

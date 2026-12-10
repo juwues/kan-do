@@ -104,9 +104,9 @@
         </UiCatalogComponentGroups>
         <template v-else-if="view.kind === 'component' && currentRow">
           <nav aria-label="Breadcrumb" class="mb-4 flex flex-wrap items-center gap-x-2 text-sm text-muted">
-            <NuxtLink :to="{ path: '/ui', query: { v: crumb.tier } }" class="inline-flex min-h-6 items-center hover:underline hover:underline-offset-2">{{ crumb.tier === 'kit' ? 'Kit' : 'Feature parts' }}</NuxtLink>
+            <NuxtLink :to="{ path: '/ui', query: { v: crumb.tier } }" class="inline-flex min-h-6 min-w-6 items-center justify-center hover:underline hover:underline-offset-2">{{ crumb.tier === 'kit' ? 'Kit' : 'Feature parts' }}</NuxtLink>
             <span aria-hidden="true">/</span>
-            <NuxtLink :to="{ path: '/ui', query: { v: crumb.id } }" class="inline-flex min-h-6 items-center hover:underline hover:underline-offset-2">{{ crumb.title }}</NuxtLink>
+            <NuxtLink :to="{ path: '/ui', query: { v: crumb.id } }" class="inline-flex min-h-6 min-w-6 items-center justify-center hover:underline hover:underline-offset-2">{{ crumb.title }}</NuxtLink>
           </nav>
           <UiCatalogComponentCard :key="currentRow.name" :row="currentRow" :resolved="resolved[currentRow.name]" :viewport="viewport" />
           <nav aria-label="Neighbours" class="mt-12 flex justify-between gap-4 border-t border-default pt-4 text-sm">

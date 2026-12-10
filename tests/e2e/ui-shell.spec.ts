@@ -107,6 +107,32 @@ test.describe('/ui catalog shell', () => {
     await expect(nav.getByRole('button', { name: /^Action ?, holds the current page/ })).toHaveAttribute('aria-expanded', 'true')
   })
 
+  test('an overlay tile shows the open overlay itself, pinned and cropped by the tile, never a word for it (#1154)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/ui?v=kit.overlay')
+    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    for (const name of ['TaskCardContextMenu', 'AppDialog', 'UPopover']) {
+      const tile = page.locator(`[data-kd-tile="${name}"]`)
+      const content = tile.locator('[data-kd-preview] [data-kd-stage-portal] [data-slot="content"]').first()
+      await expect(content).toBeVisible()
+      const [preview, box] = [(await tile.locator('.tile-preview').boundingBox())!, (await content.boundingBox())!]
+      // at full scale from the top left of the picture; the tile crops the rest
+      expect(Math.round(box.x - preview.x)).toBe(12)
+      expect(Math.round(box.y - preview.y)).toBe(12)
+      await expect(tile.locator('.tile-preview')).not.toContainText(/^overlay$/)
+    }
+    // an overlay that renders inline when mounted (the palette, the topic editor's panel) shows that panel, not an empty picture
+    await page.goto('/ui')
+    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    for (const name of ['UCommandPalette', 'TopicEditorHost']) {
+      const panel = page.locator(`[data-kd-tile="${name}"] [data-kd-preview] [data-kd-stage-inline]`).locator('> *').first()
+      await panel.scrollIntoViewIfNeeded()
+      await expect(panel).toBeVisible()
+    }
+    // the tiles are pictures: no stage on the overview opens a guard or a page lock
+    expect(await page.evaluate(() => getComputedStyle(document.body).pointerEvents)).toBe('auto')
+  })
+
   test('a component page opens its branch on load; the sidebar folds to a rail and stays folded on the next page (#1150)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/ui?c=StatsTile')
@@ -276,7 +302,7 @@ test.describe('/ui catalog shell', () => {
   })
 
   for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['mobile 390', { width: 390, height: 844 }]] as const) {
-    for (const [view, url] of [['overview', '/ui'], ['tokens', '/ui?v=tokens.roles'], ['a component', '/ui?c=UButton']] as const) {
+    for (const [view, url] of [['overview', '/ui'], ['tokens', '/ui?v=tokens.roles'], ['a component', '/ui?c=UButton'], ['a menu on a stage', '/ui?c=TaskCardContextMenu'], ['dialogs on a stage', '/ui?c=AppDialog']] as const) {
       test(`${label}, ${view}: no serious or critical axe violation and no horizontal scroll`, async ({ page }) => {
         await page.setViewportSize(viewport)
         await page.goto(url)
@@ -291,14 +317,14 @@ test.describe('/ui catalog shell', () => {
     }
   }
 
-  for (const [view, url] of [['overview', '/ui'], ['tokens', '/ui?v=tokens'], ['a component', '/ui?c=StatsTrendBars'], ['one page', '/ui?v=all']] as const) {
+  for (const [view, url] of [['overview', '/ui'], ['tokens', '/ui?v=tokens'], ['a component', '/ui?c=StatsTrendBars'], ['one page', '/ui?v=all'], ['a menu on a stage', '/ui?c=TaskCardContextMenu'], ['dialogs on a stage', '/ui?c=AppDialog']] as const) {
     test(`${view}: every link of the chrome is at least 24 px high and wide (target size, whatever sits next to it)`, async ({ page }) => {
       // axe's target-size passes a smaller link when nothing is near it, which made the rule depend on layout timing and font rendering
       await page.setViewportSize({ width: 1280, height: 800 })
       await page.goto(url)
       await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
       const small = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('[data-kd-ui-catalog] a'))
-        .filter(link => !link.closest('[data-kd-sample], [data-kd-preview], [data-kd-launch]'))
+        .filter(link => !link.closest('[data-kd-sample], [data-kd-preview]'))
         .map(link => ({ link, box: link.getBoundingClientRect() }))
         .filter(({ box }) => box.width > 0 && (box.height < 24 || box.width < 24))
         .map(({ link, box }) => `${link.getAttribute('href')} ${Math.round(box.width)}x${Math.round(box.height)}`))
@@ -326,7 +352,7 @@ test.describe('/ui catalog shell', () => {
       expect(farthest, 'a sample scrolled the page').toBe(0)
       // Platform-independent form of axe's "obscured" (target-size): what is hit at the centre of every visible chrome link is that link
       const covered = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('[data-kd-ui-catalog] a'))
-        .filter(link => !link.closest('[data-kd-sample], [data-kd-preview], [data-kd-launch]'))
+        .filter(link => !link.closest('[data-kd-sample], [data-kd-preview]'))
         .flatMap((link) => {
           const box = link.getBoundingClientRect()
           const x = box.x + box.width / 2

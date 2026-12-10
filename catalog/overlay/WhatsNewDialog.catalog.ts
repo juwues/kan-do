@@ -6,6 +6,6 @@ export default {
   source: 'app',
   alternatives: ['UpdateDialog', 'UModal'],
   screen: '/settings/updates',
-  sampleNote: 'is an overlay: opened, it covers the page it is shown in, so it has no inline sample. It opens from its trigger in the app; it needs the release highlights of a desktop update.',
+  sampleNote: "reads the release highlights and the seen version of `useWhatsNew` (module-level): a sample would change the running app's state, so it is not on an overlay stage yet; #1163 brings it with a fixture seam.",
   states: [],
 } satisfies CatalogEntry

@@ -1,17 +1,17 @@
 import type { CatalogEntry } from '../types'
 
-/** Description, usage and avoid come from the doc block of the component (the manifest). Each sample opens the dialog in one named width. */
+/** Description, usage and avoid come from the doc block of the component (the manifest). Each example is open in a window crop (#1154) in one named width. */
 export default {
   component: 'AppDialog',
   source: 'app',
   alternatives: ['ResponsiveOverlay', 'UModal', 'UDrawer'],
-  launch: 'open',
+  stage: 'window',
   variants: [
-    { id: 'sm', label: 'sm: confirmation', props: { size: 'sm', title: { $t: 'sync.warning.title' }, description: { $t: 'whatsNew.description' } } },
-    { id: 'md', label: 'md (default): form', props: { title: { $t: 'settings.data.modal.title' }, description: { $t: 'whatsNew.description' } } },
-    { id: 'lg', label: 'lg: wide content', props: { size: 'lg', title: { $t: 'whatsNew.title' }, description: { $t: 'whatsNew.description' } } },
+    { id: 'sm', label: 'sm: confirmation', props: { size: 'sm', title: { $t: 'sync.warning.title' }, description: { $t: 'sync.warning.untouched' } }, slots: { body: { $t: 'sync.warning.choiceNoHint' } }, actions: [{ $t: 'common.cancel' }, { $t: 'common.apply' }] },
+    { id: 'md', label: 'md (default): form', props: { title: { $t: 'task.contextMenu.setTimebox' }, description: { $t: 'task.contextMenu.customPrompt' } }, slots: { body: { $t: 'task.contextMenu.minutesUnit' } }, actions: [{ $t: 'common.cancel' }, { $t: 'common.save' }] },
+    { id: 'lg', label: 'lg: wide content', props: { size: 'lg', title: { $t: 'whatsNew.title' }, description: { $t: 'whatsNew.description' } }, slots: { body: { $t: 'whatsNew.empty' } }, actions: [{ $t: 'common.close' }] },
   ],
   states: [
-    { id: 'hidden-description', state: 'open', label: 'description for screen readers only', props: { size: 'sm', hideDescription: true, title: { $t: 'whatsNew.title' }, description: { $t: 'whatsNew.description' } } },
+    { id: 'hidden-description', state: 'open', label: 'description for screen readers only', props: { size: 'sm', hideDescription: true, title: { $t: 'whatsNew.title' }, description: { $t: 'whatsNew.description' } }, slots: { body: { $t: 'whatsNew.empty' } } },
   ],
 } satisfies CatalogEntry

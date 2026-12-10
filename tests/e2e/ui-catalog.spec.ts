@@ -246,6 +246,80 @@ test.describe('/ui open lists', () => {
   })
 })
 
+// #1154: menus, popovers and dialogs render open on a sample stage inside the sheet, and nothing on them acts
+test.describe('/ui overlays on a sample stage', () => {
+  const stageOf = (page: Page, sample: string) => page.locator(`[data-kd-sample="${sample}"] [data-kd-stage]`)
+
+  /** The overlay's content sits inside its stage's box and the stage inside the white sheet; the page stays usable. */
+  async function expectContained(page: Page, sample: string) {
+    const stage = stageOf(page, sample)
+    await expect(stage).toHaveAttribute('data-kd-stage-open', '')
+    const content = stage.locator('[data-kd-stage-portal] [data-slot="content"]').first()
+    await expect(content).toBeVisible()
+    // in the sheet's DOM, not under body
+    expect(await content.evaluate(el => !!el.closest('[data-kd-component-sheet]'))).toBe(true)
+    // scrollIntoView is held by the sample scroll guard: scroll the page itself
+    await stage.evaluate(el => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 80))
+    await expect.poll(async () => {
+      const [s, c] = [(await stage.boundingBox())!, (await content.boundingBox())!]
+      return c.x >= s.x - 0.5 && c.y >= s.y - 0.5 && c.x + c.width <= s.x + s.width + 0.5 && c.y + c.height <= s.y + s.height + 0.5
+    }).toBe(true)
+  }
+
+  async function expectPageFree(page: Page) {
+    expect(await page.evaluate(() => {
+      const body = getComputedStyle(document.body)
+      return {
+        pointerEvents: body.pointerEvents,
+        overflow: body.overflow,
+        hidden: Array.from(document.body.children).filter(el => el.getAttribute('aria-hidden') === 'true' && !el.matches('script, style, [data-kd-stage-scrim]')).length,
+      }
+    })).toEqual({ pointerEvents: 'auto', overflow: 'visible', hidden: 0 })
+  }
+
+  for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['390', { width: 390, height: 844 }]] as const) {
+    test(`${label}: a context menu and a dialog open inside their stage, in the sheet; the page keeps its scroll and pointer`, async ({ page }) => {
+      await openCatalog(page, 'c=TaskCardContextMenu', viewport)
+      for (const id of ['open', 'done', 'touch']) await expectContained(page, `TaskCardContextMenu:variant:${id}`)
+      await expectPageFree(page)
+      await openCatalog(page, 'c=AppDialog', viewport)
+      for (const id of ['sm', 'md', 'lg']) await expectContained(page, `AppDialog:variant:${id}`)
+      await expectPageFree(page)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    })
+  }
+
+  test('a menu item and a dialog button close the overlay without acting; it opens again after a beat', async ({ page }) => {
+    await openCatalog(page, 'c=TaskCardContextMenu')
+    const menu = stageOf(page, 'TaskCardContextMenu:variant:open')
+    await expect(menu).toHaveAttribute('data-kd-stage-open', '')
+    const before = await page.evaluate(() => [window.localStorage.getItem('tasks-store'), window.localStorage.getItem('board-store')])
+    await menu.getByRole('menuitem').first().click()
+    await expect(menu).not.toHaveAttribute('data-kd-stage-open')
+    await expect(menu).toHaveAttribute('data-kd-stage-open', '', { timeout: 4000 })
+    // no item ran: the app's own tasks and board are as they were (the menu's items write the tasks store)
+    expect(await page.evaluate(() => [window.localStorage.getItem('tasks-store'), window.localStorage.getItem('board-store')])).toEqual(before)
+
+    await openCatalog(page, 'c=AppDialog')
+    const dialog = stageOf(page, 'AppDialog:variant:sm')
+    await expect(dialog).toHaveAttribute('data-kd-stage-open', '')
+    await dialog.locator('[data-kd-stage-portal] [data-slot="content"] [data-slot="footer"] button').last().click()
+    await expect(dialog).not.toHaveAttribute('data-kd-stage-open')
+    await expect(dialog).toHaveAttribute('data-kd-stage-open', '', { timeout: 4000 })
+    await expect(page).toHaveURL(/c=AppDialog/)
+  })
+
+  test('the 390 px choice shows the phone form: the task sheet is a drawer from the stage bottom', async ({ page }) => {
+    await openCatalog(page, 'c=TaskSheet&vp=mobile')
+    const stage = stageOf(page, 'TaskSheet:variant:add')
+    await expectContained(page, 'TaskSheet:variant:add')
+    const drawer = stage.locator('[data-kd-stage-portal] [data-vaul-drawer]')
+    await expect(drawer).toBeVisible()
+    const [s, d] = [(await stage.boundingBox())!, (await drawer.boundingBox())!]
+    expect(Math.abs(s.y + s.height - (d.y + d.height))).toBeLessThanOrEqual(1)
+  })
+})
+
 test.describe('/ui style fingerprint', () => {
   test('the computed styles of every sample match tests/e2e/snapshots/ui-catalog/', async ({ page }, testInfo) => {
     // the one-page view: every sample of every entry, the whole theme of each library matrix
@@ -253,15 +327,20 @@ test.describe('/ui style fingerprint', () => {
     // Transitions would move a sample mid-way to its resting style
     await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' })
     await page.evaluate(() => document.fonts.ready)
+    // every staged overlay is open (a context menu opens a frame after its stage mounts)
+    await expect.poll(() => page.locator('[data-kd-sample] [data-kd-stage]:not([data-kd-stage-open])').count()).toBe(0)
 
     const actual = await page.evaluate((properties) => {
       const result: Record<string, Record<string, string>> = {}
       const duplicates: string[] = []
       for (const wrapper of Array.from(document.querySelectorAll<HTMLElement>('[data-kd-sample]'))) {
         const key = wrapper.dataset.kdSample!
+        // A staged overlay (#1154): the overlay's own content element (portalled into the stage, or inline for a mounted panel), never the stage
+        const stage = wrapper.querySelector<HTMLElement>('[data-kd-stage]')
+        const staged = stage && (stage.querySelector<HTMLElement>('[data-kd-stage-portal] [data-slot="content"]') ?? stage.querySelector<HTMLElement>('[data-kd-stage-inline]')?.firstElementChild as HTMLElement | null)
         // A hosted sample (#77): the component sits inside the host's frame; the frame is not what the sample shows
         const frame = wrapper.querySelector<HTMLElement>('[data-kd-board-host]')
-        const element = (frame ?? wrapper).firstElementChild as HTMLElement | null
+        const element = stage ? staged ?? null : (frame ?? wrapper).firstElementChild as HTMLElement | null
         if (!element) throw new Error(`${key} rendered nothing`)
         if (key in result) duplicates.push(key)
         // A focus ring exists only while the element has focus

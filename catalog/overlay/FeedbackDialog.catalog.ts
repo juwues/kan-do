@@ -6,6 +6,6 @@ export default {
   source: 'app',
   alternatives: ['UModal'],
   screen: '/tasks',
-  sampleNote: 'is an overlay: opened, it covers the page it is shown in, so it has no inline sample. It opens from its trigger in the app (command palette); its steps need the feedback composable and a screenshot. The relay review step ends in the consent checkbox (#943, a UCheckbox beside a sentence): unticked it keeps "Feedback senden" disabled and named by aria-describedby; the owner and browser routes have none.',
+  sampleNote: 'reads its steps, the screenshot and the relay consent from `useFeedback` (module-level): a sample would change the running app\'s feedback state, so it is not on an overlay stage yet; #1165 brings it with a fixture seam. The relay review step ends in the consent checkbox (#943, a UCheckbox beside a sentence): unticked it keeps "Feedback senden" disabled and named by aria-describedby; the owner and browser routes have none.',
   states: [],
 } satisfies CatalogEntry

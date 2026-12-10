@@ -163,11 +163,11 @@ export interface TilePreview {
 
 /**
  * The one sample that stands for a component on its tile: the default cell of a library matrix, else the first variant,
- * else the first state. `undefined` for an entry without samples, an overlay that opens from a button (a closed button
- * says nothing about the overlay) and a component without an entry.
+ * else the first state (an overlay entry's first example renders in its stage's tile form, #1154). `undefined` for an entry
+ * without samples and a component without an entry.
  */
 export function tilePreview(entry: CatalogEntry | undefined, axes: ThemeAxis[]): TilePreview | undefined {
-  if (!entry || entry.sampleNote || entry.launch) return undefined
+  if (!entry || entry.sampleNote) return undefined
   if (entry.matrix) {
     const defaults = Object.fromEntries(axes.map(axis => [axis.axis, (axis.values.find(v => v.isDefault) ?? axis.values[0])?.value ?? '']))
     return { group: 'matrix', example: { id: 'default', props: { ...entry.matrix.props, ...defaults }, slot: entry.matrix.slot } }
