@@ -462,6 +462,8 @@ button[data-slot='base'].task-property-value[aria-haspopup='listbox']:focus-visi
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 0.75rem 1rem 0.5rem 1.5rem;
+    /* A field focused below the fold (the timebox offer's own minutes) scrolls in with room for its focus ring */
+    scroll-padding-block: 0.5rem;
   }
 
   .task-sheet-panes--desk .task-sheet-panes__pane {

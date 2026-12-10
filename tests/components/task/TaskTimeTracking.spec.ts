@@ -29,11 +29,12 @@ afterEach(() => {
 })
 
 describe('TaskTimeTracking (#1130)', () => {
-  it('with a timebox: the sentence, the line of the used share and what is left', () => {
+  it('with a timebox: the sentence and the line of the used share, no time-left note', () => {
     const w = render({ spentSeconds: 1800, boxSeconds: 3600 })
     expect(sentence(w)).toBe('30 min von 1 h genutzt')
     expect(w.get('[data-testid="time-tracking-line"]').attributes('style')).toContain('--used: 50%')
-    expect(w.get('[data-testid="time-remaining"]').text()).toBe('30 min übrig')
+    expect(w.find('[data-testid="time-over"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('übrig')
     expect(w.find('[data-testid="timebox-offer"]').exists()).toBe(false)
   })
 
@@ -43,7 +44,7 @@ describe('TaskTimeTracking (#1130)', () => {
     const line = w.get('[data-testid="time-tracking-line"]')
     expect(line.classes()).toContain('is-over')
     expect(line.attributes('style')).toContain('--used: 100%')
-    const note = w.get('[data-testid="time-remaining"]')
+    const note = w.get('[data-testid="time-over"]')
     expect(note.text()).toBe('15 min über der Timebox')
     expect(note.classes()).toContain('text-warning-700')
   })

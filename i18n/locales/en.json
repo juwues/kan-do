@@ -457,9 +457,6 @@
       "over": "{time} over the timebox",
       "custom": "Custom"
     },
-    "timeStats": {
-      "remaining": "{time} left"
-    },
     "form": {
       "titlePlaceholder": "Name your task…",
       "titleRequired": "Give the task a title.",
