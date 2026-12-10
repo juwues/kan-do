@@ -8,9 +8,12 @@
  * - A conflict that reports `autoReload` (the folder came back after a launch without data and nothing
  *   was edited) reloads the window by itself, at most once per `AUTO_RELOAD_GAP_MS`; after that the
  *   modal is the fallback, so a file that keeps changing can never cause a reload loop
+ * - Below a `/ui` data-folder fixture (#1162) it does nothing: a sample's fixture conflict never opens, closes or
+ *   reloads the app's one conflict modal, nor re-arms its auto-open
  */
 import { ref, watch } from 'vue'
-import { useDataFolder } from '~/composables/useDataFolder'
+import { DATA_FOLDER_OVERRIDE_KEY, useDataFolder } from '~/composables/useDataFolder'
+import { useModuleStateOverride } from '~/composables/useModuleStateOverride'
 
 export const AUTO_RELOAD_GAP_MS = 30_000
 const AUTO_RELOAD_KEY = 'kando-data-auto-reload'
@@ -50,6 +53,8 @@ export function resetConflictFlow(): void {
 }
 
 export function useConflictAutoOpen(now: () => number = Date.now): void {
+  // A `/ui` sample's status is a fixture: the flags below belong to the app's real conflict
+  if (useModuleStateOverride(DATA_FOLDER_OVERRIDE_KEY)) return
   const folder = useDataFolder()
   watch(
     () => [folder.status.value, folder.conflict.value] as const,

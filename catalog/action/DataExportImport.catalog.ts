@@ -2,15 +2,20 @@ import type { CatalogEntry } from '../types'
 
 /**
  * Description, usage and avoid come from the doc block of `components/settings/DataExportImport.vue` (the manifest).
- * A block is registered, not refactored (epic #58): no samples, it reads the desktop data status and the stores of
- * `/settings/data`, which `/ui` does not provide. Its buttons are the `UButton` ghost neutral `sm` of the UButton entry.
+ * Rendered in the board host (#1162): the web form reads the sample's own board store (a connected source adds the token
+ * sentence); the data folder is a fixture, so a desktop dev window reads no real one either. Its export and import would
+ * read the real storage and open a file dialog, so the buttons do nothing here (`inertActions`).
  */
 export default {
   component: 'DataExportImport',
   source: 'app',
   alternatives: ['UButton'],
   screen: '/settings/data',
-  sampleNote:
-    'a block is registered, not refactored (epic #58): it reads the desktop data status and the stores of /settings/data, which /ui does not provide.',
+  host: 'board',
+  inertActions: true,
+  variants: [
+    { id: 'local', label: 'Local source only', fixture: 'dataTransferLocal' },
+    { id: 'source', label: 'a source connected (token sentence)', fixture: 'dataTransferSource' },
+  ],
   states: [],
 } satisfies CatalogEntry
