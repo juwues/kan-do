@@ -154,6 +154,19 @@ describe('UiCatalogOverlayStage (#1154)', () => {
     expect(toastTarget.value).toBe(true)
   })
 
+  it('shows a render error of its example inside the stage and keeps the example closed', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const Broken = defineComponent({ setup: () => () => { throw new Error('no fixture') } })
+    wrapper = mountStage({}, Broken)
+    await flushPromises()
+    const stage = document.querySelector('[data-kd-stage]')!
+    expect(stage.querySelector('[role="alert"]')?.textContent).toContain('no fixture')
+    expect(stage.hasAttribute('data-kd-stage-open')).toBe(false)
+    vi.advanceTimersByTime(2000)
+    await flushPromises()
+    expect(stage.querySelector('[data-kd-stage-cast]')).toBeNull()
+  })
+
   it('hands back focus an overlay took by itself, but keeps focus a pointer or key brought', async () => {
     wrapper = mountStage()
     await flushPromises()

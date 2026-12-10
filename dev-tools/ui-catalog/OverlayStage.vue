@@ -7,6 +7,7 @@
 - Wrap the overlay in a `UTheme` with the stage defaults of `stageTheme.ts` (not modal, no auto-focus, no outside dismissal, menus placed by their anchor alone). A component that passes such a prop itself keeps its own value (UTheme defaults only fill what is not passed): the page-wide guard of `stageGuard.ts` covers the outside dismissal for those, and a context menu is pinned by the stage
 - Open the overlay as the entry says (`opens`): pass `open: true` and keep it (`open`: a close the overlay asks for itself, `update:open` false, is not taken: a tooltip closes when another one opens, a menu when its trigger is pressed, and the stage's examples stay open side by side), dispatch the synthetic right-click a context menu opens from at the ground (`contextmenu`, from the corner button with `at: 'corner'`), or render it as is and close on `close` (`mount`)
 - Keep it inert (D3): a click (also from Enter or Space) on a button, link, menu item or list option inside the stage never reaches the component's handler: it closes the example, which reopens after `REOPEN_MS`; Escape inside the stage does the same and closes nothing else; typing, choosing a radio or checkbox and hover still work
+- Show a render error of its example inside the stage (`role="alert"`) and keep the example closed; the rest of the page renders on
 - Never take the page's focus: focus that lands inside the stage without a pointer press, a key inside it or a Tab is handed back (an overlay that focuses itself on mount, ResponsiveOverlay's drawer)
 - Never move app state: the app's one toaster is not moved into a stage (a `ToastLayer` inside the stage is taken off the layer stack as soon as it registers)
 - Decide the breakpoint of its subtree (`DESKTOP_OVERRIDE_KEY` of `useIsDesktop`), so the 390 px choice shows a sheet's phone form on a desktop window; a change remounts the overlay (ResponsiveOverlay freezes its form while open)
@@ -31,16 +32,17 @@
     <UiCatalogSkeleton v-if="kind === 'window' && !tile" kind="page" :desktop="desktop" />
     <div v-if="kind === 'window' && !tile && hasPortal" class="absolute inset-0 bg-(--overlay-scrim)" aria-hidden="true" data-kd-stage-scrim />
     <UTheme :props="themeDefaults">
-      <div v-if="active" :key="`${round}:${desktop}`" class="overlay-stage__cast" data-kd-stage-cast>
+      <div v-if="active && !failure" :key="`${round}:${desktop}`" class="overlay-stage__cast" data-kd-stage-cast>
         <slot :bind="openBind" />
       </div>
     </UTheme>
     <div ref="portal" class="overlay-stage__portal" data-kd-stage-portal />
+    <p v-if="failure" role="alert" class="relative z-2 p-4 text-sm text-error" data-kd-stage-error>Could not render this example: {{ failure }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onErrorCaptured, onMounted, provide, ref } from 'vue'
 import { portalTargetInjectionKey } from '@nuxt/ui/runtime/composables/usePortal.js'
 import { DESKTOP_OVERRIDE_KEY } from '~/composables/useIsDesktop'
 import { unregisterToastLayer } from '~/composables/useToastLayer'
@@ -80,7 +82,16 @@ const round = ref(0)
 const isOpen = ref(false)
 const hasPortal = ref(false)
 const menuHeight = ref(0)
+/** A render error of the example: shown inside the stage, the example stays closed. */
+const failure = ref('')
 let userActed = false
+
+onErrorCaptured((error) => {
+  failure.value = error instanceof Error ? error.message : String(error)
+  isOpen.value = false
+  clearTimeout(reopenTimer)
+  return false
+})
 
 provide(portalTargetInjectionKey, computed(() => portal.value ?? 'body'))
 provide(DESKTOP_OVERRIDE_KEY, computed(() => props.desktop))
