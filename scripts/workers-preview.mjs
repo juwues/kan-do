@@ -9,7 +9,8 @@
  * - `kando-dev` (the dev instance, `wrangler.jsonc` `env.dev`): builds and deploys `main` only, with the dev tools in.
  *
  *   node scripts/workers-preview.mjs build            `npm run build:cloudflare` (`kando`): builds unless Workers Builds
- *                                                     builds a branch that is neither `production` nor `proto/*` (no-op, exit 0)
+ *                                                     builds a branch that is neither `production` nor `proto/*` (no-op, exit 0);
+ *                                                     a `proto/*` build also ships `/ui` and `/error-test` (`previewBuildEnv`, #1158)
  *   node scripts/workers-preview.mjs build-dev        `npm run build:cloudflare:dev` (`kando-dev`): builds `main` with
  *                                                     `KANDO_DEV_INSTANCE=1`; any other Workers Builds branch is a no-op
  *   node scripts/workers-preview.mjs preview          the dashboard's preview command (`npm run preview:cloudflare`):
@@ -56,6 +57,17 @@ export function previewName(branch) {
   return `${name.slice(0, MAX_NAME - hash.length - 1).replace(/-+$/, '')}-${hash}`
 }
 
+/**
+ * The environment of the `kando` build for a Workers Builds branch (#1158): a `proto/*` preview ships the dev-only pages
+ * (`/ui`, `/error-test`; `lib/devPages.ts`), so a design round on them has a hosted link. They sit behind the preview's
+ * gate like the rest of it, and the copy editor and `?seed=` stay out (`KANDO_DEV_INSTANCE` is the dev instance's alone).
+ * Every other branch, an unset one included (a manual `npm run deploy`), gets `env` back unchanged.
+ */
+export function previewBuildEnv(branch, env) {
+  if (!branch || branchKind(branch) !== 'preview') return env
+  return { ...env, KANDO_UI_CATALOG: '1' }
+}
+
 /** Does wrangler's output say the preview does not exist? */
 export function isNotFound(output) {
   return /\[code: 10025\]|preview[^\n]*(not found|does not exist)/i.test(output)
@@ -86,7 +98,7 @@ function main() {
         say(`branch ${ciBranch} is neither ${PRODUCTION_BRANCH} nor proto/*: no build, no preview`)
         return
       }
-      return run('npm', ['run', 'build:cloudflare:run'], root)
+      return run('npm', ['run', 'build:cloudflare:run'], root, previewBuildEnv(ciBranch, process.env))
     }
     case 'build-dev': {
       const ciBranch = process.env.WORKERS_CI_BRANCH
