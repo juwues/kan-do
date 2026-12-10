@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
 /**
@@ -9,6 +9,13 @@ import AxeBuilder from '@axe-core/playwright'
  */
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+
+/** No serious or critical axe violation in the chrome (the samples and tile previews are the components' own business). */
+async function expectNoBlockingAxe(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).exclude('[data-kd-sample]').exclude('[data-kd-preview]').analyze()
+  const blocking = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
+  expect(blocking.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => `${n.target.join(' ')} (${[...n.any, ...n.all, ...n.none].flatMap(c => c.relatedNodes ?? []).slice(0, 2).map(r => r.html.slice(0, 120)).join(' ; ')})`).join(' | ')}`)).toEqual([])
+}
 
 test.describe('/ui catalog shell', () => {
   test('lists the Tokens part from the real sources, each token with its value and definition', async ({ page }) => {
@@ -155,6 +162,15 @@ test.describe('/ui catalog shell', () => {
     await expect(panel.getByRole('group', { name: 'Feature parts' }).getByRole('option', { name: /StatsEstimateRing/ })).toBeVisible()
     await expect(page).toHaveURL(/c=UButton/)
     await expect(page.locator('#component-UButton')).toBeVisible()
+    await expectNoBlockingAxe(page)
+
+    // the focus leaving the search by Tab closes the panel; back in the field it opens again
+    await page.keyboard.press('Tab')
+    await expect(search).not.toBeFocused()
+    await expect(panel).toBeHidden()
+    await expect(search).toHaveAttribute('aria-expanded', 'false')
+    await search.focus()
+    await expect(panel).toBeVisible()
 
     await page.keyboard.press('Escape')
     await expect(panel).toBeHidden()
@@ -170,11 +186,15 @@ test.describe('/ui catalog shell', () => {
     await expect(page).toHaveURL(new RegExp(`c=${picked}(&|$)`))
     await expect(panel).toBeHidden()
 
-    // a click outside closes it; nothing matched says so
+    // nothing matched says so in a status line, never in an empty listbox; a click outside closes it
     await search.fill('zzzz')
-    await expect(panel.getByText('Nothing matches “zzzz”.')).toBeVisible()
-    await page.mouse.click(1200, 600)
+    const none = page.getByRole('status').filter({ hasText: 'Nothing matches “zzzz”.' })
+    await expect(none).toBeVisible()
     await expect(panel).toBeHidden()
+    await expect(search).toHaveAttribute('aria-expanded', 'false')
+    await expectNoBlockingAxe(page)
+    await page.mouse.click(1200, 600)
+    await expect(none).toBeHidden()
   })
 
   test('"Show all" opens the results page: its own address, the only marked place, reload and Back work; a token name finds its group (#1153)', async ({ page }) => {
@@ -264,9 +284,7 @@ test.describe('/ui catalog shell', () => {
         // resolved colours are read after mount: wait for the first role ramp to paint
         if (view === 'tokens') await expect(page.locator('#tokens-roles ~ div ul li ul li').first()).toBeVisible()
         // The samples and tile previews are the app's own components (judged by a11y.spec.ts); the chrome of the page is held to AA
-        const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).exclude('[data-kd-sample]').exclude('[data-kd-preview]').analyze()
-        const blocking = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
-        expect(blocking.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => `${n.target.join(' ')} (${[...n.any, ...n.all, ...n.none].flatMap(c => c.relatedNodes ?? []).slice(0, 2).map(r => r.html.slice(0, 120)).join(' ; ')})`).join(' | ')}`)).toEqual([])
+        await expectNoBlockingAxe(page)
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         expect(overflow).toBeLessThanOrEqual(0)
       })
