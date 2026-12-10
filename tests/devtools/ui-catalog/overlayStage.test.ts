@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { defineComponent, h, inject, onMounted, ref, Teleport, type Ref } from 'vue'
+import { defineComponent, h, inject, onMounted, ref, Teleport, type Component, type Ref } from 'vue'
 import { portalTargetInjectionKey } from '@nuxt/ui/runtime/composables/usePortal.js'
 import UiCatalogOverlayStage from '~/dev-tools/ui-catalog/OverlayStage.vue'
 import { activationTarget, installStageDismissGuard } from '~/dev-tools/ui-catalog/stageGuard'
@@ -34,7 +34,7 @@ const StubOverlay = defineComponent({
   },
 })
 
-function mountStage(props: Record<string, unknown> = {}, overlay = StubOverlay): VueWrapper {
+function mountStage(props: Record<string, unknown> = {}, overlay: Component = StubOverlay): VueWrapper {
   return mount(defineComponent({
     setup: () => () => h('div', { 'data-kd-sample': 'Stub:variant:a' }, [
       h(UiCatalogOverlayStage, { kind: 'window', ...props }, { default: ({ bind }: { bind: Record<string, unknown> }) => h(overlay, bind) }),
