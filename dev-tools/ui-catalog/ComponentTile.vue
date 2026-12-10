@@ -29,10 +29,10 @@
           :scene="preview.example.scene" :replay="preview.example.replay" preview
         />
       </div>
-      <div v-else class="flex flex-col items-center gap-2" data-kd-skeleton :data-kd-skeleton-kind="row.kind">
+      <div v-else class="flex w-full min-w-0 flex-col items-center gap-2 px-3" data-kd-skeleton :data-kd-skeleton-kind="row.kind">
         <template v-if="row.kind === 'block'">
-          <UiCatalogSkeleton kind="header" class="w-52!" />
-          <UiCatalogSkeleton kind="row" class="w-52!" />
+          <UiCatalogSkeleton kind="header" />
+          <UiCatalogSkeleton kind="row" />
         </template>
         <UiCatalogSkeleton v-else :kind="SKELETON_OF_KIND[row.kind]" />
         <span class="text-xs text-muted">No live sample</span>

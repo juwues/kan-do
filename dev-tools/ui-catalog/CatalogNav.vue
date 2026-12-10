@@ -27,7 +27,13 @@
       :ui="{ link: 'min-h-8 max-lg:min-h-11', childLink: 'min-h-8 max-lg:min-h-11', separator: 'my-2' }"
     >
       <template #item-label="{ item }">
-        {{ item.label }}<UIcon v-if="item.noSample" name="i-ph-circle-dashed" class="ml-1.5 inline-block size-4 align-text-bottom opacity-70" aria-hidden="true" data-kd-no-sample-marker /><span v-if="item.noSample" class="sr-only">, no live sample</span><span v-if="holds(item)" class="sr-only">, holds the current page</span>
+        <!-- the name truncates, the marker stays: a long name must not push it out of the row, and the markers line up in one column -->
+        <span v-if="item.noSample" class="flex w-full min-w-0 items-center gap-2">
+          <span class="truncate">{{ item.label }}</span>
+          <UIcon name="i-ph-circle-dashed" class="ml-auto size-4 shrink-0 opacity-70" aria-hidden="true" data-kd-no-sample-marker />
+          <span class="sr-only">, no live sample</span>
+        </span>
+        <template v-else>{{ item.label }}</template><span v-if="holds(item)" class="sr-only">, holds the current page</span>
       </template>
     </UNavigationMenu>
   </nav>

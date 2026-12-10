@@ -9,7 +9,7 @@
 - Dev only: lives under dev-tools/ui-catalog/, imported through the catalog engine only
 -->
 <template>
-  <div :class="clip ? 'relative flex h-80 w-xl max-w-full items-center justify-center overflow-clip' : 'contents'" :data-kd-scene-clip="clip ? '' : undefined">
+  <div :class="clip ? 'relative flex h-80 w-[min(36rem,calc(100vw-6rem))] items-center justify-center overflow-clip' : 'contents'" :data-kd-scene-clip="clip ? '' : undefined">
     <div class="relative w-(--task-card-width) max-w-(--task-card-max-width)" data-kd-scene>
       <TaskCard :task="task" preview />
       <!-- above the card's own stacking context (in the app the layer sits inside it); it takes no pointer, only the layer's controls do -->
