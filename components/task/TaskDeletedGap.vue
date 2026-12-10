@@ -129,8 +129,8 @@ watch(() => props.gap.state, (state) => {
 
 .task-gap__clip {
   min-height: 0;
-  /* overflow hidden only matters while the row closes; the picture's shadow is gone by then */
-  overflow: hidden;
+  /* only matters while the row closes (the picture's shadow is gone by then); `clip`: never a scroll container (#1161) */
+  overflow: clip;
 }
 
 /* The box is a BoardColumnNotice (#293): surface, compact minimum height (#57), radius and undo button come from it. It glides there
@@ -141,7 +141,7 @@ watch(() => props.gap.state, (state) => {
   --notice-line-wrap: wrap;
   --notice-line-gap: 0.5rem; /* with the tighter padding: one line in the 245px card (#939, #970) */
   padding-inline: 0.5rem;
-  overflow: hidden;
+  overflow: clip; /* not `hidden` (#1161): the picture overflows the box, a scroll into view of the button scrolled it 8 px */
   animation: task-gap-shrink var(--duration-base) var(--ease-emphasized) backwards;
 }
 @keyframes task-gap-shrink {

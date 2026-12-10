@@ -388,6 +388,9 @@ export default defineAppConfig({
         // The `lg` item (p-2, text-sm) is 16 + 18.2 = 34.2 px at 1.3; `min-h-9` keeps the 36 px row it had before kd#190.
         // Below `md` a row is at least 44 px, centred (the phone floor, #342)
         item: 'min-h-9 max-md:min-h-11 max-md:items-center',
+        // The check's room (the `lg` check, size-5: 20 x 20 px) is kept on every row, as in selectMenu (#666): a pick moves the check
+        // to the new row while the list still fades out, and without the room both labels changed width by 20 px in one frame (#1161)
+        itemTrailing: 'min-w-5 min-h-5',
         base: [
           'h-(--field-h) disabled:cursor-not-allowed disabled:opacity-50'
         ]
