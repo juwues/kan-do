@@ -84,8 +84,7 @@ test.describe('Custom property the task has no entry for yet (#184)', () => {
     await seedNotionBoard(context, undefined, config)
     await page.goto(`${baseURL}/tasks/page-1`)
     await expect(page.getByRole('dialog')).toBeVisible()
-    await page.getByRole('tab', { name: /^Eigenschaften/ }).click()
-    // #870: the custom rows are the cells of the tab "Eigenschaften"
+    // #1130: the custom rows follow the fixed rows in the always visible property column (the tab "Eigenschaften" of #870 is gone)
     const row = page.getByTestId('task-property-row').filter({ hasText: 'Kommentar' })
     await expect(row).toBeVisible()
 
@@ -100,7 +99,6 @@ test.describe('Custom property the task has no entry for yet (#184)', () => {
 
     await page.reload()
     await expect(page.getByRole('dialog')).toBeVisible()
-    await page.getByRole('tab', { name: /^Eigenschaften/ }).click()
     await expect(
       page.getByTestId('task-property-row').filter({ hasText: 'Kommentar' }).getByRole('button', { name: 'Kommentar: Erster Stand' }),
     ).toBeVisible()
@@ -110,7 +108,6 @@ test.describe('Custom property the task has no entry for yet (#184)', () => {
     await seedNotionBoard(context, undefined, config)
     await page.goto(`${baseURL}/tasks/page-1`)
     await expect(page.getByRole('dialog')).toBeVisible()
-    await page.getByRole('tab', { name: /^Eigenschaften/ }).click()
     const row = page.getByTestId('task-property-row').filter({ hasText: 'Kommentar' })
     const writes: string[] = []
     page.on('request', (req) => {

@@ -82,6 +82,7 @@
         :mute-others="false"
         :grouping-enabled="groupingEnabled"
         :grouping-key="groupingKey"
+        :lane-key="laneKey"
       >
         <template v-if="isMobile" #head><BoardFocusBar phone :active="stripPage === 0" /></template>
         <!-- The one-time note after "Neuen Tag planen" (#711, #741): on desktop it stands in the empty "Für heute" column of "Alle",
@@ -206,10 +207,10 @@
 import { ICONS } from '~/lib/icons'
 import { computed, nextTick, ref, onMounted, onBeforeUnmount } from "vue";
 import { useI18n } from "vue-i18n";
-import { useBoardStore } from "~/store/board";
 import { useTasksStore } from "~/store/tasks";
 import { useBoardGrouping } from "~/composables/useBoardGrouping";
 import { useBoardFocus } from "~/composables/useBoardFocus";
+import { useBoardView } from "~/composables/useBoardView";
 import BoardFocusBar from "~/components/board/BoardFocusBar.vue";
 import { useBoardDndKit } from "~/composables/useBoardDndKit";
 import { useDropMotion } from "~/composables/useDropMotion";
@@ -256,7 +257,6 @@ defineOptions({ name: "Board" });
 const DRAGGING_ROOT_CLASS = "kando-dnd-active";
 
 const tasksStore = useTasksStore();
-const boardStore = useBoardStore();
 const { archiveTasks } = useArchiveDoneTasks();
 const { open: openDayClose, isOpen: dayCloseOpen } = useDayClose();
 const { t } = useI18n();
@@ -306,13 +306,14 @@ const draggingStack = computed(() => {
 /** Tracks whether a task is currently being dragged */
 const isDragging = computed(() => dragState.value.isDragging);
 
-const groupingEnabled = computed(() => boardStore.grouping.enabled);
-const { effectiveGroupKey: groupingKey } = useBoardGrouping();
+const { groupingEnabled, effectiveGroupKey: groupingKey } = useBoardGrouping();
+/** The lanes of the place that shows (#1131): Offen ("Für heute" on "Alle") and "Alle Aufgaben" split by it */
+const { laneKey } = useBoardView();
 
 /**
  * Tasks in the Open/Today column.
  */
-const { applyFocus } = useBoardFocus();
+const { applyFocus, applyFocusOf } = useBoardFocus();
 // The task an in-card flow still asks about shows once, as that flow (#758)
 const tasksOpen = computed(() => applyFocus(withoutInCardTask(tasksStore.tasksOpen)));
 
@@ -343,16 +344,16 @@ const tasksDone = computed(() => applyFocus(tasksStore.tasksDoneToday));
 const { place, isAll } = useBoardPlace();
 // The tasks today's fresh start took off the board that still wait under "Alle" (#356, #387, #469): Offen says so while it is
 // empty on Heute. The count is the panel's: the Jetzt and Offen group and the Wartet tasks taken off (`waitingIds` never
-// repeats one of `groupIds`). The topic focus applies to it as it does there (a link must not lead to a group that is not shown)
+// repeats one of `groupIds`). The filters of "Alle" apply to it as they do there (a link must not lead to a group that is not shown; #1131)
 const { groupIds: yesterdayIds, waitingIds: yesterdayWaitingIds } = useNewDay();
 const yesterdayCount = computed(() =>
-  applyFocus([...yesterdayIds.value, ...yesterdayWaitingIds.value].flatMap(id => tasksStore.task(id) ?? [])).length);
+  applyFocusOf('all', [...yesterdayIds.value, ...yesterdayWaitingIds.value].flatMap(id => tasksStore.task(id) ?? [])).length);
 /** No task in any column of Heute, whatever the topic focus (#761): Offen then offers its first add */
 const boardEmpty = computed(() =>
   withoutInCardTask(tasksStore.tasksOpen).length + tasksStore.tasksProgress.length + tasksStore.tasksWaiting.length
   + tasksStore.tasksDoneToday.length === 0);
-/** Tasks wait under "Alle" (#802): the empty board's second line leads there. Under the topic focus only those shown count. */
-const tasksUnderAll = computed(() => applyFocus(tasksStore.tasksNotPlanned).length > 0);
+/** Tasks wait under "Alle" (#802): the empty board's second line leads there. Under "Alle"'s filters only those it shows count. */
+const tasksUnderAll = computed(() => applyFocusOf('all', tasksStore.tasksNotPlanned).length > 0);
 const { announcement: planAnnouncement } = usePlanMoves();
 
 // "Für heute" on "Alle" lists everything planned for today (#797): while that place rests, the Jetzt card and the Wartet cards are

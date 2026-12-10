@@ -80,8 +80,7 @@ describe('useBoardDndKit: a whole collapsed stack (#150)', () => {
     tasksStore = useTasksStore()
     boardStore = useBoardStore()
     switchSource('local')
-    boardStore.setGroupingEnabled(true)
-    boardStore.setGroupingKey('topic')
+    boardStore.updateView('today', v => ({ ...v, stack: { enabled: true, key: 'topic' } }))
   })
 
   const add = (status: TaskStatus, entries: Array<[string, string | null]>) => {

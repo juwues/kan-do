@@ -25,8 +25,7 @@ describe('useBoardGrouping: effective key on a mixed board (#323)', () => {
     useNotionConfigStore().config = {
       propertyMapping: { customProperties: [{ name: 'Bereich', type: 'select', enabled: true, key: 'bereich' }] },
     } as unknown as NotionConfig
-    board.setGroupingEnabled(true)
-    board.setGroupingKey('custom:bereich')
+    board.updateView('today', v => ({ ...v, stack: { enabled: true, key: 'custom:bereich' } }))
     tasks.addTask(task('a', 'notion'))
 
     const { effectiveGroupKey } = useBoardGrouping()
@@ -36,19 +35,18 @@ describe('useBoardGrouping: effective key on a mixed board (#323)', () => {
 
     tasks.addTask(task('b', 'local'))
     expect(effectiveGroupKey.value).toBe('topic')
-    expect(board.grouping.key).toBe('custom:bereich')
+    expect(board.viewOf('today').stack.key).toBe('custom:bereich')
 
     tasks.removeTask('b')
     expect(effectiveGroupKey.value).toBe('custom:bereich')
-    expect(board.grouping.key).toBe('custom:bereich')
+    expect(board.viewOf('today').stack.key).toBe('custom:bereich')
     expect(writes).not.toHaveBeenCalled()
   })
 
   it('keeps the activity key effective on a mixed board (#505)', () => {
     const board = useBoardStore()
     const tasks = useTasksStore()
-    board.setGroupingEnabled(true)
-    board.setGroupingKey('activity')
+    board.updateView('today', v => ({ ...v, stack: { enabled: true, key: 'activity' } }))
     tasks.addTask(task('a', 'notion'))
     tasks.addTask(task('b', 'local'))
     const { effectiveGroupKey, groupingOptions } = useBoardGrouping()

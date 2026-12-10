@@ -406,3 +406,191 @@ button[data-slot='base'].task-property-value[aria-haspopup='listbox']:focus-visi
 .subtask-add-cta__label {
   padding-inline-start: calc(0.5rem + 1px);
 }
+
+/* ========================================
+ * Task sheet panes (#1130, 1A): the title row across, the properties left, Teilaufgaben / Notiz right, the footer under
+ * (TaskDetailContent). Desktop sheet (`--desk`): one grid in the fixed frame, each pane scrolls on its own. Drawer
+ * (`--drawer`, the sheet's frozen variant and not the live width, #199): one column, scrolled by the drawer.
+ * `--sheet-control-top` puts the status symbol, the task menu and the shell's close button (all 36 px) on the title's
+ * first line (TaskMorphShell reads it too).
+ * ======================================== */
+@layer components {
+  :root {
+    --sheet-control-top: 1.25rem;
+  }
+
+  .task-sheet-panes__head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+
+  .task-sheet-panes__props {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+  }
+
+  .task-sheet-panes--desk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'head head' 'triage triage' 'props pane' 'foot foot';
+  }
+
+  .task-sheet-panes--desk .task-sheet-panes__head {
+    grid-area: head;
+    padding: var(--sheet-control-top) 6rem 0.5rem 1.5rem;
+  }
+
+  .task-sheet-panes--desk .task-sheet-panes__menu {
+    position: absolute;
+    inset-inline-end: 3.5rem;
+    top: var(--sheet-control-top);
+    z-index: 10;
+  }
+
+  .task-sheet-panes--desk .task-sheet-panes__triage {
+    grid-area: triage;
+    padding-inline: 1.5rem;
+  }
+
+  .task-sheet-panes--desk .task-sheet-panes__props {
+    grid-area: props;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.75rem 1rem 0.5rem 1.5rem;
+    /* A field focused below the fold (the timebox offer's own minutes) scrolls in with room for its focus ring */
+    scroll-padding-block: 0.5rem;
+  }
+
+  .task-sheet-panes--desk .task-sheet-panes__pane {
+    grid-area: pane;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-inline: 1rem 1.5rem;
+  }
+
+  .task-sheet-panes--desk .task-sheet-panes__tabs {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .task-sheet-panes--desk .task-sheet-panes__foot {
+    grid-area: foot;
+    padding: 0.5rem 1.5rem 1.25rem;
+  }
+
+  .task-sheet-panes--drawer {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .task-sheet-panes--drawer .task-sheet-panes__head {
+    padding: 0.5rem 1.5rem;
+  }
+
+  .task-sheet-panes--drawer .task-sheet-panes__menu {
+    flex: none;
+    margin-inline-end: -0.75rem;
+  }
+
+  .task-sheet-panes--drawer .task-sheet-panes__triage {
+    padding-inline: 1.5rem;
+  }
+
+  .task-sheet-panes--drawer .task-sheet-panes__props {
+    padding: 0.5rem 1.5rem 1rem;
+  }
+
+  .task-sheet-panes--drawer .task-sheet-panes__pane {
+    padding-inline: 1.5rem;
+  }
+
+  .task-sheet-panes--drawer .task-sheet-panes__foot {
+    padding: 0 1.5rem 1.5rem;
+  }
+
+
+  /* Zeiterfassung (TaskTimeTracking): the sentence, a 4 px line of the used share, the note or the offer */
+  .task-time-tracking {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+  }
+
+  /* As wide as the selects above (`w-48` of the soft select, app.config.ts), so the value column keeps one right edge */
+  .task-time-tracking__main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: 100%;
+    max-width: calc(var(--spacing) * 48);
+    min-width: 0;
+    padding-bottom: 0.25rem;
+  }
+
+  .task-time-tracking__sentence {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.375rem;
+    min-height: var(--field-h);
+    font-size: var(--text-sm);
+    color: var(--ui-text-muted);
+  }
+
+  .task-time-tracking__line {
+    height: 0.25rem;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: var(--ui-bg-accented);
+  }
+
+  .task-time-tracking__line > span {
+    display: block;
+    width: var(--used);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ui-primary);
+  }
+
+  .task-time-tracking__line.is-over > span {
+    background: var(--ui-warning);
+  }
+
+  .task-time-tracking__offer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  .task-time-tracking__chips {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+  }
+
+  /* The offer's chips are small (#1130, test round 2): a side offer, not the answer of a flow. 28 px high with xs text; a phone keeps the 44 px touch floor (#592) and only gets the smaller text and padding. `--field-h` set here also sizes the "Eigene" field */
+  .task-time-tracking .task-time-tracking__chips {
+    --field-h: 1.75rem;
+  }
+
+  .task-time-tracking .task-time-tracking__chips .choice-chip {
+    padding-inline: 0.5rem;
+    font-size: var(--text-xs);
+  }
+
+  @media (--phone) {
+    .task-time-tracking .task-time-tracking__chips {
+      --field-h: 2.75rem;
+    }
+  }
+}
+

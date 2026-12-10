@@ -19,7 +19,7 @@
     - listitem:
       - heading "Den Überblick behalten" [level=3]
       - paragraph: Viel zu tun?
-      - paragraph: Gestapelt nach Thema oder Priorität wählst du leichter aus. Die Stapel findest du auch unter „Mehr“.
+      - paragraph: Gestapelt nach Thema oder Priorität wählst du leichter aus. Die Stapel findest du auch unter „Ansicht“.
     - listitem:
       - heading "Tag abschließen" [level=3]
       - paragraph: Fertig für heute?
@@ -27,4 +27,4 @@
     - listitem:
       - heading "Die Aufgaben des Tages planen" [level=3]
       - paragraph: Wähle aus, was heute dran ist
-      - paragraph: Schiebe sie in die heutige Auswahl oder drücke den Pfeil-Button. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.
+      - paragraph: Schiebe sie in die heutige Auswahl oder wähle im Menü einer Karte (Rechtsklick) „Für heute einplanen“. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.

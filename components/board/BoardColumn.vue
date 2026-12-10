@@ -199,21 +199,20 @@ import BoardColumnItem from "~/components/board/BoardColumnItem.vue";
 import ColumnDropZone from "~/components/board/ColumnDropZone.vue";
 import { TaskStatus } from "~/types/taskStatus";
 import type { Task } from "~/types/task";
-import type { GroupKey } from "~/types/boardGrouping";
-import type { ColumnItem } from "~/types/columnItem";
-import type { SortField, SortDirection } from "~/types/state";
-import { buildColumnItems, withCapacityItem } from "~/utils/columnItems";
-import { useDayCapacity } from "~/composables/useDayCapacity";
-import { useOpenCapacityLine } from "~/composables/useOpenCapacityLine";
-import { useBoardPlace } from "~/composables/useBoardPlace";
-import { boardPlaceLocation, openColumnTitleKey } from "~/lib/boardPlace";
+import type { GroupKey, LaneKey } from "~/types/boardGrouping";
 import {
   getGroupLabel,
   getRenderedTaskOrder,
   getStackKeys,
   groupTasksByKey,
-  isGroupingActiveFor,
-} from "~/utils/taskGrouping";
+  isGroupingActiveFor } from "~/utils/taskGrouping";
+import type { ColumnItem } from "~/types/columnItem";
+import type { SortField, SortDirection } from "~/types/state";
+import { buildColumnItems, lanedWithExtras, withCapacityItem } from "~/utils/columnItems";
+import { useDayCapacity } from "~/composables/useDayCapacity";
+import { useOpenCapacityLine } from "~/composables/useOpenCapacityLine";
+import { useBoardPlace } from "~/composables/useBoardPlace";
+import { boardPlaceLocation, openColumnTitleKey } from "~/lib/boardPlace";
 import { useTasksStore } from "~/store/tasks";
 import { useBoardStore } from "~/store/board";
 import { useBoardDragState } from "~/composables/useBoardDragState";
@@ -297,6 +296,11 @@ const props = defineProps({
   groupingKey: {
     type: String as PropType<GroupKey | null>,
     default: null,
+  },
+  /** Offen only (#1131): what the place's lanes split the list by; `off` everywhere else */
+  laneKey: {
+    type: String as PropType<LaneKey>,
+    default: "off",
   },
 });
 
@@ -436,6 +440,7 @@ const baseItems = computed<ColumnItem[]>(() =>
     isMuted: isTaskMuted,
     groups: groupedTasks.value,
     gaps: columnGaps.value,
+    laneKey: isOpenColumn.value ? props.laneKey : "off",
   }),
 );
 
@@ -480,8 +485,18 @@ const extraItems = computed<{ item: ColumnItem; status: TaskStatus }[]>(() => {
   }));
 });
 
+type ListEntry = { item: ColumnItem; status: TaskStatus; todayExtra: boolean };
+
+/** With lanes (#1131): "Für heute" on "Alle" with its Jetzt and Wartet cards in their lanes (`lanedWithExtras`) */
+function lanedEntries(key: Exclude<LaneKey, "off">): ListEntry[] {
+  return lanedWithExtras(columnItems.value, extraItems.value, [...props.tasks, ...props.todayExtras], key)
+    .map(({ item, extraStatus }) => ({ item, status: extraStatus ?? props.taskStatus, todayExtra: extraStatus !== null }));
+}
+
 /** What the list renders, top to bottom: Offen's items up to the line, the extras of "Alle", the line and what follows it (#817) */
-const listEntries = computed<{ item: ColumnItem; status: TaskStatus; todayExtra: boolean }[]>(() => {
+const listEntries = computed<ListEntry[]>(() => {
+  const laneKey = isOpenColumn.value ? props.laneKey : "off";
+  if (laneKey !== "off" && extraItems.value.length > 0) return lanedEntries(laneKey);
   const own = (item: ColumnItem) => ({ item, status: props.taskStatus, todayExtra: false });
   const shift = extraItems.value.length;
   return [
@@ -585,10 +600,14 @@ const featureFlags = useFeatureFlags();
  */
 const showAddSlot = computed(() => isOpenColumn.value && !props.staticMode);
 
-/** The marker stroke (#469, one per view): Jetzt on "Heute", and Offen, headed "Für heute", on "Alle" (hidden on "Heute", where it fades with the move) */
+/**
+ * The marker stroke (#469, one per view): Jetzt on "Heute" only. "Für heute" on "Alle" has none (user, #1129): the stroke
+ * tied it to Jetzt, which sits on another level. Offen keeps the stroke's room without the stroke (`hidden`) on both places,
+ * so its title and add button stand where they stood and the place move never shifts them
+ */
 const headerMarker = computed<'shown' | 'hidden' | undefined>(() => {
   if (props.taskStatus === TaskStatus.Progress) return 'shown'
-  if (props.taskStatus === TaskStatus.Open) return place.value === 'all' ? 'shown' : 'hidden'
+  if (props.taskStatus === TaskStatus.Open) return 'hidden'
   return undefined
 })
 

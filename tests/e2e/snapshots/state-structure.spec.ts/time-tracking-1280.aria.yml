@@ -1,0 +1,6 @@
+- text: Zeit
+- paragraph:
+  - 'button /Aufgewendete Zeit ändern: \d+ min/'
+  - text: von
+  - 'button "Timebox ändern: 1 h"'
+  - text: genutzt

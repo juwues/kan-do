@@ -4,7 +4,9 @@ import { dropSettled, edgeDwell, finger, hover, pickUp } from './helpers/dnd'
 import { dwell, settleAnimations } from './helpers/settle'
 import { EDGE_HOLD_DWELL_MS } from './helpers/constants'
 import { appNav } from './helpers/appNav'
+import { closeView, openView } from './helpers/boardView'
 import { openTaskMenu } from './helpers/taskMenu'
+import { moveByMenuKeys, notTodayByMenu, planByMenu } from './helpers/planMenu'
 
 /**
  * #354 (epic #334): the place "Alle". `/all` is a second path of the board page: "Alle Aufgaben" beside Offen, the
@@ -237,25 +239,28 @@ test.describe('The place "Alle" (#354), desktop', () => {
     expect(await outgoing).toBeNull()
   })
 
-  test('the arrow plans a card to the end of Offen; the mirrored arrow and "Nicht für heute planen" put it back on top; a reload keeps place and order', async ({ context, page }) => {
+  test('the card menu plans a card to the end of Offen and "Nicht für heute planen" puts it back on top; no arrow on a card; a reload keeps place and order', async ({ context, page }) => {
     await seedLocalBoard(context, BOARD, {}, undefined, { once: true })
     await gotoAll(page)
 
-    await item(page, 'np-1').getByRole('button', { name: 'Angebot kalkulieren: für heute einplanen' }).click()
+    // #1129: desktop with a pointer has no plan arrow on either side, under the pointer or not
+    await item(page, 'np-1').hover()
+    await expect(item(page, 'np-1').getByTestId('not-planned-pick')).toBeHidden()
+    await openCard(page, 'open-1').hover()
+    await expect(openCard(page, 'open-1').getByRole('button')).toHaveCount(0)
+
+    await planByMenu(page, item(page, 'np-1'))
     await expect.poll(() => openIds(page)).toEqual(['open-1', 'open-2', 'np-1'])
     await expect.poll(() => notPlannedIds(page)).toEqual(['np-2'])
     await expect(page.getByTestId('plan-announcement')).toHaveText('Angebot kalkulieren ist für heute geplant.')
 
-    // The mirrored arrow beside an Offen card shows under the pointer
-    await openCard(page, 'open-1').hover()
-    await openCard(page, 'open-1').getByRole('button', { name: 'Rechnung schicken: nicht für heute planen' }).click()
+    await settleAnimations(page)
+    await notTodayByMenu(page, openCard(page, 'open-1'))
     await expect.poll(() => notPlannedIds(page)).toEqual(['open-1', 'np-2'])
     await expect(page.getByTestId('plan-announcement')).toHaveText('Rechnung schicken ist nicht mehr für heute geplant.')
 
-    // The card menu does the same
     await settleAnimations(page)
-    await openCard(page, 'open-2').locator('.task').click({ button: 'right' })
-    await page.getByRole('menuitem', { name: 'Nicht für heute planen' }).click()
+    await notTodayByMenu(page, openCard(page, 'open-2'))
     await expect.poll(() => notPlannedIds(page)).toEqual(['open-2', 'open-1', 'np-2'])
     await expect.poll(() => openIds(page)).toEqual(['np-1'])
 
@@ -324,43 +329,47 @@ test.describe('The place "Alle" (#354), desktop', () => {
     await page.keyboard.press('Escape')
     await expect(page).toHaveURL(/\/all$/)
 
-    // The arrow is a button in the tab order; after the move focus is on the next card's arrow, not lost
-    const pick = item(page, 'np-1').getByTestId('not-planned-pick')
-    await pick.focus()
-    await page.keyboard.press('Enter')
+    // The card menu by key plans it (#1129: the arrow is gone on desktop); focus goes on to the next card, not lost
+    await moveByMenuKeys(page, item(page, 'np-1').locator('.not-planned__card'), 'Für heute einplanen')
     await expect.poll(() => openIds(page)).toEqual(['open-1', 'open-2', 'np-1'])
-    await expect(item(page, 'np-2').getByTestId('not-planned-pick')).toBeFocused()
+    await expect(item(page, 'np-2').locator('.not-planned__card')).toBeFocused()
+    // Escape closes a menu opened by key and gives focus back to the card
+    await page.keyboard.press('Shift+F10')
+    await expect(page.getByRole('menuitem', { name: 'Für heute einplanen', exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(item(page, 'np-2').locator('.not-planned__card')).toBeFocused()
   })
 
   test('planning the last held card by keyboard hands focus to "Aufgabe erstellen", not to the void (#658)', async ({ context, page }) => {
     await seedLocalBoard(context, BOARD.filter(t => !t.notPlanned || t.id === 'np-1'))
     await gotoAll(page)
     expect(await notPlannedIds(page)).toEqual(['np-1'])
-    await item(page, 'np-1').getByTestId('not-planned-pick').focus()
-    await page.keyboard.press('Enter')
+    await moveByMenuKeys(page, item(page, 'np-1').locator('.not-planned__card'), 'Für heute einplanen')
     await expect(page.getByTestId('not-planned-create')).toBeFocused()
   })
 
-  test('the topic focus is one state for both places and filters "Alle Aufgaben" and Offen', async ({ context, page }) => {
+  test('a topic filter on "Alle" filters "Alle Aufgaben" and Offen; Heute keeps its own view (#1131)', async ({ context, page }) => {
     await seedLocalBoard(context, BOARD)
     await gotoAll(page)
-    await page.getByTestId('focus-trigger').click()
+    const panel = await openView(page)
     // Counted over what this place shows: two cards each
-    await expect(page.getByTestId('focus-chip')).toHaveText(['Büro2', 'Kunden2'])
-    await page.getByTestId('focus-chip').filter({ hasText: 'Büro' }).click()
+    await expect(panel.getByTestId('view-topic-chip')).toHaveText(['Büro2', 'Kunden2'])
+    await panel.getByTestId('view-topic-chip').filter({ hasText: 'Büro' }).click()
+    await closeView(page)
     await expect.poll(() => notPlannedIds(page)).toEqual(['np-2'])
     await expect.poll(() => openIds(page)).toEqual(['open-1'])
 
-    // The same focus on Heute
+    // Heute is not filtered by it
     await toHeute(page).click()
     await atRest(page)
-    await expect(page.getByTestId('focus-pill')).toBeVisible()
-    expect(await openIds(page)).toEqual(['open-1'])
+    await expect(page.getByTestId('focus-bar')).toHaveCount(0)
+    expect(await openIds(page)).toEqual(['open-1', 'open-2'])
 
     // Planning the last matching card leaves "Keine Aufgaben gefunden."
     await placeLink(page, 'all').click()
     await atRest(page)
-    await item(page, 'np-2').getByTestId('not-planned-pick').click()
+    await planByMenu(page, item(page, 'np-2'))
     await expect(page.getByTestId('not-planned-no-match')).toHaveText('Keine Aufgaben gefunden.')
   })
 
@@ -546,7 +555,7 @@ test.describe('The place "Alle" (#354), desktop', () => {
     expect(await openIds(page)).toEqual(['open-1', 'open-2'])
   })
 
-  test('the sheet of a task off today: four statuses and the switch "Für heute eingeplant" plan it and put it back (#795)', async ({ context, page }) => {
+  test('the sheet of a task off today: four statuses, and the task menu plans it and puts it back (#795, #1130)', async ({ context, page }) => {
     await seedLocalBoard(context, BOARD)
     await gotoAll(page)
     const storedNp1 = (from: Page) => from.evaluate(() => {
@@ -554,65 +563,75 @@ test.describe('The place "Alle" (#354), desktop', () => {
       const found = tasks.find(t => t.id === 'np-1')
       return found ? [found.status, found.notPlanned] : null
     })
-    const status = page.getByTestId('task-status-select')
-    const planned = page.getByRole('switch', { name: 'Für heute eingeplant' })
+    const status = page.getByTestId('task-status-symbol')
     const choose = async (name: string) => {
       await status.click()
       await page.getByRole('option', { name, exact: true }).click()
     }
+    /** The today entry of the sheet's task menu (#1130): its label and whether it is disabled; null when there is none */
+    const todayEntry = async () => {
+      await page.getByTestId('task-menu').click()
+      await expect(page.getByRole('menuitem').first()).toBeVisible()
+      const entry = page.getByRole('menuitem', { name: /für heute/i })
+      const found = (await entry.count()) > 0
+        ? { label: (await entry.first().innerText()).split('\n')[0]!.trim(), disabled: (await entry.first().getAttribute('data-disabled')) !== null }
+        : null
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('menu')).toHaveCount(0)
+      return found
+    }
+    const pickToday = async (label: string) => {
+      await page.getByTestId('task-menu').click()
+      await page.getByRole('menuitem', { name: label }).click()
+    }
 
     await item(page, 'np-1').locator('.task').click()
     await expect(page).toHaveURL(/\/all\/np-1$/)
-    // Offen, off today: the status reads Offen (never "Nicht geplant") and the switch is off
+    // Offen, off today: the status reads Offen (never "Nicht geplant"); no switch, the menu offers to plan it
     await expect(status).toHaveAccessibleName('Status: Offen')
-    await expect(planned).not.toBeChecked()
+    await expect(page.getByRole('switch')).toHaveCount(0)
+    expect(await todayEntry()).toEqual({ label: 'Für heute einplanen', disabled: false })
     await status.click()
     await expect(page.getByRole('option')).toHaveText(['Offen', 'Jetzt', 'Wartet', 'Erledigt'])
     await page.keyboard.press('Escape')
 
-    // On: at the end of Offen, and the sheet stays on the task
-    await planned.click()
-    await expect(planned).toBeChecked()
+    // Planned: at the end of Offen, and the sheet stays on the task
+    await pickToday('Für heute einplanen')
     await expect(page).toHaveURL(/\/all\/np-1$/)
     await expect.poll(() => openIds(page)).toEqual(['open-1', 'open-2', 'np-1'])
     await expect.poll(() => notPlannedIds(page)).toEqual(['np-2'])
+    expect(await todayEntry()).toEqual({ label: 'Nicht für heute planen', disabled: false })
 
     // Off: on top of "Alle Aufgaben"
-    await planned.click()
-    await expect(planned).not.toBeChecked()
+    await pickToday('Nicht für heute planen')
     await expect.poll(() => notPlannedIds(page)).toEqual(['np-1', 'np-2'])
     await expect.poll(() => openIds(page)).toEqual(['open-1', 'open-2'])
 
-    // Wartet keeps it off today (#793): the status reads Wartet, the switch stays off, the card stays under "Alle Aufgaben"
+    // Wartet keeps it off today (#793): the status reads Wartet, the card stays under "Alle Aufgaben"
     await choose('Wartet')
     await expect(status).toHaveAccessibleName('Status: Wartet')
-    await expect(planned).not.toBeChecked()
     await expect.poll(() => storedNp1(page)).toEqual([2, true])
     await expect.poll(() => notPlannedIds(page)).toEqual(['np-1', 'np-2'])
+    expect(await todayEntry()).toEqual({ label: 'Für heute einplanen', disabled: false })
 
-    // Jetzt always belongs to today: starting it plans it; the switch is on and fixed, with its hint
+    // Jetzt always belongs to today: starting it plans it; the entry is fixed, with its hint
     await choose('Jetzt')
     await expect(status).toHaveAccessibleName('Status: Jetzt')
-    await expect(planned).toBeChecked()
-    await expect(planned).toBeDisabled()
-    await expect(page.getByTestId('task-planned-hint')).toHaveText('Jetzt gehört immer zu heute.')
     await expect.poll(() => notPlannedIds(page)).toEqual(['np-2'])
+    expect(await todayEntry()).toEqual({ label: 'Nicht für heute planen', disabled: true })
 
-    // Back to Wartet: it stays planned, and the switch takes it off today without touching the status
+    // Back to Wartet: it stays planned, and the menu takes it off today without touching the status
     await choose('Wartet')
-    await expect(planned).toBeChecked()
-    await expect(planned).toBeEnabled()
-    await expect(page.getByTestId('task-planned-hint')).toHaveCount(0)
     await expect.poll(() => storedNp1(page)).toEqual([2, undefined])
-    await planned.click()
+    await pickToday('Nicht für heute planen')
     await expect(status).toHaveAccessibleName('Status: Wartet')
     await expect.poll(() => storedNp1(page)).toEqual([2, true])
     await expect.poll(() => notPlannedIds(page)).toEqual(['np-1', 'np-2'])
 
-    // Erledigt: the marker plays no part, the row is gone
+    // Erledigt: the marker plays no part, the entry is gone
     await choose('Erledigt')
     await expect(status).toHaveAccessibleName('Status: Erledigt')
-    await expect(planned).toHaveCount(0)
+    expect(await todayEntry()).toBeNull()
   })
 
   test('#567: Offen\'s card opened on Heute stays on the move to "Alle" (#941: it makes a planned task); "Alle Aufgaben" opens its own', async ({ context, page }) => {
@@ -663,25 +682,19 @@ test.describe('The place "Alle" (#354), desktop', () => {
     await expect(page.getByTestId('not-planned-add')).toBeEnabled()
   })
 
-  test('#373: the arrow beside a "Alle Aufgaben" card shows on hover and keyboard focus only', async ({ context, page }) => {
+  test('#1129: desktop with a pointer has no arrow on a "Alle Aufgaben" card, under the pointer, on keyboard focus or in the tab order', async ({ context, page }) => {
     await seedLocalBoard(context, BOARD)
     await gotoAll(page)
     const pick = item(page, 'np-1').getByTestId('not-planned-pick')
-    const opacity = () => pick.evaluate(el => getComputedStyle(el).opacity)
     await settleAnimations(page)
-    expect(await opacity()).toBe('0')
+    await expect(pick).toBeHidden()
     await item(page, 'np-1').locator('.task').hover()
-    await expect.poll(opacity).toBe('1')
-    await page.mouse.move(5, 400)
-    await expect.poll(opacity).toBe('0')
-    // The keyboard finds it too: focus on the card, or on the arrow itself
-    await page.keyboard.press('Tab')
+    await expect(pick).toBeHidden()
+    // Tab goes from one card straight to the next: no arrow between them
     await item(page, 'np-1').getByRole('group', { name: 'Angebot kalkulieren' }).focus()
-    await expect.poll(opacity).toBe('1')
-    await item(page, 'np-2').getByRole('group', { name: 'Belege sortieren' }).focus()
-    await expect.poll(opacity).toBe('0')
-    await pick.focus()
-    await expect.poll(opacity).toBe('1')
+    await expect(pick).toBeHidden()
+    await page.keyboard.press('Tab')
+    await expect(item(page, 'np-2').getByRole('group', { name: 'Belege sortieren' })).toBeFocused()
     await page.getByTestId('app-nav-place-statistics').click()
     await expect(page).toHaveURL(/\/statistics$/)
     await expect(page.getByTestId('app-nav-place-statistics')).toHaveAttribute('aria-current', 'page')
@@ -763,7 +776,7 @@ test.describe('The place "Alle" (#354), desktop', () => {
     expect((await echo.boundingBox())!.x).toBeGreaterThanOrEqual((await page.locator('#column-open').boundingBox())!.x)
 
     // Planning past the line is never blocked; the echo counts on
-    await item(page, 'np-1').getByTestId('not-planned-pick').click()
+    await planByMenu(page, item(page, 'np-1'))
     await expect(echo).toContainText('4 Aufgaben liegen unter der Linie.')
 
     await echo.click()
@@ -1246,12 +1259,12 @@ test.describe('The app bar with "Alle" on a small phone (#354)', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
   })
 
-  // #381: the funnel hung off the group's right edge and was cut off by the screen at 360 px
+  // #381: the funnel hung off the group's right edge and was cut off by the screen at 360 px (since #1131 the view trigger)
   for (const path of ['/tasks', '/all']) {
-    test(`the topic focus funnel lies inside the screen on ${path}, clear of ⋯, with its 44 px target`, async ({ context, page }) => {
+    test(`the view trigger lies inside the screen on ${path}, clear of ⋯, with its 44 px target`, async ({ context, page }) => {
       await seedLocalBoard(context, BOARD)
       await page.goto(path)
-      const funnel = page.getByTestId('focus-trigger')
+      const funnel = page.getByTestId('view-trigger')
       await expect(funnel).toBeVisible()
       await expect(appNav(page)).not.toHaveAttribute('data-moving', 'true')
       await settleAnimations(page)
@@ -1284,43 +1297,40 @@ test.describe('"Alle Aufgaben" layout and the marker (#469)', () => {
   test.describe('desktop', () => {
     test.use({ viewport: { width: 1280, height: 800 } })
 
-    test('the two columns sit one card gap (12 px) apart, and the pick arrow stays in its card\'s top right corner, never over the neighbour', async ({ context, page }) => {
-      await seedLocalBoard(context, MANY)
+    test('the two columns sit one card gap (12 px) apart; the text of every card on "Alle" starts 12 px inside it, "Für heute" included (#1132)', async ({ context, page }) => {
+      await seedLocalBoard(context, [...MANY, held('np-5', 'Kasse prüfen', 'Büro'), open('open-1', 'Rechnung schicken', 'Büro'), task({ id: 'wait-1', title: 'Rückruf abwarten', status: 2, topic: 'Büro' })])
       await gotoAll(page)
       const [first, second, third] = [await card(page, 'np-1').boundingBox(), await card(page, 'np-2').boundingBox(), await card(page, 'np-3').boundingBox()]
       expect(Math.round(second!.x - (first!.x + first!.width))).toBe(12)
       expect(Math.round(third!.y - (first!.y + first!.height))).toBe(12)
-      // the left card's arrow (the one #467's edge placement would have pushed onto its neighbour)
-      await item(page, 'np-1').hover()
-      const arrow = item(page, 'np-1').getByTestId('not-planned-pick')
-      await expect(arrow).toHaveCSS('opacity', '1')
-      const box = (await arrow.boundingBox())!
-      expect(box.x + box.width).toBeLessThanOrEqual(first!.x + first!.width)
-      expect(box.x + box.width).toBeGreaterThan(first!.x + first!.width - 24)
-      expect(box.y).toBeGreaterThanOrEqual(first!.y)
-      expect(box.y + box.height).toBeLessThan(first!.y + 48)
-      // and the keyboard reveals it too
-      await page.mouse.move(0, 0)
-      await item(page, 'np-2').getByTestId('not-planned-pick').focus()
-      await expect(item(page, 'np-2').getByTestId('not-planned-pick')).toHaveCSS('opacity', '1')
+      // #1132: the text room of the gone "Nicht für heute planen" arrow is gone too; Offen's own card and a listed Wartet card alike
+      const inset = (cardLocator: Locator, part: string) => cardLocator.evaluate((el, sel) => {
+        const box = el.querySelector('.task')!.getBoundingClientRect()
+        return Math.round(el.querySelector(sel)!.getBoundingClientRect().left - box.left)
+      }, part)
+      for (const part of ['.task-title-text', '.task-topic']) {
+        expect(await inset(card(page, 'np-5'), part)).toBe(12)
+        expect(await inset(openCard(page, 'open-1'), part)).toBe(12)
+        expect(await inset(openCard(page, 'wait-1'), part)).toBe(12)
+      }
     })
 
-    test('the marker is under "Für heute" on "Alle" and goes when the user moves to "Heute", where "Jetzt" keeps it: one marker per view', async ({ context, page }) => {
+    test('#1129: no marker under "Für heute" on "Alle"; "Jetzt" on "Heute" keeps it, and Offen\'s title keeps its box across the move', async ({ context, page }) => {
       await seedLocalBoard(context, MANY)
       await gotoAll(page)
-      await expect(page.locator('#column-open h2')).toHaveText('Für heute')
-      await expect.poll(() => markerOpacity(page, 'open')).toBe(1)
+      const openTitle = page.locator('#column-open h2')
+      await expect(openTitle).toHaveText('Für heute')
+      await expect.poll(() => markerOpacity(page, 'open')).toBe(0)
+      const onAll = (await openTitle.boundingBox())!
       await toHeute(page).click()
       await expect(board(page)).toHaveAttribute('data-place', 'today')
       await atRest(page)
-      await expect(page.locator('#column-open h2')).toHaveText('Offen')
+      await expect(openTitle).toHaveText('Offen')
       await expect.poll(() => markerOpacity(page, 'open')).toBe(0)
       await expect.poll(() => markerOpacity(page, 'progress')).toBe(1)
-      // and back: it returns
-      await placeLink(page, 'all').click()
-      await expect(board(page)).toHaveAttribute('data-place', 'all')
-      await atRest(page)
-      await expect.poll(() => markerOpacity(page, 'open')).toBe(1)
+      const onToday = (await openTitle.boundingBox())!
+      expect(Math.round(onToday.y)).toBe(Math.round(onAll.y))
+      expect(Math.round(onToday.height)).toBe(Math.round(onAll.height))
     })
   })
 
@@ -1378,12 +1388,13 @@ test.describe('"Alle Aufgaben" layout and the marker (#469)', () => {
       expect(Math.abs(centre.text - centre.column)).toBeLessThan(1)
     })
 
-    test('one column; the pick arrow is always there, in the card\'s top right corner, and nothing scrolls sideways', async ({ context, page }) => {
+    test('one column; the pick arrow is always there, in the card\'s top right corner, no menu button beside it (#1129), and nothing scrolls sideways', async ({ context, page }) => {
       await seedLocalBoard(context, MANY)
       await gotoAll(page)
       const cardBox = (await card(page, 'np-1').boundingBox())!
       const arrow = item(page, 'np-1').getByTestId('not-planned-pick')
       await expect(arrow).toHaveCSS('opacity', '1')
+      await expect(item(page, 'np-1').getByTestId('task-menu-button')).toHaveCount(0)
       const box = (await arrow.boundingBox())!
       expect(box.x + box.width).toBeLessThanOrEqual(cardBox.x + cardBox.width + 8)
       expect(box.x).toBeGreaterThan(cardBox.x + cardBox.width / 2)
@@ -1508,7 +1519,7 @@ test.describe('"Heute" on "Alle" lists everything planned for today (#797)', () 
       })
     }
 
-    test('planning a Wartet card from "Alle Aufgaben" flies it to its place in "Heute" behind the other Wartet cards, and its arrow flies it back (#815)', async ({ context, page }) => {
+    test('planning a Wartet card from "Alle Aufgaben" flies it to its place in "Heute" behind the other Wartet cards, and its card menu flies it back (#815, #1129)', async ({ context, page }) => {
       await seedLocalBoard(context, TODAY)
       await gotoAll(page)
       // The lookup of the card's new place must find it in Offen's list (where "Heute" lists the Wartet cards, #797): the
@@ -1521,16 +1532,14 @@ test.describe('"Heute" on "Alle" lists everything planned for today (#797)', () 
         setTimeout(() => done(null), 3000)
       }))
       const flying = flew()
-      await item(page, 'np-wait').hover()
-      await item(page, 'np-wait').getByTestId('not-planned-pick').click()
+      await planByMenu(page, item(page, 'np-wait'))
       expect(await flying).toBe('np-wait')
       await expect.poll(() => todayIds(page)).toEqual(['open-1', 'open-2', 'now-1', 'wait-1', 'wait-2', 'np-wait'])
       await atRest(page)
 
-      // and back with the arrow beside the card: it travels to "Alle Aufgaben"
+      // and back with the card menu: it travels to "Alle Aufgaben"
       const flyingBack = flew()
-      await openCard(page, 'wait-1').hover()
-      await openCard(page, 'wait-1').getByTestId('not-today-arrow').click()
+      await notTodayByMenu(page, openCard(page, 'wait-1'))
       expect(await flyingBack).toBe('wait-1')
       await expect.poll(() => stored(page, 'wait-1')).toEqual({ status: 2, notPlanned: true })
     })
@@ -1548,16 +1557,18 @@ test.describe('"Heute" on "Alle" lists everything planned for today (#797)', () 
       await expect.poll(() => stored(page, 'wait-1')).toEqual({ status: 2, notPlanned: true })
       await expect(item(page, 'wait-1').getByTestId('task-status-badge')).toHaveText('Wartet')
 
-      await item(page, 'wait-1').hover()
-      await item(page, 'wait-1').getByTestId('not-planned-pick').click()
+      await planByMenu(page, item(page, 'wait-1'))
       await expect.poll(() => todayIds(page)).toEqual(['open-1', 'open-2', 'now-1', 'wait-2', 'wait-1'])
       await expect.poll(() => stored(page, 'wait-1')).toEqual({ status: 2, notPlanned: false })
       await expect(badgeOf(page, 'wait-1')).toHaveText('Wartet')
 
-      // The arrow beside the card does the same as the drop (desktop); the Jetzt card has none
-      await expect(openCard(page, 'now-1').getByTestId('not-today-arrow')).toHaveCount(0)
-      await openCard(page, 'wait-2').hover()
-      await openCard(page, 'wait-2').getByTestId('not-today-arrow').click()
+      // The card menu does the same as the drop; the Jetzt card's menu has no "Nicht für heute planen"
+      await settleAnimations(page)
+      await openCard(page, 'now-1').locator('.task').click({ button: 'right' })
+      await expect(page.getByRole('menuitem', { name: 'Details öffnen' })).toBeVisible()
+      await expect(page.getByRole('menuitem', { name: 'Nicht für heute planen' })).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await notTodayByMenu(page, openCard(page, 'wait-2'))
       await expect.poll(() => stored(page, 'wait-2')).toEqual({ status: 2, notPlanned: true })
       await expect.poll(() => todayIds(page)).toEqual(['open-1', 'open-2', 'now-1', 'wait-1'])
 

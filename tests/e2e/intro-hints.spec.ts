@@ -185,8 +185,12 @@ async function answerHints(page: Page, ...ids: string[]) {
     for (const id of hintIds) app.$pinia._s.get('settings')!.answerIntroHint(id)
   }, ids)
 }
+/** Stacking of Heute (#1131: the `views` field; a board without it reads the legacy `grouping`) */
 const groupingEnabled = (page: Page) =>
-  page.evaluate(() => (JSON.parse(localStorage.getItem('board-store') ?? '{}') as { grouping?: { enabled?: boolean } }).grouping?.enabled ?? false)
+  page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('board-store') ?? '{}') as { views?: { today?: { stack?: { enabled?: boolean } } } | null, grouping?: { enabled?: boolean } }
+    return store.views ? store.views.today?.stack?.enabled ?? false : store.grouping?.enabled ?? false
+  })
 
 /** Two in Offen, one in Jetzt: the moment of "Weiter" (a card in Jetzt answers "Start" at once). */
 const WITH_JETZT = SEED_TASKS.filter((task) => task.status === 0 || task.status === 1)
@@ -229,7 +233,7 @@ test('"Auswahl": shows with four cards in Offen and Jetzt empty; "Karten stapeln
   await expect(hint(page)).toHaveAttribute('data-hint', 'start')
   await answerHints(page, 'start')
   await expect(hint(page)).toHaveAttribute('data-hint', 'auswahl')
-  await expect(hint(page)).toContainText('Viel zu tun?Gestapelt nach Thema oder Priorität wählst du leichter aus. Die Stapel findest du auch unter „Mehr“.')
+  await expect(hint(page)).toContainText('Viel zu tun?Gestapelt nach Thema oder Priorität wählst du leichter aus. Die Stapel findest du auch unter „Ansicht“.')
   expect(await groupingEnabled(page)).toBe(false)
 
   await page.getByTestId('intro-hint-stack').click()
@@ -517,7 +521,7 @@ test('the first open on "Alle": one note there, the planning note does not follo
   await page.goto('/all')
   await expect(hint(page)).toHaveAttribute('data-hint', 'welcome')
   await expect(page.getByTestId('intro-note-title')).toHaveText('Deine Aufgaben sind da')
-  await expect(hint(page)).toContainText('Fahre über eine Karte: Der Pfeil plant sie für heute ein.')
+  await expect(hint(page)).toContainText('Schiebe eine Karte nach „Für heute“ oder wähle in ihrem Menü (Rechtsklick) „Für heute einplanen“.')
   await expect(page.getByTestId('intro-hint-steps')).toHaveCount(0)
   await page.getByTestId('intro-hint-close').click()
   await expect(hint(page)).toHaveCount(0)

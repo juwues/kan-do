@@ -134,13 +134,34 @@
       "description": "“{running}” is running, “{waiting}” is waiting"
     },
     "focus": {
-      "trigger": "Topic",
-      "endNamed": "Clear topic: {topic}",
-      "chips": "By topic",
-      "chip": "{topic}, {n} task | {topic}, {n} tasks",
-      "pillLead": "Topic:",
+      "chip": "{topic}, {n} task | {topic}, {n} tasks"
+    },
+    "view": {
+      "trigger": "View",
+      "triggerChanged": "View, customized",
+      "filterHeading": "Filter",
+      "clearFilters": "Clear filters",
+      "topic": "Topic",
+      "topicAll": "All topics",
+      "topicCount": "{n} topics",
+      "priority": "Priority",
+      "showHeading": "Show",
+      "group": "Group",
+      "laneOff": "Off",
+      "laneSource": "Storage location",
+      "noTopic": "No topic",
+      "noActivity": "No activity",
+      "linkOff": "Link with {place}",
+      "linkHintOff": "{place} then takes over this view.",
+      "linkOn": "Today and All linked",
+      "linkHintOn": "Changes apply to both. Turned off, each keeps this view.",
+      "pillTopic": "Topic: {values}",
+      "pillPriority": "Priority: {values}",
       "hidden": "{n} hidden",
-      "end": "Clear topic"
+      "clearTopic": "Clear topic filter",
+      "clearPriority": "Clear priority filter",
+      "placeToday": "Today",
+      "placeAll": "All"
     },
     "notPlanned": {
       "title": "All tasks",
@@ -204,7 +225,7 @@
       },
       "auswahl": {
         "title": "A lot to do?",
-        "text": "Stacked by topic or priority, picking is easier. You'll also find stacks under “{more}”."
+        "text": "Stacked by topic or priority, picking is easier. You'll also find stacks under “{view}”."
       },
       "abschluss": {
         "title": "Done for today?",
@@ -233,7 +254,7 @@
         "title": "Your tasks are here",
         "today": "They're under All. Pick there what you take on today. “Today” in the navigation then shows only that.",
         "all": {
-          "desktop": "Everything on your plate is here. Hover over a card: the arrow plans it for today. When you're ready to start, switch to “Today” in the navigation.",
+          "desktop": "Everything on your plate is here. Drag a card to “For today” or choose “Plan for today” in its menu (right-click). When you're ready to start, switch to “Today” in the navigation.",
           "phone": "Everything on your plate is here. The arrow on a card plans it for today. When you're ready to start, switch to “Today” in the navigation."
         },
         "action": "Pick tasks"
@@ -275,7 +296,7 @@
     },
     "planNote": {
       "title": "Choose what's on today",
-      "description": "Move them into today's selection or press the arrow button. When you want to get started, switch to “Today” in the navigation.",
+      "description": "Move them into today's selection or choose “Plan for today” in a card's menu (right-click). When you want to get started, switch to “Today” in the navigation.",
       "line": "Choose what's on today. When you're ready to start, switch to “Today” in the navigation.",
       "close": "Close",
       "phoneText": "When you're ready to start, switch to “Today” in the navigation."
@@ -420,12 +441,20 @@
       "openIn": "Open in {source}",
       "menuLabel": "Task menu",
       "tabDetails": "Details",
+      "statusTrigger": "Status: {status}",
       "tabsLabel": "Section",
       "tabNotesFilled": "written",
       "adhocBadge": "Came up on the spot"
     },
-    "timeStats": {
-      "remaining": "{time} left"
+    "timeTracking": {
+      "label": "Time",
+      "used": "{spent} of {box} used",
+      "tracked": "{spent} tracked",
+      "changeSpent": "Change time spent",
+      "changeBox": "Change timebox",
+      "boxField": "Timebox in minutes",
+      "over": "{time} over the timebox",
+      "custom": "Custom"
     },
     "form": {
       "titlePlaceholder": "Name your task…",
@@ -522,7 +551,7 @@
       "deleted": "Subtask deleted",
       "add": "Add subtask",
       "addPlaceholder": "New subtask",
-      "empty": "No subtasks yet.",
+      "empty": "No subtasks yet",
       "emptyHint": "Break the task into small steps, and the first one can be tiny.",
       "suggest": "Suggest steps",
       "allDone": "All subtasks are done. Is the task done too?",
@@ -1090,6 +1119,10 @@
       "help": "Makes everything in Kan-do larger or smaller.",
       "helpDesktop": "Makes everything in Kan-do larger or smaller. {key} + Plus and {key} + Minus do the same.",
       "standard": "{percent} (default)"
+    },
+    "sourceOnCard": {
+      "label": "Show storage location on cards",
+      "help": "An icon on each card shows where the task is stored. Only when your tasks come from more than one storage location."
     },
     "introHints": {
       "heading": "Quick guide",

@@ -41,6 +41,7 @@ import {
   WORST_CASE_FOOTER_TASKS,
   type SeedCarryOver,
   type SeedTask,
+  enableSourceOnCard,
 } from './helpers/seed'
 
 // Baselines in tests/e2e/snapshots/ are rendered on macOS (snapshotPathTemplate has no
@@ -608,6 +609,7 @@ test.describe('stacks: dragging a whole stack', () => {
 test.describe('pending sync: Notion unreachable', () => {
   test.beforeEach(async ({ context, page }) => {
     await seedMixedBoard(context)
+    await enableSourceOnCard(context)
     await context.addInitScript(() => {
       const raw = localStorage.getItem('tasks-store')
       if (raw) {
@@ -689,6 +691,7 @@ const MIXED_VR_TASKS: SeedTask[] = [
 test.describe('mixed board: source icons (#323)', () => {
   test.beforeEach(async ({ context, page }) => {
     await seedMixedBoard(context, MIXED_VR_TASKS)
+    await enableSourceOnCard(context)
     await page.route('**/api/notion/**', (route) => route.abort('connectionrefused'))
   })
 
@@ -731,6 +734,7 @@ test.describe('worst-case card footer (#323)', () => {
 
       test('timebox chip, source icon and cloud, 6+ carry-over dots, priority', async ({ context, page }) => {
         await seedMixedBoard(context, WORST_CASE_FOOTER_TASKS, { carryOverByTaskId: WORST_CASE_FOOTER_CARRY_OVER })
+        await enableSourceOnCard(context)
         await page.route('**/api/notion/**', (route) => route.abort('connectionrefused'))
         await page.goto('/tasks')
         const card = page.locator(`.task[data-task-id="${WORST_CASE_FOOTER_ID}"]`)
@@ -903,6 +907,7 @@ for (const { size, viewport } of CORE_VIEWPORTS) {
       // No Jetzt task at 390, so the board opens on Offen (kd#191): a swipe there would give the refused sync time to mark the source
       // unreachable, and an unreachable source queues the task without the create call this state waits in
       await seedMixedBoard(context, size === '390' ? MIXED_VR_TASKS.filter(task => task.status !== 1) : MIXED_VR_TASKS)
+      await enableSourceOnCard(context)
       const held: Route[] = []
       // Only create-task is held. The schema reads go through to the stub and every other call (the task query) hangs: it must
       // not answer, so the stub never swaps the seeded rows (#364), and it must not be refused either: a refused call marks the

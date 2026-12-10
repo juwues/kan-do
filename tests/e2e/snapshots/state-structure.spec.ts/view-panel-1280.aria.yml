@@ -1,0 +1,29 @@
+- region "Filtern":
+  - heading "Filtern" [level=2]
+  - paragraph: Thema
+  - group "Thema":
+    - button "Baustelle, 2 Aufgaben"
+    - button "Büro, 2 Aufgaben"
+  - paragraph: Priorität
+  - group "Priorität":
+    - button "Hoch"
+    - button "Normal"
+    - button "Niedrig"
+- separator
+- region "Anzeigen":
+  - heading "Anzeigen" [level=2]
+  - radiogroup "Gruppieren":
+    - radio "Aus" [checked]
+    - radio "Thema"
+    - radio "Aktivität"
+    - radio "Priorität"
+  - radiogroup "Karten stapeln":
+    - radio "Aus"
+    - radio "Thema" [checked]
+    - radio "Aktivität"
+    - radio "Priorität"
+  - paragraph: Stapelt ähnliche Aufgaben in den Spalten Offen, Wartet und Erledigt.
+- separator
+- switch "Mit Alle verknüpfen"
+- text: Mit Alle verknüpfen
+- paragraph: Alle übernimmt dann diese Ansicht.

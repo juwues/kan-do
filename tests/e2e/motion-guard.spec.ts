@@ -1,6 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
 import { completeNotionWizard } from './helpers/notionWizard'
 import { closeMore, openMore, openSettings } from './helpers/appNav'
+import { closeView, openView } from './helpers/boardView'
 import { atDaysAgo, SEED_TASKS, seedLocalBoard } from './helpers/seed'
 import { expectInstant, expectNoJumps, MAX_FRAME_MS, startAnimationLog, startFrames, type AllowedJump } from './helpers/frameSteps'
 
@@ -142,18 +143,20 @@ const FLOWS: Flow[] = [
     jumps: [{ match: /div\[task-notes(-column)?\]/, issue: '#870', why: 'the note turns from its text into the editor in place: its own height changes, nothing around it moves' }],
   },
   {
-    name: 'topic focus: open the chip row, pick a topic, end the focus (#608, #642)',
+    name: 'view filter: open the panel, pick a topic, end the filter at the pill (#608, #642, #1131)',
     url: '/tasks',
     run: async (page) => {
-      await page.getByTestId('focus-trigger').click()
-      await expect(page.getByTestId('focus-chips')).toBeVisible()
-      await page.waitForTimeout(300) // a person picks after the row has grown, not mid-growth
-      await page.getByTestId('focus-chip').first().click()
-      await expect(page.getByTestId('focus-pill')).toBeVisible()
+      const panel = await openView(page)
+      await page.waitForTimeout(300) // a person picks after the panel has opened
+      await panel.getByTestId('view-topic-chip').first().click()
+      await expect(page.getByTestId('focus-pill-topic')).toBeVisible()
       await page.waitForTimeout(300)
-      await page.getByTestId('focus-end').click()
+      await closeView(page)
+      await page.getByTestId('focus-end-topic').click()
       await expect(page.getByTestId('focus-bar')).toHaveCount(0)
     },
+    // The trigger's tooltip ("Ansicht") floats over the bar: reka places it on its first frame; nothing in the flow moves
+    jumps: [{ match: /div\.flex\.items-center\.gap-1 "Ansicht/, issue: '#1131', why: 'the view trigger\'s tooltip is a floating label placed on its first frame; the guard is for boxes in the flow' }],
   },
   {
     name: 'Gestern erledigt: open and close the list (#610)',
@@ -265,11 +268,11 @@ const FLOWS: Flow[] = [
     url: '/tasks',
     before: async (page) => {
       await push(page, '/tasks/seed-open-1')
-      await expect(page.getByTestId('task-status-select')).toBeVisible()
+      await expect(page.getByTestId('task-status-symbol')).toBeVisible()
       await page.waitForTimeout(1200) // the sheet's own opening first
     },
     run: async (page) => {
-      const status = page.getByTestId('task-status-select')
+      const status = page.getByTestId('task-status-symbol')
       await status.click()
       await page.getByRole('option', { name: 'Wartet', exact: true }).click()
       await page.waitForTimeout(450)
@@ -281,17 +284,29 @@ const FLOWS: Flow[] = [
     },
   },
   {
-    name: 'Karten stapeln on, another group-by, off (#610)',
+    name: 'Karten stapeln on, another group-by, off (#610, since #1131 one choice in the view panel)',
     url: '/tasks',
     run: async (page) => {
-      const panel = await openMore(page)
-      await panel.getByTestId('more-stack').click()
+      const panel = await openView(page)
+      await panel.getByTestId('view-stack-topic').click()
       await page.waitForTimeout(400)
-      await panel.getByTestId('more-group-by').getByRole('button').nth(1).click()
+      await panel.getByTestId('view-stack-activity').click()
       await page.waitForTimeout(400)
-      await panel.getByTestId('more-stack').click()
+      await panel.getByTestId('view-stack-off').click()
       await page.waitForTimeout(400)
-      await closeMore(page)
+      await closeView(page)
+    },
+  },
+  {
+    name: 'lanes in Offen on and off (#1131)',
+    url: '/tasks',
+    run: async (page) => {
+      const panel = await openView(page)
+      await panel.getByTestId('view-lane-priority').click()
+      await page.waitForTimeout(400)
+      await panel.getByTestId('view-lane-off').click()
+      await page.waitForTimeout(400)
+      await closeView(page)
     },
   },
   {
@@ -508,14 +523,14 @@ test.describe('the board glide', () => {
   test('turning stacking on glides the cards, and a pointerdown ends the glide at once', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/tasks')
-    const panel = await openMore(page)
+    const panel = await openView(page)
     await page.waitForTimeout(400)
     const counts = await page.evaluate(async () => {
       const count = () => document.getAnimations().filter((a) => {
         const frames = (a.effect as KeyframeEffect | null)?.getKeyframes() ?? []
         return frames.some(f => String((f as { transform?: string }).transform ?? '').startsWith('translate('))
       }).length
-      ;(document.querySelector('[data-testid="more-stack"]') as HTMLElement).click()
+      ;(document.querySelector('[data-testid="view-stack-topic"]') as HTMLElement).click()
       await new Promise(resolve => setTimeout(resolve, 30))
       const during = count()
       window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
@@ -523,16 +538,16 @@ test.describe('the board glide', () => {
     })
     expect(counts.during, 'cards travel to their stacks').toBeGreaterThan(0)
     expect(counts.after, 'a press ends the glide').toBe(0)
-    await expect(panel.getByTestId('more-stack')).toBeVisible()
+    await expect(panel.getByTestId('view-stack-topic')).toHaveAttribute('aria-checked', 'true')
   })
 
   test('reduced motion: nothing travels', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/tasks')
-    const panel = await openMore(page)
+    const panel = await openView(page)
     await page.waitForTimeout(400)
-    await panel.getByTestId('more-stack').click()
-    await expect(panel.getByTestId('more-group-by')).toBeVisible()
+    await panel.getByTestId('view-stack-topic').click()
+    await expect(panel.getByTestId('view-stack-topic')).toHaveAttribute('aria-checked', 'true')
     expect(await travelling(page)).toBe(0)
   })
 })

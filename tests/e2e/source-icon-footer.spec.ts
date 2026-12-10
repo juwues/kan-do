@@ -3,6 +3,7 @@ import {
   seedLocalBoard,
   seedMixedBoard,
   seedNotionBoard,
+  enableSourceOnCard,
   MIXED_SEED_TASKS,
   SEED_TASKS,
   WORST_CASE_FOOTER_CARRY_OVER,
@@ -10,7 +11,7 @@ import {
   WORST_CASE_FOOTER_TASKS,
   type SeedTask,
 } from './helpers/seed'
-import { openMore } from './helpers/appNav'
+import { openView } from './helpers/boardView'
 import { openAddSheet } from './helpers/addSheet'
 import { measureMarkContrast } from './helpers/contrast'
 
@@ -48,8 +49,30 @@ async function box(locator: Locator) {
 }
 
 test.describe('source icon: shown on a mixed board only', () => {
+  test('#1129: off by default: a mixed board shows no icon until "Speicherort auf Karten zeigen" is on in the settings, and none once it is off again', async ({ context, page }) => {
+    await seedMixedBoard(context, undefined, { once: true })
+    await page.goto('/tasks')
+    await expect(page.locator('.task[data-task-id]').first()).toBeVisible()
+    await expect(sourceIcon(page)).toHaveCount(0)
+    await page.goto('/settings?tab=board')
+    const toggle = page.getByRole('switch', { name: 'Speicherort auf Karten zeigen' })
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await expect(toggle).toHaveAccessibleDescription(/Nur wenn deine Aufgaben aus mehreren Speicherorten kommen/)
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await page.goto('/tasks')
+    await expect(sourceIcon(page).first()).toBeVisible()
+    await page.goto('/settings?tab=board')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await page.goto('/tasks')
+    await expect(page.locator('.task[data-task-id]').first()).toBeVisible()
+    await expect(sourceIcon(page)).toHaveCount(0)
+  })
+
   test('every card of a mixed board has one, in all four columns, named after its source, except under the Jetzt bar', async ({ context, page }) => {
     await seedMixedBoard(context)
+    await enableSourceOnCard(context)
     await page.goto('/tasks')
     await expect(card(page, 'local-open-1')).toBeVisible()
 
@@ -71,6 +94,7 @@ test.describe('source icon: shown on a mixed board only', () => {
 
   test('a Local-only board shows no icon', async ({ context, page }) => {
     await seedLocalBoard(context)
+    await enableSourceOnCard(context)
     await page.goto('/tasks')
     await expect(card(page, SEED_TASKS[0]!.id)).toBeVisible()
     await expect(sourceIcon(page)).toHaveCount(0)
@@ -78,6 +102,7 @@ test.describe('source icon: shown on a mixed board only', () => {
 
   test('a Notion-only board shows no icon', async ({ context, page }) => {
     await seedNotionBoard(context)
+    await enableSourceOnCard(context)
     await page.goto('/tasks')
     await expect(page.locator('.task').first()).toBeVisible()
     await expect(sourceIcon(page)).toHaveCount(0)
@@ -85,6 +110,7 @@ test.describe('source icon: shown on a mixed board only', () => {
 
   test('a connected but empty second source shows no icon (Notion connected, only Local tasks)', async ({ context, page }) => {
     await seedMixedBoard(context, MIXED_SEED_TASKS.filter((t) => t.source === 'local'))
+    await enableSourceOnCard(context)
     await blockNotion(page)
     await page.goto('/tasks')
     await expect(card(page, 'local-open-1')).toBeVisible()
@@ -93,6 +119,7 @@ test.describe('source icon: shown on a mixed board only', () => {
 
   test('"Alle" on a one-source board shows no icon in either column (#609)', async ({ context, page }) => {
     await seedLocalBoard(context, SEED_TASKS.map((t, i) => (i === 0 ? { ...t, status: 0, notPlanned: true } : t)))
+    await enableSourceOnCard(context)
     await page.goto('/all')
     await expect(page.getByTestId('not-planned').locator('.task')).toHaveCount(1)
     await expect(page.locator('#column-open .task').first()).toBeVisible()
@@ -101,6 +128,7 @@ test.describe('source icon: shown on a mixed board only', () => {
 
   test('"Alle" on a mixed board shows the icon on every card of both columns (#609)', async ({ context, page }) => {
     await seedMixedBoard(context, MIXED_SEED_TASKS.map((t) => (t.id === 'local-open-1' ? { ...t, status: 0, notPlanned: true } : t)))
+    await enableSourceOnCard(context)
     await page.goto('/all')
     const side = page.getByTestId('not-planned')
     await expect(side.locator('.task')).toHaveCount(1)
@@ -114,6 +142,7 @@ test.describe('source icon: shown on a mixed board only', () => {
 
   test('the add sheet draft card has none', async ({ context, page }) => {
     await seedMixedBoard(context)
+    await enableSourceOnCard(context)
     await page.goto('/tasks')
     await expect(card(page, 'local-open-1')).toBeVisible()
     await openAddSheet(page)
@@ -125,6 +154,7 @@ test.describe('source icon: shown on a mixed board only', () => {
 
   test('in Jetzt the bar spans the whole footer and hides the icon (#471, #704)', async ({ context, page }) => {
     await seedMixedBoard(context, MIXED_SEED_TASKS.map((t) => (t.id === 'page-2' ? { ...t, timeBoxSeconds: 1800, timeSpentSeconds: 600 } : t)))
+    await enableSourceOnCard(context)
     await blockNotion(page)
     await page.goto('/tasks')
     const jetzt = card(page, 'page-2')
@@ -149,6 +179,7 @@ for (const { name, viewport } of [{ name: '1280px', viewport: DESKTOP }, { name:
 
     test('stays on one row, keeps the right group clear and does not grow the card', async ({ context, page, browser }) => {
       await seedMixedBoard(context, WORST_CASE_FOOTER_TASKS, { carryOverByTaskId: WORST_CASE_FOOTER_CARRY_OVER })
+      await enableSourceOnCard(context)
       await blockNotion(page)
       await page.goto('/tasks')
       const worst = card(page, WORST_CASE_FOOTER_ID)
@@ -196,6 +227,7 @@ for (const { name, viewport } of [{ name: '1280px', viewport: DESKTOP }, { name:
       const soloContext = await browser.newContext({ viewport })
       const solo = await soloContext.newPage()
       await seedMixedBoard(soloContext, WORST_CASE_FOOTER_TASKS.filter((t) => t.source === 'notion'), { carryOverByTaskId: WORST_CASE_FOOTER_CARRY_OVER })
+      await enableSourceOnCard(soloContext)
       await blockNotion(solo)
       await solo.goto('/tasks')
       const soloCard = card(solo, WORST_CASE_FOOTER_ID)
@@ -210,6 +242,7 @@ for (const { name, viewport } of [{ name: '1280px', viewport: DESKTOP }, { name:
       // Narrower than the worst-case card needs: the footer overflows and the lead group has to shrink
       await page.setViewportSize({ width: 280, height: 700 })
       await seedMixedBoard(context, WORST_CASE_FOOTER_TASKS, { carryOverByTaskId: WORST_CASE_FOOTER_CARRY_OVER })
+      await enableSourceOnCard(context)
       await blockNotion(page)
       await page.goto('/tasks')
       const chip = card(page, WORST_CASE_FOOTER_ID).getByTestId('task-progress-chip')
@@ -222,6 +255,7 @@ for (const { name, viewport } of [{ name: '1280px', viewport: DESKTOP }, { name:
     test('the same card inside a stack keeps the footer on one row', async ({ context, page }) => {
       const stacked = WORST_CASE_FOOTER_TASKS.map((t) => ({ ...t, topic: 'Backend' }))
       await seedMixedBoard(context, stacked, { carryOverByTaskId: WORST_CASE_FOOTER_CARRY_OVER, grouping: { enabled: true, key: 'topic' } })
+      await enableSourceOnCard(context)
       await blockNotion(page)
       await page.goto('/tasks')
       const stack = page.locator('#column-open-list .task-stack')
@@ -249,6 +283,7 @@ test.describe('grouping on a mixed board', () => {
       task({ id: 'n1', title: 'Notion API', status: 0, topic: 'Backend', source: 'notion', externalId: 'n1' }),
     ]
     await seedMixedBoard(context, tasks, { grouping: { enabled: true, key: 'topic' } })
+    await enableSourceOnCard(context)
     await blockNotion(page)
     await page.goto('/tasks')
     const stack = page.locator('#column-open-list .task-stack')
@@ -267,14 +302,13 @@ test.describe('grouping on a mixed board', () => {
         },
       },
     })
+    await enableSourceOnCard(context)
     await page.goto('/tasks')
     await expect(card(page, 'local-open-1')).toBeVisible()
-    const options = (await openMore(page)).getByRole('group', { name: 'Gruppieren nach' }).getByRole('button')
-    await expect(options).toHaveCount(3)
-    await expect(options.nth(0)).toHaveText('Thema')
-    await expect(options.nth(0)).toHaveAttribute('aria-pressed', 'true') // the persisted custom key is not offered: the board shows the first option
-    await expect(options.nth(1)).toHaveText('Aktivität')
-    await expect(options.nth(2)).toHaveText('Priorität')
+    // "Karten stapeln" is one segmented choice since #1131 round 2, "Aus" its first option
+    const options = (await openView(page)).getByRole('radiogroup', { name: 'Karten stapeln' }).getByRole('radio')
+    await expect(options).toHaveText(['Aus', 'Thema', 'Aktivität', 'Priorität'])
+    await expect(options.nth(1)).toHaveAttribute('aria-checked', 'true') // the persisted custom key is not offered: the board shows the first property
   })
 
   test('a Notion-only board keeps its custom property option', async ({ context, page }) => {
@@ -284,11 +318,13 @@ test.describe('grouping on a mixed board', () => {
           customProperties: [{ name: 'Bereich', type: 'select', enabled: true, key: 'bereich' }],
       },
     })
+    await enableSourceOnCard(context)
     await page.goto('/tasks')
     await expect(page.locator('.task').first()).toBeVisible()
-    const panel = await openMore(page)
-    await panel.getByRole('switch', { name: /Karten stapeln/ }).click()
-    await expect(panel.getByRole('group', { name: 'Gruppieren nach' }).getByRole('button')).toHaveCount(4)
+    const panel = await openView(page)
+    // Aus, Thema, Aktivität, Priorität and the custom property "Bereich"
+    await expect(panel.getByRole('radiogroup', { name: 'Karten stapeln' }).getByRole('radio')).toHaveCount(5)
+    await expect(panel.getByRole('radiogroup', { name: 'Karten stapeln' }).getByRole('radio').nth(4)).toHaveText('Bereich')
   })
 })
 
@@ -297,6 +333,7 @@ test.describe('the quiet footer slots reach 3:1 (#1101, WCAG 1.4.11)', () => {
 
   test('source icon, cloud and carry-over dots each read at least 3:1 on the card and stay lighter than the footer text ink', async ({ context, page }) => {
     await seedMixedBoard(context, WORST_CASE_FOOTER_TASKS, { carryOverByTaskId: WORST_CASE_FOOTER_CARRY_OVER })
+    await enableSourceOnCard(context)
     await blockNotion(page)
     await page.goto('/tasks')
     const worst = card(page, WORST_CASE_FOOTER_ID)

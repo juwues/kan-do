@@ -1,25 +1,29 @@
 - dialog "Konzept ausarbeiten":
   - heading "Konzept ausarbeiten" [level=2]
   - button "Schließen"
+  - 'combobox "Status: Offen"'
   - 'button "Titel: Konzept ausarbeiten"'
   - button "Aufgabenmenü"
+  - text: Priorität
+  - 'button "Priorität: Normal"'
+  - text: Thema
+  - 'button "Thema: Design"'
+  - text: Aktivität
+  - 'button "Aktivität: Planung"'
+  - text: Zeit
+  - paragraph:
+    - 'button "Aufgewendete Zeit ändern: 0 min"'
+    - text: erfasst
+  - group "Timebox hinzufügen?":
+    - paragraph: Timebox hinzufügen?
+    - button /\d+ min/
+    - button /\d+ min/
+    - button /\d+ min/
+    - button "Eigene Dauer"
   - tablist "Bereich":
-    - tab "Details" [selected]
     - tab "Teilaufgaben"
-    - tab "Notiz vorhanden"
-  - tabpanel "Details":
-    - text: Status
-    - 'button "Status: Offen"'
-    - text: Heute
-    - switch "Für heute eingeplant" [checked]
-    - text: Für heute eingeplant Thema
-    - 'button "Thema: Design"'
-    - text: Aktivität
-    - 'button "Aktivität: Planung"'
-    - text: Priorität
-    - 'button "Priorität: Normal"'
-    - text: Timebox
-    - 'button "Timebox: + hinzufügen"'
-    - text: Geplante Dauer in Minuten Aufgewendet
-    - 'button "Aufgewendete Zeit: + hinzufügen"'
+    - tab "Notiz vorhanden" [selected]
+  - tabpanel "Notiz vorhanden":
+    - 'button "Notiz: Entwurf bis Ende der Woche fertigstellen."'
+    - paragraph: Entwurf bis Ende der Woche fertigstellen.
   - paragraph: "/Lokal Erstellt: \\d+\\.\\d+\\.\\d+/"

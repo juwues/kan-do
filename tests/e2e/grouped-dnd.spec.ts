@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { seedLocalBoard, type SeedTask } from './helpers/seed'
 import { pickUp } from './helpers/dnd'
-import { closeMore, openMore } from './helpers/appNav'
+import { closeView, openView } from './helpers/boardView'
 
 /**
  * Drag-and-drop in grouped columns (#135). Grouped columns render ungrouped cards first, then
@@ -170,12 +170,13 @@ test('stack by activity (#505): the chip stacks tasks of one activity, ignores t
   await expect(card(page, 'n1')).toBeVisible()
   await expect(openList(page).locator('.task-stack')).toHaveCount(0)
 
-  const panel = await openMore(page)
-  const chips = panel.getByRole('group', { name: 'Gruppieren nach' }).getByRole('button')
-  await expect(chips).toHaveText(['Thema', 'Aktivität', 'Priorität'])
-  await chips.getByText('Aktivität').click()
-  await expect(panel.getByRole('button', { name: 'Aktivität' })).toHaveAttribute('aria-pressed', 'true')
-  await closeMore(page)
+  const panel = await openView(page)
+  // "Karten stapeln" is one segmented choice since #1131 round 2: a radio group with "Aus" as its first option
+  const options = panel.getByRole('radiogroup', { name: 'Karten stapeln' }).getByRole('radio')
+  await expect(options).toHaveText(['Aus', 'Thema', 'Aktivität', 'Priorität'])
+  await options.filter({ hasText: 'Aktivität' }).click()
+  await expect(options.filter({ hasText: 'Aktivität' })).toHaveAttribute('aria-checked', 'true')
+  await closeView(page)
 
   const stack = openList(page).locator('.task-stack')
   await expect(stack).toHaveCount(1)

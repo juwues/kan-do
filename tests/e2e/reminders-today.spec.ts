@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { seedRemindersBoard, dayKeyDaysAhead } from './helpers/seed'
 import { measureMarkContrast } from './helpers/contrast'
+import { notTodayByMenu, planByMenu } from './helpers/planMenu'
 import { persistedStores, setReminderDue, stubState } from './helpers/tauriStub'
 import type { ReminderStub, TauriStubState } from './helpers/tauriStub'
 
@@ -55,7 +56,7 @@ test.describe('Apple Reminders: today sync (#553)', () => {
 
   test('planning writes today, keeps the time, names the old date; Rückgängig restores it and puts the task back', async ({ page }) => {
     await page.goto('/all')
-    await heldCard(page, 'Später fällig').getByTestId('not-planned-pick').click()
+    await planByMenu(page, heldCard(page, 'Später fällig'))
     await expect(openList(page).getByText('Später fällig')).toBeVisible()
 
     await expect.poll(() => stubDue(page, 'r-future')).toEqual({ date: TODAY, time: '09:30' })
@@ -71,18 +72,18 @@ test.describe('Apple Reminders: today sync (#553)', () => {
 
   test('a past date is replaced and a reminder without a date becomes today, without a time', async ({ page }) => {
     await page.goto('/all')
-    await heldCard(page, 'Längst fällig').getByTestId('not-planned-pick').click()
+    await planByMenu(page, heldCard(page, 'Längst fällig'))
     await expect.poll(() => stubDue(page, 'r-past')).toEqual({ date: TODAY, time: null })
     await expect(toastText(page, `statt ${readable(PAST)}, ohne Uhrzeit.`)).toBeVisible()
 
-    await heldCard(page, 'Ohne Datum').getByTestId('not-planned-pick').click()
+    await planByMenu(page, heldCard(page, 'Ohne Datum'))
     await expect.poll(() => stubDue(page, 'r-none')).toEqual({ date: TODAY, time: null })
     await expect(toastText(page, 'In Apple Erinnerungen jetzt heute, ohne Uhrzeit.')).toBeVisible()
   })
 
   test('a recurring reminder is planned without a write; the toast says the date stays', async ({ page }) => {
     await page.goto('/all')
-    await heldCard(page, 'Jede Woche').getByTestId('not-planned-pick').click()
+    await planByMenu(page, heldCard(page, 'Jede Woche'))
     await expect(openList(page).getByText('Jede Woche')).toBeVisible()
     await expect(toastText(page, 'Das Datum bleibt, die Aufgabe wiederholt sich.')).toBeVisible()
     expect(await calls(page, 'reminders_set_due')).toEqual([])
@@ -94,11 +95,11 @@ test.describe('Apple Reminders: today sync (#553)', () => {
 
   test('putting a task back writes nothing; the toast offers the old date once, tapping it restores', async ({ page }) => {
     await page.goto('/all')
-    await heldCard(page, 'Später fällig').getByTestId('not-planned-pick').click()
+    await planByMenu(page, heldCard(page, 'Später fällig'))
     await expect.poll(() => stubDue(page, 'r-future')).toEqual({ date: TODAY, time: '09:30' })
     const writes = (await calls(page, 'reminders_set_due')).length
 
-    await openList(page).locator('.task-wrapper', { hasText: 'Später fällig' }).getByTestId('not-today-arrow').click({ force: true })
+    await notTodayByMenu(page, openList(page).locator('.task-wrapper', { hasText: 'Später fällig' }))
     await expect(heldCard(page, 'Später fällig')).toBeVisible()
     await expect(toastText(page, 'In Apple Erinnerungen steht sie weiter auf heute.')).toBeVisible()
     await expect(toastButton(page, `Altes Datum zurück: ${readable(FUTURE)}`)).toBeVisible()
@@ -116,9 +117,9 @@ test.describe('Apple Reminders: today sync (#553)', () => {
 
   test('the offer on the put-back toast writes the old date and the task stays in "Alle Aufgaben"', async ({ page }) => {
     await page.goto('/all')
-    await heldCard(page, 'Später fällig').getByTestId('not-planned-pick').click()
+    await planByMenu(page, heldCard(page, 'Später fällig'))
     await expect.poll(() => stubDue(page, 'r-future')).toEqual({ date: TODAY, time: '09:30' })
-    await openList(page).locator('.task-wrapper', { hasText: 'Später fällig' }).getByTestId('not-today-arrow').click({ force: true })
+    await notTodayByMenu(page, openList(page).locator('.task-wrapper', { hasText: 'Später fällig' }))
     await toastButton(page, `Altes Datum zurück: ${readable(FUTURE)}`).click()
     await expect.poll(() => stubDue(page, 'r-future')).toEqual({ date: FUTURE, time: '09:30' })
     await expect(heldCard(page, 'Später fällig')).toBeVisible()

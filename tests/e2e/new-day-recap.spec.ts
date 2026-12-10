@@ -1,8 +1,10 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { settleAnimations } from './helpers/settle'
+import { moveByMenuKeys, notTodayByMenu, planByMenu } from './helpers/planMenu'
 import { appNav, goToPlace, openDayClose, openMore, openSettings } from './helpers/appNav'
 import { expectContrast } from './helpers/contrast'
+import { pickLanes, pickTopic } from './helpers/boardView'
 import { clippedBy, expectStageCentred, expectStageFits } from './helpers/recapStage'
 import {
   MIXED_SEED_TASKS, atDaysAgo, dayKeyDaysAgo, newDayBackTasks, newDayTasks, seedAfterMidnight, seedDayRecapStore, seedMixedBoard, seedNewDayBoard,
@@ -1089,7 +1091,7 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await appNav(page).getByTestId('app-nav-place-all').click()
     await expect(page).toHaveURL(/\/all$/)
     await expect(page.getByTestId('app-nav-continue')).toHaveCount(0)
-    await side(page).locator('[data-not-planned-id="nd-open-2"]').getByTestId('not-planned-pick').click()
+    await planByMenu(page, side(page).locator('[data-not-planned-id="nd-open-2"]'))
     await expect.poll(() => openIds(page)).toEqual(['nd-open-2'])
     await page.reload()
     await expect(board(page)).toBeVisible()
@@ -1110,9 +1112,9 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await expect(page.getByTestId('nps-group-count')).toHaveCount(0)
     await expect(block(page)).not.toContainText(/\d+ (Aufgabe|Aufgaben|task|tasks)/)
     await expect.poll(() => groupIds(page, 'panel')).toHaveLength(4)
-    await side(page).locator('[data-not-planned-id="nd-open-2"]').getByTestId('not-planned-pick').click()
+    await planByMenu(page, side(page).locator('[data-not-planned-id="nd-open-2"]'))
     await expect.poll(() => groupIds(page, 'panel')).toHaveLength(3)
-    for (const id of ['nd-now-1', 'nd-open-1', 'nd-waiting-1']) await side(page).locator(`[data-not-planned-id="${id}"]`).getByTestId('not-planned-pick').click()
+    for (const id of ['nd-now-1', 'nd-open-1', 'nd-waiting-1']) await planByMenu(page, side(page).locator(`[data-not-planned-id="${id}"]`))
     await expect(block(page)).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 3 })).toHaveCount(0)
     await expect.poll(() => groupIds(page, 'others')).toEqual(['nd-held-1'])
@@ -1158,9 +1160,26 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await block(page).getByTestId('nps-group-plan-all').focus()
     await page.keyboard.press('Enter')
     await expect(block(page)).toHaveCount(0)
-    await expect(side(page).locator('[data-not-planned-id="nd-held-1"]').getByTestId('not-planned-pick')).toBeFocused()
+    await expect(side(page).locator('[data-not-planned-id="nd-held-1"] .not-planned__card')).toBeFocused()
     // a single announcement for the whole block, not the last task's title
     await expect(page.getByTestId('plan-announcement')).toHaveText('4 Aufgaben sind für heute geplant.')
+  })
+
+  test('with groups on "Alle" every task below the block is one card, and keyboard focus after "Alle für heute einplanen" lands on a shown card (#1131 hardening)', async ({ page, context }) => {
+    await seedNewDayBoard(context, { tasks: newDayBackTasks() })
+    await page.goto('/tasks')
+    await planButton(page).click()
+    await settled(page)
+    await pickLanes(page, 'topic')
+    // One sortable per task (.claude/rules/drag-and-drop.md "Place Alle"): the list without groups must not hold a hidden copy
+    await expect(side(page).locator('[data-not-planned-id="nd-held-1"]')).toHaveCount(1)
+    await block(page).getByTestId('nps-group-plan-all').focus()
+    await page.keyboard.press('Enter')
+    await expect(block(page)).toHaveCount(0)
+    for (const id of ['nd-held-1', 'nd-open-1', 'nd-open-2']) await expect(side(page).locator(`[data-not-planned-id="${id}"]`)).toHaveCount(id === 'nd-held-1' ? 1 : 0)
+    const focused = side(page).locator('[data-not-planned-id="nd-held-1"] .not-planned__card')
+    await expect(focused).toBeFocused()
+    await expect(focused).toBeVisible()
   })
 
   test('at 390 px the quiet button stays in the title row with the short text, and the title row is evenly padded (#741)', async ({ page, context }) => {
@@ -1190,7 +1209,7 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await page.goto('/tasks')
     await planButton(page).click()
     await settled(page)
-    await side(page).locator('[data-not-planned-id="nd-waiting-1"]').getByTestId('not-planned-pick').click()
+    await planByMenu(page, side(page).locator('[data-not-planned-id="nd-waiting-1"]'))
     await expect.poll(() => groupIds(page, 'panel')).toEqual(['nd-now-1', 'nd-open-2', 'nd-open-1'])
     expect(await openIds(page)).toEqual([])
     expect(await storedTask(page, 'nd-waiting-1')).toMatchObject({ status: 2 })
@@ -1387,10 +1406,7 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await startButton(page).click()
     await expect(page).toHaveURL(/\/all$/)
     // the funnel has cards to filter only under "Alle" (Heute's Offen is empty): the focus is set there
-    const focusOn = async (topic: string) => {
-      await page.getByTestId('focus-trigger').click()
-      await page.getByTestId('focus-chip').filter({ hasText: topic }).click()
-    }
+    const focusOn = async (topic: string) => pickTopic(page, topic)
     await expect.poll(() => groupIds(page, 'panel')).toHaveLength(4)
     // the focus leaves one task of the group: the sentence says one, and "Alle" shows exactly that one
     await focusOn('Büro')
@@ -1400,7 +1416,7 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await expect(page).toHaveURL(/\/all$/)
     await expect.poll(() => groupIds(page, 'panel')).toEqual(['nd-open-1'])
     // the focus leaves none of the group (a task that was held before matches): no sentence, no link to nothing
-    await page.getByTestId('focus-trigger').click() // the funnel ends the focus that is on
+    await focusOn('Büro') // several topics filter as any: take Büro off, Garten on
     await focusOn('Garten')
     await goToPlace(page, 'Heute')
     await expect(sentence(page)).toHaveCount(0)
@@ -1415,8 +1431,7 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await expect(page).toHaveURL(/\/all$/)
     await expect.poll(() => groupIds(page, 'panel')).toHaveLength(4)
     // the focus leaves only the former Wartet task: the sentence says one and "Alle" shows exactly that card
-    await page.getByTestId('focus-trigger').click()
-    await page.getByTestId('focus-chip').filter({ hasText: 'Garten' }).click()
+    await pickTopic(page, 'Garten')
     await goToPlace(page, 'Heute')
     await expect(sentence(page)).toHaveText('Eine Aufgabe von gestern liegt unter Alle.')
     await sentence(page).getByRole('link', { name: 'Alle' }).click()
@@ -1504,15 +1519,13 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await page.goto('/all')
     await startButton(page).click()
     await expect.poll(() => groupIds(page, 'panel')).toHaveLength(4)
-    await page.getByTestId('focus-trigger').click()
-    await page.getByTestId('focus-chip').filter({ hasText: 'Keller' }).click()
+    await pickTopic(page, 'Keller')
     await expect(block(page)).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 3 })).toHaveCount(0)
     await expect.poll(() => groupIds(page, 'others')).toEqual(['nd-held-1'])
     // only what was waiting matches: it is the block's one card
-    await page.getByTestId('focus-trigger').click()
-    await page.getByTestId('focus-trigger').click()
-    await page.getByTestId('focus-chip').filter({ hasText: 'Garten' }).click()
+    await pickTopic(page, 'Keller')
+    await pickTopic(page, 'Garten')
     await expect(block(page)).toBeVisible()
     await expect.poll(() => groupIds(page, 'panel')).toEqual(['nd-waiting-1'])
   })
@@ -1553,18 +1566,17 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
     await expect(side(page).locator('[data-testid="not-planned-list-others"] .task-title-text').first()).toHaveText('Fenster ausmessen')
   })
 
-  test('the pick moves keyboard focus on across the panels and the plain list', async ({ page, context }) => {
+  test('planning by the card menu\'s keys moves keyboard focus on across the panels and the plain list (#1129)', async ({ page, context }) => {
     await seedNewDayBoard(context, { tasks: boardOnly().filter(task => task.id !== 'nd-open-2' && task.id !== 'nd-now-1') })
     await page.goto('/all')
     await startButton(page).click()
     await expect.poll(() => groupIds(page, 'panel')).toEqual(['nd-open-1', 'nd-waiting-1'])
-    const pick = (id: string) => side(page).locator(`[data-not-planned-id="${id}"]`).getByTestId('not-planned-pick')
-    await pick('nd-open-1').focus()
-    await page.keyboard.press('Enter')
+    const pick = (id: string) => side(page).locator(`[data-not-planned-id="${id}"] .not-planned__card`)
+    await moveByMenuKeys(page, pick('nd-open-1'), 'Für heute einplanen')
     await expect.poll(() => openIds(page)).toEqual(['nd-open-1'])
     // the last card of the first group hands on to the first card below it, and so on
     await expect(pick('nd-waiting-1')).toBeFocused()
-    await page.keyboard.press('Enter')
+    await moveByMenuKeys(page, pick('nd-waiting-1'), 'Für heute einplanen')
     // the waiting task comes back as Wartet (#794): the Offen column stays as it is
     await expect.poll(async () => { const task = await storedTask(page, 'nd-waiting-1'); return task?.status === 2 && task.notPlanned === undefined }).toBe(true)
     expect(await openIds(page)).toEqual(['nd-open-1'])
@@ -1599,7 +1611,7 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
       await expect(planNote(page)).toBeVisible()
       await expect(planNote(page)).toHaveAttribute('role', 'status')
       await expect(planNote(page)).toContainText('Wähle aus, was heute dran ist')
-      await expect(planNote(page)).toContainText('Schiebe sie in die heutige Auswahl oder drücke den Pfeil-Button. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.')
+      await expect(planNote(page)).toContainText('Schiebe sie in die heutige Auswahl oder wähle im Menü einer Karte (Rechtsklick) „Für heute einplanen“. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.')
       // it stands where the picked tasks land, not above the block, and it is no box and has no button
       await expect(page.locator('#column-open').getByTestId('plan-note')).toBeVisible()
       await expect(side(page).getByTestId('plan-note')).toHaveCount(0)
@@ -1609,12 +1621,12 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
       expect(await storedSeen(page)).toBe(false)
 
       // the first planned card takes its place; nothing is stored by that, and without the card the note is back
-      await side(page).locator('[data-not-planned-id="nd-open-2"]').getByTestId('not-planned-pick').click()
+      await planByMenu(page, side(page).locator('[data-not-planned-id="nd-open-2"]'))
       await expect.poll(() => openIds(page)).toEqual(['nd-open-2'])
       await expect(planNote(page)).toHaveCount(0)
       expect(await storedSeen(page)).toBe(false)
-      await page.locator('#column-open .task-wrapper[data-task-id="nd-open-2"]').hover()
-      await page.locator('#column-open .task-wrapper[data-task-id="nd-open-2"]').getByTestId('not-today-arrow').click()
+      await settleAnimations(page)
+      await notTodayByMenu(page, page.locator('#column-open .task-wrapper[data-task-id="nd-open-2"]'))
       await expect.poll(() => openIds(page)).toEqual([])
       await expect(planNote(page)).toBeVisible()
       // the block and the board are as they were: the note moved no task

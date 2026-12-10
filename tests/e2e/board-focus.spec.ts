@@ -1,13 +1,17 @@
 import { test, expect, type Page } from '@playwright/test'
 import { newDayTasks, seedLocalBoard, seedNewDayBoard, type SeedTask } from './helpers/seed'
 import { openMore } from './helpers/appNav'
+import { clearFilters, closeView, filterHidden, filterPillTexts, openView, pickLanes, pickStacking, pickTopic, viewPanel, viewTrigger } from './helpers/boardView'
 import { pickUp, hover, dropSettled } from './helpers/dnd'
 
 /**
- * #161: the topic focus. A muted funnel beside ⋯ opens the topic chips; picking one hides the cards of every
- * other topic in Offen, Wartet and Erledigt and shows the pill "Thema: <topic>, n ausgeblendet". A card in
- * Jetzt is never hidden. The focus is kept across a reload (it ends with its day: unit tests). Drags use
- * page.mouse (docs/testing/e2e-dnd-patterns.md).
+ * #161, #1131: the board's view. The sliders icon beside ⋯ opens one panel: topic and priority chips filter Offen, Wartet
+ * and Erledigt (several at once; within a property any, across properties all) and show one pill per property ("Thema:
+ * Baustelle oder Büro", each with its ✕), then "n ausgeblendet". A card in Jetzt is never hidden. Gruppieren splits Offen
+ * under quiet labels; a drag into another lane keeps
+ * the task's values. Heute and Alle keep their own view; the link makes the other place take this one, with Rückgängig.
+ * The filters are kept across a reload (they end with their day: unit tests). Drags use page.mouse
+ * (docs/testing/e2e-dnd-patterns.md).
  */
 
 const NOW = new Date().toISOString()
@@ -23,10 +27,10 @@ const task = (o: Partial<SeedTask> & Pick<SeedTask, 'id' | 'title' | 'status'>):
 
 const TASKS = [
   task({ id: 'run', title: 'Garten planen', status: 1, topic: 'Garten' }),
-  task({ id: 'a1', title: 'Angebot Müller', status: 0, topic: 'Baustelle' }),
+  task({ id: 'a1', title: 'Angebot Müller', status: 0, topic: 'Baustelle', priority: 3 }),
   task({ id: 'b1', title: 'Rechnung Büro', status: 0, topic: 'Büro' }),
   task({ id: 'a2', title: 'Aufmaß prüfen', status: 0, topic: 'Baustelle' }),
-  task({ id: 'b2', title: 'Post sortieren', status: 0, topic: 'Büro' }),
+  task({ id: 'b2', title: 'Post sortieren', status: 0, topic: 'Büro', priority: 3 }),
   task({ id: 'n1', title: 'Ohne Thema', status: 0 }),
   task({ id: 'w1', title: 'Material bestellen', status: 2, topic: 'Baustelle' }),
   task({ id: 'w2', title: 'Steuerberater anrufen', status: 2, topic: 'Büro' }),
@@ -37,78 +41,85 @@ const card = (page: Page, id: string) => page.locator(`.task-wrapper[data-task-i
 const list = (page: Page, column: 'open' | 'progress' | 'waiting' | 'done') => page.locator(`#column-${column}-list`)
 const ids = (page: Page, column: 'open' | 'progress' | 'waiting' | 'done') =>
   list(page, column).locator(':scope > .task-wrapper').evaluateAll(els => els.map(el => el.getAttribute('data-task-id')))
-const trigger = (page: Page) => page.getByTestId('focus-trigger')
-const pillText = (page: Page) => page.getByTestId('focus-pill-text')
+const trigger = (page: Page) => viewTrigger(page)
+const pillTexts = (page: Page) => filterPillTexts(page)
+const hidden = (page: Page) => filterHidden(page)
 
 async function gotoBoard(page: Page) {
   await page.goto('/tasks')
   await expect(card(page, 'a1')).toBeVisible()
 }
 
-test.describe('topic focus (#161)', () => {
+test.describe('board view: filters (#161, #1131)', () => {
   test.beforeEach(async ({ context }) => {
     await seedLocalBoard(context, TASKS, {}, undefined, { once: true })
   })
 
-  test('rest, chips with counts, picking hides the other topics, Jetzt stays, the pill ends it', async ({ page }) => {
+  test('rest, chips with counts, several topics and a level filter, Jetzt stays, the pill ends it', async ({ page }) => {
     await gotoBoard(page)
-    // Resting: only the muted funnel, no row, no pill
-    await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
+    await expect(trigger(page)).toHaveAccessibleName('Ansicht')
     await expect(page.getByTestId('focus-bar')).toHaveCount(0)
 
-    await trigger(page).click()
-    await expect(trigger(page)).toHaveAttribute('aria-expanded', 'true')
+    const panel = await openView(page)
     // Offen, Wartet and today's Erledigt count; Jetzt is left out ("Garten" has no chip)
-    await expect(page.getByTestId('focus-chip')).toHaveText(['Büro4', 'Baustelle3'])
-
-    await page.getByTestId('focus-chip').filter({ hasText: 'Baustelle' }).click()
-    await expect(pillText(page)).toHaveText('Thema: Baustelle, 5 ausgeblendet')
-    await expect(trigger(page)).toHaveAttribute('aria-pressed', 'true')
-    await expect(trigger(page)).toHaveAccessibleName('Thema beenden: Baustelle')
+    await expect(panel.getByTestId('view-topic-chip')).toHaveText(['Büro4', 'Baustelle3'])
+    await panel.getByTestId('view-topic-chip').filter({ hasText: 'Baustelle' }).click()
+    await expect(panel.getByTestId('view-topic-chip').filter({ hasText: 'Baustelle' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(pillTexts(page)).toHaveText(['Thema: Baustelle'])
+    await expect(hidden(page)).toHaveText('5 ausgeblendet')
+    // The columns follow while the panel is open
     expect(await ids(page, 'open')).toEqual(['a1', 'a2'])
-    expect(await ids(page, 'waiting')).toEqual(['w1'])
-    expect(await ids(page, 'done')).toEqual([])
-    // The Jetzt card is never hidden and keeps its look
+    await panel.getByTestId('view-topic-chip').filter({ hasText: 'Büro' }).click()
+    await panel.getByTestId('view-priority-chip').filter({ hasText: 'Hoch' }).click()
+    await closeView(page)
+    await expect(pillTexts(page)).toHaveText(['Thema: Baustelle oder Büro', 'Priorität: Hoch'])
+    await expect(hidden(page)).toHaveText('6 ausgeblendet')
+    await expect(trigger(page)).toHaveAccessibleName('Ansicht, angepasst')
+    expect(await ids(page, 'open')).toEqual(['a1', 'b2'])
+    expect(await ids(page, 'waiting')).toEqual([])
+    // The Jetzt card is never hidden
     expect(await ids(page, 'progress')).toEqual(['run'])
 
-    await page.getByTestId('focus-end').click()
-    await expect(page.getByTestId('focus-bar')).toHaveCount(0)
+    await clearFilters(page)
     expect((await ids(page, 'open')).length).toBe(5)
     expect(await ids(page, 'done')).toEqual(['d1'])
+    await expect(trigger(page)).toHaveAccessibleName('Ansicht')
   })
 
-  test('the funnel itself ends an active focus; a reload keeps it', async ({ page }) => {
+  test('a reload keeps the filters; "Filter entfernen" in the panel ends them', async ({ page }) => {
     await gotoBoard(page)
-    await trigger(page).click()
-    await page.getByTestId('focus-chip').filter({ hasText: 'Büro' }).click()
-    await expect(pillText(page)).toHaveText('Thema: Büro, 4 ausgeblendet')
+    await pickTopic(page, 'Büro')
+    await expect(pillTexts(page)).toHaveText(['Thema: Büro'])
+    await expect(hidden(page)).toHaveText('4 ausgeblendet')
 
     await page.reload()
-    await expect(pillText(page)).toHaveText('Thema: Büro, 4 ausgeblendet')
+    await expect(pillTexts(page)).toHaveText(['Thema: Büro'])
+    await expect(hidden(page)).toHaveText('4 ausgeblendet')
     expect(await ids(page, 'open')).toEqual(['b1', 'b2'])
 
-    await trigger(page).click()
+    const panel = await openView(page)
+    await panel.getByTestId('view-clear-filters').click()
     await expect(page.getByTestId('focus-bar')).toHaveCount(0)
     expect((await ids(page, 'open')).length).toBe(5)
   })
 
-  test('keyboard: Tab to the funnel, Enter opens the chips, Esc closes them and keeps focus on the funnel', async ({ page }) => {
+  test('keyboard: Enter on the trigger opens the panel, the chips are reachable, Esc closes it and keeps focus on the trigger', async ({ page }) => {
     await gotoBoard(page)
     await trigger(page).focus()
     await page.keyboard.press('Enter')
-    await expect(page.getByTestId('focus-chip').first()).toBeVisible()
-    await page.keyboard.press('Tab')
-    await expect(page.getByTestId('focus-chip').first()).toBeFocused()
+    await expect(viewPanel(page)).toBeVisible()
+    await viewPanel(page).getByTestId('view-topic-chip').first().focus()
+    await page.keyboard.press('Space')
+    await expect(viewPanel(page).getByTestId('view-topic-chip').first()).toHaveAttribute('aria-pressed', 'true')
     await page.keyboard.press('Escape')
-    await expect(page.getByTestId('focus-bar')).toHaveCount(0)
+    await expect(viewPanel(page)).toBeHidden()
     await expect(trigger(page)).toBeFocused()
   })
 
   test('a drop on a filtered column lands at the previewed slot; hidden cards keep their order behind it', async ({ page }) => {
     await gotoBoard(page)
-    await trigger(page).click()
-    await page.getByTestId('focus-chip').filter({ hasText: 'Baustelle' }).click()
-    await expect(pillText(page)).toBeVisible()
+    await pickTopic(page, 'Baustelle')
+    await expect(pillTexts(page)).toHaveCount(1)
 
     await pickUp(page, card(page, 'a2'))
     await hover(page, card(page, 'a1'), { fromTop: 10 })
@@ -116,15 +127,15 @@ test.describe('topic focus (#161)', () => {
     await dropSettled(page)
     expect(await ids(page, 'open')).toEqual(['a2', 'a1'])
 
-    await page.getByTestId('focus-end').click()
+    await clearFilters(page)
     expect(await ids(page, 'open')).toEqual(['a2', 'a1', 'b1', 'b2', 'n1'])
   })
 
   test('a Jetzt card pulled out to a hidden topic is hidden at once and counted', async ({ page }) => {
     await gotoBoard(page)
-    await trigger(page).click()
-    await page.getByTestId('focus-chip').filter({ hasText: 'Baustelle' }).click()
-    await expect(pillText(page)).toHaveText('Thema: Baustelle, 5 ausgeblendet')
+    await pickTopic(page, 'Baustelle')
+    await expect(pillTexts(page)).toHaveText(['Thema: Baustelle'])
+    await expect(hidden(page)).toHaveText('5 ausgeblendet')
 
     await pickUp(page, card(page, 'run'))
     await hover(page, card(page, 'a1'))
@@ -132,82 +143,147 @@ test.describe('topic focus (#161)', () => {
     await dropSettled(page)
 
     await expect(card(page, 'run')).toHaveCount(0)
-    await expect(pillText(page)).toHaveText('Thema: Baustelle, 6 ausgeblendet')
+    await expect(pillTexts(page)).toHaveText(['Thema: Baustelle'])
+    await expect(hidden(page)).toHaveText('6 ausgeblendet')
+  })
+})
+
+test.describe('board view: lanes, stacking and the link (#1131)', () => {
+  test.beforeEach(async ({ context }) => {
+    await seedLocalBoard(context, TASKS, {}, undefined, { once: true })
+  })
+
+  const laneLabels = (page: Page) => list(page, 'open').getByTestId('board-lane-label')
+
+  test('lanes split Offen under quiet labels; a drag into another lane keeps the topic and lands at the end of its lane', async ({ page }) => {
+    await gotoBoard(page)
+    await pickLanes(page, 'topic')
+    await expect(laneLabels(page)).toHaveText(['Baustelle', 'Büro', 'Ohne Thema'])
+    expect(await ids(page, 'open')).toEqual(['a1', 'a2', 'b1', 'b2', 'n1'])
+
+    await pickUp(page, card(page, 'a1'))
+    await hover(page, card(page, 'b2'), { fromTop: 10 })
+    await page.mouse.up()
+    await dropSettled(page)
+    expect(await ids(page, 'open')).toEqual(['a2', 'a1', 'b1', 'b2', 'n1'])
+    // Stacks stay inside their lane: stacking by topic makes one stack per lane
+    await pickStacking(page, 'topic')
+    await expect(laneLabels(page)).toHaveText(['Baustelle', 'Büro', 'Ohne Thema'])
+    await expect(list(page, 'open').locator(':scope > .task-stack')).toHaveCount(2)
+  })
+
+  test('Heute and Alle keep their own view; linking copies it without a toast, unlinking keeps it', async ({ page }) => {
+    await gotoBoard(page)
+    await pickLanes(page, 'topic')
+    await page.goto('/all')
+    await expect(laneLabels(page)).toHaveCount(0)
+    const panel = await openView(page)
+    await expect(panel.getByTestId('view-lanes')).toBeVisible()
+    await expect(panel.getByRole('radiogroup', { name: 'Gruppieren' })).toBeVisible()
+    await expect(panel).not.toContainText('Bahnen')
+    await panel.getByTestId('view-link').click()
+    // Alle linked from Alle: Heute takes Alle's plain view; the switch shows it, no toast (test round 3)
+    await expect(panel.getByTestId('view-link')).toHaveAccessibleName('Heute und Alle verknüpft')
+    await expect(page.locator('[data-slot="viewport"] > li')).toHaveCount(0)
+    await closeView(page)
+    await page.goto('/tasks')
+    await expect(laneLabels(page)).toHaveCount(0)
+    const linked = await openView(page)
+    await expect(linked.getByTestId('view-link')).toBeChecked()
+    await linked.getByTestId('view-link').click()
+    await expect(linked.getByTestId('view-link')).not.toBeChecked()
+    await closeView(page)
+    await pickLanes(page, 'topic')
+
+    // Linked from Heute: Alle takes the lanes; a change on Alle shows on Heute too
+    const again = await openView(page)
+    await again.getByTestId('view-link').click()
+    await expect(again.getByTestId('view-link')).toBeChecked()
+    await expect(again.getByTestId('view-link')).toHaveAccessibleName('Heute und Alle verknüpft')
+    await closeView(page)
+    await page.goto('/all')
+    // "Für heute" on Alle lists the Jetzt card too: it gets the lane of its topic (D7)
+    await expect(laneLabels(page)).toHaveText(['Baustelle', 'Büro', 'Garten', 'Ohne Thema'])
+    await pickLanes(page, 'priority')
+    await page.goto('/tasks')
+    await expect(laneLabels(page)).toHaveText(['Hoch', 'Niedrig'])
   })
 })
 
 /**
- * #608: where the topic focus lives. The chip row grows in the flow (the columns move with it, no one-frame jump: the
- * motion guard walks it too), the phone's pill is the first item of the page's list and scrolls away with it, and the
- * funnel is not rendered on day close and the recap.
+ * #608, #1131: where the filter pill lives. The pill grows in the flow when a filter is set (the columns move with it, no
+ * one-frame jump: the motion guard walks it too), the phone's pill is the first item of the page's list and scrolls away
+ * with it, and the view trigger is not rendered on day close and the recap.
  */
-test.describe('topic focus placement (#608)', () => {
-  test('the chip row grows over 200 ms in the flow and the columns follow', async ({ context, page }) => {
+test.describe('filter pill placement (#608, #1131)', () => {
+  const pickInPanel = async (page: Page, topic: string) => {
+    const panel = await openView(page)
+    await panel.getByTestId('view-topic-chip').filter({ hasText: topic }).click()
+  }
+
+  test('the pill grows over 200 ms in the flow and the columns follow', async ({ context, page }) => {
     await seedLocalBoard(context, TASKS, {}, undefined, { once: true })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await gotoBoard(page)
     const before = (await card(page, 'a1').boundingBox())!.y
+    await openView(page)
     // Run the 200 ms grow at a tenth of its speed (CDP), so the sampling below does not depend on the runner's speed
     const cdp = await context.newCDPSession(page)
     await cdp.send('Animation.enable')
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.1 })
-    await trigger(page).click()
-    const bar = page.getByTestId('focus-bar')
-    await expect(bar).toBeVisible()
-    // Mid-way the cards have moved by part of the row's height, not all of it
+    await viewPanel(page).getByTestId('view-topic-chip').filter({ hasText: 'Baustelle' }).click()
+    await expect(page.getByTestId('focus-bar')).toBeVisible()
+    // a1 is the first Baustelle card either way, so only the pill moves it
     const heights: number[] = []
     for (let i = 0; i < 40; i++) {
       heights.push((await card(page, 'a1').boundingBox())!.y - before)
       await page.waitForTimeout(25)
     }
-    // Back to real time so the row settles, then read the end value
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 })
     let last = -1
     await expect.poll(async () => {
       const y = (await card(page, 'a1').boundingBox())!.y - before
       const settled = y === last
       last = y
-      return settled && y > 30
+      return settled && y > 20
     }).toBe(true)
     const full = last
     expect(heights.some(h => h > 0 && h < full - 4), `the columns moved in one step: ${heights.join(', ')}`).toBe(true)
-    expect(heights, 'the columns never move back while the row grows').toEqual([...heights].sort((x, y) => x - y))
+    expect(heights, 'the columns never move back while the pill grows').toEqual([...heights].sort((x, y) => x - y))
   })
 
-  test('short lists: the chip row and the pill add no page scrollbar (#740)', async ({ context, page }) => {
+  test('short lists: the pill adds no page scrollbar (#740)', async ({ context, page }) => {
     // Two topics, one card per column: everything fits the viewport on its own
     await seedLocalBoard(context, TASKS.filter(t => ['run', 'a1', 'b1', 'w1', 'd1'].includes(t.id)), {}, undefined, { once: true })
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await gotoBoard(page)
     const overflow = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
     await expect.poll(overflow).toBeLessThanOrEqual(0)
-    await trigger(page).click()
-    await expect(page.getByTestId('focus-bar')).toBeVisible()
-    await expect.poll(overflow).toBeLessThanOrEqual(0)
-    await page.getByTestId('focus-chip').first().click()
-    await expect(page.getByTestId('focus-pill')).toBeVisible()
+    await pickTopic(page, 'Baustelle')
+    await expect(page.getByTestId('focus-pill-topic')).toBeVisible()
     await expect.poll(overflow).toBeLessThanOrEqual(0)
   })
 
-  test('reduced motion: the row is there at once', async ({ context, page }) => {
+  test('reduced motion: the pill is there at once', async ({ context, page }) => {
     await seedLocalBoard(context, TASKS, {}, undefined, { once: true })
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await gotoBoard(page)
     const before = (await card(page, 'a1').boundingBox())!.y
-    await trigger(page).click()
-    await expect(page.getByTestId('focus-chips')).toBeVisible()
-    await expect.poll(async () => (await card(page, 'a1').boundingBox())!.y - before).toBeGreaterThan(30)
+    await pickTopic(page, 'Baustelle')
+    await expect(page.getByTestId('focus-pill-topic')).toBeVisible()
+    await expect.poll(async () => (await card(page, 'a1').boundingBox())!.y - before).toBeGreaterThan(20)
     expect(await page.getByTestId('focus-bar').evaluate(el => getComputedStyle(el).transitionDuration)).toMatch(/^0s$/)
   })
 
+  const PHONE_TASKS = [...TASKS.filter(t => t.id !== 'run'), ...Array.from({ length: 14 }, (_, i) => task({ id: `f${i}`, title: `Füller ${i}`, status: 0, topic: 'Baustelle' }))]
+
   test('phone: the pill is the first item of the list, in the flow, and scrolls away with it', async ({ context, page }) => {
-    await seedLocalBoard(context, [...TASKS.filter(t => t.id !== 'run'), ...Array.from({ length: 14 }, (_, i) => task({ id: `f${i}`, title: `Füller ${i}`, status: 0, topic: 'Baustelle' }))], {}, undefined, { once: true })
+    await seedLocalBoard(context, PHONE_TASKS, {}, undefined, { once: true })
     await page.setViewportSize({ width: 390, height: 780 })
     await page.goto('/tasks')
     await expect(card(page, 'a1')).toBeVisible()
-    await trigger(page).click()
-    await page.getByTestId('focus-chip').filter({ hasText: 'Baustelle' }).click()
-    const pill = page.getByTestId('focus-pill')
+    await pickTopic(page, 'Baustelle')
+    const pill = page.getByTestId('focus-pill-topic')
     await expect(pill).toBeVisible()
     // Not fixed anywhere up the tree, and inside the Offen page's scroll container
     const fixed = await pill.evaluate((el) => {
@@ -215,32 +291,33 @@ test.describe('topic focus placement (#608)', () => {
       return false
     })
     expect(fixed).toBe(false)
-    await expect(page.locator('#column-open').getByTestId('focus-pill')).toHaveCount(1)
+    await expect(page.locator('#column-open').getByTestId('focus-pill-topic')).toHaveCount(1)
     const top = (await pill.boundingBox())!.y
     await page.locator('#column-open').evaluate(el => el.scrollBy(0, 400))
     await expect.poll(async () => (await pill.boundingBox())!.y).toBeLessThan(top - 100)
   })
 
-  test('phone: the funnel on a scrolled page brings the chip row into view; a page change leaves no bar on the other pages exposed', async ({ context, page }) => {
-    await seedLocalBoard(context, [...TASKS.filter(t => t.id !== 'run'), ...Array.from({ length: 14 }, (_, i) => task({ id: `f${i}`, title: `Füller ${i}`, status: 0, topic: 'Baustelle' }))], {}, undefined, { once: true })
+  test('phone: a filter set on a scrolled page brings the pill into view; only one bar is exposed', async ({ context, page }) => {
+    await seedLocalBoard(context, PHONE_TASKS, {}, undefined, { once: true })
     await page.setViewportSize({ width: 390, height: 780 })
     await page.goto('/tasks')
     await expect(card(page, 'a1')).toBeVisible()
     await page.locator('#column-open').evaluate(el => el.scrollBy(0, 400))
-    await trigger(page).click()
+    await pickInPanel(page, 'Baustelle')
+    await closeView(page)
     await expect.poll(async () => page.locator('#column-open').evaluate(el => el.scrollTop)).toBe(0)
-    await expect(page.getByTestId('focus-chips')).toBeInViewport()
+    await expect(page.getByTestId('focus-pill-topic')).toBeInViewport()
     // One exposed bar only: the other pages' bars carry no test id
     await expect(page.getByTestId('focus-bar')).toHaveCount(1)
   })
 
-  test('day close hides the funnel and brings it back; a chip row left open is closed', async ({ context, page }) => {
+  test('day close hides the view trigger and brings it back; a panel left open is closed', async ({ context, page }) => {
     await seedLocalBoard(context, TASKS, {}, undefined, { once: true })
     for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 780 }]) {
       await page.setViewportSize(size)
       await gotoBoard(page)
-      await trigger(page).click()
-      await expect(page.getByTestId('focus-chips')).toBeVisible()
+      await openView(page)
+      await closeView(page)
       const panel = await openMore(page)
       await panel.getByTestId('more-day-close').click()
       await expect(page.getByTestId('day-close-stage')).toBeVisible()
@@ -248,11 +325,11 @@ test.describe('topic focus placement (#608)', () => {
       await page.getByTestId('day-close-cancel').click()
       await expect(page.getByTestId('day-close-stage')).toBeHidden()
       await expect(trigger(page)).toBeVisible()
-      await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
+      await expect(viewPanel(page)).toHaveCount(0)
     }
   })
 
-  test('the recap hides the funnel; it is back on the board after it', async ({ context, page }) => {
+  test('the recap hides the view trigger; it is back on the board after it', async ({ context, page }) => {
     await seedNewDayBoard(context, { tasks: newDayTasks().map(t => ({ ...t, topic: 'Büro' })) })
     await page.goto('/tasks')
     await expect(page.getByTestId('new-day-recap')).toBeVisible()

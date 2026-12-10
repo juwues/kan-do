@@ -62,14 +62,11 @@ test.describe('Done day of a task marked done late (kd#131)', () => {
     await expect(page.getByTestId('done-day-local-only')).toHaveCount(0)
   })
 
-  test('a done task without a completion day keeps every later cell in its column (#846)', async ({ page, baseURL }) => {
+  test('a done task without a completion day has no "Erledigt am" row; the other rows keep their order (#846, #1130)', async ({ page, baseURL }) => {
     await openSheet(page, baseURL, 'nodate-1')
     await expect(row(page)).toHaveCount(0)
-    const x = async (id: string) => (await page.getByTestId(id).boundingBox())!.x
-    const status = await x('task-status-select')
-    // Status sits in the left column, Priorität under it, Heute's cell stays empty on the right
-    expect(await x('task-priority-select')).toBeCloseTo(status, 0)
-    await expect(page.getByTestId('task-grid-spacer')).toHaveCount(1)
+    await expect(page.getByTestId('task-property-list').getByTestId('task-property-row').locator('> span:first-child')).toHaveText(['Priorität', 'Thema', 'Aktivität', 'Zeit'])
+    await expect(page.getByTestId('task-grid-spacer')).toHaveCount(0)
   })
 
   test('yesterday can be picked; the board, the statistics and a reload follow', async ({ page, baseURL }) => {

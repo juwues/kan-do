@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
-import { seedMixedBoard, DEFAULT_NOTION_SEED_CONFIG, MIXED_SEED_TASKS } from './helpers/seed'
+import { seedMixedBoard, DEFAULT_NOTION_SEED_CONFIG, MIXED_SEED_TASKS, enableSourceOnCard } from './helpers/seed'
+import { closeView, openView } from './helpers/boardView'
 import { closeMore, goToPlace, moreButton, openDayClose, openMore, openSettings, sourceAction } from './helpers/appNav'
 import { openAddSheet } from './helpers/addSheet'
 
@@ -30,6 +31,7 @@ const NOTION_WITH_TOPIC = {
 test('requirements sections 1-10 hold on one mixed board', async ({ context, page, baseURL, browser }) => {
   test.setTimeout(120_000)
   await seedMixedBoard(context, undefined, { once: true, notionConfig: NOTION_WITH_TOPIC })
+  await enableSourceOnCard(context)
   await page.goto('/tasks')
   await expect(card(page, 'Fokusaufgabe vorbereiten')).toBeVisible()
 
@@ -39,12 +41,11 @@ test('requirements sections 1-10 hold on one mixed board', async ({ context, pag
   // the icon (#704): 7 icons before that fetch, 6 after. The count retries until the fetch has landed (#750).
   await expect(page.getByTestId('task-source-icon')).toHaveCount(MIXED_SEED_TASKS.length - 1)
   await expect(page.locator('.task[data-task-id="page-2"]').getByTestId('task-source-icon')).toHaveCount(0)
-  const panel = await openMore(page)
-  await panel.getByRole('switch', { name: /Karten stapeln/ }).click()
-  // 9. Grouping on a mixed board offers properties every source has: topic, activity and priority, no custom property
-  await expect(panel.getByRole('group', { name: 'Gruppieren nach' }).getByRole('button')).toHaveCount(3)
-  await panel.getByRole('switch', { name: /Karten stapeln/ }).click() // grouping off again: single cards for the rest of the walk
-  await closeMore(page)
+  const panel = await openView(page)
+  // 9. Stacking on a mixed board offers properties every source has: topic, activity and priority, no custom property
+  // ("Karten stapeln" is one segmented choice since #1131 round 2, "Aus" its first option; the board stays unstacked)
+  await expect(panel.getByRole('radiogroup', { name: 'Karten stapeln' }).getByRole('radio')).toHaveText(['Aus', 'Thema', 'Aktivität', 'Priorität'])
+  await closeView(page)
   await expect(page.getByText(/nach Verbindung|Verbindung filtern/i)).toHaveCount(0)
 
   // 5. Sync: healthy sources leave the sync button a plain refresh; no card shows a cloud or a health state
@@ -57,8 +58,7 @@ test('requirements sections 1-10 hold on one mixed board', async ({ context, pag
 
   // 9. The task sheet follows the task's own source
   await page.goto('/tasks/page-1')
-  // #870: the Notion properties are the tab "Eigenschaften" of the sheet; the footer line names the source
-  await page.getByRole('tab', { name: /^Eigenschaften/ }).click()
+  // #1130: the Notion properties follow the standard ones in the property column; the footer line names the source
   await expect(page.getByTestId('task-custom-properties')).toBeVisible()
   await expect(page.getByTestId('task-detail-source')).toHaveText('Notion')
   await page.goto('/tasks/local-open-1')

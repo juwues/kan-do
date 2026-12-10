@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { fillerTasks, MIXED_SEED_TASKS, newDayBackTasks, seedAfterMidnight, seedLocalBoard, seedMixedBoard, seedNewDayBoard, SEED_TASKS, type SeedTask } from './helpers/seed'
 import { goToPlace, openDayClose, openMore, openSettings } from './helpers/appNav'
+import { openView, pickTopic } from './helpers/boardView'
 import { pinClock, pinnedNow } from './helpers/clock'
 import { settleAnimations } from './helpers/settle'
 import { installTauriStub } from './helpers/tauriStub'
@@ -303,38 +304,27 @@ test.describe('loading state', () => {
   })
 })
 
-test.describe('board menu: stacking (kd#178)', () => {
-  test('the group-by options are choice chips and the picked one is pressed (1280)', async ({ context, page }) => {
-    await seedLocalBoard(context)
-    await gotoBoard(page)
-    const panel = await openMore(page)
-    await panel.getByTestId('more-stack').click()
-    const group = panel.getByRole('group', { name: 'Gruppieren nach' })
-    await expect(group).toBeVisible()
-    await expect(group).toMatchAriaSnapshot({ name: 'more-panel-group-by-1280.aria.yml' })
-  })
-})
-
-test.describe('topic focus (#161)', () => {
+test.describe('board view (#161, kd#178, #1131)', () => {
   const NOW = new Date().toISOString()
   const withTopic = (task: SeedTask, topic: string): SeedTask => ({ ...task, topic, updatedAt: NOW })
   const tasks = SEED_TASKS.map((task, i) => withTopic(task, i % 2 === 0 ? 'Baustelle' : 'Büro'))
 
-  test('the funnel at rest and with the chip row open (1280)', async ({ context, page }) => {
+  test('the view trigger at rest and its panel with stacking on (1280)', async ({ context, page }) => {
     await seedLocalBoard(context, tasks)
     await gotoBoard(page)
-    await expect(page.getByTestId('focus-trigger')).toMatchAriaSnapshot({ name: 'focus-trigger-rest-1280.aria.yml' })
-    await page.getByTestId('focus-trigger').click()
-    await expect(page.getByTestId('focus-bar')).toMatchAriaSnapshot({ name: 'focus-chips-1280.aria.yml' })
+    await expect(page.getByTestId('view-trigger')).toMatchAriaSnapshot({ name: 'view-trigger-rest-1280.aria.yml' })
+    const panel = await openView(page)
+    await panel.getByTestId('view-stack-topic').click()
+    await expect(panel.getByTestId('view-stack-topic')).toHaveAttribute('aria-checked', 'true')
+    await expect(panel).toMatchAriaSnapshot({ name: 'view-panel-1280.aria.yml' })
   })
 
-  test('a focus is on: the pill and the funnel that ends it (1280)', async ({ context, page }) => {
+  test('a filter is on: the pill and the trigger that says so (1280)', async ({ context, page }) => {
     await seedLocalBoard(context, tasks)
     await gotoBoard(page)
-    await page.getByTestId('focus-trigger').click()
-    await page.getByTestId('focus-chip').first().click()
-    await expect(page.getByTestId('focus-bar')).toMatchAriaSnapshot({ name: 'focus-pill-1280.aria.yml' })
-    await expect(page.getByTestId('focus-trigger')).toMatchAriaSnapshot({ name: 'focus-trigger-active-1280.aria.yml' })
+    await pickTopic(page, 'Baustelle')
+    await expect(page.getByTestId('focus-bar')).toMatchAriaSnapshot({ name: 'view-pill-1280.aria.yml' })
+    await expect(page.getByTestId('view-trigger')).toMatchAriaSnapshot({ name: 'view-trigger-changed-1280.aria.yml' })
   })
 })
 
@@ -556,30 +546,40 @@ test.describe('task sheet', () => {
   })
 })
 
-test.describe('task sheet: time spent row (kd#4)', () => {
+test.describe('task sheet: Zeiterfassung (kd#4, #1130)', () => {
   // A waiting task (no timer ticks): 30 of 60 min, with a Timebox
   const WAITING_WITH_TIME: SeedTask = {
     id: 'time-edit-1', title: 'Wartende Aufgabe', status: 2, priority: 1, activity: null, topic: null, topicColorCode: null,
     timeSpentSeconds: 1800, timeBoxSeconds: 3600, custom: {},
   }
-  const timeSpentRow = (page: Page) => page.getByTestId('task-property-row').filter({ hasText: 'Aufgewendet' })
+  // No timebox: the sentence "erfasst" and the offer
+  const WAITING_NO_BOX: SeedTask = { ...WAITING_WITH_TIME, id: 'time-edit-2', timeBoxSeconds: null }
+  const timeTracking = (page: Page) => page.getByTestId('time-tracking')
 
-  test('time and time left beside it (1280)', async ({ context, page }) => {
+  test('the sentence, the line and the time left (1280)', async ({ context, page }) => {
     await seedLocalBoard(context, [WAITING_WITH_TIME], {}, undefined, { once: true })
     await page.goto('/tasks/time-edit-1')
-    await expect(timeSpentRow(page)).toBeVisible()
+    await expect(timeTracking(page)).toBeVisible()
     await settleAnimations(page)
-    await expect(timeSpentRow(page)).toMatchAriaSnapshot({ name: 'time-spent-row-1280.aria.yml' })
+    await expect(timeTracking(page)).toMatchAriaSnapshot({ name: 'time-tracking-1280.aria.yml' })
+  })
+
+  test('without a timebox: the offer (1280)', async ({ context, page }) => {
+    await seedLocalBoard(context, [WAITING_NO_BOX], {}, undefined, { once: true })
+    await page.goto('/tasks/time-edit-2')
+    await expect(page.getByTestId('timebox-offer')).toBeVisible()
+    await settleAnimations(page)
+    await expect(timeTracking(page)).toMatchAriaSnapshot({ name: 'time-tracking-offer-1280.aria.yml' })
   })
 
   test('the minutes field is open (390)', async ({ context, page }) => {
     await page.setViewportSize(MOBILE)
     await seedLocalBoard(context, [WAITING_WITH_TIME], {}, undefined, { once: true })
     await page.goto('/tasks/time-edit-1')
-    await timeSpentRow(page).getByRole('button', { name: /^Aufgewendete Zeit: / }).click()
+    await timeTracking(page).getByRole('button', { name: /^Aufgewendete Zeit ändern: / }).click()
     await expect(page.getByTestId('time-spent-edit-input')).toBeVisible()
     await settleAnimations(page)
-    await expect(timeSpentRow(page)).toMatchAriaSnapshot({ name: 'time-spent-row-edit-390.aria.yml' })
+    await expect(timeTracking(page)).toMatchAriaSnapshot({ name: 'time-tracking-edit-390.aria.yml' })
   })
 })
 

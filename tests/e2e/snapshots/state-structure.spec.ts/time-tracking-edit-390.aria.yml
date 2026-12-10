@@ -1,0 +1,6 @@
+- text: Zeit
+- paragraph:
+  - spinbutton "Aufgewendete Zeit in Minuten": /\d+/
+  - text: min von
+  - 'button "Timebox ändern: 1 h"'
+  - text: genutzt

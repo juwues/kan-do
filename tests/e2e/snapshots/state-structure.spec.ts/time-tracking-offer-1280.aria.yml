@@ -1,0 +1,10 @@
+- text: Zeit
+- paragraph:
+  - 'button /Aufgewendete Zeit ändern: \d+ min/'
+  - text: erfasst
+- group "Timebox hinzufügen?":
+  - paragraph: Timebox hinzufügen?
+  - button /\d+ min/
+  - button /\d+ min/
+  - button /\d+ min/
+  - button "Eigene Dauer"

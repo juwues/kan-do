@@ -17,13 +17,14 @@ import { useTasksStore, type PendingTaskDelete } from '~/store/tasks'
 import { useTrashStore } from '~/store/trash'
 import { useTaskStatisticsStore } from '~/store/taskStatistics'
 import { useBoardStore } from '~/store/board'
+import { useBoardPlace } from '~/composables/useBoardPlace'
 import { useTaskSync } from '~/composables/useTaskSync'
 import { stopTaskTimer } from '~/composables/useTaskTimerDriver'
 import { useStackExpansion } from '~/composables/useStackExpansion'
 import { resetUndoWindows, useUndoWindow } from '~/composables/useUndoWindow'
 import { closingGaps, holdClosingGap, markTaskReturning, reanchorClosingGaps, resetDeleteGapState, withAfterId } from '~/lib/deleteGapState'
 import { orderGaps, stackHeaderKey } from '~/utils/columnItems'
-import { deriveGroupKeyForTask, shouldTaskBeGrouped } from '~/utils/taskGrouping'
+import { deriveGroupKeyForTask, effectiveLaneKey, laneIdOf, shouldTaskBeGrouped } from '~/utils/taskGrouping'
 import { mapHelpers } from '~/utils/mapHelpers'
 import { TaskStatus } from '~/types/taskStatus'
 import type { Task } from '~/types/task'
@@ -129,18 +130,32 @@ export function preGroupAnchor(taskId: string, isOwnGap: (gapId: string) => bool
   return null
 }
 
+/** A lane's label (#1131): lanes stand one after the other in the one list, each opened by its label. */
+const LANE_LABEL = '[data-testid="board-lane-label"]'
+
+/** The list items of the lane `el` stands in (#1131): its siblings up to the lane labels around it; the whole list without lanes. */
+function laneItemsOf(el: Element): Element[] {
+  const items: Element[] = [el]
+  for (let previous = el.previousElementSibling; previous && !previous.matches(LANE_LABEL); previous = previous.previousElementSibling) items.unshift(previous)
+  for (let next = el.nextElementSibling; next && !next.matches(LANE_LABEL); next = next.nextElementSibling) items.push(next)
+  return items
+}
+
 /**
- * Whether the card's own column list shows neither a header nor a collapsed stack of the group: nothing a header key
- * can resolve to. Scoped to the list the card stands in (or its collapsed stack): every column is in the DOM, and
- * expansion and group keys are per column, so a header or stack of the same topic in another column says nothing.
+ * Whether the card's own lane shows neither a header nor a collapsed stack of the group: nothing a header key can
+ * resolve to. Scoped to the list the card stands in (or its collapsed stack): every column is in the DOM, and
+ * expansion and group keys are per column, so a header or stack of the same topic in another column says nothing; with
+ * lanes (#1131) the same group can stand in two lanes of that list, and only the card's own lane counts (`placeGaps`
+ * resolves the header key in the deleted task's lane).
  */
 export function groupHasNoHeaderOrStack(groupKey: string, taskId: string): boolean {
   if (typeof document === 'undefined') return false
   const card = document.querySelector<HTMLElement>(`.task-wrapper[data-task-id="${cssEscape(taskId)}"]`)
-  const list = (card ?? findCollapsedStack(taskId)?.stack)?.parentElement
-  if (!list) return false
+  const own = card ?? findCollapsedStack(taskId)?.stack
+  if (!own?.parentElement) return false
   const key = cssEscape(groupKey)
-  return !list.querySelector(`:scope > [data-stack-header="${key}"], :scope > .task-stack[data-stack-key="${key}"]`)
+  const groupItem = `[data-stack-header="${key}"], .task-stack[data-stack-key="${key}"]`
+  return !laneItemsOf(own).some(item => item.matches(groupItem))
 }
 
 /** What the card takes back from the cards below on an undo: its measured slot minus the gap's height right now (0 without a gap in the layout). */
@@ -155,6 +170,7 @@ export function useTaskDeletion() {
   const tasksStore = useTasksStore()
   const trashStore = useTrashStore()
   const boardStore = useBoardStore()
+  const { place: boardPlace } = useBoardPlace()
   const { commitTaskDelete, updateTaskStatus } = useTaskSync()
   const undoWindow = useUndoWindow('delete')
   const { announceStack } = useStackExpansion()
@@ -232,10 +248,17 @@ export function useTaskDeletion() {
     }
   }
 
-  /** The group a task stacks in on this board (the persisted grouping key), null when it is in no group. */
+  /** The group a task stacks in on this board (the stacking of the place that shows, #1131), null when it is in no group. */
   function groupKeyOf(task: Task): string | null {
-    const by = boardStore.grouping.enabled ? boardStore.grouping.key : null
+    const { stack } = boardStore.viewOf(boardPlace.value)
+    const by = stack.enabled ? stack.key : null
     return by && shouldTaskBeGrouped(task, by) ? deriveGroupKeyForTask(task, by) : null
+  }
+
+  /** The lane a task stands in on this board (#1131): only Offen has lanes; '' without them (one lane). */
+  function laneOf(task: Task): string {
+    const key = effectiveLaneKey(boardStore.viewOf(boardPlace.value).lanes, tasksStore.hasMultipleSources)
+    return key === 'off' || task.status !== TaskStatus.Open ? '' : laneIdOf(task, key)
   }
 
   /** A gap by its task id: an open one, else one that glides shut. */
@@ -297,18 +320,20 @@ export function useTaskDeletion() {
    * same place. The card's own gap keeps the anchor `measureSlot` read (the gap right in front of it, #477), so the
    * gaps stay in card order whatever order the members were deleted in. The item before the group may be a foreign gap
    * (the card in front of the group, the last gap of the previous stack), never one of the group's own.
-   * A gap is not moved when the new anchor's chain leads back to it (no cycles).
+   * A gap is not moved when the new anchor's chain leads back to it (no cycles). With lanes (#1131) only the gaps of
+   * the card's own lane move: the same group in another lane keeps its header and the gaps under it.
    */
   function leaveGroupAnchors(task: Task, groupKey: string | null): void {
     if (groupKey === null || !groupHasNoHeaderOrStack(groupKey, task.id)) return
     const headerKey = stackHeaderKey(groupKey)
     const isOwnGap = (gapId: string): boolean => {
       const gap = gapOf(gapId)
-      return gap !== undefined && columnOf(gap) === task.status && groupKeyOf(gap.task) === groupKey
+      return gap !== undefined && columnOf(gap) === task.status && groupKeyOf(gap.task) === groupKey && laneOf(gap.task) === laneOf(task)
     }
     const before = preGroupAnchor(task.id, isOwnGap)
     const movable = (other: PendingTaskDelete): boolean =>
-      other.slot?.afterId === headerKey && columnOf(other) === task.status && !chainReaches(before, other.taskId)
+      other.slot?.afterId === headerKey && columnOf(other) === task.status && laneOf(other.task) === laneOf(task)
+      && !chainReaches(before, other.taskId)
     for (const other of Object.values(tasksStore.pendingDeletes)) {
       if (other.slot && movable(other)) tasksStore.setPendingDeleteSlot(other.taskId, withAfterId(other.slot, before))
     }

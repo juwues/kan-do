@@ -6,11 +6,10 @@
 @usage Rendered inside the UPopover of AppNav; reads stores and composables, one prop (`open`, to freeze the route-dependent rows while it fades out)
 @avoid Only the popover behind AppNav's ⋯; the places (Heute, Statistik) are the pill's segments, so no rows for them on any route.
 @responsibility
-- Groups, set apart by hairlines (#431): "Auf dieser Seite" (Karten stapeln + group-by chips, Tag abschließen) -> "Seiten" (Papierkorb (n), Einstellungen, App-Update, each with a trailing arrow; then "Feedback senden", no arrow: it opens a dialog, #759) -> Befehle (desktop, a group of its own, no heading: the row names itself, #748) -> sync footer. One heading level, no heading inside a group (DESIGN.md Behaviour, "One heading level in a menu"); each heading names its `section`
+- Groups, set apart by hairlines (#431): "Auf dieser Seite" (Tag abschließen; "Karten stapeln" moved to the view panel, #1131) -> "Seiten" (Papierkorb (n), Einstellungen, App-Update, each with a trailing arrow; then "Feedback senden", no arrow: it opens a dialog, #759) -> Befehle (desktop, a group of its own, no heading: the row names itself, #748) -> sync footer. One heading level, no heading inside a group (DESIGN.md Behaviour, "One heading level in a menu"); each heading names its `section`
 - "Auf dieser Seite" exists only while the board is the current place; its "Tag abschließen" is disabled while the new-day recap is open (the two never stand together, #480); "Seiten" and the sync footer on every page
 - The page the pill shows as its third segment (#583: Einstellungen on /settings*, Papierkorb on /trash*) is not listed here; the row returns when the page leaves the pill. App-Update stays on /settings/updates (a different page). The panel closes on every route change, so a row never appears or disappears while it is open, and the rows are frozen (`open` false) while it fades out, so it keeps its shape (#595)
 - App-Update only in the desktop app (`isTauri()`, absent in the web build, never disabled)
-- Phone: the group-by chips keep their room (invisible, inert) while grouping is off, so turning it on moves nothing under the finger (#602)
 - Sync footer: absent while no source is connected (#763: a local-only board has nothing to sync); a failing source shows its worst problem (title, hint, "Verbindung reparieren") above "Jetzt synchronisieren" + last sync; silent while every source is healthy
 - While a sync runs (manual or background) the row's second line reads "Wird synchronisiert…" (spinner from the button's `loading`), so the accessible name carries the state, and a sibling `role="status"` announces it (#647)
 - Desktop only, on every page with the bar (#224): "Befehle" with the palette shortcut hint opens the command palette (U7 of kd#17: the hint was tooltip-only; the palette has no phone entry), always the last row before the sync footer (#748). AppNav closes the panel and returns focus to ⋯ first, like `dayClose`
@@ -24,43 +23,6 @@
     <template v-if="onBoard">
       <section :aria-labelledby="pageHeadingId">
         <SectionHeader :id="pageHeadingId" tag="h2" size="label" class="px-2 pt-2">{{ t('nav.groupPage') }}</SectionHeader>
-        <div class="p-2">
-          <UFormField :help="t('board.sync.stackHelp')">
-            <USwitch
-              :model-value="groupingEnabled"
-              :label="t('board.sync.stackCards')"
-              data-testid="more-stack"
-              @update:model-value="setGroupingEnabled"
-            />
-            <!-- `:help` keeps the field's aria-describedby (the slot alone does not); the slot sets the small of the panel (the last-sync note below), the reading size on a phone (#568) -->
-            <template #help>
-              <span class="text-xs max-md:text-body">{{ t('board.sync.stackHelp') }}</span>
-            </template>
-          </UFormField>
-          <!-- On a phone the panel is bottom-anchored and grows upward: the chips' room is held while grouping is off, so the switch stays under the finger (#602). Desktop grows downward: the row opens in place over `--duration-slow` (#610) -->
-          <UCollapsible :open="groupingEnabled || isPhone">
-            <template #content>
-              <div
-                role="group"
-                :aria-label="t('board.sync.groupBy')"
-                :inert="!groupingEnabled"
-                class="flex flex-wrap gap-1.5 pt-3"
-                :class="{ invisible: !groupingEnabled }"
-                data-testid="more-group-by"
-              >
-                <ChoiceChip
-                  v-for="option in groupingOptions"
-                  :key="option.value"
-                  :picked="effectiveGroupKey === option.value"
-                  :aria-pressed="effectiveGroupKey === option.value"
-                  @click="setGroupingKey(option.value)"
-                >
-                  {{ option.label }}
-                </ChoiceChip>
-              </div>
-            </template>
-          </UCollapsible>
-        </div>
         <UButton
           icon="i-ph-sun-horizon"
           color="neutral"
@@ -211,10 +173,8 @@ import { ICONS } from '~/lib/icons'
 import { computed, ref, useId, watchEffect } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
-import ChoiceChip from '~/components/ui/ChoiceChip.vue'
 import SectionHeader from '~/components/ui/SectionHeader.vue'
 import { useAppNav } from '~/composables/useAppNav'
-import { useBoardGrouping } from '~/composables/useBoardGrouping'
 import { useManualSync } from '~/composables/useManualSync'
 import { useTrash } from '~/composables/useTrash'
 import { useBoardStore } from '~/store/board'
@@ -259,7 +219,6 @@ const thirdItem = computed(() => (props.open ? nav.thirdItem.value : frozen.valu
 const recapShown = computed(() => (props.open ? nav.recapShown.value : frozen.value.recapShown))
 const boardStore = useBoardStore()
 const health = useIntegrationHealthStore()
-const { groupingOptions, effectiveGroupKey, setGroupingEnabled, setGroupingKey } = useBoardGrouping()
 const { resync, lastSyncText, isLoading } = useManualSync()
 const { count: trashCount } = useTrash()
 
@@ -290,8 +249,6 @@ function onKeydown(event: KeyboardEvent) {
 
 /** Sync footer (#763): only while at least one source can sync */
 const hasSource = computed(() => boardStore.connectedIntegrations.length > 0)
-
-const groupingEnabled = computed(() => boardStore.grouping.enabled)
 
 // Connected integrations that cannot sync, worst first (#319); the footer names the first one
 const worstProblem = computed(() => health.problemsOf(boardStore.connectedIntegrations)[0] ?? null)

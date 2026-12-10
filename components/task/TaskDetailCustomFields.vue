@@ -2,18 +2,18 @@
 @component TaskDetailCustomFields
 @kind component
 @category input
-@description Custom (Notion) properties of a task as label/value cells of the task detail's two-column grid, with inline editing
-@usage Used in TaskDetailContent as the body of the tab "Eigenschaften", on the sheet and in the drawer (#870; the strip and its popover of #705 are gone since #846)
+@description Custom (Notion) properties of a task as label/value rows of the task detail's property column, with inline editing
+@usage Used in TaskDetailContent under the standard properties, on the sheet and in the drawer (#1130: the tab "Eigenschaften" of #870 is gone; the strip and its popover of #705 are gone since #846)
 @avoid Only the Notion custom properties in the task detail; core properties use TaskPropertyRow.
 @responsibility
 - Renders every custom property type (text, number, url, email, phone, checkbox, select, multi-select, date)
-- The cells use the standard properties' grid (`.task-detail-grid`, task-detail.css): two columns on the sheet, one in the drawer, the label left of the value in both
+- The rows use the standard properties' grid (`.task-detail-grid--single`, task-detail.css): one column on the sheet's property column and in the drawer, the label left of the value (#1130)
 - Every configured property is a cell in a stable position; an empty one shows its empty state ("Auswählen…", "+ hinzufügen") instead of hiding behind a "+ n weitere" action (#161)
 - Integrates with the property options store for select/multi-select
 - Emits update events for the parent to handle persistence
 -->
 <template>
-  <div class="task-detail-grid" :class="{ 'task-detail-grid--single': !isDesktop }">
+  <div class="task-detail-grid task-detail-grid--single">
     <TaskPropertyRow
       v-for="entry in customList"
       :key="entry.key"
@@ -112,12 +112,8 @@ import InlineEditable from '~/components/ui/inline/InlineEditable.vue';
 import DatePickerField from '~/components/task/DatePickerField.vue';
 import TaskPropertyRow from '~/components/task/TaskPropertyRow.vue';
 import TaskPropertySelect from '~/components/task/TaskPropertySelect.vue';
-import { useOverlayIsDesktop } from '~/composables/useIsDesktop';
 
 defineOptions({ name: 'TaskDetailCustomFields' });
-
-/** The drawer's grid is one column (#870); follows the sheet's frozen variant */
-const isDesktop = useOverlayIsDesktop();
 
 const { t } = useI18n();
 

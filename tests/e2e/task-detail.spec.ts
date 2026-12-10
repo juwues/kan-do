@@ -168,14 +168,14 @@ async function openSheet(page: Page, baseURL: string | undefined, id: string) {
   await settleAnimations(page); // the sheet slides in: a position read before it stops moving is off by a few px
 }
 
-/** Opens a tab of the sheet (#870): "Details" is the one a sheet opens on, the note and the extra properties are one click away. */
-async function openTab(page: Page, name: 'Details' | 'Notiz' | 'Eigenschaften') {
+/** Opens a tab of the sheet's right pane (#1130): Teilaufgaben or Notiz; the properties are always visible on the left. */
+async function openTab(page: Page, name: 'Teilaufgaben' | 'Notiz') {
   const tab = page.getByRole('tab', { name: new RegExp(`^${name}`) });
   await tab.click();
   await expect(tab).toHaveAttribute('aria-selected', 'true');
 }
 
-/** The board's extra properties (#846, #870): the cells of the tab "Eigenschaften", edited in place. */
+/** The board's extra properties (#846, #1130): rows under the standard properties, edited in place. */
 const customProperties = (page: Page): Locator => page.getByTestId('task-custom-properties');
 
 test.describe('Task Detail View', () => {
@@ -270,7 +270,6 @@ test.describe('Task Detail View', () => {
   test.describe('custom property rows stay while being edited', () => {
     test('clearing a text value keeps its row (no unmount under the user)', async ({ page, baseURL }) => {
       await openSheet(page, baseURL, 'test-task-6');
-      await openTab(page, 'Eigenschaften');
 
       const row = page.getByTestId('task-property-row').filter({ hasText: 'Kommentar' });
       await row.getByRole('button', { name: /^Kommentar: / }).click();
@@ -285,7 +284,6 @@ test.describe('Task Detail View', () => {
 
     test('deselecting the last multi-select option keeps the row and the open picker', async ({ page, baseURL }) => {
       await openSheet(page, baseURL, 'test-task-6');
-      await openTab(page, 'Eigenschaften');
 
       const row = page.getByTestId('task-property-row').filter({ hasText: 'Tags' });
       const trigger = row.getByRole('button', { name: /^Tags: / });
@@ -299,7 +297,6 @@ test.describe('Task Detail View', () => {
 
     test('unchecking a checkbox keeps its row', async ({ page, baseURL }) => {
       await openSheet(page, baseURL, 'test-task-6');
-      await openTab(page, 'Eigenschaften');
 
       const row = page.getByTestId('task-property-row').filter({ hasText: 'Freigegeben' });
       const checkbox = row.getByRole('checkbox', { name: 'Freigegeben' });
@@ -312,7 +309,6 @@ test.describe('Task Detail View', () => {
     test('the whole 44px row is the checkbox target at 390px', async ({ page, baseURL }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await openSheet(page, baseURL, 'test-task-6');
-      await openTab(page, 'Eigenschaften');
       await page.waitForTimeout(500);
 
       const row = page.getByTestId('task-property-row').filter({ hasText: 'Freigegeben' });
@@ -360,13 +356,16 @@ test.describe('Task Detail View', () => {
     await page.goto(`${baseURL}/tasks/test-task-1`);
     await expect(page.getByTestId('task-property-list')).toBeVisible();
 
-    // properties render as labelled rows without chips or icons
+    // properties render as labelled rows without chips or icons (#1130: Priorität, Thema, Aktivität, Zeit)
     const list = page.getByTestId('task-property-list');
-    await expect.soft(list.getByTestId('task-property-row'), 'properties render as labelled rows: seven rows (Heute, #795)').toHaveCount(7);
-    for (const label of ['Status', 'Heute', 'Thema', 'Aktivität', 'Priorität', 'Timebox', 'Aufgewendet']) {
+    await expect.soft(list.getByTestId('task-property-row'), 'properties render as labelled rows: four rows (#1130)').toHaveCount(4);
+    for (const label of ['Thema', 'Aktivität', 'Priorität', 'Zeit']) {
       await expect.soft(list.getByText(label, { exact: true }), `properties render as labelled rows: ${label}`).toBeVisible();
     }
-    await expect.soft(page.getByTestId('task-status-select'), 'properties render as labelled rows: status name').toHaveAccessibleName('Status: Jetzt');
+    for (const gone of ['Status', 'Heute', 'Timebox', 'Aufgewendet']) {
+      await expect.soft(list.getByText(gone, { exact: true }), `no row ${gone} (#1130)`).toHaveCount(0);
+    }
+    await expect.soft(page.getByTestId('task-status-symbol'), 'the status is the symbol before the title').toHaveAccessibleName('Status: Jetzt');
     await expect.soft(page.getByTestId('task-priority-select'), 'properties render as labelled rows: priority name').toHaveAccessibleName('Priorität: Hoch');
     // The priority picker offers the three levels, no "Keine" (#653)
     await page.getByTestId('task-priority-select').click();
@@ -378,36 +377,29 @@ test.describe('Task Detail View', () => {
       await list.locator('svg, .iconify').evaluateAll((icons) => icons.filter((icon) => !icon.closest('[aria-haspopup="listbox"]')).length),
       'properties render as labelled rows: no icons outside the selects',
     ).toBe(0);
-    await expect.soft(page.getByTestId('task-status-select').locator('[data-slot="trailingIcon"]'), 'a list value shows its chevron at rest').toBeVisible();
+    await expect.soft(page.getByTestId('task-priority-select').locator('[data-slot="trailingIcon"]'), 'a list value shows its chevron at rest').toBeVisible();
+    await expect.soft(page.getByTestId('task-status-symbol').locator('[data-slot="trailingIcon"]'), 'the status symbol has no chevron').toHaveCount(0);
 
-    // navigates to task detail page via direct URL: key elements of TaskDetailContent
-    await expect.soft(page.getByRole('tab').first(), 'navigates to task detail page via direct URL: opens on Details').toHaveAttribute('aria-selected', 'true');
-    await expect.soft(page.getByRole('tab'), 'the tabs: Details, Teilaufgaben (a Local task has sub tasks, #940) and Notiz with its mark, no Eigenschaften on a board without them').toHaveText([/^Details$/, /^Teilaufgaben$/, /^Notiz/]);
+    // The pane: Teilaufgaben (a Local task has sub tasks, #940) and Notiz with its mark; it opens on Notiz, the tab with content (D1)
+    await expect.soft(page.getByRole('tab'), 'the tabs: Teilaufgaben and Notiz only (#1130)').toHaveText([/^Teilaufgaben$/, /^Notiz/]);
+    await expect.soft(page.getByRole('tab', { name: /^Notiz/ }), 'opens on the note: no sub tasks, a note').toHaveAttribute('aria-selected', 'true');
     await expect.soft(page.getByTestId('task-notes-mark'), 'a task with a note marks its tab').toBeVisible();
 
-    // Task 1 has status 1 (Progress) = "Jetzt"
-    await expect.soft(page.getByText('Jetzt').first(), 'shows status badge with correct German label').toBeVisible();
     // priority 3 = "Hoch"
     await expect.soft(page.getByText('Hoch').first(), 'shows priority information').toBeVisible();
-
-
-    // Task 1 is planned (isUnplanned: false)
-    // In the sheet: the board page also holds the headline "Alle Aufgaben" of the place "Alle" (#354), not shown on Heute
-    await expect.soft(page.getByRole('dialog').getByText('Geplant').first(), 'shows planned status for planned task').toBeVisible();
     // Task 1 has topic "Development"
     await expect.soft(page.getByText('Development').first(), 'shows topic badge when topic is set').toBeVisible();
 
-    // The cells stand in the shown order (#846): Status, Heute / Thema, Aktivität / Priorität, Timebox / time spent; the DOM order is the tab order
-    await expect.soft(list.getByTestId('task-property-row').locator('> span:first-child'), 'the grid\'s order').toHaveText(['Status', 'Heute', 'Thema', 'Aktivität', 'Priorität', 'Timebox', 'Aufgewendet']);
-    // #705: the task actions sit behind one menu in the title row (it reverses #244's bottom row); the footer line holds the facts only
+    // The rows stand in the shown order (#1130); the DOM order is the tab order
+    await expect.soft(list.getByTestId('task-property-row').locator('> span:first-child'), 'the column\'s order').toHaveText(['Priorität', 'Thema', 'Aktivität', 'Zeit']);
+    // #705: the task actions sit behind one menu in the title row; the footer line holds the facts only
     await expect.soft(page.getByTestId('task-detail-header').getByTestId('task-menu'), 'the menu is in the title row').toBeVisible();
     await expect.soft(page.getByTestId('task-metadata').getByRole('button'), 'no control in the footer line').toHaveCount(0);
 
-    // Last on purpose (it switches the tab): the note is the body of its tab, without a heading of its own; the footer line stays
-    await openTab(page, 'Notiz');
+    // The note is the body of its tab, without a heading of its own; the properties and the footer line stay beside it
     await expect.soft(page.getByRole('tabpanel', { name: /^Notiz/ }).getByText('Dies sind Testnotizen'), 'shows the note in its tab').toBeVisible();
     await expect.soft(page.getByRole('dialog').getByRole('heading', { name: 'Notiz' }), 'the tab names the note: no heading').toHaveCount(0);
-    await expect.soft(list, 'the properties left with their tab').toHaveCount(0);
+    await expect.soft(list, 'the properties stay visible beside the note (#1130)').toBeVisible();
     await expect.soft(page.getByTestId('task-metadata'), 'the footer line is on every tab').toBeVisible();
   });
 
@@ -417,7 +409,7 @@ test.describe('Task Detail View', () => {
     const list = page.getByTestId('task-property-list');
     await expect(list).toBeVisible();
 
-    for (const testId of ['task-status-select', 'task-priority-select', 'task-topic-select', 'task-activity-select']) {
+    for (const testId of ['task-priority-select', 'task-topic-select', 'task-activity-select']) {
       const select = page.getByTestId(testId);
       await expect.soft(select, `${testId}: filled at rest`).toHaveCSS('background-color', /^(?!rgba\(0, 0, 0, 0\)|transparent).+/);
       await expect.soft(select.locator('[data-slot="trailingIcon"]'), `${testId}: chevron`).toBeVisible();
@@ -428,33 +420,39 @@ test.describe('Task Detail View', () => {
     await expect.soft(list.getByTestId('topic-mark'), 'no second topic mark beside the select').toHaveCount(1);
 
     // hover and focus change the fill; a click keeps it filled (no blank-out); keyboard focus draws the focus ring
-    const status = page.getByTestId('task-status-select');
-    const rest = await status.evaluate((el) => getComputedStyle(el).backgroundColor);
-    await status.hover();
-    await expect.poll(() => status.evaluate((el) => getComputedStyle(el).backgroundColor), 'status select: hover changes the fill').not.toBe(rest);
+    const priority = page.getByTestId('task-priority-select');
+    const rest = await priority.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await priority.hover();
+    await expect.poll(() => priority.evaluate((el) => getComputedStyle(el).backgroundColor), 'priority select: hover changes the fill').not.toBe(rest);
     await page.mouse.move(0, 0);
-    await status.focus();
+    await priority.focus();
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
-    await expect.soft(status, 'status select: keyboard focus ring is drawn').toHaveCSS('outline-style', 'solid');
-    await expect.soft(status, 'status select: keyboard focus ring width').toHaveCSS('outline-width', '3px');
-    await expect.soft(status, 'status select: focus keeps a fill').toHaveCSS('background-color', /^(?!rgba\(0, 0, 0, 0\)|transparent).+/);
+    await expect.soft(priority, 'priority select: keyboard focus ring is drawn').toHaveCSS('outline-style', 'solid');
+    await expect.soft(priority, 'priority select: keyboard focus ring width').toHaveCSS('outline-width', '3px');
+    await expect.soft(priority, 'priority select: focus keeps a fill').toHaveCSS('background-color', /^(?!rgba\(0, 0, 0, 0\)|transparent).+/);
+
+    // the status symbol (#1130): no fill at rest, a fill on hover, the focus ring by keyboard
+    const status = page.getByTestId('task-status-symbol');
+    await expect.soft(status, 'status symbol: no fill at rest').toHaveCSS('background-color', /^(rgba\(0, 0, 0, 0\)|transparent)$/);
+    await status.hover();
+    await expect.poll(() => status.evaluate((el) => getComputedStyle(el).backgroundColor), 'status symbol: hover shows a fill').not.toMatch(/^(rgba\(0, 0, 0, 0\)|transparent)$/);
+    await page.mouse.move(0, 0);
 
     // a free value: dotted rule at rest, no fill
-    const timebox = page.getByRole('button', { name: /^Timebox: / });
+    const timebox = page.getByTestId('timebox-value');
     await expect.soft(timebox, 'timebox: dotted rule at rest').toHaveCSS('text-decoration-style', 'dotted');
     await expect.soft(timebox, 'timebox: the rule is visible, not transparent').not.toHaveCSS('text-decoration-color', 'rgba(0, 0, 0, 0)');
 
-    // two cells per row (#846): a pair shares its top, the pairs keep a visible gap
+    // one column (#1130): the rows share their left edge and keep a visible gap
     const rows = await list.getByTestId('task-property-row').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
-    for (let i = 1; i < rows.length; i += 2) {
-      expect.soft(Math.abs(rows[i].top - rows[i - 1].top), `cells ${i - 1} and ${i} share a row`).toBeLessThanOrEqual(1);
-      expect.soft(rows[i].left, `cell ${i} is right of cell ${i - 1}`).toBeGreaterThan(rows[i - 1].right);
+    for (let i = 1; i < rows.length; i++) {
+      expect.soft(Math.abs(rows[i].left - rows[0].left), `row ${i} starts where the first does`).toBeLessThanOrEqual(1);
+      expect.soft(rows[i].top - rows[i - 1].bottom, `rows ${i - 1} and ${i} keep a gap`).toBeGreaterThanOrEqual(4);
     }
-    for (let i = 2; i < rows.length; i += 2) expect.soft(rows[i].top - rows[i - 2].bottom, `rows of cells ${i - 2} and ${i} keep a gap`).toBeGreaterThanOrEqual(4);
   });
 
-  test('an ad-hoc task keeps the Details body without a scroll and the sheet 16 px from every window edge (#886)', async ({ page, context, baseURL }) => {
+  test('an ad-hoc task keeps the property column without a scroll and the sheet 16 px from every window edge (#886)', async ({ page, context, baseURL }) => {
     // The worst case of the issue: an ad-hoc task that was carried over for days, so the title block shows its line too
     await seedLocalBoard(context, mockTasks as SeedTask[], { 'test-task-7': carriedOverDays(6) });
     await page.goto(`${baseURL}/tasks/test-task-7`);
@@ -465,8 +463,8 @@ test.describe('Task Detail View', () => {
     await expect(page.getByTestId('carry-over-line')).toBeVisible();
     await expect(page.getByTestId('task-metadata').getByTestId('task-adhoc-label')).toBeVisible();
     await expect(page.getByTestId('task-detail-header').getByTestId('task-adhoc-label')).toHaveCount(0);
-    const scrolls = await page.locator('.task-scroll-cue[data-state="active"]').evaluate((el) => el.scrollHeight > el.clientHeight + 1);
-    expect(scrolls, 'Details body does not scroll for an ad-hoc task').toBe(false);
+    const scrolls = await page.getByTestId('task-property-list').evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+    expect(scrolls, 'the property column does not scroll for an ad-hoc task').toBe(false);
     for (const size of [{ width: 1280, height: 800 }, { width: 1280, height: 560 }]) {
       await page.setViewportSize(size);
       await settleAnimations(page);
@@ -478,29 +476,25 @@ test.describe('Task Detail View', () => {
     }
   });
 
-  test('the sheet holds the switch "Für heute eingeplant", the task menu the checked entry "Ad-hoc/Ungeplant" with its badge in the footer line: each writes the task, the status stays (#795, #846)', async ({ page, baseURL }) => {
+  test('the task menu plans for today and takes it off again (no Heute switch, #1130), and holds the checked entry "Ad-hoc/Ungeplant" with its badge in the footer line: each writes the task, the status stays (#795, #846)', async ({ page, baseURL }) => {
     await page.goto(`${baseURL}/tasks/test-task-7`);
     const stored = () => page.evaluate(() => {
       const tasks = (JSON.parse(localStorage.getItem('tasks-store') ?? '{}') as { tasks?: Array<{ id: string; status: number; notPlanned?: boolean; isUnplanned?: boolean }> }).tasks ?? [];
       const found = tasks.find((t) => t.id === 'test-task-7');
       return found ? { status: found.status, notPlanned: found.notPlanned, isUnplanned: found.isUnplanned } : null;
     });
-    const planned = page.getByRole('switch', { name: 'Für heute eingeplant' });
-    // Ad-hoc work is no switch of the sheet any more (#846): a badge in the footer line, set and cleared in the task menu
-    await expect(page.getByRole('switch', { name: 'Ad-hoc/Ungeplant' })).toHaveCount(0);
+    await expect(page.getByTestId('task-property-list')).toBeVisible();
+    await expect(page.getByRole('switch')).toHaveCount(0);
     const adHocLabel = page.getByTestId('task-adhoc-label');
     await expect(adHocLabel).toHaveCount(0);
-    await expect(planned).toBeChecked();
-    await expect(planned).toBeEnabled();
-    await expect(page.getByTestId('task-planned-hint')).toHaveCount(0);
 
-    // A waiting task leaves today and keeps waiting, then comes back
-    await planned.click();
-    await expect(planned).not.toBeChecked();
+    // A waiting task leaves today and keeps waiting, then comes back: an action pair in the menu
+    await taskMenu(page).click();
+    await page.getByRole('menuitem', { name: 'Nicht für heute planen' }).click();
     await expect.poll(stored).toMatchObject({ status: 2, notPlanned: true });
-    await expect(page.getByTestId('task-status-select')).toHaveAccessibleName('Status: Wartet');
-    await planned.click();
-    await expect(planned).toBeChecked();
+    await expect(page.getByTestId('task-status-symbol')).toHaveAccessibleName('Status: Wartet');
+    await taskMenu(page).click();
+    await page.getByRole('menuitem', { name: 'Für heute einplanen' }).click();
     await expect.poll(stored).toMatchObject({ status: 2, notPlanned: undefined });
 
     // The ad-hoc mark is a checked entry of the task menu; the menu stays open and the badge in the footer line follows at once
@@ -524,10 +518,12 @@ test.describe('Task Detail View', () => {
     await expect.poll(stored).toMatchObject({ isUnplanned: false });
   });
 
-  test('task sheet of an unplanned task without notes, timebox or time: empty notes, unplanned, no time block, the timebox row is the one way in', async ({ page, baseURL }) => {
+  test('task sheet of an unplanned task without notes, timebox or time: empty notes, unplanned, no time block, the timebox offer is the way in', async ({ page, baseURL }) => {
     await openSheet(page, baseURL, 'test-task-2');
     // no note: the tab carries no mark, and its body is the placeholder
     await expect.soft(page.getByTestId('task-notes-mark'), 'no note, no mark on the tab').toHaveCount(0);
+    // no sub tasks and no note: the pane opens on Teilaufgaben (D1)
+    await expect.soft(page.getByRole('tab', { name: 'Teilaufgaben' }), 'opens on Teilaufgaben').toHaveAttribute('aria-selected', 'true');
     await openTab(page, 'Notiz');
     const notesTrigger = page.getByRole('button', { name: /^Notiz: / });
     await expect(notesTrigger).toBeVisible();
@@ -535,43 +531,46 @@ test.describe('Task Detail View', () => {
     // shows empty notes state: plain muted placeholder trigger, no tinted box
     await expect.soft(notesTrigger, 'shows empty notes state: name').toHaveAccessibleName(/^Notiz: Notiz hinzufügen/);
     await expect.soft(notesTrigger, 'shows empty notes state: text').toContainText('Notiz hinzufügen');
-    await openTab(page, 'Details');
     // Task 2 is unplanned (isUnplanned: true)
     await expect.soft(page.getByText('Ungeplant').first(), 'shows unplanned status for ad-hoc task').toBeVisible();
 
-    // no separate time block and no ring (kd#4): the time spent is a property row, empty reads "+ hinzufügen"
+    // no separate time block and no ring (kd#4): Zeiterfassung reads "0 min erfasst" (#1130)
     await expect.soft(page.getByTestId('time-stats-data'), 'no time block: time-stats-data').not.toBeAttached();
     await expect.soft(page.locator('[data-section="time-stats"]'), 'no time block: section').toHaveCount(0);
-    await expect.soft(page.getByRole('button', { name: 'Aufgewendete Zeit: + hinzufügen' }), 'time spent row: empty state').toBeVisible();
-    await expect.soft(page.getByTestId('time-remaining'), 'time spent row: no remaining time without a timebox').not.toBeAttached();
+    await expect.soft(page.getByTestId('time-tracking-sentence'), 'Zeiterfassung: nothing tracked').toHaveText(/^0 min\s*erfasst$/);
+    await expect.soft(page.getByTestId('time-over'), 'Zeiterfassung: no remaining time without a timebox').not.toBeAttached();
 
-    // timebox has a single entry point: its property row, no second CTA in the time block
-    await expect.soft(page.getByTestId('set-timebox-cta'), 'timebox single entry point: no set-timebox-cta').not.toBeAttached();
-    await expect.soft(page.getByText('Timebox setzen'), 'timebox single entry point: no "Timebox setzen"').toHaveCount(0);
-    await expect.soft(page.getByTestId('timebox-edit-input'), 'timebox single entry point: no edit input at rest').not.toBeAttached();
+    // without a timebox the offer is the way in: the card nudge's question and presets, "Eigene" (#1130)
+    const offer = page.getByRole('group', { name: 'Timebox hinzufügen?' });
+    await expect.soft(offer, 'the offer').toBeVisible();
+    await expect.soft(offer.getByRole('button'), 'the offer: presets and Eigene').toHaveText(['15 min', '30 min', '60 min', 'Eigene']);
+    await expect.soft(page.getByTestId('timebox-edit-input'), 'no edit input at rest').not.toBeAttached();
 
-    // Last on purpose (it interacts): the row is the one way in, and it opens the input
-    await page.getByRole('button', { name: /Timebox/ }).first().click();
-    await expect(page.getByTestId('timebox-edit-input')).toBeVisible();
+    // Last on purpose (it interacts): "Eigene" opens a minutes field
+    await offer.getByRole('button', { name: 'Eigene Dauer' }).click();
+    await expect(page.getByTestId('timebox-offer-custom-input')).toBeFocused();
   });
 
-  test('task sheet of a waiting task with a timebox and tracked time: the time spent row, time left beside it and the timebox row', async ({ page, baseURL }) => {
+  test('task sheet of a waiting task with a timebox and tracked time: Zeiterfassung reads as one sentence with the line and no time-left note (#1130)', async ({ page, baseURL }) => {
     // Task 7 has timebox of 3600s (1h) and timeSpent of 1800s (30min); it waits, so no timer counts on
     await page.goto(`${baseURL}/tasks/test-task-7`);
-    const row = page.getByTestId('task-property-row').filter({ hasText: 'Aufgewendet' });
+    const row = page.getByTestId('time-tracking');
     await expect(row).toBeVisible();
 
-    await expect.soft(row.getByTestId('time-spent-value'), 'time spent row: value').toHaveText('30 min');
-    await expect.soft(row.getByTestId('time-remaining'), 'time spent row: time left').toHaveText('30 min übrig');
-    await expect.soft(page.getByTestId('time-stats-data'), 'time spent row: no separate time block').not.toBeAttached();
-    // The timebox value lives in its own row, directly above
-    await expect.soft(page.getByRole('button', { name: /^Timebox: 1 h/ }), 'time spent row: timebox row').toBeVisible();
+    await expect.soft(row.getByTestId('time-tracking-sentence'), 'the sentence').toHaveText(/^30 min\s*von\s*1 h\s*genutzt$/);
+    await expect.soft(row.getByTestId('time-spent-value'), 'time spent value').toHaveAccessibleName('Aufgewendete Zeit ändern: 30 min');
+    await expect.soft(row.getByTestId('timebox-value'), 'timebox value').toHaveAccessibleName('Timebox ändern: 1 h');
+    await expect.soft(row.getByTestId('time-over'), 'no time-left note').toHaveCount(0);
+    await expect.soft(row, 'no time-left line').not.toContainText('übrig');
+    await expect.soft(row.getByTestId('time-tracking-line'), 'the line: half used').toHaveAttribute('style', /--used: 50%/);
+    await expect.soft(page.getByTestId('timebox-offer'), 'no offer with a timebox').toHaveCount(0);
+    await expect.soft(page.getByTestId('time-stats-data'), 'no separate time block').not.toBeAttached();
   });
 
   test.describe('editing the time spent (kd#4)', () => {
     const openRow = async (page: Page, baseURL: string | undefined, id: string) => {
       await page.goto(`${baseURL}/tasks/${id}`);
-      const row = page.getByTestId('task-property-row').filter({ hasText: 'Aufgewendet' });
+      const row = page.getByTestId('time-tracking');
       await expect(row).toBeVisible();
       return row;
     };
@@ -580,9 +579,9 @@ test.describe('Task Detail View', () => {
       return tasks.find((t) => t.id === taskId)?.timeSpentSeconds;
     }, id);
 
-    test('Enter saves the new total; the time left follows', async ({ page, baseURL }) => {
+    test('Enter saves the new total; the line follows', async ({ page, baseURL }) => {
       const row = await openRow(page, baseURL, 'test-task-7');
-      await row.getByRole('button', { name: /^Aufgewendete Zeit: / }).click();
+      await row.getByRole('button', { name: /^Aufgewendete Zeit ändern: / }).click();
       const input = page.getByRole('spinbutton', { name: 'Aufgewendete Zeit in Minuten' });
       await expect(input).toBeFocused();
       await expect(input).toHaveValue('30');
@@ -590,19 +589,19 @@ test.describe('Task Detail View', () => {
       await input.press('Enter');
 
       await expect(row.getByTestId('time-spent-value')).toHaveText('50 min');
-      await expect(row.getByTestId('time-remaining')).toHaveText('10 min übrig');
+      await expect(row.getByTestId('time-tracking-line')).toHaveAttribute('style', /--used: 83/);
       await expect.poll(() => storedTime(page, 'test-task-7')).toBe(3000);
     });
 
-    test('lowering works, 0 shows "+ hinzufügen", and a time can be added to a task without any', async ({ page, baseURL }) => {
+    test('lowering works, 0 shows "0 min", and a time can be added from there', async ({ page, baseURL }) => {
       const row = await openRow(page, baseURL, 'test-task-7');
-      await row.getByRole('button', { name: /^Aufgewendete Zeit: / }).click();
+      await row.getByRole('button', { name: /^Aufgewendete Zeit ändern: / }).click();
       await page.getByTestId('time-spent-edit-input').fill('0');
       await page.getByTestId('time-spent-edit-input').press('Enter');
-      await expect(row.getByRole('button', { name: 'Aufgewendete Zeit: + hinzufügen' })).toBeVisible();
+      await expect(row.getByTestId('time-spent-value')).toHaveText('0 min');
       await expect.poll(() => storedTime(page, 'test-task-7')).toBe(0);
 
-      await row.getByRole('button', { name: 'Aufgewendete Zeit: + hinzufügen' }).click();
+      await row.getByTestId('time-spent-value').click();
       await page.getByTestId('time-spent-edit-input').fill('20');
       await page.getByTestId('time-spent-edit-input').press('Enter');
       await expect(row.getByTestId('time-spent-value')).toHaveText('20 min');
@@ -611,7 +610,7 @@ test.describe('Task Detail View', () => {
 
     test('Esc cancels, blur saves, a blank or too large entry changes nothing', async ({ page, baseURL }) => {
       const row = await openRow(page, baseURL, 'test-task-7');
-      const trigger = row.getByRole('button', { name: /^Aufgewendete Zeit: / });
+      const trigger = row.getByRole('button', { name: /^Aufgewendete Zeit ändern: / });
       const input = page.getByTestId('time-spent-edit-input');
 
       await trigger.click();
@@ -631,22 +630,22 @@ test.describe('Task Detail View', () => {
 
       await trigger.click();
       await input.fill('45');
-      await page.getByTestId('task-property-row').filter({ hasText: 'Status' }).click();
+      await page.getByTestId('task-property-list').getByText('Priorität', { exact: true }).click();
       await expect(row.getByTestId('time-spent-value')).toHaveText('45 min');
     });
 
     test('leaving the field unchanged keeps the exact total (30 min 5 s stays)', async ({ page, baseURL }) => {
       const row = await openRow(page, baseURL, 'test-task-8');
-      await row.getByRole('button', { name: /^Aufgewendete Zeit: / }).click();
+      await row.getByRole('button', { name: /^Aufgewendete Zeit ändern: / }).click();
       await expect(page.getByTestId('time-spent-edit-input')).toHaveValue('30');
       await page.getByTestId('time-spent-edit-input').press('Enter');
-      await expect(row.getByRole('button', { name: /^Aufgewendete Zeit: / })).toBeVisible();
+      await expect(row.getByRole('button', { name: /^Aufgewendete Zeit ändern: / })).toBeVisible();
       await expect.poll(() => storedTime(page, 'test-task-8')).toBe(1805);
     });
 
     test('a running timer keeps counting from the edited total', async ({ page, baseURL }) => {
       const row = await openRow(page, baseURL, 'test-task-1'); // in Jetzt: timed from page load
-      await row.getByRole('button', { name: /^Aufgewendete Zeit: / }).click();
+      await row.getByRole('button', { name: /^Aufgewendete Zeit ändern: / }).click();
       await page.getByTestId('time-spent-edit-input').fill('60');
       await page.getByTestId('time-spent-edit-input').press('Enter');
       await expect.poll(() => storedTime(page, 'test-task-1')).toBeGreaterThanOrEqual(3600);
@@ -684,25 +683,49 @@ test.describe('Task Detail View', () => {
     await openSheet(page, baseURL, 'test-task-1');
 
     await taskMenu(page).click();
-    await expect(page.getByRole('menuitem')).toHaveText(['ID kopieren', 'Löschen']);
+    await expect(page.getByRole('menuitem')).toHaveText(['Nicht für heute planenJetzt gehört immer zu heute.', 'ID kopieren', 'Löschen']);
+    await expect(page.getByRole('menuitem', { name: /^Nicht für heute planen/ })).toHaveAttribute('data-disabled', '');
     await expect(page.getByRole('menuitemcheckbox')).toHaveText(['Ad-hoc/Ungeplant']);
     await page.getByRole('menuitem', { name: /^Löschen/ }).click();
     await expect(page).toHaveURL(/\/tasks$/);
     await expect(page.locator('.task-wrapper[data-task-id="test-task-1"]')).toHaveCount(0);
   });
 
-  // Status is the first property row: a text-style picker named "Status: <value>"
-  test('shows status picker in the property rows', async ({ page, baseURL }) => {
-    await openSheet(page, baseURL, 'test-task-1');
+  // #1130: the status is a symbol before the title; its list holds symbol and name per column, and a pick moves the task
+  test('shows the status symbol before the title, its list with symbol and name, and a pick moves the task', async ({ page, baseURL }) => {
+    await openSheet(page, baseURL, 'test-task-7');
 
-    const statusSelect = page.getByTestId('task-status-select');
-    await expect(statusSelect).toBeVisible();
-    await expect(statusSelect).toContainText('Jetzt');
+    const status = page.getByTestId('task-status-symbol');
+    await expect(status).toBeVisible();
+    await expect(status).toHaveAccessibleName('Status: Wartet');
+    await expect(status).toHaveText('');
+    const title = (await page.getByTestId('task-detail-header').locator('[data-inline-editable]').boundingBox())!;
+    expect((await status.boundingBox())!.x).toBeLessThan(title.x);
 
-    await statusSelect.click();
-    for (const label of ['Offen', 'Jetzt', 'Wartet', 'Erledigt']) {
-      await expect(page.getByRole('option', { name: label, exact: true })).toBeVisible();
-    }
+    await status.click();
+    await expect(page.getByRole('option')).toHaveText(['Offen', 'Jetzt', 'Wartet', 'Erledigt']);
+    await expect(page.getByRole('option').locator('[data-slot="itemLeadingIcon"]')).toHaveCount(4);
+    // the list shows the names, not only the symbols: it is wider than the 36 px trigger and no name is clipped
+    const label = page.getByRole('option', { name: 'Erledigt', exact: true }).locator('[data-slot="itemLabel"]');
+    expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth && el.clientWidth > 0)).toBe(true);
+    expect((await page.getByRole('listbox').boundingBox())!.width).toBeGreaterThan(120);
+    await page.getByRole('option', { name: 'Offen', exact: true }).click();
+    await expect(status).toHaveAccessibleName('Status: Offen');
+    await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('tasks-store') ?? '{}') as { tasks?: Array<{ id: string; status: number }> }).tasks?.find((t) => t.id === 'test-task-7')?.status)).toBe(0);
+
+    // by keyboard: Enter opens, arrows move, Enter picks
+    await status.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('listbox')).toBeVisible();
+    // the list opens on the current status; each arrow moves the highlight once it is there
+    const option = (name: string) => page.getByRole('option', { name, exact: true });
+    await expect(option('Offen')).toHaveAttribute('data-highlighted', '');
+    await page.keyboard.press('ArrowDown');
+    await expect(option('Jetzt')).toHaveAttribute('data-highlighted', '');
+    await page.keyboard.press('ArrowDown');
+    await expect(option('Wartet')).toHaveAttribute('data-highlighted', '');
+    await page.keyboard.press('Enter');
+    await expect(status).toHaveAccessibleName('Status: Wartet');
   });
 
   test('the footer line always shows the source and the creation date, with no block to open and no id (#846)', async ({ page, baseURL }) => {
@@ -728,7 +751,6 @@ test.describe('Task Detail View', () => {
   test('date custom field shows the formatted date, and a click on it opens the calendar', async ({ page, baseURL }) => {
     // task-5 has a date custom field with start: '2026-04-15'
     await openSheet(page, baseURL, 'test-task-5');
-    await openTab(page, 'Eigenschaften');
     await expect(customProperties(page)).toBeVisible();
 
     const trigger = page.getByTestId('date-picker-trigger').first();
@@ -753,7 +775,6 @@ test.describe('Task Detail View', () => {
 
   test('Escape with the date picker open closes the picker only, not the sheet', async ({ page, baseURL }) => {
     await openSheet(page, baseURL, 'test-task-5');
-    await openTab(page, 'Eigenschaften');
 
     await page.getByTestId('date-picker-trigger').first().click();
     const calendar = page.getByTestId('date-picker-calendar');
@@ -768,7 +789,6 @@ test.describe('Task Detail View', () => {
 
   test('date picker Heute sets todays date', async ({ page, baseURL }) => {
     await openSheet(page, baseURL, 'test-task-5');
-    await openTab(page, 'Eigenschaften');
 
     const trigger = page.getByTestId('date-picker-trigger').first();
     await trigger.click();
@@ -786,7 +806,6 @@ test.describe('Task Detail View', () => {
 
   test('date picker Löschen clears the date value', async ({ page, baseURL }) => {
     await openSheet(page, baseURL, 'test-task-5');
-    await openTab(page, 'Eigenschaften');
 
     const trigger = page.getByTestId('date-picker-trigger').first();
     await trigger.click();
@@ -858,31 +877,41 @@ test.describe('Task Detail View', () => {
   // #161 review round: timebox focus, dropdown size, Markdown notes, OS shortcut, notes before metadata (#386)
   // -------------------------------------------------------------------------
   test.describe('review remarks (#161)', () => {
-    test('one click on the timebox value puts the input into focus', async ({ page, baseURL }) => {
-      await openSheet(page, baseURL, 'test-task-2');
+    test('one click on the timebox value puts the input into focus; 0 removes the box and the offer comes back (#1130)', async ({ page, baseURL }) => {
+      await openSheet(page, baseURL, 'test-task-7');
 
-      await page.getByRole('button', { name: /^Timebox: / }).click();
+      await page.getByTestId('timebox-value').click();
       const input = page.getByTestId('timebox-edit-input');
       await expect(input).toBeFocused();
 
-      // Typing goes straight into the field and saves with Enter
+      // Typing goes straight into the field and saves with Enter; the focus goes back to the value
       await page.keyboard.type('25');
       await page.keyboard.press('Enter');
-      await expect(page.getByRole('button', { name: 'Timebox: 25 min' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Timebox ändern: 25 min' })).toBeFocused();
+
+      await page.getByTestId('timebox-value').click();
+      await page.keyboard.type('0');
+      await page.keyboard.press('Enter');
+      await expect(page.getByTestId('timebox-offer')).toBeVisible();
+      await expect(page.getByTestId('time-tracking-sentence')).toHaveText(/erfasst$/);
+      // one click on a preset sets the box again
+      await page.getByRole('group', { name: 'Timebox hinzufügen?' }).getByRole('button', { name: '30 min' }).click();
+      await expect(page.getByRole('button', { name: 'Timebox ändern: 30 min' })).toBeFocused();
     });
 
     test('Esc in the timebox field cancels instead of saving the typed value (kd#12)', async ({ page, baseURL }) => {
-      await openSheet(page, baseURL, 'test-task-2');
+      await openSheet(page, baseURL, 'test-task-7');
 
-      const trigger = page.getByRole('button', { name: /^Timebox: / });
+      const trigger = page.getByTestId('timebox-value');
       const before = await trigger.getAttribute('aria-label');
       await trigger.click();
       await expect(page.getByTestId('timebox-edit-input')).toBeFocused();
       await page.keyboard.type('99');
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('timebox-edit-input')).not.toBeAttached();
-      await expect(page.getByRole('button', { name: /^Timebox: / })).toHaveAttribute('aria-label', before!);
-      await expect(page.getByRole('button', { name: 'Timebox: 99 min' })).toHaveCount(0);
+      await expect(page.getByTestId('timebox-value')).toHaveAttribute('aria-label', before!);
+      await expect(page.getByRole('button', { name: 'Timebox ändern: 1 h 39 min' })).toHaveCount(0);
+      await expect(page.getByTestId('task-detail-header'), 'the sheet stays open').toBeVisible();
     });
 
     test('property dropdown items use the text size of the task card context menu', async ({ page, baseURL }) => {
@@ -1061,14 +1090,13 @@ test.describe('Task Detail View', () => {
     // #865: the unchecked box is a rounded square, a circle reads as a radio button
     test('an unchecked checkbox property is a square box, not a circle', async ({ page, baseURL }) => {
       await openSheet(page, baseURL, 'test-task-6');
-      await openTab(page, 'Eigenschaften');
       const box = page.getByRole('checkbox').first();
       const { radius, width } = await box.evaluate((el) => ({ radius: parseFloat(getComputedStyle(el).borderTopLeftRadius), width: el.getBoundingClientRect().width }));
       expect(radius).toBeLessThan(width / 2);
     });
 
-    // #870: title across the top, the tabs, the open tab's body, the footer line last; the frame is the same on every tab
-    test('desktop: the title spans the top, the tabs follow, the open tab has the body and the footer line is the last line on every tab', async ({ page, baseURL }) => {
+    // #1130: the title row across the top, the properties left, the tab pane right, the footer line last; the frame is the same on every tab
+    test('desktop: the title spans the top, the properties are left of the tab pane, the footer line is the last line on every tab', async ({ page, baseURL }) => {
       await openSheet(page, baseURL, 'test-task-1');
       await settleAnimations(page);
 
@@ -1082,28 +1110,45 @@ test.describe('Task Detail View', () => {
       const dialogBox = (await dialog.boundingBox())!;
 
       expect(tabs.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
-      expect(props.y).toBeGreaterThanOrEqual(tabs.y + tabs.height - 1);
+      expect(props.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+      // two panes: the properties on the left, the tabs on the right, side by side
+      expect(tabs.x).toBeGreaterThanOrEqual(props.x + props.width - 1);
+      expect(Math.abs(tabs.y - props.y)).toBeLessThan(24);
       // The footer line is last, close to the sheet's bottom edge
       expect(meta.y).toBeGreaterThanOrEqual(props.y + props.height - 1);
       expect(dialogBox.y + dialogBox.height - (meta.y + meta.height)).toBeLessThan(40);
       expect(menu.y).toBeLessThan(header.y + header.height);
-      // Nothing scrolls while the tab's content fits its body
+      // Nothing scrolls while the content fits
       const scrollAreas = () => dialog.evaluate((el) => [el, ...el.querySelectorAll('*')].filter((node) => node.scrollHeight > node.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(node).overflowY)).length);
       expect(await scrollAreas()).toBe(0);
 
-      // The note has the body of its tab, as wide as the grid was; frame, tabs and footer line do not move
-      await openTab(page, 'Notiz');
-      const notes = (await page.getByTestId('task-notes').boundingBox())!;
-      expect(Math.abs(notes.x - props.x)).toBeLessThanOrEqual(1);
-      expect(Math.abs(notes.width - props.width)).toBeLessThanOrEqual(1);
-      expect(notes.y).toBeGreaterThanOrEqual(tabs.y + tabs.height - 1);
+      // The other tab: frame, properties, tabs and footer line do not move
+      await openTab(page, 'Teilaufgaben');
       expect(await dialog.boundingBox()).toEqual(dialogBox);
       expect(await page.getByRole('tablist').boundingBox()).toEqual(tabs);
+      expect(await page.getByTestId('task-property-list').boundingBox()).toEqual(props);
       expect(await page.getByTestId('task-metadata').boundingBox()).toEqual(meta);
       expect(await scrollAreas()).toBe(0);
     });
 
-    test('mobile: the drawer has the same tabs; one column of rows with the label beside the value, the footer line last, and a shorter tab keeps the drawer\'s height', async ({ page, baseURL }) => {
+    // #1130: the status symbol, the menu and the close button stand on the title's first line; the X sits in the middle of its button
+    test('desktop: the status symbol, the menu and the close button line up with the title\'s first line, the X centred', async ({ page, baseURL }) => {
+      await openSheet(page, baseURL, 'test-task-1');
+      const dialog = page.getByRole('dialog');
+      const title = (await page.getByTestId('task-detail-header').locator('[data-inline-editable]').boundingBox())!;
+      const close = dialog.getByRole('button', { name: 'Schließen' });
+      const firstLineMiddle = title.y + Math.min(title.height, 40) / 2;
+      for (const control of [page.getByTestId('task-status-symbol'), taskMenu(page), close]) {
+        const box = (await control.boundingBox())!;
+        expect(Math.abs(box.y + box.height / 2 - firstLineMiddle), 'on the title\'s first line').toBeLessThanOrEqual(4);
+        expect(Math.round(box.width)).toBe(36);
+      }
+      const button = (await close.boundingBox())!;
+      const glyph = (await close.locator('svg, .iconify').first().boundingBox())!;
+      expect(Math.abs((glyph.x - button.x) - (button.x + button.width - glyph.x - glyph.width)), 'the X is centred').toBeLessThanOrEqual(1);
+    });
+
+    test('mobile: the drawer shows the title, then the properties in one column with the label beside the value, then the tabs, the footer line last; a shorter tab keeps the drawer\'s height', async ({ page, baseURL }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await openSheet(page, baseURL, 'test-task-1');
 
@@ -1113,37 +1158,33 @@ test.describe('Task Detail View', () => {
       expect(new Set(rows).size, 'one column').toBe(1);
       const row = page.getByTestId('task-property-list').getByTestId('task-property-row').first();
       const label = (await row.locator('> span').first().boundingBox())!;
-      const value = (await page.getByTestId('task-status-select').boundingBox())!;
+      const value = (await page.getByTestId('task-priority-select').boundingBox())!;
       expect(value.x).toBeGreaterThan(label.x + label.width - 1);
       for (const tab of await page.getByRole('tab').all()) expect((await tab.boundingBox())!.height, 'a tab is a 44 px target').toBeGreaterThanOrEqual(44);
       const props = (await page.getByTestId('task-property-list').boundingBox())!;
-      expect((await page.getByTestId('task-metadata').boundingBox())!.y).toBeGreaterThan(props.y + props.height);
-      // A task outside Jetzt (no hint line under the switch): Details is the body's minimum
-      await openSheet(page, baseURL, 'test-task-2');
-      const drawerOnDetails = (await page.getByRole('dialog').boundingBox())!;
-
-      // The note's tab is shorter than Details: the body keeps its minimum, the footer line does not move up past it
-      await openTab(page, 'Notiz');
-      await expect(scroll.getByTestId('task-notes')).toBeVisible();
-      const notes = (await page.getByTestId('task-notes').boundingBox())!;
-      const meta = (await page.getByTestId('task-metadata').boundingBox())!;
-      expect(meta.y).toBeGreaterThan(notes.y + notes.height);
-      // The drawer is anchored at the bottom: its top edge and height tell whether it got lower
+      const tabs = (await page.getByRole('tablist').boundingBox())!;
+      expect(tabs.y, 'the tabs come after the properties').toBeGreaterThanOrEqual(props.y + props.height - 1);
+      expect((await page.getByTestId('task-metadata').boundingBox())!.y).toBeGreaterThan(tabs.y + tabs.height);
       const drawerOnNotes = (await page.getByRole('dialog').boundingBox())!;
-      expect(Math.abs(drawerOnNotes.y - drawerOnDetails.y)).toBeLessThanOrEqual(1);
-      expect(Math.abs(drawerOnNotes.height - drawerOnDetails.height)).toBeLessThanOrEqual(1);
+
+      // The other tab: the body keeps its minimum, the drawer does not get lower
+      await openTab(page, 'Teilaufgaben');
+      const drawerOnSubtasks = (await page.getByRole('dialog').boundingBox())!;
+      expect(Math.abs(drawerOnSubtasks.y - drawerOnNotes.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(drawerOnSubtasks.height - drawerOnNotes.height)).toBeLessThanOrEqual(1);
     });
 
     // #199: the sheet freezes its variant while open, the content layout must follow it
-    test('shrinking below 768px while the sheet is open keeps the sheet\'s layout: the frame, two cells per row', async ({ page, baseURL }) => {
+    test('shrinking below 768px while the sheet is open keeps the sheet\'s layout: the frame, the two panes', async ({ page, baseURL }) => {
       await openSheet(page, baseURL, 'test-task-1');
       await settleAnimations(page);
 
       await page.setViewportSize({ width: 600, height: 800 });
       await expect(page.getByRole('dialog').getByTestId('task-detail-scroll')).toHaveCount(0);
       await expect.poll(async () => (await page.getByRole('dialog').boundingBox())!.width).toBeCloseTo(568, 0);
-      const lefts = await page.getByTestId('task-property-list').getByTestId('task-property-row').evaluateAll((els) => els.slice(0, 2).map((el) => Math.round(el.getBoundingClientRect().left)));
-      expect(lefts[1]).toBeGreaterThan(lefts[0]! + 100);
+      const props = (await page.getByTestId('task-property-list').boundingBox())!;
+      const tabs = (await page.getByRole('tablist').boundingBox())!;
+      expect(tabs.x).toBeGreaterThanOrEqual(props.x + props.width - 1);
       await expect(page.getByTestId('task-metadata')).toBeVisible();
     });
 
@@ -1195,12 +1236,15 @@ for (const { name, viewport, touch, expected } of [
       await page.goto('/tasks/seed-open-1')
       const rows = page.getByTestId('task-property-row')
       await expect(rows.first()).toBeVisible()
-      // A value that opens a list (a select with a chevron)
-      await expect.poll(() => heightOf(page.getByRole('button', { name: /^Status:/ }))).toBe(expected)
+      // A value that opens a list (a select with a chevron), and the status symbol (#1130)
+      await expect.poll(() => heightOf(page.getByRole('combobox', { name: /^Status:/ }))).toBe(expected)
       await expect.poll(() => heightOf(page.getByRole('button', { name: /^Priorität:/ }))).toBe(expected)
-      // A free value (text on a dotted rule)
-      await expect.poll(() => heightOf(page.getByRole('button', { name: /^Timebox:/ }))).toBe(expected)
-      await expect.poll(() => heightOf(page.getByRole('button', { name: /^Aufgewendete Zeit:/ }))).toBe(expected)
+      // A free value (text on a dotted rule); the timebox offer's chips are small on desktop (28 px, #1130 test round 2), the 44 px touch floor holds on a phone (#592)
+      await expect.poll(() => heightOf(page.getByRole('button', { name: /^Aufgewendete Zeit ändern:/ }))).toBe(expected)
+      await expect.poll(() => heightOf(page.getByRole('button', { name: '15 min' }))).toBe(touch ? expected : 28)
+      // The offer is one row (D3): every chip shares the first chip's top
+      const tops = await page.getByTestId('timebox-offer').getByRole('button').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
+      expect(new Set(tops).size).toBe(1)
     })
 
     test(`the add sheet's fields are ${expected} px; the title keeps its own size`, async ({ page }) => {
@@ -1255,7 +1299,7 @@ test.describe('task sheet close button (kd#201)', () => {
       await expect(card).toBeFocused()
     })
 
-    test('the title runs clear of the close button and in a window too short for the frame the open tab scrolls, never the sheet (#870)', async ({ page }) => {
+    test('the title runs clear of the close button and in a window too short for the frame the panes scroll, never the sheet (#870, #1130)', async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 340 })
       await page.goto('/tasks/seed-open-1')
       const dialog = page.getByRole('dialog')
@@ -1269,7 +1313,7 @@ test.describe('task sheet close button (kd#201)', () => {
       // The sheet is the window minus 16 px to every edge at most; the open tab's body scrolls, the footer line stays in the frame
       const box = (await dialog.boundingBox())!
       expect(box.height).toBeLessThanOrEqual(340 - 32 + 1)
-      const body = dialog.getByRole('tabpanel')
+      const body = dialog.getByTestId('task-property-list')
       expect(await body.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
       expect(await dialog.getByTestId('task-detail-sheet').evaluate((el) => getComputedStyle(el).overflowY)).toBe('visible')
       const footer = (await dialog.getByTestId('task-metadata').boundingBox())!
@@ -1305,7 +1349,7 @@ test.describe('task sheet close button (kd#201)', () => {
   })
 })
 
-// #870: one fixed frame for every task; the board's extra properties are a tab of their own (reverses the content height of #846)
+// #870: one fixed frame for every task; #1130: the board's extra properties follow the standard ones in the property column
 test.describe('task sheet frame and extra properties (#870)', () => {
   test.use({ viewport: { width: 1280, height: 900 } })
 
@@ -1341,7 +1385,8 @@ test.describe('task sheet frame and extra properties (#870)', () => {
       const box = await sheetBox(page)
       expect(Math.round(box.width), `${id}: width`).toBe(720)
       expect(Math.round(box.height), `${id}: height`).toBe(388)
-      expect(await scrolling(page), `${id}: Details fits`).toEqual([])
+      // the long note's tab and the eleven extra properties scroll inside their pane; nothing else does
+      expect((await scrolling(page)).filter((name) => name !== 'task-property-list' && !(id === 'frame-long' && name === 'tab-panel')), `${id}: the rest fits`).toEqual([])
       for (const tab of await page.getByRole('tab').all()) {
         await tab.click()
         expect(await sheetBox(page), `${id}: the frame does not move with a tab`).toEqual(box)
@@ -1352,27 +1397,23 @@ test.describe('task sheet frame and extra properties (#870)', () => {
     }
   })
 
-  test('extra properties are the cells of their own tab with a count, set and empty ones alike; no strip, button or popover', async ({ page }) => {
+  test('extra properties are rows under the standard ones, set and empty ones alike; no tab, strip, button or popover (#1130)', async ({ page }) => {
     await openSheet(page, '', 'frame-eleven')
-    const tab = page.getByRole('tab', { name: /^Eigenschaften/ })
-    await expect(tab).toHaveText(/Eigenschaften\s*11/)
-    await expect(page.getByTestId('task-custom-properties')).toHaveCount(0)
-    // the same two tracks as the standard properties
-    const standard = await page.getByTestId('task-property-list').getByTestId('task-property-row').evaluateAll((els) => els.slice(0, 2).map((el) => Math.round(el.getBoundingClientRect().left)))
-    await tab.click()
-    const section = page.getByTestId('task-custom-properties')
+    await expect(page.getByRole('tab', { name: /^Eigenschaften/ })).toHaveCount(0)
+    const section = page.getByTestId('task-property-list').getByTestId('task-custom-properties')
     await expect(section.getByTestId('task-property-row')).toHaveCount(11)
     await expect(page.getByRole('dialog').getByRole('heading', { name: 'Eigenschaften' })).toHaveCount(0)
     await expect(page.getByText(/weitere/)).toHaveCount(0)
     for (const gone of ['task-property-strip', 'task-properties-button', 'task-properties-popover']) await expect(page.getByTestId(gone)).toHaveCount(0)
-    const extra = await section.getByTestId('task-property-row').evaluateAll((els) => els.slice(0, 2).map((el) => Math.round(el.getBoundingClientRect().left)))
-    expect(extra).toEqual(standard)
-    // eleven do not fit the body: the tab scrolls inside, the frame stays
-    expect(await scrolling(page)).toEqual(['tab-panel'])
+    // the same label track as the standard properties
+    const standard = await page.getByTestId('task-property-row').first().evaluate((el) => Math.round(el.getBoundingClientRect().left))
+    const extra = await section.getByTestId('task-property-row').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)))
+    expect(new Set(extra)).toEqual(new Set([standard]))
+    // eleven do not fit: the property column scrolls inside, the frame stays
+    expect(await scrolling(page)).toEqual(['task-property-list'])
 
-    // an empty one keeps its cell and is edited in place
+    // an empty one keeps its row and is edited in place
     await openSheet(page, '', 'frame-empty')
-    await page.getByRole('tab', { name: /^Eigenschaften/ }).click()
     await expect(page.getByTestId('task-custom-properties').getByTestId('task-property-row')).toHaveCount(2)
     await page.getByRole('button', { name: 'Eigenschaft 1: + hinzufügen' }).click()
     await page.getByRole('textbox', { name: 'Eigenschaft 1' }).fill('Neuer Wert')
@@ -1380,11 +1421,11 @@ test.describe('task sheet frame and extra properties (#870)', () => {
     await expect(page.getByRole('button', { name: 'Eigenschaft 1: Neuer Wert' })).toBeVisible()
   })
 
-  test('a Local task without extra properties has three tabs, Details, Teilaufgaben (#940) and Notiz; a Notion task has no Teilaufgaben', async ({ page }) => {
+  test('a Local task has the tabs Teilaufgaben (#940) and Notiz; a Notion task has Notiz only (#1130)', async ({ page }) => {
     await openSheet(page, '', 'frame-four')
-    await expect(page.getByRole('tab')).toHaveText([/^Details$/, /^Notiz$/, /^Eigenschaften/])
+    await expect(page.getByRole('tab')).toHaveText([/^Notiz$/])
     await openSheet(page, '', 'frame-none')
-    await expect(page.getByRole('tab')).toHaveText([/^Details$/, /^Teilaufgaben$/, /^Notiz$/])
+    await expect(page.getByRole('tab')).toHaveText([/^Teilaufgaben$/, /^Notiz$/])
     await expect(page.getByTestId('task-custom-properties')).toHaveCount(0)
   })
 
@@ -1414,6 +1455,23 @@ test.describe('task sheet frame and extra properties (#870)', () => {
     await expect(page.getByTestId('task-notes-mark')).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Notiz vorhanden' })).toHaveAttribute('aria-selected', 'true')
     expect(await sheetBox(page)).toEqual(before)
+  })
+
+  test('the focus ring of the note field is not clipped by the tab body\'s scroll box (#1130)', async ({ page }) => {
+    await openSheet(page, '', 'frame-none')
+    await page.getByRole('tab', { name: /^Notiz/ }).click()
+    await page.getByRole('button', { name: /^Notiz: / }).click()
+    const field = page.getByTestId('task-notes-input')
+    await expect(field).toBeFocused()
+    const ring = 3 // the one focus ring: 3 px, no offset (DESIGN.md "States")
+    const room = await field.evaluate((el) => {
+      const field = el.getBoundingClientRect()
+      const box = el.closest('[role="tabpanel"]')!.getBoundingClientRect()
+      return { start: field.left - box.left, end: box.right - field.right, top: field.top - box.top }
+    })
+    expect.soft(room.start, 'room at the start').toBeGreaterThanOrEqual(ring)
+    expect.soft(room.end, 'room at the end').toBeGreaterThanOrEqual(ring)
+    expect.soft(room.top, 'room above').toBeGreaterThanOrEqual(ring)
   })
 
   test('the task menu opens by keyboard and Escape returns focus to it', async ({ page }) => {

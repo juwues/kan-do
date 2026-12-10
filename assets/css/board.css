@@ -490,8 +490,8 @@
 }
 
 /**
- * The two arrows of the place "Alle" (#354): "Für heute einplanen" beside a "Alle Aufgaben" card (BoardNotPlanned) and
- * "Nicht für heute planen" beside an Offen card (SortableTaskWrapper). Sit centred on the card's edge (#467), in the soft primary
+ * The plan arrow of the place "Alle" (#354): "Für heute einplanen" in the corner of a "Alle Aufgaben" card (BoardNotPlannedItem), on a
+ * phone and a touch-only device only since #1129 ("Nicht für heute planen" beside an Offen card is gone). In the soft primary
  * look of the button theme (`data-round="arrow"`, `data-fill="primary"`, #602; the call sites stay icon-only ghost, the ladder's rule): the primary wash (forest 100, opaque, so the
  * card edge does not show through the half on the card) with the green arrow (forest 600, 4.5:1 on the wash), one step
  * deeper on hover. Not the solid button: The One Lamp Rule allows one per view (decision D2 of #467). Only the stacking and the
@@ -508,23 +508,9 @@
   }
 }
 
-/* The half of the arrow on the card (1 rem) reaches past the card's own 0.75 rem text inset: title and topic keep 0.5 rem
-   more on the arrow's side, so the arrow never covers a letter (#467). A phone and a touch-only device have their own
-   corner room (`.task-text--menu` in TaskCard) and no arrow on a card's edge. */
-@media (--desktop) and (hover: hover) {
-  /* The Jetzt card that "Heute" lists on "Alle" (#797) has no arrow, but its text starts on the line of the cards around it */
-  .task-wrapper--not-today .task-topic,
-  .task-wrapper--not-today .task-title-text,
-  .task-wrapper[data-today-extra] .task-topic,
-  .task-wrapper[data-today-extra] .task-title-text {
-    padding-left: 0.5rem;
-  }
-
-  .not-planned__card .task-topic,
-  .not-planned__card .task-title-text {
-    padding-right: 0.5rem;
-  }
-}
+/* No text room for a plan arrow (#1132): desktop with a pointer has no arrow on a card on "Alle" (#1129), and a phone or a
+   touch-only device keeps the pick arrow in the card's corner, where `.task-text--menu` (TaskCard) makes the room. Every
+   card on "Alle" has the card's own 0.75 rem inset. */
 
 /* A card on its way across to the other column (usePlanMoves): above its neighbours while it travels */
 .task.plan-flying {

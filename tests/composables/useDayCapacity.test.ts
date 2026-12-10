@@ -10,6 +10,7 @@ import type { Task } from '~/types/task'
 import type { ColumnItem } from '~/types/columnItem'
 import { useTasksStore } from '~/store/tasks'
 import { useBoardStore } from '~/store/board'
+import { dayKey } from '~/utils/recapDay'
 import { useSettingsStore } from '~/store/settings'
 import { useTaskStatisticsStore } from '~/store/taskStatistics'
 import { useDayCapacity } from '~/composables/useDayCapacity'
@@ -31,7 +32,7 @@ describe('useDayCapacity with a topic focus', () => {
     const items = ['o1', 'o2'].map((id): ColumnItem => ({ kind: 'card', key: id, task: makeTask(id, TaskStatus.Open, 'A') }) as ColumnItem)
     const { lineAfterKey } = useDayCapacity(items, true)
     expect(lineAfterKey.value).toBe('o1') // unfocused: 5 h + 1 h fills the day after o1
-    useBoardStore().setFocus('A')
+    useBoardStore().updateView('today', v => ({ ...v, topics: ['A'], filterDay: dayKey(new Date()) }))
     expect(lineAfterKey.value).toBeNull() // focused on A: 2 h of 6 h
   })
 })

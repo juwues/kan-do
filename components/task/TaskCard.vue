@@ -14,7 +14,7 @@
 - The footer steps back so the title and the next step lead (#1055): grey ink on lighter fills, an icon-only priority badge, a minimum width for the timebox badge; global rules in `assets/css/task-footer.css`, the Jetzt chip and bar untouched. The quiet slots (source icon, cloud, Reminders hint, carry-over dots) share one ink, `--footer-ink-quiet`: neutral-400 stepped 25 % towards neutral-500, about 3.2:1 on the card (#1101, WCAG 1.4.11), dots without a fade of their own
 - Shows the carried-over dots (#99) for not-done cards, with the numeral only past the dot cap (#584)
 - Shows the quiet footer icon of a Reminders task whose place the date explains (#553: put back while Reminders says today, planned by Reminders' date, a series held here), its sentence as the label
-- Shows the source icon at the far left of the footer (#471) on a board with tasks from 2+ sources (#323), one rule for every card, "Alle Aufgaben" included (#609), except under the full-width Jetzt bar; the cloud "save pending" icon next to it while the task's source cannot sync (#319)
+- Shows the source icon at the far left of the footer (#471) on a board with tasks from 2+ sources (#323) while the setting "Speicherort auf Karten zeigen" is on (`settingsStore.showSourceOnCard`, default off, #1129), one rule for every card, "Alle Aufgaben" included (#609), except under the full-width Jetzt bar; the cloud "save pending" icon next to it while the task's source cannot sync (#319)
 - Manages task timer functionality (for Progress status)
 - Handles visual states for different task statuses
 - Done (#124): regular sheet, struck toned title, green corner check, and the
@@ -242,6 +242,7 @@ import TaskCarryOverDots from "~/components/task/TaskCarryOverDots.vue";
 import TaskSourceIcon from "~/components/task/TaskSourceIcon.vue";
 import TaskTimeboxNudge from "~/components/task/TaskTimeboxNudge.vue";
 import { useTasksStore } from "~/store/tasks";
+import { useSettingsStore } from "~/store/settings";
 import { useTaskCarryOver } from "~/composables/useCarryOver";
 import { useRemindersHint } from '~/composables/useRemindersHint';
 import { useSavePending } from "~/composables/useSavePending";
@@ -423,7 +424,9 @@ const savePending = computed(() => isSavePending(props.task));
 const tasksStore = useTasksStore();
 // One rule for every card, "Alle Aufgaben" too (#609): a card names its source only where the board has two or more.
 // The full-width Jetzt bar (#704) hides it: the bar is the footer's one statement while it shows.
-const showSourceIcon = computed(() => tasksStore.hasMultipleSources && !props.draft && !barCoversFooter.value);
+/** The source icon (#323, #471): only on a board with tasks from two or more sources, and only while the user asked for it (#1129, default off) */
+const settingsStore = useSettingsStore();
+const showSourceIcon = computed(() => settingsStore.showSourceOnCard && tasksStore.hasMultipleSources && !props.draft && !barCoversFooter.value);
 // Reminders plans by date (#553): the footer says why a task is where it is, in the cases the user cannot see
 const remindersHint = props.draft ? computed(() => null) : useRemindersHint(() => props.task);
 const savePendingLabel = computed(() =>

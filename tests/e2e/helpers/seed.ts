@@ -622,6 +622,8 @@ export function remindersSeedReminders(): ReminderStub[] {
 
 /** Options of `seedRemindersBoard`. */
 export interface SeedRemindersOptions {
+  /** #1129: "Speicherort auf Karten zeigen" on (the desktop stub's data file, so `enableSourceOnCard` cannot reach it) */
+  sourceOnCard?: boolean
   /** Local tasks that sit beside the Reminders ones (a mixed board shows the source icon); none by default. */
   tasks?: SeedTask[]
   /** The answer per list (`remindersConfig.lists`); the three roles of the seed by default. */
@@ -661,7 +663,7 @@ export async function seedRemindersBoard(context: BrowserContext, options: SeedR
         stores: {
           'board-store': boardStoreOf({ connected: ['reminders'], default: 'local' }, tasks, NO_GROUPING),
           'tasks-store': buildTasksStore(tasks, {}, 'local'),
-          'settings-store': buildSettingsStore(),
+          'settings-store': { ...buildSettingsStore(), ...(options.sourceOnCard ? { showSourceOnCard: true } : {}) },
           remindersConfig: config,
         },
       },
@@ -907,4 +909,21 @@ export async function seedWorkHistory(context: BrowserContext, days: number, hou
     })
     localStorage.setItem('taskStatistics', JSON.stringify({ workSessions: sessions }))
   }, { days, hours })
+}
+
+/**
+ * #1129: turns "Speicherort auf Karten zeigen" on (`settings-store.showSourceOnCard`, default off), so cards on a board with
+ * two or more sources show their source icon. Register it after the seed: init scripts run in the order they were added,
+ * and it merges into the settings the seed wrote.
+ */
+export async function enableSourceOnCard(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    let stored: Record<string, unknown> = {}
+    try {
+      stored = JSON.parse(localStorage.getItem('settings-store') ?? '{}') as Record<string, unknown>
+    } catch {
+      // unreadable: start from nothing, the app fills the defaults
+    }
+    localStorage.setItem('settings-store', JSON.stringify({ ...stored, showSourceOnCard: true }))
+  })
 }

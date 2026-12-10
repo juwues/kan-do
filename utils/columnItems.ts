@@ -1,9 +1,10 @@
 import { COLUMN_ITEM_SELECTOR } from "~/utils/columnItemSelector";
-import type { GroupKey } from "~/types/boardGrouping";
+import type { GroupKey, LaneKey } from "~/types/boardGrouping";
 import type { ColumnItem } from "~/types/columnItem";
 import type { Task } from "~/types/task";
+import type { TaskStatus } from "~/types/taskStatus";
 import type { DeletedGap } from "~/types/deletedGap";
-import { getRenderedTaskOrder, groupTasksByKey, shouldTaskBeGrouped } from "~/utils/taskGrouping";
+import { getRenderedTaskOrder, groupTasksByKey, laneIdOf, shouldTaskBeGrouped, splitIntoLanes } from "~/utils/taskGrouping";
 
 /** Whether a node is a draggable item of a column list: a card wrapper or a collapsed stack */
 export const isColumnItemNode = (el: Element): boolean => el.matches(COLUMN_ITEM_SELECTOR);
@@ -36,6 +37,8 @@ export interface BuildColumnItemsOptions {
   groups?: Map<string, Task[]>;
   /** The gaps of cards deleted inside their undo window that belong to this column (#422) */
   gaps?: DeletedGap[];
+  /** What the column's lanes split by (#1131); `off` or missing = no lanes. With lanes, `groups` is not used */
+  laneKey?: LaneKey;
 }
 
 /** What the order of gaps reads: the task id, the anchor it hangs on and when the delete was requested. */
@@ -80,7 +83,12 @@ export function orderGaps<T extends GapOrderInput>(gaps: T[]): Array<{ gap: T; a
  * group (#457), so they are ordinary anchors by then; a header key with nothing left (members that left the
  * column some other way) is the column-end fallback.
  */
-export function placeGaps(items: ColumnItem[], gaps: DeletedGap[], loneMembers?: ReadonlyMap<string, string>): ColumnItem[] {
+export function placeGaps(
+  items: ColumnItem[],
+  gaps: DeletedGap[],
+  loneMembers?: ReadonlyMap<string, string>,
+  scopeOf?: (gap: DeletedGap) => (key: string) => string,
+): ColumnItem[] {
   if (gaps.length === 0) return items;
   const indexOfCard = (id: string): number => items.findIndex((item) => item.kind === "card" && item.task.id === id);
   const indexOfAnchor = (anchor: string): number =>
@@ -88,14 +96,16 @@ export function placeGaps(items: ColumnItem[], gaps: DeletedGap[], loneMembers?:
       (item.kind === "card" && item.task.id === anchor) || (item.kind === "stack" && item.tasks.some((task) => task.id === anchor)),
     );
   /** Where a gap goes: behind `items[index]`, in front of it, or (-1) at the end. */
-  const resolve = (anchor: string): { index: number; side: "after" | "before" } => {
+  const resolve = (anchor: string, gap: DeletedGap): { index: number; side: "after" | "before" } => {
     if (isStackHeaderKey(anchor)) {
-      const groupKey = groupKeyOfHeaderKey(anchor);
-      const header = items.findIndex((item) => item.kind === "stack-header" && item.key === anchor);
+      // With lanes (#1131) a group of the same key can stand in two lanes: its items carry the lane in their keys, and the
+      // gap belongs to the lane of its own task (`scopeOf`); without lanes the scoped key is the group key itself
+      const scoped = (scopeOf?.(gap) ?? ((key: string) => key))(groupKeyOfHeaderKey(anchor));
+      const header = items.findIndex((item) => item.kind === "stack-header" && item.key === stackHeaderKey(scoped));
       if (header !== -1) return { index: header, side: "after" };
-      const collapsed = items.findIndex((item) => item.kind === "stack" && item.groupKey === groupKey);
+      const collapsed = items.findIndex((item) => item.kind === "stack" && item.key === `stack:${scoped}`);
       if (collapsed !== -1) return { index: collapsed, side: "after" };
-      const lone = loneMembers?.get(groupKey);
+      const lone = loneMembers?.get(scoped);
       return { index: lone === undefined ? -1 : indexOfCard(lone), side: "before" };
     }
     return { index: indexOfAnchor(anchor), side: "after" };
@@ -112,7 +122,7 @@ export function placeGaps(items: ColumnItem[], gaps: DeletedGap[], loneMembers?:
       first.push(item);
       continue;
     }
-    const { index, side } = typeof anchor === "string" ? resolve(anchor) : { index: -1, side: "after" as const };
+    const { index, side } = typeof anchor === "string" ? resolve(anchor, gap) : { index: -1, side: "after" as const };
     if (index === -1) atEnd.push(item);
     else {
       const bucket = side === "after" ? after : before;
@@ -134,8 +144,14 @@ export function placeGaps(items: ColumnItem[], gaps: DeletedGap[], loneMembers?:
  */
 export function buildColumnItems(options: BuildColumnItemsOptions): ColumnItem[] {
   const { tasks, groupKey, expandedKeys, groupLabel, isMuted } = options;
-  const groups = groupKey === null ? undefined : (options.groups ?? groupTasksByKey(tasks, groupKey));
-  const draggableIds = getRenderedTaskOrder(tasks, groupKey, expandedKeys, groups).draggableIds;
+  const laneKey = options.laneKey ?? "off";
+  const lanes = splitIntoLanes(tasks, laneKey);
+  // Without lanes the one lane is the column, and a caller's precomputed groups apply; with lanes each lane groups its own
+  const groupsOf = (laneTasks: Task[]) => (groupKey === null
+    ? undefined
+    : laneKey === "off" ? (options.groups ?? groupTasksByKey(laneTasks, groupKey)) : groupTasksByKey(laneTasks, groupKey));
+  const laneGroups = lanes.map((lane) => groupsOf(lane.tasks));
+  const draggableIds = getRenderedTaskOrder(tasks, groupKey, expandedKeys, laneKey === "off" ? laneGroups[0] : undefined, laneKey).draggableIds;
   const indexById = new Map(draggableIds.map((id, index) => [id, index]));
   // An id missing from the rendered order means this list and getRenderedTaskOrder disagree. Index 0
   // would collide with the first sortable, so a stray item goes past the end instead.
@@ -162,47 +178,111 @@ export function buildColumnItems(options: BuildColumnItemsOptions): ColumnItem[]
     stackLabel: member?.label,
   });
 
+  const scopeIn = (laneId: string) => (key: string) => (laneKey === "off" ? key : `${laneId}\u0000${key}`);
   const items: ColumnItem[] = [];
-  if (groupKey === null) {
-    items.push(...tasks.map((task) => card(task)));
-  } else {
-    items.push(...tasks.filter((task) => !shouldTaskBeGrouped(task, groupKey)).map((task) => card(task)));
-    for (const [key, members] of groups ?? []) {
-      const front = members[0];
-      if (front === undefined || members.length < 2) {
-        items.push(...members.map((task) => card(task)));
-      } else if (expandedKeys.includes(key)) {
-        const label = groupLabel(key);
-        items.push({
-          kind: "stack-header",
-          key: stackHeaderKey(key),
-          groupKey: key,
-          label,
-          count: members.length,
-          firstTask: front,
-          itemIndex: 0,
-        });
-        items.push(...members.map((task, index) => card(task, { key, index, size: members.length, label })));
-      } else {
-        items.push({
-          kind: "stack",
-          key: `stack:${key}`,
-          groupKey: key,
-          label: groupLabel(key),
-          tasks: members,
-          muted: !!members[0] && isMuted(members[0]),
-          itemIndex: 0,
-          sortableIndex: sortableIndexOf(front.id),
-        });
+  lanes.forEach((lane, laneIndex) => {
+    const groups = laneGroups[laneIndex];
+    // With lanes a stack of the same key can stand in two lanes: its item keys carry the lane (Vue keys stay unique)
+    const scoped = scopeIn(lane.id);
+    if (laneKey !== "off") items.push({ kind: "lane", key: `lane:${lane.id}`, label: lane.label, first: laneIndex === 0, itemIndex: 0 });
+    if (groupKey === null) {
+      items.push(...lane.tasks.map((task) => card(task)));
+    } else {
+      items.push(...lane.tasks.filter((task) => !shouldTaskBeGrouped(task, groupKey)).map((task) => card(task)));
+      for (const [key, members] of groups ?? []) {
+        const front = members[0];
+        if (front === undefined || members.length < 2) {
+          items.push(...members.map((task) => card(task)));
+        } else if (expandedKeys.includes(key)) {
+          const label = groupLabel(key);
+          items.push({
+            kind: "stack-header",
+            key: stackHeaderKey(scoped(key)),
+            groupKey: key,
+            label,
+            count: members.length,
+            firstTask: front,
+            itemIndex: 0,
+          });
+          items.push(...members.map((task, index) => card(task, { key, index, size: members.length, label })));
+        } else {
+          items.push({
+            kind: "stack",
+            key: `stack:${scoped(key)}`,
+            groupKey: key,
+            label: groupLabel(key),
+            tasks: members,
+            muted: !!members[0] && isMuted(members[0]),
+            itemIndex: 0,
+            sortableIndex: sortableIndexOf(front.id),
+          });
+        }
       }
     }
-  }
-  // A group of one card has no header: a gap that hung on that header goes in front of the card (#438)
+  });
+  // A group of one card has no header: a gap that hung on that header goes in front of the card (#438); keyed per lane
   const loneMembers = new Map<string, string>();
-  for (const [key, members] of groups ?? []) {
-    if (members.length === 1) loneMembers.set(key, members[0]!.id);
+  lanes.forEach((lane, laneIndex) => {
+    for (const [key, members] of laneGroups[laneIndex] ?? []) {
+      if (members.length === 1) loneMembers.set(scopeIn(lane.id)(key), members[0]!.id);
+    }
+  });
+  // A header anchor names the group only (`stackHeaderKey`, read from the DOM): the gap's own task says which lane's group
+  const scopeOf = laneKey === "off" ? undefined : (gap: DeletedGap) => scopeIn(laneIdOf(gap.task, laneKey));
+  return placeGaps(items, options.gaps ?? [], loneMembers, scopeOf).map((item, itemIndex) => ({ ...item, itemIndex }));
+}
+
+/** The task an item stands for in a lane: a card's, a stack's front, a header's first, a gap's deleted card; none for the line */
+function laneTaskOf(item: ColumnItem): Task | null {
+  if (item.kind === "card") return item.task;
+  if (item.kind === "stack") return item.tasks[0] ?? null;
+  if (item.kind === "stack-header") return item.firstTask;
+  if (item.kind === "gap") return item.gap.task;
+  return null;
+}
+
+/**
+ * With lanes (#1131) "Für heute" on "Alle" puts its Jetzt and Wartet cards (`extras`) into their lane, behind that lane's own
+ * items, so a card never stands under another lane's label; a lane only they fill gets its label too. Lanes keep the order
+ * of `splitIntoLanes` over `shown` (every card the list shows); the capacity line stays behind the item it followed. A gap
+ * whose own lane has no card left (its card was the lane's only one) stays in the lane it stood in, as `buildColumnItems`
+ * placed it, so the in-place undo stays during its window. `extraStatus` is null for the list's own items.
+ */
+export function lanedWithExtras(
+  items: readonly ColumnItem[],
+  extras: readonly { item: ColumnItem; status: TaskStatus }[],
+  shown: readonly Task[],
+  key: Exclude<LaneKey, "off">,
+): { item: ColumnItem; extraStatus: TaskStatus | null }[] {
+  const lanes = splitIntoLanes(shown, key);
+  const present = new Set(lanes.map((lane) => lane.id));
+  const byLane = new Map<string, { own: ColumnItem[]; extras: { item: ColumnItem; status: TaskStatus }[] }>();
+  const bucket = (id: string) => byLane.get(id) ?? byLane.set(id, { own: [], extras: [] }).get(id)!;
+  let current = "";
+  for (const item of items) {
+    if (item.kind === "lane") {
+      current = item.key.slice("lane:".length);
+      continue;
+    }
+    const task = laneTaskOf(item);
+    let id = task ? laneIdOf(task, key) : current;
+    // A gap of a lane that is gone: the lane it was rendered in (the first shown lane when it stood above every label)
+    if (item.kind === "gap" && !present.has(id)) id = present.has(current) ? current : (lanes[0]?.id ?? id);
+    current = id;
+    bucket(id).own.push(item);
   }
-  return placeGaps(items, options.gaps ?? [], loneMembers).map((item, itemIndex) => ({ ...item, itemIndex }));
+  for (const extra of extras) {
+    const task = laneTaskOf(extra.item);
+    if (task) bucket(laneIdOf(task, key)).extras.push(extra);
+  }
+  const entries: { item: ColumnItem; extraStatus: TaskStatus | null }[] = [];
+  lanes.forEach((lane, index) => {
+    const members = byLane.get(lane.id);
+    if (!members) return;
+    entries.push({ item: { kind: "lane", key: `lane:${lane.id}`, label: lane.label, first: index === 0, itemIndex: 0 }, extraStatus: null });
+    entries.push(...members.own.map((item) => ({ item, extraStatus: null })), ...members.extras.map(({ item, status }) => ({ item, extraStatus: status })));
+  });
+  return entries.map((entry, itemIndex) => ({ ...entry, item: { ...entry.item, itemIndex } }));
 }
 
 /** The key of the divider item (#132): one per list, so a constant. */

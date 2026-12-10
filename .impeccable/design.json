@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-18T17:00:44+00:00",
+  "generatedAt": "2026-12-10T10:30:00+00:00",
   "title": "Design System: Kan-do",
   "extensions": {
     "colorMeta": {
@@ -277,7 +277,7 @@
       },
       {
         "name": "The Marker Rule",
-        "body": "A stroke of yellow text marker centred on the bottom edge of a word (through the foot of its letters) is an allowed decoration in slight, intentional use (owner, 2026-11-11). It is static, carries no meaning of its own and appears once per view at most: one marker per view, on the headline of its focus column. Uses: the \"Jetzt\" headline on \"Heute\" and the \"Für heute\" headline (Offen) on \"Alle\", which fades when the user moves to \"Heute\" (user, #469). A second use of the hue, not of the stroke (user, #853, 2026-11-25): the paper of intro notes (the welcome, its tour, the step hints, the planning note) is the marker yellow thinned into the sheet's white, so a note reads as a note on the desk and never as a task card or a page sheet; values in `IntroNote`'s doc block. A new use is a recorded decision.",
+        "body": "A stroke of yellow text marker centred on the bottom edge of a word (through the foot of its letters) is an allowed decoration in slight, intentional use (owner, 2026-11-11). It is static, carries no meaning of its own and appears once per view at most: one marker per view, on the headline of its focus column. Uses: the \"Jetzt\" headline on \"Heute\" (user, #469). The \"Für heute\" headline on \"Alle\" has none (user, #1129, 2026-12-09): the stroke tied it to \"Jetzt\", which sits on another level of the day. A second use of the hue, not of the stroke (user, #853, 2026-11-25): the paper of intro notes (the welcome, its tour, the step hints, the planning note) is the marker yellow thinned into the sheet's white, so a note reads as a note on the desk and never as a task card or a page sheet; values in `IntroNote`'s doc block. A new use is a recorded decision.",
         "section": "colors"
       },
       {
@@ -302,7 +302,7 @@
       },
       {
         "name": "The One Height Rule",
-        "body": "Every button has the height of the main one: 36 px, 48 px on a phone, so buttons side by side line up and are as easy to hit as the main one (owner, 2026-11-17, #424). The main button differs by colour only, and a solid green or error button is at least 96 px wide. A button is smaller only where the space is narrow, and each such button is listed with its reason in `tests/config/button-ladder.test.ts`: the alert and toast action (24 px, #377), a link inside running text, and the round icon-only buttons of the board's chrome (32 px on desktop, 44 px on a phone: the Offen header's add button, the plan arrows, centred on a card's edge in the soft primary look drawn by their own rule (#467, D2), the stack header's close button) and the card-corner menu button (a 28 px circle with a 44 px hit area), whose geometry is tied to the 32 px title line and the card corner.",
+        "body": "Every button has the height of the main one: 36 px, 48 px on a phone, so buttons side by side line up and are as easy to hit as the main one (owner, 2026-11-17, #424). The main button differs by colour only, and a solid green or error button is at least 96 px wide. A button is smaller only where the space is narrow, and each such button is listed with its reason in `tests/config/button-ladder.test.ts`: the alert and toast action (24 px, #377), a link inside running text, and the round icon-only buttons of the board's chrome (32 px on desktop, 44 px on a phone: the Offen header's add button, the pick arrow in the corner of a \"Alle Aufgaben\" card on a phone and a touch-only device, in the soft primary look drawn by its own rule (#467, D2; desktop has no plan arrow since #1129), the stack header's close button) and the card-corner menu button (a 28 px circle with a 44 px hit area), whose geometry is tied to the 32 px title line and the card corner.",
         "section": "spacing"
       },
       {
@@ -332,7 +332,8 @@
       "**Do** use `bg-page` for the canvas and a white sheet (`PageSheet`, the card, the task sheet, a dialog, a menu) for everything entered, edited or operated and for the hard data; a page's intro and a side note lie flat on the canvas.",
       "**Do** name each sheet with a heading in the display face (`SectionHeader`, `PageHeader`).",
       "**Do** take a line height from the size token of the role (`text-body` for reading text) and a duration from the duration tokens.",
-      "**Do** ask small questions in place, on the card or the row they belong to, and offer undo for reversible actions."
+      "**Do** ask small questions in place, on the card or the row they belong to, and offer undo for reversible actions.",
+      "**Do** show a setting that holds one value at a time (grouping, stacking) as one segmented track, the picked option a raised light chip; show filters that combine as pills, one per property, each removable on its own (user, 2026-12-10, #1131). Whether \"off\" is a segment or a switch of its own is decided per use case."
     ],
     "donts": [
       "**Don't** use raw Tailwind palette classes (`text-gray-600`, `bg-red-500`) or arbitrary hex/px values; ESLint warns on them.",

@@ -134,13 +134,34 @@
       "description": "„{running}“ läuft, „{waiting}“ wartet"
     },
     "focus": {
-      "trigger": "Thema",
-      "endNamed": "Thema beenden: {topic}",
-      "chips": "Nach Thema",
-      "chip": "{topic}, {n} Aufgabe | {topic}, {n} Aufgaben",
-      "pillLead": "Thema:",
+      "chip": "{topic}, {n} Aufgabe | {topic}, {n} Aufgaben"
+    },
+    "view": {
+      "trigger": "Ansicht",
+      "triggerChanged": "Ansicht, angepasst",
+      "filterHeading": "Filtern",
+      "clearFilters": "Filter entfernen",
+      "topic": "Thema",
+      "topicAll": "Alle Themen",
+      "topicCount": "{n} Themen",
+      "priority": "Priorität",
+      "showHeading": "Anzeigen",
+      "group": "Gruppieren",
+      "laneOff": "Aus",
+      "laneSource": "Speicherort",
+      "noTopic": "Ohne Thema",
+      "noActivity": "Ohne Aktivität",
+      "linkOff": "Mit {place} verknüpfen",
+      "linkHintOff": "{place} übernimmt dann diese Ansicht.",
+      "linkOn": "Heute und Alle verknüpft",
+      "linkHintOn": "Was du änderst, gilt für beide. Ausgeschaltet behalten beide diese Ansicht.",
+      "pillTopic": "Thema: {values}",
+      "pillPriority": "Priorität: {values}",
       "hidden": "{n} ausgeblendet",
-      "end": "Thema beenden"
+      "clearTopic": "Filter „Thema“ entfernen",
+      "clearPriority": "Filter „Priorität“ entfernen",
+      "placeToday": "Heute",
+      "placeAll": "Alle"
     },
     "notPlanned": {
       "title": "Alle Aufgaben",
@@ -204,7 +225,7 @@
       },
       "auswahl": {
         "title": "Viel zu tun?",
-        "text": "Gestapelt nach Thema oder Priorität wählst du leichter aus. Die Stapel findest du auch unter „{more}“."
+        "text": "Gestapelt nach Thema oder Priorität wählst du leichter aus. Die Stapel findest du auch unter „{view}“."
       },
       "abschluss": {
         "title": "Fertig für heute?",
@@ -233,7 +254,7 @@
         "title": "Deine Aufgaben sind da",
         "today": "Sie liegen unter „Alle“. Wähle dort aus, was du dir für heute vornimmst. In der Navigation zeigt „Heute“ dann nur das.",
         "all": {
-          "desktop": "Hier liegt alles, was ansteht. Fahre über eine Karte: Der Pfeil plant sie für heute ein. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.",
+          "desktop": "Hier liegt alles, was ansteht. Schiebe eine Karte nach „Für heute“ oder wähle in ihrem Menü (Rechtsklick) „Für heute einplanen“. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.",
           "phone": "Hier liegt alles, was ansteht. Der Pfeil an einer Karte plant sie für heute ein. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“."
         },
         "action": "Aufgaben auswählen"
@@ -275,7 +296,7 @@
     },
     "planNote": {
       "title": "Wähle aus, was heute dran ist",
-      "description": "Schiebe sie in die heutige Auswahl oder drücke den Pfeil-Button. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.",
+      "description": "Schiebe sie in die heutige Auswahl oder wähle im Menü einer Karte (Rechtsklick) „Für heute einplanen“. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.",
       "line": "Wähle aus, was heute dran ist. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.",
       "close": "Schließen",
       "phoneText": "Sobald du loslegen willst, wechsle in der Navigation zu „Heute“."
@@ -420,12 +441,20 @@
       "openIn": "In {source} öffnen",
       "menuLabel": "Aufgabenmenü",
       "tabDetails": "Details",
+      "statusTrigger": "Status: {status}",
       "tabsLabel": "Bereich",
       "tabNotesFilled": "vorhanden",
       "adhocBadge": "Ad-hoc"
     },
-    "timeStats": {
-      "remaining": "{time} übrig"
+    "timeTracking": {
+      "label": "Zeit",
+      "used": "{spent} von {box} genutzt",
+      "tracked": "{spent} erfasst",
+      "changeSpent": "Aufgewendete Zeit ändern",
+      "changeBox": "Timebox ändern",
+      "boxField": "Timebox in Minuten",
+      "over": "{time} über der Timebox",
+      "custom": "Eigene"
     },
     "form": {
       "titlePlaceholder": "Aufgabe benennen…",
@@ -522,7 +551,7 @@
       "deleted": "Teilaufgabe gelöscht",
       "add": "Teilaufgabe hinzufügen",
       "addPlaceholder": "Neue Teilaufgabe",
-      "empty": "Noch keine Teilaufgaben.",
+      "empty": "Noch keine Teilaufgaben",
       "emptyHint": "Zerlege die Aufgabe in kleine Schritte, der erste darf winzig sein.",
       "suggest": "Schritte vorschlagen",
       "allDone": "Alle Teilaufgaben sind erledigt. Ist die Aufgabe damit auch erledigt?",
@@ -1090,6 +1119,10 @@
       "help": "Macht alles in Kan-do größer oder kleiner.",
       "helpDesktop": "Macht alles in Kan-do größer oder kleiner. Das geht auch mit {key} + Plus und {key} + Minus.",
       "standard": "{percent} (Standard)"
+    },
+    "sourceOnCard": {
+      "label": "Speicherort auf Karten zeigen",
+      "help": "Ein Symbol auf jeder Karte zeigt, wo die Aufgabe gespeichert ist. Nur wenn deine Aufgaben aus mehreren Speicherorten kommen."
     },
     "introHints": {
       "heading": "Kurz erklärt",

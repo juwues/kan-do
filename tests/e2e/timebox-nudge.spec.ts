@@ -31,7 +31,8 @@ const BOARD = [PLAIN, BOXED, WAITING]
 
 const wrapper = (page: Page, id: string) => page.locator(`.task-wrapper[data-task-id="${id}"]`)
 const jetzt = (page: Page) => page.locator('#column-progress-list')
-const nudge = (page: Page) => page.getByRole('group', { name: 'Timebox hinzufügen?' })
+// The card's nudge only: the task sheet's time row offers a timebox under the same question (#1130, `timebox-offer`)
+const nudge = (page: Page) => page.locator('.nudge').and(page.getByRole('group', { name: 'Timebox hinzufügen?' }))
 const nudgeBtn = (page: Page, name: string) => nudge(page).getByRole('button', { name, exact: true })
 
 /** Finishes the hairline's own `nudge-drain` animation (on `.nudge__bar::after`), which fires its `animationend` like the run-out. True once it was found. */
