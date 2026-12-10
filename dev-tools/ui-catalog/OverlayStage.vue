@@ -20,7 +20,7 @@
   <div
     ref="root"
     class="overlay-stage"
-    :class="[`overlay-stage--${kind}`, { 'overlay-stage--tile': tile, 'overlay-stage--pinned': kind === 'menu' && opens === 'contextmenu' && !tile }]"
+    :class="[`overlay-stage--${kind}`, { 'overlay-stage--tile': tile, 'overlay-stage--mount': opens === 'mount', 'overlay-stage--pinned': kind === 'menu' && opens === 'contextmenu' && !tile }]"
     :style="frameStyle"
     data-kd-stage
     :data-kd-stage-open="isOpen ? '' : undefined"
@@ -87,6 +87,7 @@ const failure = ref('')
 let userActed = false
 
 onErrorCaptured((error) => {
+  if (import.meta.dev) console.error('[ui catalog] a staged example failed to render', error)
   failure.value = error instanceof Error ? error.message : String(error)
   isOpen.value = false
   clearTimeout(reopenTimer)
@@ -295,6 +296,12 @@ onBeforeUnmount(() => {
 .overlay-stage--tile .overlay-stage__cast {
   visibility: hidden;
   padding: 0;
+}
+/* A mounted overlay that renders inline (the palette, the topic editor's panel on desktop) is itself the cast: shown, pinned like the rest */
+.overlay-stage--tile.overlay-stage--mount .overlay-stage__cast {
+  position: absolute;
+  inset: 0.75rem auto auto 0.75rem;
+  visibility: visible;
 }
 .overlay-stage--tile .overlay-stage__portal > [data-slot="content"] {
   position: absolute !important;

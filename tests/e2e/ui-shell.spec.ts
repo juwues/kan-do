@@ -121,6 +121,14 @@ test.describe('/ui catalog shell', () => {
       expect(Math.round(box.y - preview.y)).toBe(12)
       await expect(tile.locator('.tile-preview')).not.toContainText(/^overlay$/)
     }
+    // an overlay that renders inline when mounted (the palette, the topic editor's panel) shows that panel, not an empty picture
+    await page.goto('/ui')
+    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    for (const name of ['UCommandPalette', 'TopicEditorHost']) {
+      const panel = page.locator(`[data-kd-tile="${name}"] [data-kd-preview] [data-kd-stage-inline]`).locator('> *').first()
+      await panel.scrollIntoViewIfNeeded()
+      await expect(panel).toBeVisible()
+    }
     // the tiles are pictures: no stage on the overview opens a guard or a page lock
     expect(await page.evaluate(() => getComputedStyle(document.body).pointerEvents)).toBe('auto')
   })

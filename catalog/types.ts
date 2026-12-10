@@ -52,7 +52,7 @@ export type CatalogGround = 'card' | 'header' | 'trigger' | 'row'
 export const CATALOG_GROUNDS: readonly CatalogGround[] = ['card', 'header', 'trigger', 'row']
 
 /**
- * How a stage opens its overlay: `open` (default) passes `open: true` and closes the example on `update:open`;
+ * How a stage opens its overlay: `open` (default) passes `open: true` and keeps it (the overlay's own `update:open` false is ignored, #1154 D6);
  * `contextmenu` dispatches the synthetic right-click a context menu opens from, at the ground; `mount` renders it as is
  * (open while mounted, or inline) and closes the example on `close`.
  */

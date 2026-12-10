@@ -293,12 +293,12 @@ test.describe('/ui overlays on a sample stage', () => {
     await openCatalog(page, 'c=TaskCardContextMenu')
     const menu = stageOf(page, 'TaskCardContextMenu:variant:open')
     await expect(menu).toHaveAttribute('data-kd-stage-open', '')
-    const before = await page.evaluate(() => window.localStorage.getItem('board-store'))
+    const before = await page.evaluate(() => [window.localStorage.getItem('tasks-store'), window.localStorage.getItem('board-store')])
     await menu.getByRole('menuitem').first().click()
     await expect(menu).not.toHaveAttribute('data-kd-stage-open')
     await expect(menu).toHaveAttribute('data-kd-stage-open', '', { timeout: 4000 })
-    // no item ran: the app's own board is as it was
-    expect(await page.evaluate(() => window.localStorage.getItem('board-store'))).toBe(before)
+    // no item ran: the app's own tasks and board are as they were (the menu's items write the tasks store)
+    expect(await page.evaluate(() => [window.localStorage.getItem('tasks-store'), window.localStorage.getItem('board-store')])).toEqual(before)
 
     await openCatalog(page, 'c=AppDialog')
     const dialog = stageOf(page, 'AppDialog:variant:sm')
