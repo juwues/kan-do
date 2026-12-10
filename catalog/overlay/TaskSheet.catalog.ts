@@ -7,6 +7,6 @@ export default {
   alternatives: ['ResponsiveOverlay'],
   screen: '/tasks',
   stage: 'window',
-  variants: [{ id: 'add', label: 'add-task sheet with a title', props: { title: 'Neue Aufgabe' }, slots: { default: 'Inhalt des Blatts' } }],
+  variants: [{ id: 'add', label: 'add route: side sheet (the detail route\'s morph sheet grows from a card and is not staged)', props: { title: { $t: 'menu.newTask' } }, slots: { default: { $t: 'task.detail.notesEmpty' } } }],
   states: [],
 } satisfies CatalogEntry

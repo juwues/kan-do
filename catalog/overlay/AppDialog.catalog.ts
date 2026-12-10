@@ -7,11 +7,11 @@ export default {
   alternatives: ['ResponsiveOverlay', 'UModal', 'UDrawer'],
   stage: 'window',
   variants: [
-    { id: 'sm', label: 'sm: confirmation', props: { size: 'sm', title: { $t: 'sync.warning.title' }, description: { $t: 'whatsNew.description' } }, slots: { body: { $t: 'sync.warning.untouched' } }, actions: [{ $t: 'common.cancel' }, { $t: 'common.apply' }] },
-    { id: 'md', label: 'md (default): form', props: { title: { $t: 'settings.data.modal.title' }, description: { $t: 'whatsNew.description' } }, slots: { body: { $t: 'task.contextMenu.customPrompt' } }, actions: [{ $t: 'common.cancel' }, { $t: 'common.save' }] },
-    { id: 'lg', label: 'lg: wide content', props: { size: 'lg', title: { $t: 'whatsNew.title' }, description: { $t: 'whatsNew.description' } }, slots: { body: { $t: 'commandPalette.noCardHint' } }, actions: [{ $t: 'common.close' }] },
+    { id: 'sm', label: 'sm: confirmation', props: { size: 'sm', title: { $t: 'sync.warning.title' }, description: { $t: 'sync.warning.untouched' } }, slots: { body: { $t: 'sync.warning.choiceNoHint' } }, actions: [{ $t: 'common.cancel' }, { $t: 'common.apply' }] },
+    { id: 'md', label: 'md (default): form', props: { title: { $t: 'task.contextMenu.setTimebox' }, description: { $t: 'task.contextMenu.customPrompt' } }, slots: { body: { $t: 'task.contextMenu.minutesUnit' } }, actions: [{ $t: 'common.cancel' }, { $t: 'common.save' }] },
+    { id: 'lg', label: 'lg: wide content', props: { size: 'lg', title: { $t: 'whatsNew.title' }, description: { $t: 'whatsNew.description' } }, slots: { body: { $t: 'whatsNew.empty' } }, actions: [{ $t: 'common.close' }] },
   ],
   states: [
-    { id: 'hidden-description', state: 'open', label: 'description for screen readers only', props: { size: 'sm', hideDescription: true, title: { $t: 'whatsNew.title' }, description: { $t: 'whatsNew.description' } }, slots: { body: { $t: 'whatsNew.description' } } },
+    { id: 'hidden-description', state: 'open', label: 'description for screen readers only', props: { size: 'sm', hideDescription: true, title: { $t: 'whatsNew.title' }, description: { $t: 'whatsNew.description' } }, slots: { body: { $t: 'whatsNew.empty' } } },
   ],
 } satisfies CatalogEntry

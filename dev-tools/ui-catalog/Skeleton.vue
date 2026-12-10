@@ -30,7 +30,7 @@
     <span class="h-2 w-1/3 rounded-full bg-muted" />
     <span class="h-2 w-4/5 rounded-full bg-accented" />
     <span class="h-2 w-2/5 rounded-full bg-muted" />
-    <span v-if="corner" class="absolute top-1.5 right-1.5 size-7 rounded-full bg-muted" data-kd-stage-anchor />
+    <span v-if="corner" class="absolute top-1.5 right-1.5 flex size-7 items-center justify-center gap-0.5 rounded-full bg-accented" data-kd-stage-anchor><span v-for="dot in 3" :key="dot" class="size-1 rounded-full bg-default" /></span>
   </div>
 
   <div v-else-if="kind === 'header'" class="flex h-8 w-75 max-w-full items-center justify-between gap-3" aria-hidden="true" data-kd-stage-ground>

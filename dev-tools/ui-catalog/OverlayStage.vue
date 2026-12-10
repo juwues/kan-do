@@ -251,7 +251,16 @@ onBeforeUnmount(() => {
 }
 .overlay-stage--window:not(.overlay-stage--tile) {
   border-radius: var(--radius-lg);
+}
+/* The window's edge is drawn above the overlay: a slideover or drawer reaches the edge, and white on the white sheet would hide it */
+.overlay-stage--window:not(.overlay-stage--tile)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
   box-shadow: inset 0 0 0 1px var(--ui-border-accented);
+  pointer-events: none;
 }
 .overlay-stage__cast {
   position: relative;
