@@ -216,10 +216,14 @@ test.describe('/ui language toggle and viewport switch', () => {
 test.describe('/ui one-page view: dev-tool acceptance', () => {
   for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['mobile 390', { width: 390, height: 844 }]] as const) {
     test(`${label}: no serious axe violation outside the samples, no horizontal page scroll`, async ({ page }) => {
+      // The one-page view is ~18 000 nodes and axe walks all of them, the excluded samples too (#1169: 6-12 s here, 17-24 s with CPU throttling 4, 36-42 s on a CI runner, over the 30 s default)
+      test.slow()
       await openCatalog(page, 'v=all', viewport)
       // The samples are the app's own components: their contrast is the app's design, judged where the app is (a11y.spec.ts), and
       // a matrix shows every colour role on purpose. The catalog's chrome is held to AA here.
-      const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).exclude('[data-kd-sample]').analyze()
+      // Legacy mode runs `axe.run` in the page. The default (`runPartial` + `finishRun` in a second page) serialises the partial result of every
+      // node first, which cost 25-40 % of the scan here (measured, #1169); this page has no cross-origin frame, the one thing legacy mode cannot see.
+      const results = await new AxeBuilder({ page }).setLegacyMode(true).withTags(WCAG_TAGS).exclude('[data-kd-sample]').analyze()
       const blocking = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
       expect(blocking.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => `${n.target.join(' ')} (${[...n.any, ...n.all, ...n.none].flatMap(c => c.relatedNodes ?? []).slice(0, 2).map(r => r.html.slice(0, 120)).join(' ; ')})`).join(' | ')}`)).toEqual([])
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
