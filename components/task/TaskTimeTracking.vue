@@ -11,6 +11,7 @@
 - With a timebox: a 4 px line (the used share, primary; full and warning over the box); only over the box the note "{time} über der Timebox" in the warning text tone (`text-warning-700`, AA on the sheet) under it. There is no "{time} übrig" note (#1130, test round 3: user, "remove time left line"): the sentence and the line say how much is used, and what is left is a subtraction away. The line is decorative: the sentence says it
 - Its own TaskPropertyRow "Zeiterfassung" holds the sentence, the line and, over the box, the note; the offer sits under the row across the whole property column (D5 of #1130: the value column, 220 px at 1280, holds no four chips, let alone a suggestion)
 - Without a timebox: the offer "Timebox hinzufügen?" (the card nudge's question, aligned with TaskTimeboxNudge) as a group of ChoiceChips in one row: 15, 30, 60 min (`TIMEBOX_OFFER_MINUTES`), "Eigene" (named "Eigene Dauer") opening a MinutesField; a suggestion (`useTimeboxSuggestion`) leads as "Vorschlag {n} min" and replaces the preset nearest to it, so the row keeps four chips (D3). One click sets the box. The chips are small (#1130, test round 2: user, "smaller"): 28 px high with `text-xs` and 8 px side padding, set through `--field-h` on the chip row (`.task-time-tracking__chips`, task-detail.css), so the "Eigene" field matches; a phone keeps the 44 px touch floor (#592) and only gets the smaller text and padding
+- On a phone each value button carries an invisible 44 px wide hit area (`::after`, 12 px past the text on both sides, so even "1 h" reaches 44; the dotted rule stays as long as the text, #592, gate fix of the phone hit-area sweep); a desktop button keeps its own box
 - Live: the spent value follows a running timer (the host passes `liveTimeSpent`); an open field keeps the value it opened with
 - Emits only; the host writes (time spent through the store's `setTimeSpent`, the timebox through `editTask`)
 -->
@@ -43,6 +44,7 @@
         <PropertyValueTrigger
           v-else
           ref="spentButton"
+          :class="HIT_AREA"
           :aria-label="`${t('task.timeTracking.changeSpent')}: ${spentText}`"
           data-testid="time-spent-value"
           @click="startEdit('spent')"
@@ -68,6 +70,7 @@
         <PropertyValueTrigger
           v-else
           ref="boxButton"
+          :class="HIT_AREA"
           :aria-label="`${t('task.timeTracking.changeBox')}: ${boxText}`"
           data-testid="timebox-value"
           @click="startEdit('box')"
@@ -162,6 +165,9 @@ const questionId = useId()
 
 /** Upper bound of a typed value (about 166 h): a typo must not put an absurd total into the statistics */
 const MAX_MINUTES = 9999
+
+/** On a phone the value gets an invisible 44 px hit area (#592): a short value ("0 min", "1 h") is 36 px wide, and padding would move the dotted rule */
+const HIT_AREA = 'relative max-md:after:absolute max-md:after:inset-y-0 max-md:after:-inset-x-3 max-md:after:content-[\'\']'
 
 const hasBox = computed(() => (props.boxSeconds ?? 0) > 0)
 const spentMinutes = computed(() => (props.spentSeconds > 0 ? Math.max(1, Math.round(props.spentSeconds / 60)) : 0))

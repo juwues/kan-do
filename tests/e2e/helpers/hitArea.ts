@@ -40,6 +40,12 @@ export interface HitAreaOptions {
   floor?: number
   /** Only the controls inside this selector (a state whose neighbours the screen's other entries cover) */
   within?: string
+  /**
+   * Scroll each control to the middle of the viewport before it is measured, so a control that sits at the fold (half under
+   * the floating nav bar, cut by the viewport edge) or below it is measured whole. For a page that scrolls; a screen whose
+   * scroll position is the state under test (a grid scrolled to its end) leaves it off.
+   */
+  scroll?: boolean
 }
 
 const CONTROLS = [
@@ -63,11 +69,13 @@ export async function undersizedControls(page: Page, options: HitAreaOptions = {
   const floor = options.floor ?? PHONE_FLOOR
   const exceptions = (options.exceptions ?? []).map((entry) => entry.selector)
   return page.evaluate(
-    ({ controls, floor: min, exceptions: exempt, within }) => {
+    ({ controls, floor: min, exceptions: exempt, within, scroll }) => {
       const found: { control: string, width: number, height: number }[] = []
       const viewport = { w: window.innerWidth, h: window.innerHeight }
 
       const visible = (el: Element): boolean => {
+        // A page that scrolls: bring the control to the middle first (a control past the fold is measured too)
+        if (scroll && el.getBoundingClientRect().height > 0 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) el.scrollIntoView({ block: 'center', inline: 'nearest' })
         const rect = el.getBoundingClientRect()
         if (rect.width === 0 || rect.height === 0) return false
         const style = getComputedStyle(el)
@@ -133,6 +141,6 @@ export async function undersizedControls(page: Page, options: HitAreaOptions = {
       }
       return found
     },
-    { controls: CONTROLS, floor, exceptions, within: options.within ?? '' },
+    { controls: CONTROLS, floor, exceptions, within: options.within ?? '', scroll: options.scroll ?? false },
   )
 }
