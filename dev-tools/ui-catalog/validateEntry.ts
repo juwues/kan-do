@@ -19,7 +19,7 @@ export function referencedKeys(entry: CatalogEntry): string[] {
 }
 
 /** What is wrong with the entry stored at `path` (`catalog/<category>/<Name>.catalog.ts`): `[]` when it is fine. */
-export function entryProblems(path: string, entry: CatalogEntry, manifest: ManifestRow[], locales: Record<string, Set<string>> = {}, fixtureNames?: string[]): string[] {
+export function entryProblems(path: string, entry: CatalogEntry, manifest: ManifestRow[], locales: Record<string, Set<string>> = {}, fixtureNames?: string[], sampleNames?: string[]): string[] {
   const problems: string[] = []
   const row = manifest.find(r => r.name === entry.component)
   const [, folder, file] = /^catalog\/([^/]+)\/([^/]+)$/.exec(path) ?? []
@@ -54,6 +54,10 @@ export function entryProblems(path: string, entry: CatalogEntry, manifest: Manif
     if (example.replay && entry.host !== 'board') problems.push(`example "${example.id}": Replay mounts the board host again; the entry needs \`host: 'board'\``)
     if (example.scene && entry.stage) problems.push(`example "${example.id}": a scene and a stage do not combine`)
   }
+
+  if (entry.sample && entry.source !== 'app') problems.push('`sample` is a stand-in for an app component; a Nuxt UI component renders bare')
+  if (entry.sample && !hasSamples) problems.push('`sample` renders examples; the entry has none')
+  if (entry.sample && sampleNames && !sampleNames.includes(entry.sample)) problems.push(`no stand-in "${entry.sample}" (dev-tools/ui-catalog/samples/${entry.sample}.vue)`)
   problems.push(...stageProblems(entry, hasSamples))
   if (entry.screen && !entry.screen.startsWith('/')) problems.push('`screen` is a route of the app and starts with "/"')
   for (const name of entry.alternatives) {

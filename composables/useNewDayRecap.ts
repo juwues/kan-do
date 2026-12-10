@@ -27,8 +27,12 @@
  * - `recapOpen`: the open state as a module-level read-only ref, for the app bar (useAppNav): while it is true the pill shows
  *   Rückblick instead of Alle and Heute (#428). It needs no store, so the bar never instantiates one for it.
  * - `finishLeave()` after the fade-out: drops the snapshot and hands focus to the board, never to <body>.
+ * - The `/ui` seam (#1164, `useModuleStateOverride`): inside a component setup an injected `NEW_DAY_RECAP_OVERRIDE_KEY`
+ *   (a catalog fixture: a fixed snapshot, open, inert actions, `inPlace`) is returned instead of the module state, and
+ *   `useRecapOpen()` reads its open state the same way; the app provides none, so its path is the module state alone.
  */
-import { computed, readonly, ref } from 'vue'
+import { computed, readonly, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { useModuleStateOverride } from '~/composables/useModuleStateOverride'
 import { syncToday } from '~/composables/useToday'
 import { useTasksStore } from '~/store/tasks'
 import { useBoardStore } from '~/store/board'
@@ -59,6 +63,32 @@ const snapshot = ref<RecapSnapshot | null>(null)
 /** The recap is open (#428): what the app bar reads to show Rückblick instead of Alle and Heute. */
 export const recapOpen = readonly(isOpen)
 
+/** What `useNewDayRecap()` returns: the app's module state, or a `/ui` fixture's (#1164). */
+export interface NewDayRecap {
+  isOpen: Readonly<Ref<boolean>>
+  snapshot: ComputedRef<RecapSnapshot | null>
+  check: (routeName: unknown) => void
+  listenForReturn: (onReturn: () => void) => () => void
+  leave: (options?: { archive?: boolean }) => void
+  finishLeave: (options?: { restoreFocus?: boolean }) => void
+  /**
+   * The stage renders where it is mounted and marks nothing outside itself (a `/ui` sample on its overlay stage); the
+   * app's recap is `false`: teleported to `#recap-stage-host`, with `data-recap-stage` on <html> for the app bar's veil.
+   */
+  inPlace: boolean
+}
+
+/** The `/ui` seam (#1164): a catalog fixture provides a recap under this key; the app never does. */
+export const NEW_DAY_RECAP_OVERRIDE_KEY: InjectionKey<NewDayRecap> = Symbol('new-day-recap-override')
+
+/**
+ * The recap's open state alone, for a reader that needs nothing else (the app bar, #428): a provided fixture's inside a
+ * component setup, else the module state (no store is instantiated for it).
+ */
+export function useRecapOpen(): Readonly<Ref<boolean>> {
+  return useModuleStateOverride(NEW_DAY_RECAP_OVERRIDE_KEY)?.isOpen ?? recapOpen
+}
+
 /** Test seam: a fresh app start. */
 export function resetNewDayRecap(): void {
   isOpen.value = false
@@ -69,7 +99,11 @@ const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(),
 const completedTime = (task: Task) => new Date(task.completedAt ?? 0).getTime()
 const copyTask = (task: Task): Task => ({ ...task, custom: task.custom ? { ...task.custom } : task.custom })
 
-export function useNewDayRecap() {
+export function useNewDayRecap(): NewDayRecap {
+  return useModuleStateOverride(NEW_DAY_RECAP_OVERRIDE_KEY) ?? moduleNewDayRecap()
+}
+
+function moduleNewDayRecap(): NewDayRecap {
   const tasksStore = useTasksStore()
   const boardStore = useBoardStore()
   const recapStore = useDayRecapStore()
@@ -182,5 +216,5 @@ export function useNewDayRecap() {
     board.focus({ preventScroll: true })
   }
 
-  return { isOpen: readonly(isOpen), snapshot: computed(() => snapshot.value), check, listenForReturn, leave, finishLeave }
+  return { isOpen: readonly(isOpen), snapshot: computed(() => snapshot.value), check, listenForReturn, leave, finishLeave, inPlace: false }
 }

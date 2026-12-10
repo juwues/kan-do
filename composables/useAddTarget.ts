@@ -9,55 +9,77 @@
  *   `?mode=adhoc` toggles; never persisted
  * - `isSwitchVisible`: add route, not ad-hoc, 2+ available sources (one source: the form is as before)
  * - Singleton, module-level state like `useTaskDraft` and `useModalFooter`
+ * - The `/ui` seam (#1164, `useModuleStateOverride`): inside a component setup an injected `ADD_TARGET_OVERRIDE_KEY` (a
+ *   catalog fixture, built with the same `addTargetViews` from fixed sources and a choice of its own) is returned instead
+ *   of the module state; the app provides none
  */
-import { computed, ref } from 'vue'
+import { computed, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import { useRoute } from 'nuxt/app'
 import { useBoardStore } from '~/store/board'
 import { useIntegrationHealthStore } from '~/store/integrationHealth'
 import { useTaskDraft } from '~/composables/useTaskDraft'
+import { useModuleStateOverride } from '~/composables/useModuleStateOverride'
 import { sourceCanCreate } from '~/lib/taskSources'
 import type { SourceId } from '~/types/taskSource'
 
-const chosen = ref<SourceId | null>(null)
+/** What `useAddTarget()` returns: the app's module state, or a `/ui` fixture's (#1164). */
+export interface AddTarget {
+  availableSources: ComputedRef<SourceId[]>
+  defaultSource: ComputedRef<SourceId>
+  targetSource: ComputedRef<SourceId>
+  isSwitchVisible: ComputedRef<boolean>
+  isSaving: ComputedRef<boolean>
+  setTarget: (source: SourceId) => void
+  resetTarget: () => void
+  needsAttention: (source: SourceId) => boolean
+}
 
-export function useAddTarget() {
-  const boardStore = useBoardStore()
-  const health = useIntegrationHealthStore()
-  const route = useRoute()
-  const { draftSaving } = useTaskDraft()
+/** The `/ui` seam (#1164): a catalog fixture provides an add target under this key; the app never does. */
+export const ADD_TARGET_OVERRIDE_KEY: InjectionKey<AddTarget> = Symbol('add-target-override')
 
+/** What the views are derived from: the app reads the board, the route and the draft; a fixture passes fixed values. */
+export interface AddTargetInputs {
+  /** Connected sources (Local is always available and not listed). */
+  connected: () => readonly SourceId[]
+  /** The board's default source, if any. */
+  wantedDefault: () => SourceId | null | undefined
+  /** The user's pick; null = the default. */
+  chosen: Ref<SourceId | null>
+  /** The switch's place shows (the add route, not ad-hoc). */
+  onAddPlace: () => boolean
+  saving: () => boolean
+  needsAttention: (source: SourceId) => boolean
+}
+
+/** The add target over its inputs: one derivation for the app and the `/ui` fixtures. */
+export function addTargetViews(inputs: AddTargetInputs): AddTarget {
   const availableSources = computed<SourceId[]>(() => [
     'local',
-    ...boardStore.connectedIntegrations.filter(sourceCanCreate),
+    ...inputs.connected().filter(sourceCanCreate),
   ])
 
   const defaultSource = computed<SourceId>(() => {
-    const wanted = boardStore.defaultSource
+    const wanted = inputs.wantedDefault()
     return wanted && availableSources.value.includes(wanted) ? wanted : 'local'
   })
 
   /** The chosen target; the default until the user picks one, and again when the chosen source is gone */
-  const targetSource = computed<SourceId>(() =>
-    chosen.value && availableSources.value.includes(chosen.value) ? chosen.value : defaultSource.value,
-  )
+  const targetSource = computed<SourceId>(() => {
+    const chosen = inputs.chosen.value
+    return chosen && availableSources.value.includes(chosen) ? chosen : defaultSource.value
+  })
 
-  const isAdHoc = computed(() => route.query.mode === 'adhoc')
-  const isSwitchVisible = computed(
-    () => route.name === 'tasks-add' && !isAdHoc.value && availableSources.value.length > 1,
-  )
+  const isSwitchVisible = computed(() => inputs.onAddPlace() && availableSources.value.length > 1)
 
   /** The picker stays visible but locked while the save runs */
-  const isSaving = computed(() => draftSaving.value)
+  const isSaving = computed(() => inputs.saving())
 
   const setTarget = (source: SourceId) => {
-    if (availableSources.value.includes(source)) chosen.value = source
+    if (availableSources.value.includes(source)) inputs.chosen.value = source
   }
   const resetTarget = () => {
-    chosen.value = null
+    inputs.chosen.value = null
   }
-
-  /** A connected source that cannot sync right now: still selectable, its tasks are saved later */
-  const needsAttention = (source: SourceId): boolean => health.needsAttention(source)
 
   return {
     availableSources,
@@ -67,6 +89,29 @@ export function useAddTarget() {
     isSaving,
     setTarget,
     resetTarget,
-    needsAttention,
-  } as const
+    /** A connected source that cannot sync right now: still selectable, its tasks are saved later */
+    needsAttention: inputs.needsAttention,
+  }
+}
+
+const chosen = ref<SourceId | null>(null)
+
+export function useAddTarget(): AddTarget {
+  return useModuleStateOverride(ADD_TARGET_OVERRIDE_KEY) ?? moduleAddTarget()
+}
+
+function moduleAddTarget(): AddTarget {
+  const boardStore = useBoardStore()
+  const health = useIntegrationHealthStore()
+  const route = useRoute()
+  const { draftSaving } = useTaskDraft()
+
+  return addTargetViews({
+    connected: () => boardStore.connectedIntegrations,
+    wantedDefault: () => boardStore.defaultSource,
+    chosen,
+    onAddPlace: () => route.name === 'tasks-add' && route.query.mode !== 'adhoc',
+    saving: () => draftSaving.value,
+    needsAttention: source => health.needsAttention(source),
+  })
 }

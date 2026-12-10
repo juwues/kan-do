@@ -17,6 +17,7 @@
 - A press outside cancels only while the title is blank (a press on a card, in Offen or under "Alle Aufgaben", waits for its release, a drag keeps the card); once the task is stored no way out deletes it: Esc on the title step finishes like Cmd/Ctrl+Enter, a press outside, the sheet or the move to "Alle" just close the card, and the card closes when its task leaves the store (#758); a create error keeps the card where it was with everything entered; the toast after a save is one row (title and Details, #665) so it stays clear of the saved card at 390 px
 - Thema and Aktivität (#434): a combobox on the step's whole ranked list (`UInputMenu`: type to filter, the list opens below the field on focus and closes on pick, Esc-back and blur, 5 rows, then it scrolls; the cap follows the visual viewport, so the on-screen keyboard never covers it; app.config.ts `inputMenu` holds the field height, the rows (44 px on a phone) and the sheet look). The field shows the step's value; deleting the text or the clear button takes the value away. Enter takes an entry the user walked to with the arrows (the list highlights its first entry by itself, which is no choice); on an empty field it continues without a value; typed text with a match takes an exact match (any case), else the first match, else a "Neu: „text“" row creates it where the source allows free values (`fieldsForSource(...).newValues`: Local any text, Notion without commas and at most 100 characters, so the row shows what is created; Todoist none, then the field only filters). A step with no values at all is still skipped; the sheet creates a first topic. The new value is just a pick: Local derives topics from tasks, Notion creates the select option on the write (`NotionIntegration` writes the property's own type)
 - The dots icon's list (Timebox only): popover from 768 px, drawer below (`NewCardOptionList`); ↑/↓ (wrapping) walk the options, Home/End jump, Enter/Space pick, Esc closes (kd#15; plain buttons with one shared handler, not UDropdownMenu: the drawer has no menu primitive and the key-4 focus flow (#685) stays). Motion is instant under prefers-reduced-motion
+- `/ui` (#1164): a start state from `useNewCardFlowPreview` (a catalog fixture) opens the card on that step with its title, answer and list; the card then writes nothing (no create, edit or toast), neither focuses itself nor scrolls the page, and fetches no options
 - Accepted: a note typed without Enter, or a title changed on the title step without confirming it, is not written when the page is left (only confirmed answers are, #758); activity and note have no place on a card, so only the field and the pulse show them; the combobox's list is a popover over the card below it (a transient overlay, #434)
 -->
 <template>
@@ -161,6 +162,7 @@
               :clear="{ 'aria-label': t('board.quickAdd.clearValue') }"
               reset-model-value-on-clear
               open-on-focus
+              :default-open="comboStartsOpen"
               autocomplete="off"
               class="ncf__combo"
               data-private
@@ -275,6 +277,7 @@ import { useErrorHandler } from '~/composables/useErrorHandler';
 import { isPhoneNow, useIsDesktop } from '~/composables/useIsDesktop';
 import { usePropertyOptionsSync } from '~/composables/usePropertyOptionsSync';
 import { useTaskSync } from '~/composables/useTaskSync';
+import { useNewCardFlowPreview } from '~/composables/useNewCardFlowPreview';
 import { setInCardTask } from '~/composables/useInCardAdding';
 import { useTimeboxSuggestion } from '~/composables/useTimeboxSuggestion';
 import { useTopicColor } from '~/composables/useTopicColor';
@@ -326,6 +329,9 @@ const { calculateSuggestion } = useTimeboxSuggestion();
 const { ensureOptionsAvailable } = usePropertyOptionsSync();
 const isDesktop = useIsDesktop();
 const questionId = useId();
+/** `/ui` only (#1164): where a catalog sample starts; the card then writes nothing. Null in the app */
+const preview = useNewCardFlowPreview();
+const previewStep = preview && preview.step !== 'title' ? preview.step : null;
 
 const rootEl = ref<HTMLElement | null>(null);
 const titleEl = ref<HTMLInputElement | null>(null);
@@ -337,17 +343,17 @@ const faceCard = () => (faceEl.value?.firstElementChild as HTMLElement | null) ?
 /** Where the face's title stands inside the card (below the topic row, once there is one): the title field stands on it (#668) */
 const titleTop = ref<string | undefined>(undefined);
 
-const title = ref(props.initialTitle ?? '');
+const title = ref(props.initialTitle ?? preview?.title ?? '');
 /** The task this card stored when its title was confirmed (#758): the later steps edit it; null before the first confirm */
 const storedId = ref<string | null>(null);
-const topic = ref<string | null>(null);
+const topic = ref<string | null>(preview?.topic ?? null);
 const activity = ref<string | null>(null);
-const minutes = ref<number | null>(null);
+const minutes = ref<number | null>(preview?.minutes ?? null);
 const notes = ref('');
-const phase = ref<'title' | 'steps'>('title');
-const step = ref<StepKey>('topic');
+const phase = ref<'title' | 'steps'>(previewStep ? 'steps' : 'title');
+const step = ref<StepKey>(previewStep ?? 'topic');
 const direction = ref<'fwd' | 'back'>('fwd');
-const moreOpen = ref(false);
+const moreOpen = ref(previewStep === 'timebox' && !!preview?.listOpen);
 const picked = ref<string | null>(null);
 const saving = ref(false);
 /** The card has a task in the store, or its create is on the way (a Notion round trip): closing it must not offer "Rückgängig" */
@@ -381,6 +387,11 @@ const steps = computed<StepKey[]>(() => {
   list.push('notes');
   return list;
 });
+
+// A start state on a step this board has nothing for stands on the first step there is
+if (previewStep && !steps.value.includes(previewStep)) step.value = steps.value[0]!;
+/** `/ui` (#1164): the combobox of the start step stands open */
+const comboStartsOpen = computed(() => !!preview?.listOpen && step.value === previewStep);
 
 /** Thema and Aktivität are a combobox (#434); Timebox is three pills and the dots icon (kd#119) */
 const isEntryStep = computed(() => step.value === 'topic' || step.value === 'activity');
@@ -811,6 +822,7 @@ function writeAnswer(updates: Partial<Task>) {
 
 /** The first confirm creates the task, a later one (back on the title) edits its title. A refused create keeps the title step with the text */
 async function storeTitle(text: string): Promise<boolean> {
+  if (preview) return true; // a `/ui` sample walks on and stores nothing (#1164)
   if (storedId.value !== null) {
     if (tasksStore.task(storedId.value)?.title !== text) writeAnswer({ title: text });
     return true;
@@ -842,7 +854,7 @@ function unwrittenFields(task: Task): Partial<Task> {
 
 /** The end of the card (Enter on Notiz, Cmd/Ctrl+Enter, Esc on the title of a stored task): what is not written yet is, then the card hands over to the task's own card */
 async function save() {
-  if (saving.value) return;
+  if (saving.value || preview) return;
   saving.value = true; // the wash lifts, controls rest: the face behind becomes the card
   try {
     const stored = storedId.value === null ? null : tasksStore.task(storedId.value);
@@ -928,6 +940,11 @@ onMounted(() => {
     faceObserver.observe(face);
   }
   window.visualViewport?.addEventListener('resize', fitList);
+  // A `/ui` sample (#1164) only places its title field: no fetch, no focus, no scroll of the catalog page
+  if (preview) {
+    void nextTick(() => { placeTitleField(); fitTitleField(); });
+    return;
+  }
   ensureOptionsAvailable();
   void showTitleField();
   // The card stands at the start of the list: on a phone the page goes back to the top, so the header stays in view

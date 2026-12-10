@@ -19,6 +19,7 @@ function keysOf(messages: Record<string, unknown>, prefix = ''): string[] {
 }
 const locales = { de: new Set(keysOf(de)), en: new Set(keysOf(en)) }
 const fixtureNames = readdirSync(join(ROOT, 'dev-tools/ui-catalog/fixtures')).filter(name => name.endsWith('.ts')).map(name => name.replace(/\.ts$/, ''))
+const sampleNames = readdirSync(join(ROOT, 'dev-tools/ui-catalog/samples')).filter(name => name.endsWith('.vue')).map(name => name.replace(/\.vue$/, ''))
 
 function files(dir: string, accept: (name: string) => boolean): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -38,7 +39,7 @@ describe('catalog entries (#66)', () => {
   })
 
   it.each(loaded.map(l => [l.path, l.entry] as const))('%s validates against the manifest', (path, entry) => {
-    expect(entryProblems(path, entry, manifest, locales, fixtureNames)).toEqual([])
+    expect(entryProblems(path, entry, manifest, locales, fixtureNames, sampleNames)).toEqual([])
   })
 
   it('the manifest rows of the entries carry their variant and state names', () => {
@@ -169,7 +170,7 @@ describe('catalog entries (#66)', () => {
     })
 
     it('the overlays bound to module-level state keep a note naming the issue that brings them (D4)', () => {
-      const parked = ['UpdateDialog', 'WhatsNewDialog', 'FeedbackDialog', 'ElementPickerBar', 'ToastLayer', 'NewDayRecap', 'CommandPalette']
+      const parked = ['UpdateDialog', 'WhatsNewDialog', 'FeedbackDialog', 'ElementPickerBar']
       for (const name of parked) {
         const entry = loaded.find(l => l.entry.component === name)!.entry
         expect(entry.stage, name).toBeUndefined()
@@ -184,6 +185,8 @@ describe('catalog entries (#66)', () => {
         AppDialog: 'window', UModal: 'window', USlideover: 'window', UDrawer: 'window', ResponsiveOverlay: 'window', TaskSheet: 'window',
         SyncWarningModal: 'window', DataRestoreModal: 'window', DisconnectSourceDialog: 'window', TopicEditorHost: 'window',
         DataConflictModal: 'window', DataFolderChangeModal: 'window',
+        // the board's covering moments (#1164)
+        FocusOverlay: 'window', NewCardFlow: 'menu', AddTargetSwitch: 'menu', NewDayRecap: 'window', ToastLayer: 'window', CommandPalette: 'window',
       })
     })
   })
@@ -198,6 +201,32 @@ describe('catalog entries (#66)', () => {
       // every sample gets its own fixture: a data part without one would read the module state of the running app
       expect(examples.every(example => /^data(Folder|Transfer)/.test(example.fixture ?? '')), name).toBe(true)
     }
+  })
+
+  it('the board\'s covering moments render live samples, no note (#1164); each module-bound one from its own fixture or stand-in', () => {
+    const moments = ['FocusOverlay', 'NewCardFlow', 'AddTargetSwitch', 'NewDayRecap', 'ToastLayer', 'CommandPalette']
+    for (const name of moments) {
+      const entry = loaded.find(l => l.entry.component === name)!.entry
+      const examples = [...(entry.variants ?? []), ...entry.states]
+      expect(entry.sampleNote, name).toBeUndefined()
+      expect(examples.length, name).toBeGreaterThan(1)
+    }
+    // a sample of these reads module state of the running app unless every example brings its fixture
+    for (const name of ['NewCardFlow', 'AddTargetSwitch', 'NewDayRecap', 'CommandPalette']) {
+      const entry = loaded.find(l => l.entry.component === name)!.entry
+      expect([...(entry.variants ?? []), ...entry.states].every(example => !!example.fixture), name).toBe(true)
+    }
+  })
+
+  it('a stand-in sample (#1164) is for an app component, needs examples and must exist; every stand-in is used', () => {
+    const path = 'catalog/overlay/ToastLayer.catalog.ts'
+    const entry = loaded.find(l => l.entry.component === 'ToastLayer')!.entry
+    expect(entryProblems(path, { ...entry, sample: 'Nope' }, manifest, {}, undefined, sampleNames)).toEqual([expect.stringContaining('no stand-in "Nope"')])
+    expect(entryProblems(path, { ...entry, variants: [], stage: undefined, sampleNote: 'x' }, manifest)).toEqual([expect.stringContaining('`sample` renders examples')])
+    const button = loaded.find(l => l.entry.component === 'UButton')!
+    expect(entryProblems(button.path, { ...button.entry, sample: 'ToastLayerInDialog' }, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('stand-in for an app component')]))
+    const used = new Set(loaded.map(l => l.entry.sample).filter(Boolean))
+    expect(sampleNames.filter(name => !used.has(name))).toEqual([])
   })
 
   it('every fixture file is used by an entry', () => {

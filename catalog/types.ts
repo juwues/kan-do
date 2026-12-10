@@ -144,6 +144,13 @@ export interface CatalogEntry {
    * stage's activation rule, `stageGuard.ts`); focus, hover and the look stay. Not needed with `stage` (already inert).
    */
   inertActions?: boolean
+  /**
+   * A component that shows nothing alone, or only in the frame it belongs to (#1164: ToastLayer is a place inside a
+   * dialog, FocusOverlay a layer over its board's Jetzt card, AddTargetSwitch a line in the add sheet's foot): the name of
+   * a stand-in `dev-tools/ui-catalog/samples/<sample>.vue` that renders the real component in that frame. The examples'
+   * props and fixture go to the stand-in; the manifest row, the texts and the fingerprint key stay the component's.
+   */
+  sample?: string
   /** A feature part: the route of the screen it lives on (`/statistics`), linked from its page on `/ui`. */
   screen?: string
   /** Why the entry has no live sample (a block that reads a store, a composable or a page's data): shown instead of the samples; variants and states then stay empty. */

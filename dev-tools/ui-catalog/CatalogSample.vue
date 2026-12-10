@@ -26,8 +26,8 @@
     <UiCatalogOverlayStage v-if="stage" v-slot="{ bind }" :kind="stage" :desktop="stageDesktop" :opens="opens" :at="at" :tile="preview">
       <HostScope v-slot="{ tasksFor }" :host="host">
         <FixtureScope v-slot="{ fixtureProps }" :fixture="fixture" :context="fixtureContext">
-          <div data-kd-stage-inline :class="stage === 'menu' && opens === 'mount' ? 'w-96 max-w-full overflow-hidden rounded-lg bg-default shadow-lg ring-1 ring-default' : 'contents'">
-            <component :is="component" v-bind="{ ...resolvedProps, ...stageContent, ...(demoTasks ? { tasks: tasksFor(demoTasks) } : {}), ...fixtureProps, ...bind }">
+          <div data-kd-stage-inline :class="stage === 'menu' && opens === 'mount' && !host ? 'w-96 max-w-full overflow-hidden rounded-lg bg-default shadow-lg ring-1 ring-default' : 'contents'">
+            <component :is="component" v-bind="{ ...resolvedProps, ...stageContent, ...(demoTasks ? { tasks: tasksFor(demoTasks) } : {}), ...fixtureProps, ...castBind(bind) }">
               <template v-if="stage === 'menu' && opens !== 'mount'" #default>
                 <UiCatalogSkeleton :kind="ground ?? 'trigger'" :corner="at === 'corner'" />
               </template>
@@ -154,6 +154,19 @@ const HostScope = defineComponent({
 
 /** Replay (#1155): the board host and the fixture inside it mount again, so a one-shot animation plays from its start. */
 const replays = ref(0)
+
+/**
+ * The stage's bind for the cast: a `mount` stage listens for `close`, which only a component that declares it gets (a
+ * component with a fragment root, such as NewDayRecap's teleport, would warn about the listener it cannot place).
+ */
+function castBind(bind: Record<string, unknown>): Record<string, unknown> {
+  if (!('onClose' in bind)) return bind
+  const emits = (props.component as { emits?: string[] | Record<string, unknown> }).emits
+  const declared = Array.isArray(emits) ? emits.includes('close') : !!emits && 'close' in emits
+  if (declared) return bind
+  const { onClose: _onClose, ...rest } = bind
+  return rest
+}
 
 const { t, locale } = useI18n()
 const fixtureContext = computed(() => ({ t, locale: locale.value }))

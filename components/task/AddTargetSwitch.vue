@@ -10,6 +10,7 @@
 - Lists Lokal and every connected source; the default carries "Standard", a source needing attention stays selectable with a heads-up (not an error)
 - Locked while the save runs, enabled again after a failed save with the chosen target kept
 - Opens upward: the line sits at the bottom of the sheet
+- Attributes go to the picker, not the line (`open` opens its list: the `/ui` sample, #1164); its sources come from `useAddTarget`, a catalog fixture's there
 -->
 <template>
   <div v-if="isSwitchVisible" class="flex items-center gap-3" data-testid="add-target-switch">
@@ -24,6 +25,7 @@
       align="start"
       :disabled="isSaving"
       :picker-ui="{ content: 'min-w-64 max-w-xs', itemDescription: 'whitespace-normal' }"
+      v-bind="$attrs"
       @update:model-value="(value) => setTarget(value as SourceId)"
     />
   </div>
@@ -37,7 +39,7 @@ import TaskPropertySelect from '~/components/task/TaskPropertySelect.vue';
 import { useAddTarget } from '~/composables/useAddTarget';
 import type { SourceId } from '~/types/taskSource';
 
-defineOptions({ name: 'AddTargetSwitch' });
+defineOptions({ name: 'AddTargetSwitch', inheritAttrs: false });
 
 const { t } = useI18n();
 const { availableSources, defaultSource, targetSource, isSwitchVisible, isSaving, setTarget, needsAttention } = useAddTarget();
