@@ -134,6 +134,8 @@ export interface CatalogEntry {
   states: CatalogStateExample[]
   /** Store-bound blocks only: render the samples inside this host instead of bare (see `CatalogHost`). */
   host?: CatalogHost
+  /** With `host`: the frame is as wide as the sheet (a tile: a 44 rem frame its crop shows the top left of) instead of the board column's 22 rem, for a block with a side rail or two columns that the viewport, not the frame, lays out (#1163: the Notion setup flow). */
+  hostWide?: boolean
   /** Overlays (#1154): each example renders open on a stage of this kind; the tile shows the first one alone. */
   stage?: CatalogStage
   /** Stage only: how the overlay opens (default `open`). */

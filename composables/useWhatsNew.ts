@@ -10,13 +10,16 @@
  * - Last-seen lives in `localStorage` (`kando-last-seen-version`), per install: not in a Pinia store,
  *   because persisted stores move into the cloud-synced data file (#222). No storage = no toast.
  * - Missing last-seen = baseline: store the running version, show nothing. Downgrade: overwrite silently.
+ * - `/ui` seam (#1163): inside a component below a `WHATS_NEW_OVERRIDE_KEY` provider it returns that fixture instead of
+ *   the module state (`useModuleStateOverride`); the app provides none
  */
-import { hasInjectionContext, reactive } from 'vue'
+import { hasInjectionContext, reactive, type InjectionKey } from 'vue'
 import { getActiveLocale, translate } from '~/lib/i18n'
 import { compareVersions } from '~/lib/releaseNotesFormat.mjs'
 import { REOPEN_LIMIT, latestWithHighlights, loadBundledNotes, versionsToShow, type VersionNotes } from '~/lib/releaseNotes'
 import { isTauri } from '~/utils/isTauri'
 import { useAppUpdater } from '~/composables/useAppUpdater'
+import { useModuleStateOverride } from '~/composables/useModuleStateOverride'
 import { useNuxtApp, useToast } from '#imports'
 
 export const LAST_SEEN_KEY = 'kando-last-seen-version'
@@ -55,7 +58,18 @@ function writeLastSeen(version: string): boolean {
   }
 }
 
-export function useWhatsNew() {
+/** What `useWhatsNew` returns; a `/ui` fixture implements the same shape with actions that do nothing. */
+export type WhatsNew = ReturnType<typeof moduleWhatsNew>
+
+/** Provided only by a `/ui` catalog fixture (dev tool, #1163): the release highlights its sample renders from. The app never provides it. */
+export const WHATS_NEW_OVERRIDE_KEY: InjectionKey<WhatsNew> = Symbol('whats-new-override')
+
+/** The What's new state: a `/ui` fixture's inside a sample that provides one (component setup only), else the module state. */
+export function useWhatsNew(): WhatsNew {
+  return useModuleStateOverride(WHATS_NEW_OVERRIDE_KEY) ?? moduleWhatsNew()
+}
+
+function moduleWhatsNew() {
   const available = isTauri()
   const updater = useAppUpdater()
   const toast = hasInjectionContext() ? useToast() : useNuxtApp().vueApp.runWithContext(() => useToast())

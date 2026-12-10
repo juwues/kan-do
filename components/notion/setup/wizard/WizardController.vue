@@ -91,7 +91,8 @@ import { useErrorHandler } from '~/composables/useErrorHandler';
 import { useSecrets } from '~/composables/useSecrets';
 import { LocalizedError, getDisplayMessage } from '~/lib/errorMessages';
 import { translate } from '~/lib/i18n';
-import { NotionClientAPI, NotionAPIError } from '~/integrations/NotionClientAPI';
+import { NotionAPIError } from '~/integrations/NotionClientAPI';
+import { useNotionSetupApi } from '~/composables/useNotionSetupApi';
 import { usePropertyOptionsStore } from '~/store/propertyOptions';
 import type {
   NotionDatabaseSchema,
@@ -164,6 +165,8 @@ const { t } = useI18n();
 const notionConfig = useNotionConfigStore();
 const { handleError } = useErrorHandler();
 const secrets = useSecrets();
+/** The Notion client: the real one, or a `/ui` sample's fixture (#1163); resolved at setup, used by the async reads below. */
+const createApi = useNotionSetupApi();
 const propertyOptionsStore = usePropertyOptionsStore();
 const step = ref(props.mode === "settings" ? "mapping" : props.token ? "database" : "token");
 const notionToken = ref(props.token || "");
@@ -413,7 +416,7 @@ const fetchDatabases = async () => {
   }
   
   try {
-    const api = new NotionClientAPI(notionToken.value);
+    const api = createApi(notionToken.value);
     
     // Search for databases and data sources
     const [dbResponse, dsResponse] = await Promise.all([
@@ -531,7 +534,7 @@ const fetchDatabaseSchema = async () => {
   }
   isLoadingSchema.value = true;
   try {
-    const api = new NotionClientAPI(notionToken.value);
+    const api = createApi(notionToken.value);
     const resolvedDataSourceId = selectedDataSource.value && selectedDataSource.value.trim().length > 0
       ? selectedDataSource.value
       : null;

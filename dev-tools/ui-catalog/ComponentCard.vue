@@ -6,7 +6,7 @@
 - Print the texts of the manifest row (doc block, or the entry of a Nuxt UI component) and never type one of them again; on a wide window the three texts sit side by side under "When to use", flat on the paper
 - Every view of the component sits on one `PageSheet` (`data-kd-component-sheet`): Values, Theme matrix, Variants, States, each a part under its own heading, split by a hairline (DESIGN.md "Sheets on a desk": one concern is one sheet); a part with nothing to show is left out; a render error shows inside the sheet, an entry without samples shows its note flat and no sheet
 - An overlay entry (`stage`, #1154) shows each example open on its own stage (UiCatalogOverlayStage) inside its Variants or States part, never a part of its own: menu stages side by side, window stages one under the other
-- Accepted exception (#1151, user 2026-12-10): card-shaped samples (TaskCard, the dialogs and menus of the overlay stages, the `PageSheet` sections of /settings/data, #1162) sit on this sheet, against "never a sheet on a sheet": the sheet is a catalog stage, not app UI, so a sample is judged on white, where most kit components live. Not a DESIGN.md rule; it holds for `/ui` alone
+- Accepted exception (#1151, user 2026-12-10): card-shaped samples (TaskCard, the dialogs and menus of the overlay stages, the `PageSheet` sections of /settings/data, #1162, the `GithubTokenRow` sheet and the Notion setup flow's shell, #1163) sit on this sheet, against "never a sheet on a sheet": the sheet is a catalog stage, not app UI, so a sample is judged on white, where most kit components live. Not a DESIGN.md rule; it holds for `/ui` alone
 - A library matrix shows the values the app uses first (`usedValues` of the manifest plus the theme default, compact: one grid and a strip per further axis); "Whole theme" shows every combination. `full` (the one-page view, which the fingerprint spec reads) starts on the whole theme
 - A component without samples says why (`sampleNote`) or that it has no entry, and links the screen it lives on when the entry names one
 - The viewport switch narrows each part's sample frame (`data-kd-sample-frame`) inside the sheet to 390 px, never the sheet, its parts or their hairlines; media queries still follow the window, so the real 390 px check stays the E2E viewport
@@ -108,7 +108,7 @@
               <p class="text-xs text-muted">{{ example.label ?? example.id }}</p>
               <UiCatalogSample
                 :component="component" :sample-key="`${row.name}:variant:${example.id}`" :props="example.props" :slot-text="example.slot" :open="example.open" :trigger="example.trigger"
-                :host="entry.host" :demo-tasks="example.demoTasks" :fixture="fixtureOf(example.fixture)" :scene="example.scene" :replay="example.replay" :inert-actions="entry.inertActions"
+                :host="entry.host" :host-wide="entry.hostWide" :demo-tasks="example.demoTasks" :fixture="fixtureOf(example.fixture)" :scene="example.scene" :replay="example.replay" :inert-actions="entry.inertActions"
                 :stage="entry.stage" :opens="entry.opens" :theme="entry.theme" :ground="example.ground" :at="example.at" :slots="example.slots" :actions="example.actions" :viewport="viewport"
               />
             </li>
@@ -122,7 +122,7 @@
               <p class="text-xs text-muted">{{ example.label ?? example.state }}</p>
               <UiCatalogSample
                 :component="component" :sample-key="`${row.name}:state:${example.id}`" :state="example.state" :props="example.props" :slot-text="example.slot" :open="example.open" :trigger="example.trigger"
-                :host="entry.host" :demo-tasks="example.demoTasks" :fixture="fixtureOf(example.fixture)" :scene="example.scene" :replay="example.replay" :inert-actions="entry.inertActions"
+                :host="entry.host" :host-wide="entry.hostWide" :demo-tasks="example.demoTasks" :fixture="fixtureOf(example.fixture)" :scene="example.scene" :replay="example.replay" :inert-actions="entry.inertActions"
                 :stage="entry.stage" :opens="entry.opens" :theme="entry.theme" :ground="example.ground" :at="example.at" :slots="example.slots" :actions="example.actions" :viewport="viewport"
               />
             </li>

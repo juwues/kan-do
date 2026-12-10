@@ -169,7 +169,7 @@ describe('catalog entries (#66)', () => {
     })
 
     it('the overlays bound to module-level state keep a note naming the issue that brings them (D4)', () => {
-      const parked = ['UpdateDialog', 'WhatsNewDialog', 'FeedbackDialog', 'ElementPickerBar', 'ToastLayer', 'NewDayRecap', 'CommandPalette']
+      const parked = ['FeedbackDialog', 'ElementPickerBar', 'ToastLayer', 'NewDayRecap', 'CommandPalette']
       for (const name of parked) {
         const entry = loaded.find(l => l.entry.component === name)!.entry
         expect(entry.stage, name).toBeUndefined()
@@ -183,7 +183,7 @@ describe('catalog entries (#66)', () => {
         TaskCardContextMenu: 'menu', UContextMenu: 'menu', UDropdownMenu: 'menu', UPopover: 'menu', UTooltip: 'menu', UCommandPalette: 'menu',
         AppDialog: 'window', UModal: 'window', USlideover: 'window', UDrawer: 'window', ResponsiveOverlay: 'window', TaskSheet: 'window',
         SyncWarningModal: 'window', DataRestoreModal: 'window', DisconnectSourceDialog: 'window', TopicEditorHost: 'window',
-        DataConflictModal: 'window', DataFolderChangeModal: 'window',
+        DataConflictModal: 'window', DataFolderChangeModal: 'window', UpdateDialog: 'window', WhatsNewDialog: 'window',
       })
     })
   })
@@ -198,6 +198,27 @@ describe('catalog entries (#66)', () => {
       // every sample gets its own fixture: a data part without one would read the module state of the running app
       expect(examples.every(example => /^data(Folder|Transfer)/.test(example.fixture ?? '')), name).toBe(true)
     }
+  })
+
+  it('the update and What\'s new dialogs, the GitHub token row and the Notion setup flow render live samples from fixtures, no note (#1163)', () => {
+    const fixtureFamily: Record<string, RegExp> = {
+      UpdateDialog: /^update/, WhatsNewDialog: /^whatsNew/, GithubTokenRow: /^github/, WizardController: /^notionSetup/, NotionSetupFlow: /^notionSetup/,
+    }
+    for (const [name, family] of Object.entries(fixtureFamily)) {
+      const entry = loaded.find(l => l.entry.component === name)!.entry
+      const examples = [...(entry.variants ?? []), ...entry.states]
+      expect(entry.sampleNote, name).toBeUndefined()
+      expect(examples.length, name).toBeGreaterThan(0)
+      // every sample gets its own fixture: without one the block would read the module state of the running app (or call Notion)
+      expect(examples.every(example => family.test(example.fixture ?? '')), name).toBe(true)
+    }
+    // the setup flow runs in the board host (its stores are the sample's own) and every button of it and of the token row does nothing
+    for (const name of ['WizardController', 'NotionSetupFlow']) {
+      const entry = loaded.find(l => l.entry.component === name)!.entry
+      expect(entry.host, name).toBe('board')
+      expect(entry.inertActions, name).toBe(true)
+    }
+    expect(loaded.find(l => l.entry.component === 'GithubTokenRow')!.entry.inertActions).toBe(true)
   })
 
   it('every fixture file is used by an entry', () => {

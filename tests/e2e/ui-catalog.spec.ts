@@ -207,7 +207,7 @@ test.describe('/ui language toggle and viewport switch', () => {
     await expect(button(page).getByRole('heading', { level: 3, name: 'When to use' })).toBeVisible()
     await expect(sheet).toHaveCSS('background-color', 'rgb(255, 255, 255)')
 
-    await openCatalog(page, 'c=WhatsNewDialog')
+    await openCatalog(page, 'c=Board')
     await expect(page.getByTestId('catalog-sample-note')).toBeVisible()
     await expect(page.locator('[data-kd-component-sheet]')).toHaveCount(0)
   })
@@ -343,6 +343,103 @@ test.describe('/ui overlays on a sample stage', () => {
     await expect(drawer).toBeVisible()
     const [s, d] = [(await stage.boundingBox())!, (await drawer.boundingBox())!]
     expect(Math.abs(s.y + s.height - (d.y + d.height))).toBeLessThanOrEqual(1)
+  })
+})
+
+// #1163: the update and What's new dialogs, the GitHub token row and the Notion setup flow render from fixtures
+test.describe('/ui update dialogs, GitHub token row and Notion setup flow', () => {
+  const stageOf = (page: Page, sample: string) => page.locator(`[data-kd-sample="${sample}"] [data-kd-stage]`)
+  const notionRequests = (page: Page) => {
+    const urls: string[] = []
+    page.on('request', request => { if (/\/api\/notion|api\.notion\.com/.test(request.url())) urls.push(request.url()) })
+    return urls
+  }
+
+  for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['390', { width: 390, height: 844 }]] as const) {
+    test(`${label}: UpdateDialog and WhatsNewDialog open on the window stage in their states`, async ({ page }) => {
+      await openCatalog(page, 'c=UpdateDialog', viewport)
+      const content = (sample: string) => stageOf(page, sample).locator('[data-kd-stage-portal] [data-slot="content"]')
+      await expect(stageOf(page, 'UpdateDialog:variant:available')).toHaveAttribute('data-kd-stage-open', '')
+      await expect(content('UpdateDialog:variant:available').getByTestId('update-notes')).toContainText(/Ruhigere Leiste|Calmer bar/)
+      await expect(content('UpdateDialog:variant:no-notes').getByTestId('update-current')).toContainText('0.26.0')
+      // installing: the percent is on the button and the dialog cannot be closed (no close button)
+      await expect(content('UpdateDialog:variant:installing').getByTestId('update-install')).toContainText('42')
+      await expect(content('UpdateDialog:variant:installing').getByTestId('update-install')).toBeDisabled()
+      await expect(content('UpdateDialog:variant:install-failed').getByTestId('update-error')).toBeVisible()
+      await expect(content('UpdateDialog:variant:data-blocked').getByTestId('update-open-data')).toBeVisible()
+      await expect(page.locator('[data-kd-sample^="UpdateDialog:"] [data-kd-stage-portal] [data-slot="content"]')).toHaveCount(5)
+
+      await openCatalog(page, 'c=WhatsNewDialog', viewport)
+      await expect(stageOf(page, 'WhatsNewDialog:variant:two-versions')).toHaveAttribute('data-kd-stage-open', '')
+      await expect(content('WhatsNewDialog:variant:two-versions').locator('section')).toHaveCount(2)
+      await expect(content('WhatsNewDialog:variant:empty').locator('section')).toHaveCount(0)
+      // the sample's notes are fixture text, never the bundled release notes
+      await expect(content('WhatsNewDialog:variant:two-versions')).toContainText('0.27.0')
+    })
+  }
+
+  test('a dialog button only closes and reopens the example: no update starts and nothing is stored', async ({ page }) => {
+    await openCatalog(page, 'c=UpdateDialog')
+    const before = await page.evaluate(() => Object.keys(window.localStorage).sort().map(key => [key, window.localStorage.getItem(key)]))
+    const stage = stageOf(page, 'UpdateDialog:variant:available')
+    await expect(stage).toHaveAttribute('data-kd-stage-open', '')
+    await stage.locator('[data-kd-stage-portal] [data-slot="content"]').getByTestId('update-install').click()
+    await expect(stage).not.toHaveAttribute('data-kd-stage-open')
+    await expect(stage).toHaveAttribute('data-kd-stage-open', '', { timeout: 4000 })
+    await expect(stage.locator('[data-kd-stage-portal] [data-slot="content"]').getByTestId('update-install')).toBeEnabled()
+
+    await openCatalog(page, 'c=WhatsNewDialog')
+    const whatsNew = stageOf(page, 'WhatsNewDialog:variant:two-versions')
+    await whatsNew.locator('[data-kd-stage-portal] [data-slot="content"]').getByTestId('whats-new-close').click()
+    await expect(whatsNew).not.toHaveAttribute('data-kd-stage-open')
+    await expect(whatsNew).toHaveAttribute('data-kd-stage-open', '', { timeout: 4000 })
+    // the app's last-seen version and everything else in storage is as it was
+    expect(await page.evaluate(() => Object.keys(window.localStorage).sort().map(key => [key, window.localStorage.getItem(key)]))).toEqual(before)
+  })
+
+  test('GithubTokenRow shows a stored token, no token and an invalid token from fixtures; its buttons change nothing', async ({ page }) => {
+    await openCatalog(page, 'c=GithubTokenRow')
+    const card = page.locator('#component-GithubTokenRow')
+    await expect(card.getByTestId('catalog-sample-note')).toHaveCount(0)
+    const sample = (id: string) => card.locator(`[data-kd-sample="GithubTokenRow:variant:${id}"]`)
+    await expect(sample('stored').getByTestId('github-token-saved')).toContainText('4f2a')
+    await expect(sample('empty').getByTestId('github-token-empty')).toBeVisible()
+    await expect(sample('rejected').getByTestId('github-token-rejected')).toContainText('4f2a')
+    await expect(sample('feedback').getByTestId('github-token-saved')).toBeVisible()
+    // "Löschen" would start the Keychain delete behind an undo toast; "Testen" would ask GitHub
+    await sample('stored').getByRole('button', { name: /Löschen|Remove/ }).click()
+    await sample('stored').getByRole('button', { name: /Test|Testen/ }).click()
+    await expect(sample('stored').getByTestId('github-token-saved')).toContainText('4f2a')
+    await expect(page.locator('[data-slot="viewport"]').getByText(/gelöscht|removed/)).toHaveCount(0)
+  })
+
+  test('the Notion setup shows one example per reachable step and the broken repair; no request reaches Notion', async ({ page }) => {
+    const requests = notionRequests(page)
+    await openCatalog(page, 'c=NotionSetupFlow')
+    const flow = (id: string) => page.locator(`[data-kd-sample="NotionSetupFlow:variant:${id}"]`)
+    await expect(flow('intro').getByTestId('notion-setup-flow')).toBeVisible()
+    await expect(flow('token').locator('#notionToken')).toBeVisible()
+    // the broken connection: the repair notice on the token step
+    await expect(flow('token-broken').getByText(/no longer valid|nicht mehr gültig/i)).toBeVisible()
+    // database and mapping steps: the rail marks the step, the content comes from the fixture client
+    await expect(flow('database').getByRole('combobox')).toContainText('Aufgaben')
+    await expect(flow('mapping').getByRole('combobox').first()).toContainText('Name')
+    // Weiter on the intro would move to the token step: the sample's buttons do nothing
+    await flow('intro').getByTestId('wizard-proceed').click()
+    await expect(flow('intro').locator('#notionToken')).toBeHidden()
+
+    await openCatalog(page, 'c=WizardController')
+    const wizard = (id: string) => page.locator(`[data-kd-sample="WizardController:variant:${id}"]`)
+    await expect(wizard('token').locator('#notionToken')).toBeVisible()
+    await expect(wizard('token-broken').locator('#notionToken')).toBeVisible()
+    await expect(wizard('database').getByRole('combobox')).toContainText('Aufgaben')
+    await expect(wizard('mapping').getByRole('combobox').first()).toContainText('Name')
+    // the overview tiles of these entries show the sample, never a word
+    await openCatalog(page, '')
+    for (const name of ['UpdateDialog', 'WhatsNewDialog', 'GithubTokenRow', 'WizardController', 'NotionSetupFlow']) {
+      await expect(page.locator(`[data-kd-tile="${name}"] [data-kd-preview]`), name).toHaveCount(1)
+    }
+    expect(requests).toEqual([])
   })
 })
 
