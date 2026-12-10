@@ -858,7 +858,8 @@
         "types/columnItem.ts",
         "types/boardGrouping.ts",
         "utils/columnItemSelector.ts",
-        "utils/revealDraft.ts"
+        "utils/revealDraft.ts",
+        "composables/useNewCardFlowPreview.ts"
       ],
       "specs": [
         "done-drop",
