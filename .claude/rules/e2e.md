@@ -33,7 +33,7 @@ Helpers carry their own docs (`tests/e2e/helpers/`: `seed.ts`, `clock.ts`, `appN
 
 ## A new spec
 
-Prefer extending a mapped spec over a new file (a new file needs its `map` entry; a 390 spec its place in the app-shell rule of `.claude/hooks/e2e-gate.json`). A throwaway screenshot spec never lives under `tests/e2e/`.
+Prefer extending a mapped spec over a new file (a new file needs its `map` entry; a 390 spec its place in the app-shell rule of `.claude/hooks/e2e-gate.json`). A throwaway spec (a screenshot, or a Playwright-only proof such as CPU throttling that needs `tests/e2e` as `testDir`) is named `tmp-<x>.spec.ts` and deleted before the first end of turn: the Stop hook's gate-map test fails on any unmapped spec there (#870, #1169).
 
 ## Seed modes
 
