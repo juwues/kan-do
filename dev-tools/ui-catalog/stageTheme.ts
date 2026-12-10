@@ -6,7 +6,9 @@
  * (`withStageContent`), so it keeps the stage's quiet focus and outside handling.
  *
  * - Not modal: no focus trap, no scroll lock, no `aria-hidden` on the page, no `pointer-events: none` on <body>
- * - No auto-focus on open or close, no dismissal by an outside interaction: several examples stay open side by side
+ * - No auto-focus on open or close, no dismissal by an outside interaction: several examples stay open side by side; a
+ *   command palette's search field does not focus itself on mount either (#1164: the staged app palette scrolled the
+ *   one-page view to its sample)
  * - A drawer without body styles, handle-only drag and no overlay of its own (the stage draws the scrim)
  * - Menus, popovers and tooltips are placed by their anchor alone, start-aligned (`avoidCollisions: false`): the stage is
  *   sized for the menu, and reka's collision handling measures the window, so a stage below the fold showed its menu
@@ -30,6 +32,7 @@ export const STAGE_THEME: Record<string, Record<string, unknown> & { content?: R
   dropdownMenu: { modal: false, content: ANCHORED },
   contextMenu: { modal: false, content: AT_POINT },
   tooltip: { content: { avoidCollisions: false, align: 'start' } },
+  commandPalette: { autofocus: false },
 }
 
 /** An example's own `content` over the stage's for its theme (`dropdown-menu`); `undefined` when the example passes none. */
