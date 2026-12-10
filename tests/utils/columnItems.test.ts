@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { TaskStatus } from '~/types/taskStatus'
 import type { Task } from '~/types/task'
-import { buildColumnItems, capacityLineState, withCapacityItem, groupKeyOfHeaderKey, isStackHeaderKey, orderGaps, stackHeaderKey } from '~/utils/columnItems'
+import { buildColumnItems, capacityLineState, withCapacityItem, groupKeyOfHeaderKey, isStackHeaderKey, lanedWithExtras, orderGaps, stackHeaderKey } from '~/utils/columnItems'
 import { getRenderedTaskOrder, groupTasksByKey } from '~/utils/taskGrouping'
 
 const task = (id: string, topic: string | null): Task =>
@@ -236,6 +236,39 @@ describe('buildColumnItems: gaps anchored on a stack header (#438)', () => {
   })
 })
 
+describe('buildColumnItems: header gaps with lanes on (#1131 hardening)', () => {
+  // Lanes by priority, stacks by topic: the same topic stack stands in two lanes, its header items carry the lane
+  const pTask = (id: string, topic: string, priority: number): Task => ({ ...task(id, topic), priority }) as Task
+  const gap = (deleted: Task, afterId: string | null | undefined, requestedAt = 0) =>
+    ({ taskId: deleted.id, task: deleted, fromStatus: TaskStatus.Open, afterId, height: 132, state: 'open' as const, paused: false, requestedAt })
+  const keysOf = (tasks: Task[], gaps: ReturnType<typeof gap>[], expandedKeys: string[]) =>
+    buildColumnItems({ tasks, groupKey: 'topic', expandedKeys, groupLabel: key => key, isMuted: () => false, gaps, laneKey: 'priority' })
+      .map(item => item.kind === 'stack-header' ? `header:${item.key.split('\u0000')[0]!.split(':').pop()}` : item.kind === 'stack' ? `stack:${item.key.split('\u0000')[0]!.split(':').pop()}` : item.key)
+  const header = stackHeaderKey('Design')
+  const high = [pTask('h1', 'Design', 2), pTask('h2', 'Design', 2)]
+  const low = [pTask('l2', 'Design', 1), pTask('l3', 'Design', 1)]
+
+  it('the deleted first member of an expanded stack keeps its slot under the header of its own lane', () => {
+    const keys = keysOf([...high, ...low], [gap(pTask('l1', 'Design', 1), header)], ['Design'])
+    expect(keys).toEqual(['lane:priority:2', 'header:2', 'h1', 'h2', 'lane:priority:1', 'header:1', 'gap:l1', 'l2', 'l3'])
+  })
+
+  it('collapsed, the gap sits behind the stack of its own lane', () => {
+    const keys = keysOf([...high, ...low], [gap(pTask('l1', 'Design', 1), header)], [])
+    expect(keys).toEqual(['lane:priority:2', 'stack:2', 'lane:priority:1', 'stack:1', 'gap:l1'])
+  })
+
+  it('with one member left in its lane, the gap sits directly above that card, not above the other lane\'s', () => {
+    const keys = keysOf([...high, pTask('l2', 'Design', 1)], [gap(pTask('l1', 'Design', 1), header)], ['Design'])
+    expect(keys).toEqual(['lane:priority:2', 'header:2', 'h1', 'h2', 'lane:priority:1', 'gap:l1', 'l2'])
+  })
+
+  it('one member left in each lane: the gap goes above its own lane\'s card', () => {
+    const keys = keysOf([pTask('h1', 'Design', 2), pTask('l2', 'Design', 1)], [gap(pTask('h0', 'Design', 2), header)], ['Design'])
+    expect(keys).toEqual(['lane:priority:2', 'gap:h0', 'h1', 'lane:priority:1', 'l2'])
+  })
+})
+
 describe('buildColumnItems: gaps after the anchors were rewritten when a group\'s last member went (#457)', () => {
   const gap = (taskId: string, afterId: string | null | undefined, requestedAt = 0) =>
     ({ taskId, task: task(taskId, 'Design'), fromStatus: TaskStatus.Open, afterId, height: 132, state: 'open' as const, paused: false, requestedAt })
@@ -317,5 +350,41 @@ describe('capacityLineState (#354: what the echo on "Alle" reads from the Offen 
   it('the divider behind the last item is full with nothing below', () => {
     const items = build([])
     expect(capacityLineState(withCapacityItem(items, items.at(-1)!.key))).toEqual({ full: true, below: 0 })
+  })
+})
+
+describe('lanedWithExtras: "Für heute" on "Alle" with lanes and its Jetzt / Wartet cards (#1131)', () => {
+  const tTask = (id: string, topic: string, status = TaskStatus.Open): Task => ({ ...task(id, topic), status }) as Task
+  const gapOf = (deleted: Task, afterId: string | null) =>
+    ({ taskId: deleted.id, task: deleted, fromStatus: TaskStatus.Open, afterId, height: 132, state: 'open' as const, paused: false, requestedAt: 0 })
+  const extraCard = (t: Task) => ({
+    item: { kind: 'card' as const, key: t.id, task: t, muted: false, itemIndex: 0, sortableIndex: 0, fromStack: undefined, stackPosition: undefined, stackIndex: undefined, stackSize: undefined, stackLabel: undefined },
+    status: t.status,
+  })
+  const keys = (entries: ReturnType<typeof lanedWithExtras>) => entries.map(entry => `${entry.extraStatus === null ? '' : '+'}${entry.item.key}`)
+
+  it('the extras go behind their own lane\'s cards; a lane only they fill gets its label', () => {
+    const own = [tTask('a1', 'Alpha'), tTask('b1', 'Beta')]
+    const items = buildColumnItems({ tasks: own, groupKey: null, expandedKeys: [], groupLabel: k => k, isMuted: () => false, laneKey: 'topic' })
+    const extras = [extraCard(tTask('w1', 'Alpha', TaskStatus.Waiting)), extraCard(tTask('j1', 'Gamma', TaskStatus.Progress))]
+    expect(keys(lanedWithExtras(items, extras, [...own, ...extras.map(e => e.item.task)], 'topic')))
+      .toEqual(['lane:topic:Alpha', 'a1', '+w1', 'lane:topic:Beta', 'b1', 'lane:topic:Gamma', '+j1'])
+  })
+
+  it('the deleted only card of a lane keeps its gap (the in-place undo) where it stood', () => {
+    const own = [tTask('a1', 'Alpha')]
+    const deleted = tTask('b1', 'Beta')
+    const items = buildColumnItems({ tasks: own, groupKey: null, expandedKeys: [], groupLabel: k => k, isMuted: () => false, laneKey: 'topic', gaps: [gapOf(deleted, 'a1')] })
+    const extras = [extraCard(tTask('w1', 'Alpha', TaskStatus.Waiting))]
+    expect(keys(lanedWithExtras(items, extras, [...own, ...extras.map(e => e.item.task)], 'topic')))
+      .toEqual(['lane:topic:Alpha', 'a1', 'gap:b1', '+w1'])
+  })
+
+  it('a gap in a lane that still has cards stays in that lane', () => {
+    const own = [tTask('a1', 'Alpha'), tTask('b2', 'Beta')]
+    const items = buildColumnItems({ tasks: own, groupKey: null, expandedKeys: [], groupLabel: k => k, isMuted: () => false, laneKey: 'topic', gaps: [gapOf(tTask('b1', 'Beta'), null)] })
+    const extras = [extraCard(tTask('w1', 'Alpha', TaskStatus.Waiting))]
+    expect(keys(lanedWithExtras(items, extras, [...own, ...extras.map(e => e.item.task)], 'topic')))
+      .toEqual(['lane:topic:Alpha', 'a1', '+w1', 'lane:topic:Beta', 'gap:b1', 'b2'])
   })
 })
