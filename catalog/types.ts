@@ -8,6 +8,10 @@
  * read them without a bundler: `scripts/ui-manifest.mjs` loads them to put the library components and the variant and
  * state names into the manifest.
  *
+ * Overlays (#1154): an entry with `stage` renders each example open on an overlay stage (`dev-tools/ui-catalog/OverlayStage.vue`):
+ * the real overlay portalled into a clipped frame inside the sample, over a grey skeleton of its ground (`menu`) or a 1:1
+ * window crop with a skeleton page and the scrim (`window`). Nothing an overlay's buttons, links or items do runs there.
+ *
  * Description, usage and avoid of a custom component come from its doc block (the manifest); a Nuxt UI component has no
  * doc block, so its entry carries them (`source: 'nuxt-ui'`). Each text lives in exactly one place.
  */
@@ -39,6 +43,22 @@ export const CATALOG_DEMO_TASKS: readonly CatalogDemoTasks[] = ['open', 'progres
 /** The sample host an entry renders in: `board` = a throwaway Pinia filled with the demo board plus a drag-and-drop provider, so a block that reads the stores renders without touching the real ones (#77, D2). */
 export type CatalogHost = 'board'
 
+/** How an overlay entry is shown (#1154): `menu` = menus, popovers, tooltips over a skeleton of their ground; `window` = dialogs, sheets, drawers in a window crop. */
+export type CatalogStage = 'menu' | 'window'
+export const CATALOG_STAGES: readonly CatalogStage[] = ['menu', 'window']
+
+/** The skeleton a menu-stage example sits on: a card, a sheet or column header, a trigger button (the default) or a list row. Muted bars, no text. */
+export type CatalogGround = 'card' | 'header' | 'trigger' | 'row'
+export const CATALOG_GROUNDS: readonly CatalogGround[] = ['card', 'header', 'trigger', 'row']
+
+/**
+ * How a stage opens its overlay: `open` (default) passes `open: true` and closes the example on `update:open`;
+ * `contextmenu` dispatches the synthetic right-click a context menu opens from, at the ground; `mount` renders it as is
+ * (open while mounted, or inline) and closes the example on `close`.
+ */
+export type CatalogOpens = 'open' | 'contextmenu' | 'mount'
+export const CATALOG_OPENS: readonly CatalogOpens[] = ['open', 'contextmenu', 'mount']
+
 export interface CatalogExample {
   /** Unique within the entry; also the fingerprint key. */
   id: string
@@ -54,10 +74,18 @@ export interface CatalogExample {
    * bitmap, a whole review object) or stores to seed inside the sample host. Its result is merged over `props`.
    */
   fixture?: string
-  /** Overlays: the sample renders open (`open: true` is passed as a prop); they need a trigger or `open` to show at all. */
+  /** The sample renders open (`open: true` is passed as a prop): a component whose open look is an inline state (a select's list). An overlay entry uses `stage` instead. */
   open?: boolean
-  /** Overlays: the default slot text is the trigger of the overlay, shown as a button (a bare text node renders nothing as a trigger). */
+  /** The default slot text is the trigger of the component, shown as a button (a bare text node renders nothing as a trigger). */
   trigger?: boolean
+  /** Menu stage: the skeleton under the menu (default `trigger`); the default slot of the component is that skeleton. */
+  ground?: CatalogGround
+  /** Menu stage, `opens: 'contextmenu'`: where the menu opens on the ground; `corner` = from the corner button (touch), else the first line of the card. */
+  at?: 'corner'
+  /** Stage: text of named slots (`body`, `content`, `description`), shown as one paragraph each. */
+  slots?: Record<string, string | I18nRef>
+  /** Stage: the buttons of the `footer` slot, in order; the last one is the primary action. */
+  actions?: (string | I18nRef)[]
 }
 
 export interface CatalogStateExample extends CatalogExample {
@@ -95,11 +123,10 @@ export interface CatalogEntry {
   states: CatalogStateExample[]
   /** Store-bound blocks only: render the samples inside this host instead of bare (see `CatalogHost`). */
   host?: CatalogHost
-  /**
-   * App overlays (dialog, sheet, drawer): each sample is an "Open" button that sets this prop of the component to true
-   * (`open` or `modelValue`) and takes it back on `update:<prop>`, so the real overlay opens over the page from fixture data.
-   */
-  launch?: string
+  /** Overlays (#1154): each example renders open on a stage of this kind; the tile shows the first one alone. */
+  stage?: CatalogStage
+  /** Stage only: how the overlay opens (default `open`). */
+  opens?: CatalogOpens
   /** A feature part: the route of the screen it lives on (`/statistics`), linked from its page on `/ui`. */
   screen?: string
   /** Why the entry has no live sample (a block that reads a store, a composable or a page's data): shown instead of the samples; variants and states then stay empty. */

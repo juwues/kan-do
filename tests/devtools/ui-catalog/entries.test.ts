@@ -76,8 +76,8 @@ describe('catalog entries (#66)', () => {
   })
 
   it('a trigger example without a slot is rejected, as it would render nothing (#75)', () => {
-    const entry = { component: 'UModal', source: 'nuxt-ui', theme: 'modal', alternatives: [], states: [], variants: [{ id: 'trigger', trigger: true }] } as CatalogEntry
-    expect(entryProblems('catalog/overlay/UModal.catalog.ts', entry, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('no slot')]))
+    const entry = { component: 'UCollapsible', source: 'nuxt-ui', theme: 'collapsible', alternatives: [], states: [], variants: [{ id: 'trigger', trigger: true }] } as CatalogEntry
+    expect(entryProblems('catalog/display/UCollapsible.catalog.ts', entry, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('no slot')]))
   })
 
   it('a sample host belongs to an app component and demoTasks to an entry with a host (#77)', () => {
@@ -92,14 +92,87 @@ describe('catalog entries (#66)', () => {
     expect(entryProblems('catalog/layout/USeparator.catalog.ts', library, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('`host` is for an app component')]))
   })
 
-  it('a fixture must exist, launch belongs to an app overlay and a screen is a route (kd#127)', () => {
+  it('a fixture must exist and a screen is a route (kd#127)', () => {
     const path = 'catalog/display/StatsTrendBars.catalog.ts'
     const base = { component: 'StatsTrendBars', source: 'app', alternatives: [], states: [], variants: [{ id: 'weeks', fixture: 'statsWeeks' }] } as CatalogEntry
     expect(entryProblems(path, base, manifest, {}, fixtureNames)).toEqual([])
     expect(entryProblems(path, { ...base, variants: [{ id: 'weeks', fixture: 'nope' }] }, manifest, {}, fixtureNames)).toEqual([expect.stringContaining('no fixture "nope"')])
     expect(entryProblems(path, { ...base, screen: 'statistics' }, manifest, {}, fixtureNames)).toEqual([expect.stringContaining('starts with "/"')])
-    const library = { component: 'UModal', source: 'nuxt-ui', theme: 'modal', alternatives: [], states: [], launch: 'open', variants: [{ id: 'a', trigger: true, slot: 'Open' }] } as CatalogEntry
-    expect(entryProblems('catalog/overlay/UModal.catalog.ts', library, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('`launch` is for an app overlay')]))
+  })
+
+  describe('the overlay stage (#1154)', () => {
+    const menuPath = 'catalog/action/UDropdownMenu.catalog.ts'
+    const menu = { component: 'UDropdownMenu', source: 'nuxt-ui', theme: 'dropdown-menu', alternatives: [], stage: 'menu', states: [], variants: [{ id: 'actions', ground: 'trigger' }] } as CatalogEntry
+    const windowPath = 'catalog/overlay/UModal.catalog.ts'
+    const dialog = { component: 'UModal', source: 'nuxt-ui', theme: 'modal', alternatives: [], stage: 'window', states: [], variants: [{ id: 'md', slots: { body: 'Text' }, actions: ['OK'] }] } as CatalogEntry
+
+    it('accepts a menu and a window stage with named examples', () => {
+      expect(entryProblems(menuPath, menu, manifest)).toEqual([])
+      expect(entryProblems(windowPath, dialog, manifest)).toEqual([])
+    })
+
+    it('rejects a stage without samples: the entry keeps a sampleNote instead, never an empty stage', () => {
+      const empty = { ...menu, variants: [] } as CatalogEntry
+      expect(entryProblems(menuPath, empty, manifest)).toEqual(expect.arrayContaining([
+        expect.stringContaining('an entry with a stage has samples'),
+        expect.stringContaining('says why in `sampleNote`'),
+      ]))
+    })
+
+    it('rejects a stage together with a matrix', () => {
+      const withMatrix = { ...menu, matrix: { axes: ['size'] } } as CatalogEntry
+      expect(entryProblems(menuPath, withMatrix, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('cannot be combined with a matrix')]))
+    })
+
+    it('rejects a ground outside a menu stage and on an entry without stage, and an unknown ground', () => {
+      const onWindow = { ...dialog, variants: [{ id: 'md', ground: 'card' }] } as CatalogEntry
+      expect(entryProblems(windowPath, onWindow, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('no menu stage')]))
+      const noStage = { ...menu, stage: undefined } as CatalogEntry
+      expect(entryProblems(menuPath, noStage, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('no menu stage')]))
+      const unknown = { ...menu, variants: [{ id: 'actions', ground: 'floor' }] } as unknown as CatalogEntry
+      expect(entryProblems(menuPath, unknown, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('unknown ground "floor"')]))
+    })
+
+    it('rejects the stage-only fields without a stage and the old open and trigger fields on one', () => {
+      const plain = { ...dialog, stage: undefined, opens: 'mount' } as CatalogEntry
+      expect(entryProblems(windowPath, plain, manifest)).toEqual(expect.arrayContaining([
+        expect.stringContaining('the entry has no `stage`'),
+        expect.stringContaining('`opens` says how a stage opens'),
+      ]))
+      const old = { ...dialog, variants: [{ id: 'md', open: true, trigger: true, slot: 'Open' }] } as CatalogEntry
+      expect(entryProblems(windowPath, old, manifest)).toEqual(expect.arrayContaining([
+        expect.stringContaining('drop `open`'),
+        expect.stringContaining('drop `trigger`'),
+      ]))
+      const corner = { ...menu, variants: [{ id: 'actions', at: 'corner' }] } as CatalogEntry
+      expect(entryProblems(menuPath, corner, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('does not open by contextmenu')]))
+    })
+
+    it('checks the i18n keys of slots and actions', () => {
+      const keyed = { ...dialog, variants: [{ id: 'md', slots: { body: { $t: 'no.such.body' } }, actions: [{ $t: 'no.such.action' }] }] } as CatalogEntry
+      expect(entryProblems(windowPath, keyed, manifest, locales)).toEqual(expect.arrayContaining([
+        expect.stringContaining('no.such.body is missing in de'),
+        expect.stringContaining('no.such.action is missing in de'),
+      ]))
+    })
+
+    it('the overlays bound to module-level state keep a note naming the issue that brings them (D4)', () => {
+      const parked = ['DataConflictModal', 'DataFolderChangeModal', 'UpdateDialog', 'WhatsNewDialog', 'FeedbackDialog', 'ElementPickerBar', 'ToastLayer', 'NewDayRecap', 'CommandPalette']
+      for (const name of parked) {
+        const entry = loaded.find(l => l.entry.component === name)!.entry
+        expect(entry.stage, name).toBeUndefined()
+        expect(entry.sampleNote, name).toMatch(/#116[2-5]/)
+      }
+    })
+
+    it('every overlay of this issue is on a stage', () => {
+      const staged = Object.fromEntries(loaded.filter(l => l.entry.stage).map(l => [l.entry.component, l.entry.stage]))
+      expect(staged).toEqual({
+        TaskCardContextMenu: 'menu', UContextMenu: 'menu', UDropdownMenu: 'menu', UPopover: 'menu', UTooltip: 'menu', UCommandPalette: 'menu',
+        AppDialog: 'window', UModal: 'window', USlideover: 'window', UDrawer: 'window', ResponsiveOverlay: 'window', TaskSheet: 'window',
+        SyncWarningModal: 'window', DataRestoreModal: 'window', DisconnectSourceDialog: 'window', TopicEditorHost: 'window',
+      })
+    })
   })
 
   it('every fixture file is used by an entry', () => {

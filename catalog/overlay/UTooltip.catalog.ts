@@ -1,6 +1,6 @@
 import type { CatalogEntry } from '../types'
 
-/** Nuxt UI UTooltip; its entry carries the text (a library component has no doc block). */
+/** Nuxt UI UTooltip; its entry carries the text (a library component has no doc block). Open on its stage (#1154) under a skeleton trigger. */
 export default {
   component: 'UTooltip',
   source: 'nuxt-ui',
@@ -11,9 +11,10 @@ export default {
   avoid: 'Not for information the user needs to proceed (put it on the page), not on touch-only controls and not for long text.',
   alternatives: ['UPopover'],
   theme: 'tooltip',
+  stage: 'menu',
   variants: [
-    { id: 'text', label: 'with text', props: { text: { $t: 'common.settings' } }, slot: { $t: 'common.settings' }, trigger: true },
-    { id: 'kbds', label: 'with shortcut', props: { text: { $t: 'common.settings' }, kbds: ['meta', ','] }, slot: { $t: 'common.settings' }, trigger: true },
+    { id: 'text', label: 'with text', props: { text: { $t: 'common.settings' } } },
+    { id: 'kbds', label: 'with shortcut', props: { text: { $t: 'common.settings' }, kbds: ['meta', ','] } },
   ],
   states: [],
 } satisfies CatalogEntry

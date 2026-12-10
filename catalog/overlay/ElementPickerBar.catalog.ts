@@ -6,6 +6,6 @@ export default {
   source: 'app',
   alternatives: ['UTooltip', 'FeedbackDialog'],
   screen: '/tasks',
-  sampleNote: 'is the chrome of the feedback element picker: it follows the pointer over the live page (needs the picker state), so it has no inline sample.',
+  sampleNote: "is the chrome of the feedback element picker and follows the pointer over the live page through `useElementPicker` (module-level): a sample would start the running app's picker, so it is not on an overlay stage yet; #1165 brings it with a fixture seam.",
   states: [],
 } satisfies CatalogEntry

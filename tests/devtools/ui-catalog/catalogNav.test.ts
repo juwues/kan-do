@@ -202,10 +202,13 @@ describe('tilePreview', () => {
     expect(tilePreview(entry({ states: [{ id: 's', state: 'empty' }] }), [])).toEqual({ group: 'state', example: { id: 's', state: 'empty' } })
   })
 
-  it('nothing for a component without an entry, without samples, or that opens from a button', () => {
+  it('nothing for a component without an entry or without samples', () => {
     expect(tilePreview(undefined, [])).toBeUndefined()
     expect(tilePreview(entry({ sampleNote: 'a whole page' }), [])).toBeUndefined()
-    expect(tilePreview(entry({ launch: 'open', variants: [{ id: 'a' }] }), [])).toBeUndefined()
+  })
+
+  it('an overlay on a stage shows its first example, never a kind word (#1154, D1 "3B")', () => {
+    expect(tilePreview(entry({ stage: 'window', variants: [{ id: 'sm' }, { id: 'md' }] }), [])).toEqual({ group: 'variant', example: { id: 'sm' } })
   })
 })
 

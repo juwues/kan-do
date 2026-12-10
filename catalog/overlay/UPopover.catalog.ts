@@ -1,6 +1,6 @@
 import type { CatalogEntry } from '../types'
 
-/** Nuxt UI UPopover; its entry carries the text (a library component has no doc block). */
+/** Nuxt UI UPopover; its entry carries the text (a library component has no doc block). Open on its stage (#1154) under a skeleton trigger. */
 export default {
   component: 'UPopover',
   source: 'nuxt-ui',
@@ -11,8 +11,9 @@ export default {
   avoid: 'Not a modal task (UModal), not a hint (UTooltip) and not a menu of commands (UDropdownMenu).',
   alternatives: ['UTooltip', 'UModal'],
   theme: 'popover',
+  stage: 'menu',
   variants: [
-    { id: 'trigger', label: 'trigger (closed)', props: {}, slot: { $t: 'common.settings' }, trigger: true },
+    { id: 'panel', label: 'a short panel next to its trigger', slots: { content: { $t: 'task.contextMenu.customPrompt' } } },
   ],
   states: [],
 } satisfies CatalogEntry

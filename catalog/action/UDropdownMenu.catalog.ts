@@ -1,10 +1,8 @@
 import type { CatalogEntry } from '../types'
 
 /**
- * Nuxt UI dropdown menu (#71). No samples: a sample can only pass a text slot, and the menu anchors to its trigger
- * element, so an open menu has nothing to hang on (an attempt rendered the bare text and no content); The entry says so in `sampleNote`. The menus
- * themselves are covered by `sorting.spec.ts` and `task-detail.spec.ts`; the ColumnSortingControl entry shows the
- * trigger of the choice menu.
+ * Nuxt UI dropdown menu (#71). Each example opens on its stage (#1154) under a skeleton trigger; the items are entry
+ * data. The real menus are covered by `sorting.spec.ts` and `task-detail.spec.ts`.
  */
 export default {
   component: 'UDropdownMenu',
@@ -16,7 +14,37 @@ export default {
   avoid: 'Not for navigation between places (AppNav, tabs), not for right-click or the corner button on a card (TaskCardContextMenu) and not for one action (a `UButton`). Not inside a drawer that has no menu primitive (NewCardFlow keeps plain buttons).',
   alternatives: ['UButton', 'TaskCardContextMenu', 'ColumnSortingControl'],
   theme: 'dropdown-menu',
-  sampleNote:
-    'a sample can only pass a text slot and the menu anchors to its trigger element, so a sample renders nothing; the menus are covered by sorting.spec.ts and task-detail.spec.ts and the ColumnSortingControl entry shows the choice menu\'s trigger.',
+  stage: 'menu',
+  variants: [
+    {
+      id: 'actions',
+      label: 'actions: the task sheet "more" menu',
+      ground: 'header',
+      props: {
+        content: { align: 'end' },
+        items: [
+          [
+            { label: { $t: 'task.contextMenu.copyTitle' }, icon: 'i-ph-list-checks' },
+            { label: { $t: 'task.contextMenu.duplicate' }, icon: 'i-ph-plus' },
+          ],
+          [{ label: { $t: 'common.delete' }, color: 'error' }],
+        ],
+      },
+    },
+    {
+      id: 'choice',
+      label: 'choice: the column sort, one item checked',
+      props: {
+        items: [
+          [{ label: { $t: 'board.sort.groupLabel' }, type: 'label' }],
+          [
+            { label: { $t: 'board.sort.manual' }, type: 'checkbox', checked: true },
+            { label: { $t: 'board.sort.priority' }, type: 'checkbox', checked: false },
+            { label: { $t: 'board.sort.created' }, type: 'checkbox', checked: false },
+          ],
+        ],
+      },
+    },
+  ],
   states: [],
 } satisfies CatalogEntry

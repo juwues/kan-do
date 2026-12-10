@@ -1,11 +1,17 @@
 import type { CatalogEntry } from '../types'
 
-/** Description, usage and avoid come from the doc block of the component (the manifest). */
+/**
+ * Description, usage and avoid come from the doc block of the component (the manifest). In a window crop (#1154) in the
+ * board sample host (the demo board's topics): the inline panel from 768 px, the bottom drawer at the 390 px choice.
+ */
 export default {
   component: 'TopicEditorHost',
   source: 'app',
   alternatives: ['UDrawer'],
   screen: '/settings/topics',
-  sampleNote: 'has no inline sample: on a phone it is a bottom drawer that covers the page, from 768 px an inline panel beside the board. It opens from its trigger in the app; it hosts the topic editor and needs the topic store.',
+  host: 'board',
+  stage: 'window',
+  opens: 'mount',
+  variants: [{ id: 'topic', label: 'edit a topic of the board', props: { topic: 'Angebote' } }],
   states: [],
 } satisfies CatalogEntry

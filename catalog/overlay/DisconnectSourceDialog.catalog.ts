@@ -1,11 +1,16 @@
 import type { CatalogEntry } from '../types'
 
-/** Description, usage and avoid come from the doc block of the component (the manifest). */
+/**
+ * Description, usage and avoid come from the doc block of the component (the manifest). Open in a window crop (#1154) in
+ * the board sample host, which holds a connected Todoist (the fixture) in its own stores; its buttons never run there.
+ */
 export default {
   component: 'DisconnectSourceDialog',
   source: 'app',
   alternatives: ['UModal'],
   screen: '/settings',
-  sampleNote: 'is an overlay: opened, it covers the page it is shown in, so it has no inline sample. It opens from its trigger in the app; it reads the connected source and its task count.',
+  host: 'board',
+  stage: 'window',
+  variants: [{ id: 'default-source', label: 'disconnect the default source', fixture: 'connectedSource' }],
   states: [],
 } satisfies CatalogEntry

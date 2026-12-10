@@ -2,7 +2,7 @@
  * Validation of a catalog entry (#66) against the manifest, used by tests/devtools/ui-catalog/entries.test.ts. Pure: it
  * returns the problems as text, so the test can also prove that a bad entry is caught.
  */
-import { CATALOG_DEMO_TASKS, CATALOG_STATES, type CatalogEntry } from '~/catalog/types'
+import { CATALOG_DEMO_TASKS, CATALOG_GROUNDS, CATALOG_OPENS, CATALOG_STAGES, CATALOG_STATES, type CatalogEntry } from '~/catalog/types'
 import { isI18nRef, type ManifestRow } from './catalogModel'
 
 /** Every i18n key an entry refers to (slots and props, nested). */
@@ -14,7 +14,7 @@ export function referencedKeys(entry: CatalogEntry): string[] {
     else if (value && typeof value === 'object') Object.values(value).forEach(visit)
   }
   visit(entry.matrix)
-  for (const example of [...(entry.variants ?? []), ...entry.states]) visit([example.props, example.slot])
+  for (const example of [...(entry.variants ?? []), ...entry.states]) visit([example.props, example.slot, example.slots, example.actions])
   return keys
 }
 
@@ -47,8 +47,7 @@ export function entryProblems(path: string, entry: CatalogEntry, manifest: Manif
   for (const example of [...(entry.variants ?? []), ...entry.states]) {
     if (example.fixture && fixtureNames && !fixtureNames.includes(example.fixture)) problems.push(`example "${example.id}": no fixture "${example.fixture}" (dev-tools/ui-catalog/fixtures/${example.fixture}.ts)`)
   }
-  if (entry.launch && entry.source !== 'app') problems.push('`launch` is for an app overlay; a Nuxt UI overlay shows its trigger (`trigger: true`)')
-  if (entry.launch && entry.matrix) problems.push('`launch` opens named examples; it cannot be combined with a matrix')
+  problems.push(...stageProblems(entry, hasSamples))
   if (entry.screen && !entry.screen.startsWith('/')) problems.push('`screen` is a route of the app and starts with "/"')
   for (const name of entry.alternatives) {
     if (!manifest.some(r => r.name === name)) problems.push(`alternative ${name} has no manifest row`)
@@ -60,6 +59,26 @@ export function entryProblems(path: string, entry: CatalogEntry, manifest: Manif
   }
   for (const [locale, keys] of Object.entries(locales)) {
     for (const key of referencedKeys(entry)) if (!keys.has(key)) problems.push(`i18n key ${key} is missing in ${locale}`)
+  }
+  return problems
+}
+
+/** The overlay stage (#1154): `stage` needs named examples, `ground` and `at` belong to a menu stage, the stage-only fields to an entry with `stage`. */
+function stageProblems(entry: CatalogEntry, hasSamples: boolean): string[] {
+  const problems: string[] = []
+  const examples = [...(entry.variants ?? []), ...entry.states]
+  if (entry.stage && !(CATALOG_STAGES as readonly string[]).includes(entry.stage)) problems.push(`unknown stage "${entry.stage}" (${CATALOG_STAGES.join(', ')})`)
+  if (entry.stage && !hasSamples) problems.push('`stage` shows examples open: an entry with a stage has samples (else it keeps a `sampleNote` and no stage)')
+  if (entry.stage && entry.matrix) problems.push('`stage` opens named examples; it cannot be combined with a matrix')
+  if (entry.opens && !entry.stage) problems.push('`opens` says how a stage opens its overlay; the entry has no `stage`')
+  if (entry.opens && !(CATALOG_OPENS as readonly string[]).includes(entry.opens)) problems.push(`unknown opens "${entry.opens}" (${CATALOG_OPENS.join(', ')})`)
+  for (const example of examples) {
+    if (example.ground && entry.stage !== 'menu') problems.push(`example "${example.id}": \`ground\` is the skeleton under a menu; the entry has no menu stage`)
+    if (example.ground && !(CATALOG_GROUNDS as readonly string[]).includes(example.ground)) problems.push(`example "${example.id}": unknown ground "${example.ground}" (${CATALOG_GROUNDS.join(', ')})`)
+    if (example.at && entry.opens !== 'contextmenu') problems.push(`example "${example.id}": \`at\` places a context menu; the entry does not open by contextmenu`)
+    if ((example.slots || example.actions) && !entry.stage) problems.push(`example "${example.id}": \`slots\` and \`actions\` fill an overlay on a stage; the entry has no \`stage\``)
+    if (example.open && entry.stage) problems.push(`example "${example.id}": a stage opens its overlay itself; drop \`open\``)
+    if (example.trigger && entry.stage) problems.push(`example "${example.id}": on a stage the trigger is the skeleton ground; drop \`trigger\``)
   }
   return problems
 }

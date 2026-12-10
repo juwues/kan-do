@@ -1,33 +1,55 @@
 <!--
 @component UiCatalogSample
-@description One live sample of a component on `/ui` (#66, kd#127): the real component with the props and default slot of an entry example, from plain data or a fixture.
+@description One live sample of a component on `/ui` (#66, kd#127): the real component with the props and default slot of an entry example, from plain data or a fixture; an overlay open on its stage (#1154).
 @usage <UiCatalogSample :component="Button" sample-key="UButton:state:disabled" :props="{ disabled: true }" slot-text="Save" />
 @responsibility
 - Render the component with `v-bind` of the resolved props and the slot text; the component is the one the app uses, never a copy
-- Mark the wrapper `data-kd-sample="<component>:<group>:<id>"`; the fingerprint spec (tests/e2e/ui-catalog.spec.ts) records the computed styles of its first child (of the host frame `data-kd-board-host` for a hosted sample: the component, never the frame) by that key
-- A tile preview (`preview`) is the same sample marked `data-kd-preview` instead: it repeats a sample of the component's page, so the fingerprint and the sample counts skip it
+- Mark the wrapper `data-kd-sample="<component>:<group>:<id>"`; the fingerprint spec (tests/e2e/ui-catalog.spec.ts) records the computed styles of its first child (of the host frame `data-kd-board-host` for a hosted sample: the component, never the frame; of the overlay's own content element for a staged one, never the stage)
+- A tile preview (`preview`) is the same sample marked `data-kd-preview` instead: it repeats a sample of the component's page, so the fingerprint and the sample counts skip it; a staged one renders the stage's tile form (the overlay alone)
 - Mark `data-kd-state="focus"` samples: the spec focuses them before it records (a focus ring exists only while focused)
 - Entries with a `host` render inside it (UiCatalogBoardHost: throwaway Pinia with the demo board, #77) and receive the `tasks` of `demoTasks`
 - A `fixture` runs inside the sample (and its host), so it reads and seeds the sample's own stores; its props go over the entry's
-- An overlay entry (`launch`) shows an "Open" button that sets the named prop and takes it back when the overlay closes; it is marked `data-kd-launch`, not a fingerprinted sample (a closed overlay has no look)
+- An entry with `stage` (#1154) renders inside UiCatalogOverlayStage, open (an example's own `content` merged over the stage's defaults): a menu gets its skeleton ground as its default slot (the anchor it opens at), `slots` fill named slots with one paragraph each, `actions` fill the footer with buttons (the last one primary); the stage's breakpoint is the viewport choice (390 px: the phone form), else the window's
 - Resolve `{ $t: key }` copy with the active app locale, so the language toggle switches the sample copy and nothing else
 -->
 <template>
   <div
-    class="inline-flex max-w-full min-w-0 items-center [&>*]:max-w-full"
-    :data-kd-sample="preview || launch ? undefined : sampleKey"
+    :class="stage ? 'block w-full min-w-0' : 'inline-flex max-w-full min-w-0 items-center *:max-w-full'"
+    :data-kd-sample="preview ? undefined : sampleKey"
     :data-kd-preview="preview ? sampleKey : undefined"
-    :data-kd-launch="launch && !preview ? sampleKey : undefined"
     :data-kd-state="state || undefined"
   >
-    <UButton v-if="launch" color="neutral" variant="outline" size="sm" @click="launched = true">Open</UButton>
-    <UiCatalogBoardHost v-if="host === 'board'" v-slot="{ tasksFor }">
+    <UiCatalogOverlayStage v-if="stage" v-slot="{ bind }" :kind="stage" :desktop="stageDesktop" :opens="opens" :at="at" :tile="preview">
+      <HostScope v-slot="{ tasksFor }" :host="host">
+        <FixtureScope v-slot="{ fixtureProps }" :fixture="fixture" :context="fixtureContext">
+          <div data-kd-stage-inline :class="stage === 'menu' && opens === 'mount' ? 'w-96 max-w-full overflow-hidden rounded-lg bg-default shadow-lg ring-1 ring-default' : 'contents'">
+            <component :is="component" v-bind="{ ...resolvedProps, ...stageContent, ...(demoTasks ? { tasks: tasksFor(demoTasks) } : {}), ...fixtureProps, ...bind }">
+              <template v-if="stage === 'menu' && opens !== 'mount'" #default>
+                <UiCatalogSkeleton :kind="ground ?? 'trigger'" :corner="at === 'corner'" />
+              </template>
+              <template v-for="(text, name) in resolvedSlots" :key="name" #[name]>
+                <p class="text-sm text-default" :class="{ 'max-w-64 p-4': name === 'content' }">{{ text }}</p>
+              </template>
+              <template v-if="resolvedActions.length" #footer>
+                <UButton
+                  v-for="(label, index) in resolvedActions" :key="index"
+                  :color="index === resolvedActions.length - 1 ? 'primary' : 'neutral'"
+                  :variant="index === resolvedActions.length - 1 ? 'solid' : 'soft'"
+                  :label="label"
+                />
+              </template>
+            </component>
+          </div>
+        </FixtureScope>
+      </HostScope>
+    </UiCatalogOverlayStage>
+    <UiCatalogBoardHost v-else-if="host === 'board'" v-slot="{ tasksFor }">
       <FixtureScope v-slot="{ fixtureProps }" :fixture="fixture" :context="fixtureContext">
-        <component :is="component" v-bind="{ ...resolvedProps, ...(demoTasks ? { tasks: tasksFor(demoTasks) } : {}), ...fixtureProps, ...launchProps }" />
+        <component :is="component" v-bind="{ ...resolvedProps, ...(demoTasks ? { tasks: tasksFor(demoTasks) } : {}), ...fixtureProps }" />
       </FixtureScope>
     </UiCatalogBoardHost>
     <FixtureScope v-else v-slot="{ fixtureProps }" :fixture="fixture" :context="fixtureContext">
-      <component :is="component" v-bind="{ ...resolvedProps, ...fixtureProps, ...launchProps }">
+      <component :is="component" v-bind="{ ...resolvedProps, ...fixtureProps }">
         <UButton v-if="trigger && resolvedSlot !== undefined" color="neutral" variant="outline">{{ resolvedSlot }}</UButton>
         <template v-else-if="resolvedSlot !== undefined">{{ resolvedSlot }}</template>
       </component>
@@ -36,11 +58,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineComponent, ref, type Component, type PropType } from 'vue'
+import { computed, defineComponent, h, type Component, type PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { CatalogDemoTasks, CatalogHost, CatalogProps, I18nRef } from '~/catalog/types'
+import { useMediaQuery } from '@vueuse/core'
+import { DESKTOP_QUERY } from '~/composables/useIsDesktop'
+import type { CatalogDemoTasks, CatalogGround, CatalogHost, CatalogOpens, CatalogProps, CatalogStage, I18nRef } from '~/catalog/types'
+import type { Task } from '~/types/task'
 import UiCatalogBoardHost from './BoardSampleHost.vue'
+import UiCatalogOverlayStage from './OverlayStage.vue'
+import UiCatalogSkeleton from './Skeleton.vue'
 import { resolveProps, resolveSlot } from './catalogModel'
+import { withStageContent } from './stageTheme'
 import type { CatalogFixture } from './useCatalog'
 
 defineOptions({ name: 'UiCatalogSample' })
@@ -57,10 +85,19 @@ const props = defineProps<{
   demoTasks?: CatalogDemoTasks
   /** The fixture of the example, already loaded (useCatalog). */
   fixture?: CatalogFixture
-  /** Overlay entries: the prop that opens the component (`open`, `modelValue`). */
-  launch?: string
   /** Tile preview: the same sample, outside the fingerprint. */
   preview?: boolean
+  /** Overlay entries (#1154): the stage the example opens on, and its parts. */
+  stage?: CatalogStage
+  opens?: CatalogOpens
+  ground?: CatalogGround
+  at?: 'corner'
+  slots?: Record<string, string | I18nRef>
+  actions?: (string | I18nRef)[]
+  /** The page's viewport choice: `mobile` renders a stage's overlay in its phone form. */
+  viewport?: 'desktop' | 'mobile'
+  /** The entry's Nuxt UI theme: an example's own `content` is merged over the stage defaults of that theme. */
+  theme?: string
 }>()
 
 /**
@@ -80,6 +117,18 @@ const FixtureScope = defineComponent({
   },
 })
 
+/** The board host for an entry with `host: 'board'`, else nothing around the slot (a stage's cast takes either). */
+const NO_TASKS = (): Task[] => []
+const HostScope = defineComponent({
+  name: 'UiCatalogHostScope',
+  props: { host: { type: String as PropType<CatalogHost>, default: undefined } },
+  setup(scopeProps, { slots }) {
+    return () => (scopeProps.host === 'board'
+      ? h(UiCatalogBoardHost, null, { default: (slotProps: { tasksFor: (kind: CatalogDemoTasks) => Task[] }) => slots.default?.(slotProps) })
+      : slots.default?.({ tasksFor: NO_TASKS }))
+  },
+})
+
 const { t, locale } = useI18n()
 const fixtureContext = computed(() => ({ t, locale: locale.value }))
 const resolvedProps = computed(() => {
@@ -87,9 +136,15 @@ const resolvedProps = computed(() => {
   return props.open ? { ...resolved, open: true } : resolved
 })
 const resolvedSlot = computed(() => resolveSlot(props.slotText, t))
+/** A staged example that places its menu itself keeps the stage's quiet handling under its own placement. */
+const stageContent = computed(() => {
+  const content = props.stage ? withStageContent(props.theme, resolvedProps.value.content) : undefined
+  return content ? { content } : {}
+})
+const resolvedSlots = computed(() => Object.fromEntries(Object.entries(props.slots ?? {}).map(([name, text]) => [name, resolveSlot(text, t)])))
+const resolvedActions = computed(() => (props.actions ?? []).map(label => resolveSlot(label, t) ?? ''))
 
-const launched = ref(false)
-const launchProps = computed(() => (props.launch
-  ? { [props.launch]: launched.value, [`onUpdate:${props.launch}`]: (value: boolean) => { launched.value = value } }
-  : {}))
+// The stage's breakpoint: the 390 px choice is the phone form whatever the window; the desktop choice follows the window (a phone window cannot show the desktop form)
+const windowDesktop = useMediaQuery(DESKTOP_QUERY)
+const stageDesktop = computed(() => props.viewport !== 'mobile' && windowDesktop.value)
 </script>

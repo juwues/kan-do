@@ -1,6 +1,6 @@
 import type { CatalogEntry } from '../types'
 
-/** Nuxt UI USlideover; its entry carries the text (a library component has no doc block). */
+/** Nuxt UI USlideover; its entry carries the text (a library component has no doc block). Docked right in a window crop (#1154). */
 export default {
   component: 'USlideover',
   source: 'nuxt-ui',
@@ -11,9 +11,9 @@ export default {
   avoid: 'Not a general dialog (UModal) and not used directly in feature code.',
   alternatives: ['ResponsiveOverlay', 'UModal', 'UDrawer'],
   theme: 'slideover',
-  // Opened, an overlay covers the page, so the sample is the closed trigger (a button); the open look is the app blocks' and the fingerprint specs' (overlay-scrim, overlay-elevation, modal-style).
+  stage: 'window',
   variants: [
-    { id: 'trigger', label: 'trigger (closed)', props: { title: { $t: 'common.settings' } }, slot: { $t: 'common.settings' }, trigger: true },
+    { id: 'panel', label: 'title and body (the theme default width)', props: { title: { $t: 'common.settings' } }, slots: { body: { $t: 'task.contextMenu.customPrompt' } } },
   ],
   states: [],
 } satisfies CatalogEntry

@@ -8,12 +8,12 @@
  * whether the scan ran before or after the slide.
  *
  * While the page is mounted, `Element.prototype.scrollIntoView` does nothing for an element inside a sample
- * (`data-kd-sample`, `data-kd-preview`, `data-kd-launch`, the frame of a component's page); everything else scrolls as usual. CSS cannot
+ * (`data-kd-sample`, `data-kd-preview`, the frame of a component's page; an overlay stage portals its overlay inside the sample, #1154); everything else scrolls as usual. CSS cannot
  * stop it (`scrollIntoView` walks every scrollable ancestor up to the viewport), and the components keep their behaviour
  * for the app. Dev tool only: `/ui` is removed from every shipped build.
  */
 
-const SAMPLE = '[data-kd-sample], [data-kd-preview], [data-kd-launch], [data-kd-sample-frame]'
+const SAMPLE = '[data-kd-sample], [data-kd-preview], [data-kd-sample-frame]'
 
 /** Installs the guard and returns the function that removes it. Call it before the samples mount (page setup, client only). */
 export function installSampleScrollGuard(): () => void {

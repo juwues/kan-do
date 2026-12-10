@@ -6,6 +6,6 @@ export default {
   source: 'app',
   alternatives: ['DayCloseStage', 'ResponsiveOverlay'],
   screen: '/tasks',
-  sampleNote: 'is the recap stage on the welcome photo under the app bar on the first start of a new day: opened, it covers the page, and it reads the board and the recap state, so it has no inline sample.',
+  sampleNote: "is the recap stage on the welcome photo under the app bar on the first start of a new day; it reads the board and the recap snapshot of `useNewDayRecap` (module-level), so a sample would change the running app's recap state; #1164 brings it on an overlay stage with a fixture seam.",
   states: [],
 } satisfies CatalogEntry

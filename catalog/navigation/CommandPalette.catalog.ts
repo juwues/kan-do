@@ -10,7 +10,6 @@ export default {
   source: 'app',
   alternatives: ['UCommandPalette', 'UKbd'],
   screen: '/tasks',
-  sampleNote:
-    'it opens from Cmd/Ctrl+K over the board and reads the task store and the focused card; /ui has neither (command-palette.spec.ts exercises empty, loading and the hints).',
+  sampleNote: "opens from Cmd/Ctrl+K over the board through the open state of `useCommandPalette` (module-level) and reads the task store and the focused card: a sample would open the running app's palette, so it is not on an overlay stage yet; #1164 brings it with a seam (command-palette.spec.ts exercises empty, loading and the hints).",
   states: [],
 } satisfies CatalogEntry
