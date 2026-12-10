@@ -35,6 +35,15 @@ const SETUP_PAGE_SCROLL: AllowedJump = { match: /flow-root|brand-flight/, issue:
 /** In-app navigation: the sampler lives in one document, so a flow never reloads the page. */
 const push = (page: Page, path: string) => page.evaluate(path => (window as unknown as { useNuxtApp: () => { $router: { push: (p: string) => Promise<unknown> } } }).useNuxtApp().$router.push(path), path)
 
+/**
+ * Waits until the board glide of #610 has ended (no scripted animation runs). A press or a key, Escape of `closeView` included,
+ * ends a running glide at its final state by design (a drag must never measure a travelling card): a flow that closes the panel
+ * or clicks again 300 to 400 ms after a re-lay would, on a loaded runner whose glide starts late, cut that glide short, and the
+ * sampler would read the cut as a snap (#1179). A person lets the glide end before the next press; the guard's own thresholds stay as they are.
+ * The fixed waits before it keep the sampler running past the glide's start, so it never passes before the glide exists.
+ */
+const glideEnded = (page: Page) => page.waitForFunction(() => !document.getAnimations().some(a => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition)))
+
 /** `MOTION_GUARD_STRICT=1` ignores every allow list: the way to see what is still open. */
 const STRICT = process.env.MOTION_GUARD_STRICT === '1'
 
@@ -151,6 +160,7 @@ const FLOWS: Flow[] = [
       await panel.getByTestId('view-topic-chip').first().click()
       await expect(page.getByTestId('focus-pill-topic')).toBeVisible()
       await page.waitForTimeout(300)
+      await glideEnded(page) // the pick re-lays the board: Escape of `closeView` would cut its glide (#1179)
       await closeView(page)
       await page.getByTestId('focus-end-topic').click()
       await expect(page.getByTestId('focus-bar')).toHaveCount(0)
@@ -290,10 +300,13 @@ const FLOWS: Flow[] = [
       const panel = await openView(page)
       await panel.getByTestId('view-stack-topic').click()
       await page.waitForTimeout(400)
+      await glideEnded(page)
       await panel.getByTestId('view-stack-activity').click()
       await page.waitForTimeout(400)
+      await glideEnded(page)
       await panel.getByTestId('view-stack-off').click()
       await page.waitForTimeout(400)
+      await glideEnded(page)
       await closeView(page)
     },
   },
@@ -304,8 +317,10 @@ const FLOWS: Flow[] = [
       const panel = await openView(page)
       await panel.getByTestId('view-lane-priority').click()
       await page.waitForTimeout(400)
+      await glideEnded(page)
       await panel.getByTestId('view-lane-off').click()
       await page.waitForTimeout(400)
+      await glideEnded(page)
       await closeView(page)
     },
   },
