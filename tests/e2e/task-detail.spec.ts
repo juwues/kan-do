@@ -538,7 +538,7 @@ test.describe('Task Detail View', () => {
     await expect.soft(page.getByTestId('time-stats-data'), 'no time block: time-stats-data').not.toBeAttached();
     await expect.soft(page.locator('[data-section="time-stats"]'), 'no time block: section').toHaveCount(0);
     await expect.soft(page.getByTestId('time-tracking-sentence'), 'Zeiterfassung: nothing tracked').toHaveText(/^0 min\s*erfasst$/);
-    await expect.soft(page.getByTestId('time-remaining'), 'Zeiterfassung: no remaining time without a timebox').not.toBeAttached();
+    await expect.soft(page.getByTestId('time-over'), 'Zeiterfassung: no remaining time without a timebox').not.toBeAttached();
 
     // without a timebox the offer is the way in: the card nudge's question and presets, "Eigene" (#1130)
     const offer = page.getByRole('group', { name: 'Timebox hinzufügen?' });
@@ -551,7 +551,7 @@ test.describe('Task Detail View', () => {
     await expect(page.getByTestId('timebox-offer-custom-input')).toBeFocused();
   });
 
-  test('task sheet of a waiting task with a timebox and tracked time: Zeiterfassung reads as one sentence with the line and the time left (#1130)', async ({ page, baseURL }) => {
+  test('task sheet of a waiting task with a timebox and tracked time: Zeiterfassung reads as one sentence with the line and no time-left note (#1130)', async ({ page, baseURL }) => {
     // Task 7 has timebox of 3600s (1h) and timeSpent of 1800s (30min); it waits, so no timer counts on
     await page.goto(`${baseURL}/tasks/test-task-7`);
     const row = page.getByTestId('time-tracking');
@@ -560,7 +560,8 @@ test.describe('Task Detail View', () => {
     await expect.soft(row.getByTestId('time-tracking-sentence'), 'the sentence').toHaveText(/^30 min\s*von\s*1 h\s*genutzt$/);
     await expect.soft(row.getByTestId('time-spent-value'), 'time spent value').toHaveAccessibleName('Aufgewendete Zeit ändern: 30 min');
     await expect.soft(row.getByTestId('timebox-value'), 'timebox value').toHaveAccessibleName('Timebox ändern: 1 h');
-    await expect.soft(row.getByTestId('time-remaining'), 'time left').toHaveText('30 min übrig');
+    await expect.soft(row.getByTestId('time-over'), 'no time-left note').toHaveCount(0);
+    await expect.soft(row, 'no time-left line').not.toContainText('übrig');
     await expect.soft(row.getByTestId('time-tracking-line'), 'the line: half used').toHaveAttribute('style', /--used: 50%/);
     await expect.soft(page.getByTestId('timebox-offer'), 'no offer with a timebox').toHaveCount(0);
     await expect.soft(page.getByTestId('time-stats-data'), 'no separate time block').not.toBeAttached();
@@ -578,7 +579,7 @@ test.describe('Task Detail View', () => {
       return tasks.find((t) => t.id === taskId)?.timeSpentSeconds;
     }, id);
 
-    test('Enter saves the new total; the time left follows', async ({ page, baseURL }) => {
+    test('Enter saves the new total; the line follows', async ({ page, baseURL }) => {
       const row = await openRow(page, baseURL, 'test-task-7');
       await row.getByRole('button', { name: /^Aufgewendete Zeit ändern: / }).click();
       const input = page.getByRole('spinbutton', { name: 'Aufgewendete Zeit in Minuten' });
@@ -588,7 +589,7 @@ test.describe('Task Detail View', () => {
       await input.press('Enter');
 
       await expect(row.getByTestId('time-spent-value')).toHaveText('50 min');
-      await expect(row.getByTestId('time-remaining')).toHaveText('10 min übrig');
+      await expect(row.getByTestId('time-tracking-line')).toHaveAttribute('style', /--used: 83/);
       await expect.poll(() => storedTime(page, 'test-task-7')).toBe(3000);
     });
 
@@ -1454,6 +1455,23 @@ test.describe('task sheet frame and extra properties (#870)', () => {
     await expect(page.getByTestId('task-notes-mark')).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Notiz vorhanden' })).toHaveAttribute('aria-selected', 'true')
     expect(await sheetBox(page)).toEqual(before)
+  })
+
+  test('the focus ring of the note field is not clipped by the tab body\'s scroll box (#1130)', async ({ page }) => {
+    await openSheet(page, '', 'frame-none')
+    await page.getByRole('tab', { name: /^Notiz/ }).click()
+    await page.getByRole('button', { name: /^Notiz: / }).click()
+    const field = page.getByTestId('task-notes-input')
+    await expect(field).toBeFocused()
+    const ring = 3 // the one focus ring: 3 px, no offset (DESIGN.md "States")
+    const room = await field.evaluate((el) => {
+      const field = el.getBoundingClientRect()
+      const box = el.closest('[role="tabpanel"]')!.getBoundingClientRect()
+      return { start: field.left - box.left, end: box.right - field.right, top: field.top - box.top }
+    })
+    expect.soft(room.start, 'room at the start').toBeGreaterThanOrEqual(ring)
+    expect.soft(room.end, 'room at the end').toBeGreaterThanOrEqual(ring)
+    expect.soft(room.top, 'room above').toBeGreaterThanOrEqual(ring)
   })
 
   test('the task menu opens by keyboard and Escape returns focus to it', async ({ page }) => {

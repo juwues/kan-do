@@ -8,8 +8,8 @@
 @responsibility
 - The sentence comes from one i18n message per case (`task.timeTracking.used` / `.tracked`) with the values as slots, so the word order is the locale's; the words are muted, the values are PropertyValueTriggers (dotted rule), named "Aufgewendete Zeit ändern" / "Timebox ändern" around their visible value
 - A value opens a MinutesField in its place (minutes; named "Aufgewendete Zeit in Minuten" / "Timebox in Minuten"): Enter or leaving the field saves, Escape cancels (and stops there, the sheet stays open); a value that is not a whole number from 0 to 9999 is not saved; an unchanged field writes nothing (a running total of 30 min 5 s stays as it is); a timebox of 0 or empty removes it. After Enter or Escape the focus returns to the value
-- With a timebox: a 4 px line (the used share, primary; full and warning over the box) and the note "{time} übrig" or, over the box, "{time} über der Timebox" in the warning text tone (`text-warning-700`, AA on the sheet). The line is decorative: the sentence says it
-- Its own TaskPropertyRow "Zeiterfassung" holds the sentence, the line and the note; the offer sits under the row across the whole property column (D5 of #1130: the value column, 220 px at 1280, holds no four chips, let alone a suggestion)
+- With a timebox: a 4 px line (the used share, primary; full and warning over the box); only over the box the note "{time} über der Timebox" in the warning text tone (`text-warning-700`, AA on the sheet) under it. There is no "{time} übrig" note (#1130, test round 3: user, "remove time left line"): the sentence and the line say how much is used, and what is left is a subtraction away. The line is decorative: the sentence says it
+- Its own TaskPropertyRow "Zeiterfassung" holds the sentence, the line and, over the box, the note; the offer sits under the row across the whole property column (D5 of #1130: the value column, 220 px at 1280, holds no four chips, let alone a suggestion)
 - Without a timebox: the offer "Timebox hinzufügen?" (the card nudge's question, aligned with TaskTimeboxNudge) as a group of ChoiceChips in one row: 15, 30, 60 min (`TIMEBOX_OFFER_MINUTES`), "Eigene" (named "Eigene Dauer") opening a MinutesField; a suggestion (`useTimeboxSuggestion`) leads as "Vorschlag {n} min" and replaces the preset nearest to it, so the row keeps four chips (D3). One click sets the box. The chips are small (#1130, test round 2: user, "smaller"): 28 px high with `text-xs` and 8 px side padding, set through `--field-h` on the chip row (`.task-time-tracking__chips`, task-detail.css), so the "Eigene" field matches; a phone keeps the 44 px touch floor (#592) and only gets the smaller text and padding
 - Live: the spent value follows a running timer (the host passes `liveTimeSpent`); an open field keeps the value it opened with
 - Emits only; the host writes (time spent through the store's `setTimeSpent`, the timebox through `editTask`)
@@ -81,8 +81,8 @@
       <div class="task-time-tracking__line" :class="{ 'is-over': over }" :style="{ '--used': `${usedShare}%` }" aria-hidden="true" data-testid="time-tracking-line">
         <span />
       </div>
-      <p class="text-sm tabular-nums" :class="over ? 'font-medium text-warning-700' : 'text-muted'" data-testid="time-remaining">
-        {{ over ? t('task.timeTracking.over', { time: overText }) : t('task.timeStats.remaining', { time: remainingText }) }}
+      <p v-if="over" class="text-sm font-medium tabular-nums text-warning-700" data-testid="time-over">
+        {{ t('task.timeTracking.over', { time: overText }) }}
       </p>
     </template>
     </div>
@@ -171,7 +171,6 @@ const spentText = computed(() => formatTaskDuration(spentMinutes.value * 60))
 const boxText = computed(() => formatTaskDuration(props.boxSeconds ?? 0))
 const over = computed(() => hasBox.value && props.spentSeconds > (props.boxSeconds ?? 0))
 const usedShare = computed(() => (hasBox.value ? Math.min(100, (Math.max(0, props.spentSeconds) / (props.boxSeconds ?? 1)) * 100) : 0))
-const remainingText = computed(() => formatTaskDuration(Math.max(0, boxMinutes.value - spentMinutes.value) * 60))
 const overText = computed(() => formatTaskDuration(Math.max(1, spentMinutes.value - boxMinutes.value) * 60))
 const offers = computed(() => timeboxOffers(TIMEBOX_OFFER_MINUTES, props.suggestion ?? 0))
 

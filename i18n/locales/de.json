@@ -457,9 +457,6 @@
       "over": "{time} über der Timebox",
       "custom": "Eigene"
     },
-    "timeStats": {
-      "remaining": "{time} übrig"
-    },
     "form": {
       "titlePlaceholder": "Aufgabe benennen…",
       "titleRequired": "Gib der Aufgabe einen Titel.",
