@@ -141,6 +141,35 @@ test.describe('/ui catalog shell', () => {
     await expect(nav.locator('[data-kd-no-sample-marker]').first()).toBeVisible()
   })
 
+  test('the coverage line links to the rows without a live sample: one view of just those tiles, linkable and back-able (#1172)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/ui')
+    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    const link = page.locator('[data-kd-gaps-link]')
+    const gaps = Number((await link.innerText()).match(/\d+/)![0])
+    // the count in the link is the number of tiles that carry the marker on the overview
+    await expect(page.locator('[data-kd-tile] [data-kd-no-sample-marker]')).toHaveCount(gaps)
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24)
+
+    await link.click()
+    await expect(page).toHaveURL(/v=gaps/)
+    await expect(page.getByRole('heading', { level: 2, name: 'Without a live sample' })).toBeFocused()
+    await expect(page.locator('[data-kd-tile]')).toHaveCount(gaps)
+    await expect(page.locator('[data-kd-tile] [data-kd-no-sample-marker]')).toHaveCount(gaps)
+    await expect(page.locator('[data-kd-tile="BoardPageDots"]')).toHaveCount(0)
+    await expect(page.locator('[data-kd-tile="Board"]')).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Overview' })).toBeVisible()
+
+    // back returns to the overview; the way back link does too; a reload of the address shows the same view
+    await page.goBack()
+    await expect(page.getByRole('heading', { level: 2, name: 'Overview' })).toBeVisible()
+    await page.goto('/ui?v=gaps&vp=mobile')
+    await expect(page.locator('[data-kd-tile]')).toHaveCount(gaps)
+    await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Overview' }).click()
+    await expect(page).toHaveURL(/vp=mobile/)
+    await expect(page.getByRole('heading', { level: 2, name: 'Overview' })).toBeVisible()
+  })
+
   test('an overlay tile shows the open overlay itself, pinned and cropped by the tile, never a word for it (#1154)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/ui?v=kit.overlay')
