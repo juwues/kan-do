@@ -17,8 +17,8 @@ async function expectNoBlockingAxe(page: Page) {
   expect(blocking.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => `${n.target.join(' ')} (${[...n.any, ...n.all, ...n.none].flatMap(c => c.relatedNodes ?? []).slice(0, 2).map(r => r.html.slice(0, 120)).join(' ; ')})`).join(' | ')}`)).toEqual([])
 }
 
-/** CPU throttle that matches CI's runner for the one-page view (`.claude/rules/ui-catalog.md` "Time to ready"). */
-const THROTTLE = 4
+/** CPU throttle that makes a dev machine as slow as CI's runner for the one-page view; on CI itself none (a throttle there would stack on the slow runner). Unverified on CI hardware: the first failure there prints the work to retune from.  (`.claude/rules/ui-catalog.md` "Time to ready"). */
+const THROTTLE = process.env.CI ? 1 : 4
 /**
  * The budget of the one-page view's own work until it is ready: script, layout and style recalculation of the main thread (CDP
  * `Performance.getMetrics`) at that throttle. The wall time is not held, since it doubles under load: five idle runs on the final page of
