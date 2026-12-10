@@ -58,7 +58,7 @@
 <template>
   <UCard
     class="task"
-    :class="[taskClass, { muted, 'task--draft': draft, 'task--confirming': isConfirming, 'task--celebrating': burstPlaying, 'task--nudged': isNudged, 'task--readonly': readonly, 'task--swap-target': isSwapTarget, 'task--returning': isTaskReturning(task.id) }]"
+    :class="[taskClass, { muted, 'task--draft': draft, 'task--confirming': isConfirming, 'task--celebrating': burstPlaying, 'task--nudged': isNudged, 'task--readonly': readonly, 'task--swap-target': isSwapTarget, 'task--returning': isTaskReturning(task.id), 'task--no-topic': !task.topic }]"
     :data-task-id="readonly ? undefined : task.id"
     :style="isTaskReturning(task.id) ? { '--return-room': `${returningRoom(task.id)}px` } : undefined"
     :data-current="isCurrent ? '' : undefined"
@@ -867,19 +867,18 @@ const openDetails = (event: MouseEvent) => {
   line-clamp: 4;
 }
 
-.task:not(:has(.task-topic)) .task-title-text {
-  max-height: calc(var(--task-card-height) - 1rem);
-  -webkit-line-clamp: 5;
-  line-clamp: 5;
-}
-
-.task:has(.task-footer:not(:empty)) .task-title-text {
+/* The title's room (#1135): every card renders its footer (the lead group always sits in it), so the title leaves room
+   for the footer, and one line less under a topic. Keyed on the card's own `task--no-topic` class, never on
+   `.task:has(…)`: WebKit restyles every card under such a rule each time dnd-kit moves a card in the DOM (a sort step on
+   a 300-task board took 72 ms in the desktop app, 22 ms without). The `:not()` keeps both rules above the `:hover` rule
+   below, as the `:has()` rules were. */
+.task:not(.task--no-topic) .task-title-text {
   max-height: calc(var(--task-card-height) - 4rem);
   -webkit-line-clamp: 3;
   line-clamp: 3;
 }
 
-.task:has(.task-footer:not(:empty)):not(:has(.task-topic)) .task-title-text {
+.task.task--no-topic .task-title-text {
   max-height: calc(var(--task-card-height) - 2.75rem);
   -webkit-line-clamp: 4;
   line-clamp: 4;
@@ -919,8 +918,8 @@ const openDetails = (event: MouseEvent) => {
     max-height: none;
   }
 
-  .task:has(.task-footer:not(:empty)) .task-title-text,
-  .task:has(.task-footer:not(:empty)):not(:has(.task-topic)) .task-title-text {
+  .task:not(.task--no-topic) .task-title-text,
+  .task.task--no-topic .task-title-text {
     -webkit-line-clamp: 4;
     line-clamp: 4;
     max-height: none;
@@ -949,5 +948,6 @@ const openDetails = (event: MouseEvent) => {
    group fades out once the Jetzt bar grows over it (chip settle delay plus a beat) and back in at once; opacity only, it stays announced */
 .task-footer :deep([data-slot="base"]) { height: 1.5rem; min-height: 1.5rem; }
 .task-footer-end { transition: opacity var(--duration-base) var(--ease-standard); }
-.task-footer:has(:deep(.chip--now)) .task-footer-end { opacity: 0; pointer-events: none; transition-delay: calc(var(--duration-base) * 1.5); }
+/* The Jetzt bar's slot is a sibling before the end group: a sibling rule, never `.task-footer:has(…)` (#1135) */
+.task-footer > :deep(.chip-slot--now ~ .task-footer-end) { opacity: 0; pointer-events: none; transition-delay: calc(var(--duration-base) * 1.5); }
 </style>

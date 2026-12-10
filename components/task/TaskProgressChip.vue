@@ -49,7 +49,7 @@
     <span
       v-if="visible"
       class="chip-slot"
-      :class="{ 'chip-slot--now': expanded, 'chip-slot--armed': armed, 'chip-slot--still': !morphing }"
+      :class="{ 'chip-slot--now': expanded, 'chip-slot--armed': armed, 'chip-slot--still': !morphing, 'chip-slot--box': hasBox }"
       :style="{ '--chip-p': `${fillShare}%`, '--chip-fill-duration': fillSteps ? '0ms' : undefined }"
     >
       <span class="chip__sizer" aria-hidden="true">

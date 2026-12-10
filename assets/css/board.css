@@ -587,3 +587,16 @@
     display: none;
   }
 }
+
+/* Off-screen cards (#1137): the engine skips the style, paint and hit test of a card's insides while the card is out of
+   view, so a drag's per-move `elementFromPoint` stops walking every card of a long column. A card has a fixed height
+   (TaskCard: min and max `--task-card-height`), so the skipped box keeps its real size and scroll heights never move.
+   `content-visibility: auto` also clips what overflows the card while it is on screen (paint containment): hence desktop
+   pointers only (the phone and touch menu button's 44 px target reaches past the card edge) and never during the
+   completion burst (its pieces fly over the neighbours). */
+@media (--desktop) and (hover: hover) {
+  .task-list .task:not(.task--celebrating) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--task-card-height);
+  }
+}

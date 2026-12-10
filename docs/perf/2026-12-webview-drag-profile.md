@@ -4,6 +4,23 @@ Frame timing of Kan-do's board in the real desktop webview (Tauri on WKWebView, 
 
 Every number below is **measured** unless marked *estimated*. Nothing in the app's behaviour was changed; the harness is opt-in (see "How to rerun").
 
+## Correction (#1135, #1137): the sort-step cost was a restyle, not `getAnimations()`
+
+The split below charges each DOM call with the time spent inside it, so a call that forces a pending style recalculation carries that recalculation. At a sort step `getAnimations()` was simply the first such call. Measured in the build of #1135 (same harness, Low Power Mode off, 120 Hz uncapped):
+
+- A patch that made dnd-kit read `document.getAnimations()` once per task instead of once per card moved the same 17 / 49 ms (70 / 300 tasks) into `document.getAnimations()`. A build without any `getAnimations()` call moved it into `getBoundingClientRect()` (56 to 60 ms on 300 tasks).
+- Deleting CSS rules by selector before the drags found the cause: six `:has()` rules on the card (`.task:has(…)`, `.task-footer:has(…)`, `.chip-slot:has(…)`) make WebKit restyle every card when dnd-kit moves a card in the DOM. Without them the 300-task spike fell from 72 to 22 ms; without only the list-level `.task-list:has(…)` nothing changed.
+- #1135 replaced those rules with classes the card sets itself (no visible change), and `tests/config/rule-contracts.test.ts` now refuses a `:has()` on a card. #1137 added `content-visibility: auto` to board cards on desktop pointers.
+
+| WKWebView, 120 Hz | 70 cross | 70 reorder | 300 cross | 300 reorder |
+|---|---|---|---|---|
+| before: fps, long frames, worst frame | 114.9, 11 of 273, 30 ms | 116.7, 6 of 183, 24 ms | 90.2, 16, 104 ms | 91.6, 10, 87 ms |
+| #1135: fps, long frames, worst frame | 119.8, 6, 15 ms | 121.8, 0, 6 ms | 117.0, 9, 35 ms | 119.4, 6, 17 ms |
+| #1135 + #1137: fps, long frames, worst frame | 121.0, 7, 10 ms | 122.2, 3, 7 ms | 119.6, 8, 21 ms | 121.7, 5, 12 ms |
+| steady frame (split), before → #1135 → + #1137 | 2.22 → 2.25 → 2.08 ms | 2.28 → 2.19 → 2.06 ms | 3.65 → 4.11 → 2.82 ms | 3.81 → 3.95 → 2.81 ms |
+
+The "Short answer" and section 5 below keep their original wording; read "`getAnimations()`" there as "the restyle the first call after a sort step forces".
+
 ## Short answer
 
 - **The webview's frame rate is set by two WebKit policies, not by Kan-do's work.** By default WKWebView renders at most 60 fps, also on the 120 Hz ProMotion display (WebKit's "Prefer Page Rendering Updates near 60fps" flag), and **macOS Low Power Mode halves that again to 30 fps**. Low Power Mode is on on this Mac, also on mains power, so the user's app currently runs its animations at 30 fps. With the private flag switched off and Low Power Mode off, the same window reaches 120 Hz.
@@ -213,12 +230,12 @@ npm run generate                                   # the production build the ha
 # Chromium (headless, no window):
 node scripts/webview-perf/run-chromium.mjs --sizes 70,300 [--only split|rest] [--trace] [--out /tmp/chromium.json]
 # WKWebView (sandboxed tauri dev, window behind every other window, never focused; first run compiles the debug app):
-node scripts/webview-perf/run-webview.mjs --sizes 70,300 --display builtin --webkit no-occlusion[,fps-uncapped] \
+node scripts/webview-perf/run-webview.mjs --sizes 70,300 --display builtin --webkit no-occlusion[,fps-capped] \
      [--only split|rest] [--plan raf] [--no-jetzt] [--out /tmp/webkit.json]
 ```
 
 - `--only split` runs the per-API breakdown, `--only rest` the resting board, `--plan raf` only the rAF cadence; no option runs the full plan (rAF, 3+3 drags, 2+2 split drags, rest).
 - `--display external` puts the window on the main display.
-- `--webkit` takes `no-occlusion` (needed for any number), `fps-uncapped` (60 fps preference off) and `fps-capped`. These options are read only by debug builds, in `src-tauri/src/perf_probe.rs`.
+- `--webkit` takes `no-occlusion` (needed for any number), `fps-capped` (60 fps preference back on, the pre-#1136 baseline), `fps-uncapped` (off; the default of every build since #1136, `src-tauri/src/webview_rate.rs`) and `fps-missing` (runs the lookup with a key WebKit lacks: a warning, the preference untouched). These options are read only by debug builds, in `src-tauri/src/perf_probe.rs`.
 - Each run prints a JSON summary per board and writes the raw frames to `--out`.
 - Check `pmset -g | grep lowpowermode` before comparing runs.

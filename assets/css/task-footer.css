@@ -28,8 +28,9 @@
   --chip-fill: color-mix(in oklab, var(--ui-color-neutral-100), var(--ui-color-neutral-200));
 }
 /* A minimum width, so "1 h" is not a smaller badge than "10 min"; the clock and the value sit in the middle.
-   The box spreads over the whole bar only in Jetzt (`.chip--now`), which this block leaves alone. */
-.task-footer .chip-slot:has(> .chip:not(.chip--boxless)) { min-width: 4.5rem; }
+   The box spreads over the whole bar only in Jetzt (`.chip--now`), which this block leaves alone.
+   The slot's own `chip-slot--box` (a timebox is set), never `.chip-slot:has(…)` on every card (#1135, TaskCard.vue). */
+.task-footer .chip-slot.chip-slot--box { min-width: 4.5rem; } /* above the slot's own `min-width: 0` (TaskProgressChip) */
 .task-footer .chip:not(.chip--now, .chip--boxless) .chip__content { justify-content: center; }
 .task-footer .chip:not(.chip--now, .chip--boxless) .chip__box { margin-left: 0; }
 
