@@ -9,13 +9,16 @@
  * - `install` flushes the data first, then asks Rust to back up, download, install and restart
  * - Holds the dialog's open state and the once-per-session "update available" toast
  * - Web: every action is a no-op, `available` is false
+ * - `/ui` seam (#1163): inside a component below an `UPDATER_OVERRIDE_KEY` provider it returns that fixture instead of
+ *   the module state (`useModuleStateOverride`); the app provides none
  */
-import { computed, hasInjectionContext, reactive } from 'vue'
+import { computed, hasInjectionContext, reactive, type InjectionKey } from 'vue'
 import { navigateTo } from 'nuxt/app'
 import { useNuxtApp, useToast } from '#imports'
 import { translate } from '~/lib/i18n'
 import { isTauri } from '~/utils/isTauri'
 import { useDataFolder } from '~/composables/useDataFolder'
+import { useModuleStateOverride } from '~/composables/useModuleStateOverride'
 import type {
   AvailableUpdate,
   UpdateCheckResult,
@@ -26,7 +29,7 @@ import type {
 
 export const PROGRESS_EVENT = 'update://progress'
 
-interface UpdaterState {
+export interface UpdaterState {
   /** Version of the running app (`getVersion()`), null until read. */
   appVersion: string | null
   /** Last check result of this session; null = never checked. */
@@ -80,13 +83,14 @@ function applyResult(result: UpdateCheckResult) {
   state.lastCheckedAt = new Date().toISOString()
 }
 
-export function useAppUpdater() {
-  const available = isTauri()
-  const toast = hasInjectionContext() ? useToast() : useNuxtApp().vueApp.runWithContext(() => useToast())
-
+/**
+ * The read side of the updater: the pending update and the download percent from one state object. The app passes its
+ * module state; a `/ui` fixture its own, so a sample derives exactly what the app would (#1163).
+ */
+export function updaterViews(source: UpdaterState) {
   /** The pending update, or null unless the last check found one. */
   const update = computed<AvailableUpdate | null>(() => {
-    const result = state.result
+    const result = source.result
     if (result?.status !== 'available' || !result.version) return null
     return {
       version: result.version,
@@ -97,10 +101,29 @@ export function useAppUpdater() {
   })
 
   const percent = computed(() => {
-    const progress = state.progress
+    const progress = source.progress
     if (!progress?.total) return null
     return Math.min(100, Math.floor((progress.downloaded / progress.total) * 100))
   })
+  return { update, percent }
+}
+
+/** What `useAppUpdater` returns; a `/ui` fixture implements the same shape with actions that do nothing. */
+export type AppUpdater = ReturnType<typeof moduleAppUpdater>
+
+/** Provided only by a `/ui` catalog fixture (dev tool, #1163): the updater its sample renders from. The app never provides it. */
+export const UPDATER_OVERRIDE_KEY: InjectionKey<AppUpdater> = Symbol('updater-override')
+
+/** The updater: a `/ui` fixture's inside a sample that provides one (component setup only), else the module state. */
+export function useAppUpdater(): AppUpdater {
+  return useModuleStateOverride(UPDATER_OVERRIDE_KEY) ?? moduleAppUpdater()
+}
+
+function moduleAppUpdater() {
+  const available = isTauri()
+  const toast = hasInjectionContext() ? useToast() : useNuxtApp().vueApp.runWithContext(() => useToast())
+
+  const { update, percent } = updaterViews(state)
 
   async function loadVersion(): Promise<void> {
     if (!available || state.appVersion) return

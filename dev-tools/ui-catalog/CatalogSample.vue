@@ -7,7 +7,7 @@
 - Mark the wrapper `data-kd-sample="<component>:<group>:<id>"`; the fingerprint spec (tests/e2e/ui-catalog.spec.ts) records the computed styles of its first child (of the host frame `data-kd-board-host` for a hosted sample: the component, never the frame; of the overlay's own content element for a staged one, never the stage)
 - A tile preview (`preview`) is the same sample marked `data-kd-preview` instead: it repeats a sample of the component's page, so the fingerprint and the sample counts skip it; a staged one renders the stage's tile form (the overlay alone)
 - Mark `data-kd-state="focus"` samples: the spec focuses them before it records (a focus ring exists only while focused)
-- Entries with a `host` render inside it (UiCatalogBoardHost: throwaway Pinia with the demo board, #77) and receive the `tasks` of `demoTasks`
+- Entries with a `host` render inside it (UiCatalogBoardHost: throwaway Pinia with the demo board, #77) and receive the `tasks` of `demoTasks`; `hostWide` (#1163) makes its frame as wide as the sheet
 - A `fixture` runs inside the sample (and its host), so it reads and seeds the sample's own stores; its props go over the entry's
 - An entry with `stage` (#1154) renders inside UiCatalogOverlayStage, open (an example's own `content` merged over the stage's defaults): a menu gets its skeleton ground as its default slot (the anchor it opens at), `slots` fill named slots with one paragraph each, `actions` fill the footer with buttons (the last one primary); the stage's breakpoint is the viewport choice (390 px: the phone form), else the window's
 - `inertActions` (#1162): a click (also from Enter or Space) on a button or link inside the sample never reaches its handler, so a block whose handler reaches app state beyond its fixture stays a look; focus and hover stay
@@ -15,7 +15,7 @@
 -->
 <template>
   <div
-    :class="stage ? 'block w-full min-w-0' : 'inline-flex max-w-full min-w-0 items-center *:max-w-full'"
+    :class="stage || (hostWide && !preview) ? 'block w-full min-w-0' : hostWide ? 'block w-176 shrink-0' : 'inline-flex max-w-full min-w-0 items-center *:max-w-full'"
     :data-kd-sample="preview ? undefined : sampleKey"
     :data-kd-preview="preview ? sampleKey : undefined"
     :data-kd-state="state || undefined"
@@ -45,7 +45,7 @@
         </FixtureScope>
       </HostScope>
     </UiCatalogOverlayStage>
-    <UiCatalogBoardHost v-else-if="host === 'board'" v-slot="{ tasksFor }">
+    <UiCatalogBoardHost v-else-if="host === 'board'" v-slot="{ tasksFor }" :wide="hostWide ? (preview ? 'tile' : true) : undefined">
       <FixtureScope v-slot="{ fixtureProps }" :fixture="fixture" :context="fixtureContext">
         <component :is="component" v-bind="{ ...resolvedProps, ...(demoTasks ? { tasks: tasksFor(demoTasks) } : {}), ...fixtureProps }" />
       </FixtureScope>
@@ -85,6 +85,8 @@ const props = defineProps<{
   open?: boolean
   trigger?: boolean
   host?: CatalogHost
+  /** The entry's `hostWide`: the board host's frame is as wide as the sheet. */
+  hostWide?: boolean
   demoTasks?: CatalogDemoTasks
   /** The fixture of the example, already loaded (useCatalog). */
   fixture?: CatalogFixture

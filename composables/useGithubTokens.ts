@@ -14,13 +14,16 @@
  * - Upload probe (#247, feedback token only): `POST /git/blobs` with an empty body creates an unreferenced
  *   blob (Contents: write needed, no commit, no ref, nothing visible in the repo). The result lives in
  *   memory on the row, never in storage.
+ * - `/ui` seam (#1163): inside a component below a `GITHUB_TOKENS_OVERRIDE_KEY` provider it returns that fixture instead of
+ *   the module state (`useModuleStateOverride`); the app provides none
  */
-import { hasInjectionContext, reactive, ref } from 'vue'
+import { hasInjectionContext, reactive, ref, type InjectionKey } from 'vue'
 import { useNuxtApp, useToast } from '#imports'
 import { translate } from '~/lib/i18n'
 import { GITHUB_SECRET_ENTRIES, type GithubSecretEntry } from '~/lib/secrets'
 import { toSecretError, useSecrets, type EntrySource } from '~/composables/useSecrets'
 import { useErrorHandler } from '~/composables/useErrorHandler'
+import { useModuleStateOverride } from '~/composables/useModuleStateOverride'
 import { classifyUploadStatus } from '~/lib/feedback/uploadAccess'
 import { clearUploadDenied } from '~/composables/useFeedback'
 
@@ -79,7 +82,18 @@ const loaded = ref(false)
 const keychainUnavailable = ref(false)
 const pendingRemovals = new Map<GithubSecretEntry, string>()
 
-export function useGithubTokens() {
+/** What `useGithubTokens` returns; a `/ui` fixture implements the same shape with actions that do nothing. */
+export type GithubTokens = ReturnType<typeof moduleGithubTokens>
+
+/** Provided only by a `/ui` catalog fixture (dev tool, #1163): the token rows its sample renders from. The app never provides it. */
+export const GITHUB_TOKENS_OVERRIDE_KEY: InjectionKey<GithubTokens> = Symbol('github-tokens-override')
+
+/** The GitHub token rows: a `/ui` fixture's inside a sample that provides one (component setup only), else the module state. */
+export function useGithubTokens(): GithubTokens {
+  return useModuleStateOverride(GITHUB_TOKENS_OVERRIDE_KEY) ?? moduleGithubTokens()
+}
+
+function moduleGithubTokens() {
   const secrets = useSecrets()
   const { handleError } = useErrorHandler()
   const toast = hasInjectionContext()
@@ -300,9 +314,9 @@ export function useGithubTokens() {
  * while a token is stored in the Keychain, so it can be tested or deleted, never added (#280). A feedback row whose
  * removal waits for its undo stays mounted but hidden by the row itself (`GithubTokenRow`), so focus can return on Undo.
  */
-export function showRow(entry: GithubSecretEntry): boolean {
+export function showRow(entry: GithubSecretEntry, from: Record<GithubSecretEntry, TokenRow> = rows): boolean {
   if (entry === 'github-updates') return true
-  const row = rows[entry]
+  const row = from[entry]
   return row.present && row.source === 'keychain'
 }
 
