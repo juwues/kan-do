@@ -228,6 +228,7 @@
         "scripts/ui-find.mjs",
         "dev-tools/ui-catalog/**",
         "composables/useModuleStateOverride.ts",
+        "composables/useNotionSetupApi.ts",
         "catalog/**",
         "lib/devPages.ts"
       ],
