@@ -126,6 +126,34 @@ test.describe('/ui component pages: previews from fixtures (kd#127)', () => {
   })
 })
 
+test.describe('/ui phone-only part: BoardPageDots (#1171)', () => {
+  for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['mobile 390', { width: 390, height: 844 }]] as const) {
+    test(`${label}: the tile and the page show the dots inside a captioned frame, not an empty box`, async ({ page }) => {
+      await openCatalog(page, 'v=parts.board', viewport)
+      const tile = page.locator('[data-kd-tile="BoardPageDots"]')
+      await expect(tile).toBeVisible()
+      // counts as covered: no skeleton and no marker
+      await expect(tile.locator('[data-kd-skeleton]')).toHaveCount(0)
+      await expect(tile.locator('[data-kd-no-sample-marker]')).toHaveCount(0)
+      const frame = tile.locator('[data-kd-page-dots-frame]')
+      await expect(frame.getByTestId('page-dots')).toBeVisible()
+      await expect(frame.locator('.page-dot')).toHaveCount(3)
+      await expect(frame).toContainText('Phone only')
+      // the dots sit inside their frame, not at the window's top edge
+      const [dots, box] = await Promise.all([frame.getByTestId('page-dots').boundingBox(), frame.boundingBox()])
+      expect(dots!.y).toBeGreaterThanOrEqual(box!.y - 1)
+      expect(dots!.y + dots!.height).toBeLessThanOrEqual(box!.y + box!.height + 1)
+
+      await openCatalog(page, 'c=BoardPageDots', viewport)
+      const card = page.locator('#component-BoardPageDots')
+      await expect(card.getByTestId('catalog-sample-note')).toHaveCount(0)
+      await expect(card.locator('[data-kd-page-dots-frame]').first()).toContainText('Phone only')
+      await expect(card.locator('[data-kd-page-dots-frame] [data-testid="page-dots"]').first()).toBeVisible()
+      await expect(card.locator('[data-kd-page-dots-frame] [data-active]')).not.toHaveCount(0)
+    })
+  }
+})
+
 test.describe('/ui one-page view: sections and texts', () => {
   test('sections carry their display titles in page order; every component is on the page', async ({ page }) => {
     await openCatalog(page, 'v=all')

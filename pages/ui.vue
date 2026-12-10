@@ -3,11 +3,12 @@
 @description Dev-only catalog of the UI kit (#65, epic #58; structure kd#127): an overview of the kit and the feature parts as live tiles, one page per component, and the tokens by group, all generated from the doc blocks, `catalog/` and the real stylesheets.
 @usage /ui in `npm run dev` and in the E2E build. Every other build removes the route (`pages:extend`, lib/devPages.ts), so nothing of this page ships.
 @responsibility
-- One route, the view in the address (`?v=tokens.colors`, `?v=kit.action`, `?v=parts.board`, `?c=UButton`, `?v=all`; dev-tools/ui-catalog/catalogNav.ts), so every view can be linked and the back button works
-- The overview says "N of M with a live sample" (every manifest row counts, #1155 D3) and the nav and tiles mark the rows without one
+- One route, the view in the address (`?v=tokens.colors`, `?v=kit.action`, `?v=parts.board`, `?c=UButton`, `?v=all`, `?v=gaps`; dev-tools/ui-catalog/catalogNav.ts), so every view can be linked and the back button works
+- The overview says "N of M with a live sample" (every manifest row counts, #1155 D3) and the nav and tiles mark the rows without one; a link under the line opens `?v=gaps`, the tiles of only those rows (#1172)
 - Sidebar navigation from 1024 px: the whole catalog as one tree (#1150), folding to an icon rail that stays folded on every catalog page; below 1024 px the same tree in a left drawer from the menu button, closed by a navigation
 - A search field with quick results under it (#1153); typing never changes the page, "Show all" opens the results page `?q=`
 - The viewport and sample-language switches are the kit `SegmentedChoice` at the right end of the top bar and apply to every sample (#1152); the viewport is in the address (`vp=mobile`) and every catalog link keeps it
+- The top bar is one step darker than the page (`--ui-color-neutral-300`, #1184): the `SegmentedChoice` track (`--ui-bg-muted`) is 1.47:1 against it (1.04:1 on the page ground), the bar's text 5.2:1 or more; a tool-page choice, not an app token
 - Replaces the hand-written `/styleguide`; chrome is English (epic decision D2), light only
 - Mounts the parts from `dev-tools/ui-catalog/`: nothing of the catalog sits in a folder shipped code imports from
 - `data-kd-ui-catalog` marks the page; the build-output test (tests/config/ui-catalog-build-output.test.ts) searches a production build for it
@@ -18,7 +19,8 @@
 -->
 <template>
   <div data-kd-ui-catalog class="px-safe min-h-dvh bg-page" :data-kd-catalog-ready="ready || undefined">
-    <header class="pt-safe sticky top-0 z-20 border-b border-default bg-page">
+    <!-- a step darker than the page (neutral 300): the SegmentedChoice track (`--ui-bg-muted`) and its picked chip read against it (#1184) -->
+    <header class="pt-safe sticky top-0 z-20 border-b border-accented bg-(--ui-color-neutral-300)">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 lg:h-14 lg:flex-nowrap lg:px-6">
         <UButton
           ref="menuButton"
@@ -116,6 +118,21 @@
             <NuxtLink v-if="around.next" :to="{ path: '/ui', query: { c: around.next.name } }" class="inline-flex min-h-6 items-center text-default hover:underline hover:underline-offset-2">{{ around.next.name }} →</NuxtLink>
           </nav>
         </template>
+        <template v-else-if="view.kind === 'gaps'">
+          <nav aria-label="Breadcrumb" class="mb-4 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+            <NuxtLink :to="{ path: '/ui' }" class="inline-flex min-h-6 min-w-6 items-center justify-center hover:underline hover:underline-offset-2">Overview</NuxtLink>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Without a live sample</span>
+          </nav>
+          <UiCatalogComponentGroups
+            title="Without a live sample"
+            :intro="gapsIntro"
+            :groups="gapGroups"
+            :resolved="resolved"
+            :link-groups="false"
+            empty-text="Every row has a live sample."
+          />
+        </template>
         <UiCatalogTokensPart v-else-if="view.kind === 'tokens'" :group="view.group" />
         <UiCatalogComponentGroups
           v-else-if="view.kind === 'kit'"
@@ -144,10 +161,17 @@
               {{ kitCount }} kit components build every screen; {{ manifest.length - kitCount }} feature parts each serve one. Pick a tile for variants, states and when to use it.
             </p>
             <!-- every manifest row counts (#1155 D3): a feature part without an entry is a gap too; the number moves when an entry gains a sample -->
-            <p class="mt-2 flex items-center gap-2 text-sm text-default" data-kd-coverage>
-              <UIcon name="i-ph-circle-dashed" class="size-4 shrink-0 text-muted" aria-hidden="true" />
-              <span>{{ coverage.covered }} of {{ coverage.total }} with a live sample</span>
-            </p>
+            <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              <p class="flex items-center gap-2 text-default" data-kd-coverage>
+                <UIcon name="i-ph-circle-dashed" class="size-4 shrink-0 text-muted" aria-hidden="true" />
+                <span>{{ coverage.covered }} of {{ coverage.total }} with a live sample</span>
+              </p>
+              <!-- the gap list (#1172): a view of its own, so it can be linked and the back button works -->
+              <NuxtLink v-if="coverage.missing.length" :to="{ path: '/ui', query: viewQuery({ kind: 'gaps' }) }" class="inline-flex min-h-6 items-center text-default underline underline-offset-2 hover:text-highlighted" data-kd-gaps-link>
+                Show the {{ coverage.missing.length }} without a live sample
+              </NuxtLink>
+              <span v-else class="text-muted">Every row has a live sample</span>
+            </div>
           </div>
           <UiCatalogComponentGroups title="Kit" :intro="KIT_INTRO" :groups="kit" :resolved="resolved" :heading-level="3" />
           <UiCatalogComponentGroups title="Feature parts" :intro="PARTS_INTRO" :groups="parts" :resolved="resolved" :heading-level="3" />
@@ -170,7 +194,7 @@ import UiCatalogComponentGroups from '~/dev-tools/ui-catalog/ComponentGroups.vue
 import UiCatalogComponentsPart from '~/dev-tools/ui-catalog/ComponentsPart.vue'
 import UiCatalogTokensPart from '~/dev-tools/ui-catalog/TokensPart.vue'
 import { coverage as coverageOf } from '~/dev-tools/ui-catalog/catalogModel'
-import { groupOfRow, kitGroups, neighbours, parseView, partGroups, viewQuery } from '~/dev-tools/ui-catalog/catalogNav'
+import { groupOfRow, groupsOfRows, kitGroups, neighbours, parseView, partGroups, viewQuery } from '~/dev-tools/ui-catalog/catalogNav'
 import { installSampleScrollGuard } from '~/dev-tools/ui-catalog/sampleScrollGuard'
 import { searchCatalog } from '~/dev-tools/ui-catalog/searchModel'
 import { tokenRefs } from '~/dev-tools/ui-catalog/tokenCatalog'
@@ -203,6 +227,9 @@ const view = computed(() => parseView(route.query, manifest))
 const coverage = computed(() => coverageOf(manifest, Object.values(resolved).filter(result => !result.error).map(result => result.entry)))
 const allKit = computed(() => kitGroups(manifest))
 const allParts = computed(() => partGroups(manifest))
+/** The gaps view (#1172): the overview's groups with only the rows that have no live sample, in the overview's order. */
+const gapGroups = computed(() => groupsOfRows([...allKit.value, ...allParts.value], new Set(coverage.value.missing)))
+const gapsIntro = computed(() => (coverage.value.missing.length ? `${coverage.value.missing.length} of ${coverage.value.total} rows have no live sample yet. Each tile shows a skeleton and a dashed-circle marker.` : undefined))
 const kitCount = computed(() => manifest.filter(row => row.tier === 'kit').length)
 
 const kit = computed(() => {

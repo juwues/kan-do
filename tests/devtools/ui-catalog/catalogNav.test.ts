@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { NavigationMenuItem } from '@nuxt/ui'
 import {
-  AREA_TITLES, NAV_HOLDS_CURRENT, TOKEN_SECTIONS, areaTitle, filterGroups, groupOfRow, kitGroups, matchesSearch, navTree, neighbours, parseView, partGroups, searchWords, tilePreview, viewQuery,
+  AREA_TITLES, NAV_HOLDS_CURRENT, TOKEN_SECTIONS, areaTitle, filterGroups, groupOfRow, groupsOfRows, kitGroups, matchesSearch, navTree, neighbours, parseView, partGroups, searchWords, tilePreview, viewQuery,
 } from '~/dev-tools/ui-catalog/catalogNav'
 import { buildManifest } from '../../../scripts/ui-manifest.mjs'
 import type { ManifestRow, ThemeAxis } from '~/dev-tools/ui-catalog/catalogModel'
@@ -34,6 +34,7 @@ describe('parseView and viewQuery', () => {
     expect(parseView({ v: 'kit.action' }, rows)).toEqual({ kind: 'kit', category: 'action' })
     expect(parseView({ v: 'parts.statistics' }, rows)).toEqual({ kind: 'parts', area: 'statistics' })
     expect(parseView({ v: 'all' }, rows)).toEqual({ kind: 'all' })
+    expect(parseView({ v: 'gaps' }, rows)).toEqual({ kind: 'gaps' })
   })
 
   it('an unknown category or area shows the whole tier, an unknown component the view behind it', () => {
@@ -44,9 +45,29 @@ describe('parseView and viewQuery', () => {
 
   it('a component wins over the view, and every view round-trips through its query', () => {
     expect(parseView({ c: 'UButton', v: 'tokens' }, rows)).toEqual({ kind: 'component', name: 'UButton' })
-    for (const query of [{}, { v: 'tokens' }, { v: 'tokens.motion' }, { v: 'kit' }, { v: 'kit.action' }, { v: 'parts' }, { v: 'parts.statistics' }, { v: 'all' }, { c: 'ListRow' }, { q: 'menu' }]) {
+    for (const query of [{}, { v: 'tokens' }, { v: 'tokens.motion' }, { v: 'kit' }, { v: 'kit.action' }, { v: 'parts' }, { v: 'parts.statistics' }, { v: 'all' }, { v: 'gaps' }, { c: 'ListRow' }, { q: 'menu' }]) {
       expect(viewQuery(parseView(query, rows))).toEqual(query)
     }
+  })
+})
+
+describe('the gaps view (#1172)', () => {
+  it('keeps only the rows without a live sample, in group order, and drops the groups left empty', () => {
+    const groups = [...kitGroups(rows), ...partGroups(rows)]
+    const gaps = groupsOfRows(groups, new Set(['TopicMark', 'Gadget', 'StatsRing']))
+    expect(gaps.map(group => [group.id, group.rows.map(r => r.name)])).toEqual([
+      ['kit.display', ['TopicMark']],
+      ['parts.statistics', ['StatsRing']],
+      ['parts.gadgets', ['Gadget']],
+    ])
+    expect(groupsOfRows(groups, new Set())).toEqual([])
+  })
+
+  it('the sidebar marks the gaps view as the current place, like the search results', () => {
+    type Node = NavigationMenuItem & { active?: boolean }
+    const all = (items: Node[]): Node[] => items.flatMap(item => [item, ...all((item.children ?? []) as Node[])])
+    const lists = navTree(rows, { kind: 'gaps' }) as Node[][]
+    expect(all(lists.flat()).filter(item => item.active).map(item => item.label)).toEqual(['Without a live sample'])
   })
 })
 

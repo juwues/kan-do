@@ -17,7 +17,57 @@ async function expectNoBlockingAxe(page: Page) {
   expect(blocking.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => `${n.target.join(' ')} (${[...n.any, ...n.all, ...n.none].flatMap(c => c.relatedNodes ?? []).slice(0, 2).map(r => r.html.slice(0, 120)).join(' ; ')})`).join(' | ')}`)).toEqual([])
 }
 
+/** CPU throttle that makes a dev machine as slow as CI's runner for the one-page view; on CI itself none (a throttle there would stack on the slow runner). Unverified on CI hardware: the first failure there prints the work to retune from.  (`.claude/rules/ui-catalog.md` "Time to ready"). */
+const THROTTLE = process.env.CI ? 1 : 4
+/**
+ * The budget of the one-page view's own work until it is ready: script, layout and style recalculation of the main thread (CDP
+ * `Performance.getMetrics`) at that throttle. The wall time is not held, since it doubles under load: five idle runs on the final page of
+ * #1171 #1172 #1183 #1184 (2026-12-10) took 4.7-5.3 s, twelve beside five other workers 7.6-8.2 s (a full gate run 11.9 s). The work grows less:
+ * idle 1838-2023 ms, loaded 2252-2445 ms, the gate's start-up burst 3787 ms (hence the best of up to four loads). 3200 ms is 1.3x the loaded worst; idle, the page may grow by 70 % before it fails here, and
+ * the 10 s wait fails at about +110 %. A PR that fails it measured a real growth: profile it (ui-catalog.md), do not raise it.
+ */
+const READY_WORK_BUDGET_MS = 3200
+/** Loads the budget test may take to get under it: a loaded machine passes on a quieter moment, a grown page on none. */
+const READY_ATTEMPTS = 4
+
 test.describe('/ui catalog shell', () => {
+  // #1183: the one-page view's time to ready grew with every sample PR (6.1 s, 8.6 s, 10.3 s) and went red on `main` only once it crossed
+  // the 10 s wait. This measures it at CI's speed and fails well under that wait, so the next growth shows in the PR that causes it.
+  // At a 4x CPU throttle (CI's ~10 s at the time, .claude/rules/ui-catalog.md). It holds the page's own work, not the wall time (that
+  // doubles on a loaded machine), and takes the best of a few loads: a gate run starts every worker at once, and growth shows in all of them.
+  test('the one-page view is ready within its budget at CI-like speed (#1183)', async ({ page }) => {
+    test.setTimeout(120_000)
+    const runs: string[] = []
+    let best = Number.POSITIVE_INFINITY
+    for (let attempt = 1; attempt <= READY_ATTEMPTS && best >= READY_WORK_BUDGET_MS; attempt++) {
+      const fresh = await page.context().newPage()
+      const client = await fresh.context().newCDPSession(fresh)
+      await client.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE })
+      await client.send('Performance.enable')
+      await fresh.goto('/ui?v=all')
+      // from the navigation's start to the flag, measured in the page: no round trip of the test runner in it
+      const ms = Math.round(await fresh.evaluate(() => new Promise<number>((resolve) => {
+        const ready = () => document.querySelector('[data-kd-catalog-ready]')
+        if (ready()) return resolve(performance.now())
+        const observer = new MutationObserver(() => {
+          if (ready()) {
+            observer.disconnect()
+            resolve(performance.now())
+          }
+        })
+        observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-kd-catalog-ready'] })
+      })))
+      const metrics = Object.fromEntries((await client.send('Performance.getMetrics')).metrics.map(metric => [metric.name, metric.value]))
+      const workMs = Math.round((metrics.ScriptDuration! + metrics.LayoutDuration! + metrics.RecalcStyleDuration!) * 1000)
+      runs.push(`${workMs} ms of work, ready after ${ms} ms`)
+      best = Math.min(best, workMs)
+      await fresh.close()
+    }
+    test.info().annotations.push({ type: 'catalog-ready-ms', description: `${runs.join('; ')} (budget ${READY_WORK_BUDGET_MS} ms, throttle ${THROTTLE}x)` })
+    console.log(`catalog-ready-ms ${runs.join('; ')}`)
+    expect(best, `script, layout and style work until [data-kd-catalog-ready] of /ui?v=all at ${THROTTLE}x CPU throttle, best of ${runs.length}: ${runs.join('; ')} (the wait is 10 s)`).toBeLessThan(READY_WORK_BUDGET_MS)
+  })
+
   test('lists the Tokens part from the real sources, each token with its value and definition', async ({ page }) => {
     // the one-page view holds every token group at once
     await page.goto('/ui?v=all')
@@ -139,6 +189,35 @@ test.describe('/ui catalog shell', () => {
     await expect(nav.getByRole('link', { name: /^ColumnDropZone ?, no live sample$/ })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'BoardColumnHeader', exact: true })).toBeVisible()
     await expect(nav.locator('[data-kd-no-sample-marker]').first()).toBeVisible()
+  })
+
+  test('the coverage line links to the rows without a live sample: one view of just those tiles, linkable and back-able (#1172)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/ui')
+    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    const link = page.locator('[data-kd-gaps-link]')
+    const gaps = Number((await link.innerText()).match(/\d+/)![0])
+    // the count in the link is the number of tiles that carry the marker on the overview
+    await expect(page.locator('[data-kd-tile] [data-kd-no-sample-marker]')).toHaveCount(gaps)
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24)
+
+    await link.click()
+    await expect(page).toHaveURL(/v=gaps/)
+    await expect(page.getByRole('heading', { level: 2, name: 'Without a live sample' })).toBeFocused()
+    await expect(page.locator('[data-kd-tile]')).toHaveCount(gaps)
+    await expect(page.locator('[data-kd-tile] [data-kd-no-sample-marker]')).toHaveCount(gaps)
+    await expect(page.locator('[data-kd-tile="BoardPageDots"]')).toHaveCount(0)
+    await expect(page.locator('[data-kd-tile="Board"]')).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Overview' })).toBeVisible()
+
+    // back returns to the overview; the way back link does too; a reload of the address shows the same view
+    await page.goBack()
+    await expect(page.getByRole('heading', { level: 2, name: 'Overview' })).toBeVisible()
+    await page.goto('/ui?v=gaps&vp=mobile')
+    await expect(page.locator('[data-kd-tile]')).toHaveCount(gaps)
+    await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Overview' }).click()
+    await expect(page).toHaveURL(/vp=mobile/)
+    await expect(page.getByRole('heading', { level: 2, name: 'Overview' })).toBeVisible()
   })
 
   test('an overlay tile shows the open overlay itself, pinned and cropped by the tile, never a word for it (#1154)', async ({ page }) => {

@@ -4,7 +4,7 @@
  * Nuxt, so vitest covers it directly (tests/devtools/ui-catalog/catalogNav.test.ts).
  *
  * The page is one route. `?v=` names the view (`tokens`, `tokens.<group>`, `kit`, `kit.<category>`, `parts`,
- * `parts.<area>`, `all`), `?c=<Name>` opens one component, `?q=` opens the full search results (#1153). No `v` is the
+ * `parts.<area>`, `all`, `gaps` (the rows without a live sample, #1172)), `?c=<Name>` opens one component, `?q=` opens the full search results (#1153). No `v` is the
  * overview. `?vp=mobile` (the sample viewport, #1152) rides along on every view and is not part of it.
  */
 import type { NavigationMenuItem } from '@nuxt/ui'
@@ -17,6 +17,7 @@ export type CatalogView
     | { kind: 'kit', category?: CatalogCategory }
     | { kind: 'parts', area?: string }
     | { kind: 'all' }
+    | { kind: 'gaps' }
     | { kind: 'component', name: string }
     | { kind: 'search', query: string }
 
@@ -32,6 +33,7 @@ export function parseView(query: Query, rows: ManifestRow[]): CatalogView {
   const [head, tail] = text(query.v).split('.', 2)
   if (head === 'tokens') return { kind: 'tokens', group: tail || undefined }
   if (head === 'all') return { kind: 'all' }
+  if (head === 'gaps') return { kind: 'gaps' }
   if (head === 'kit') {
     return { kind: 'kit', category: tail && tail in CATEGORY_TITLES ? (tail as CatalogCategory) : undefined }
   }
@@ -49,6 +51,7 @@ export function viewQuery(view: CatalogView): Record<string, string> {
   if (view.kind === 'kit') return { v: view.category ? `kit.${view.category}` : 'kit' }
   if (view.kind === 'parts') return { v: view.area ? `parts.${view.area}` : 'parts' }
   if (view.kind === 'all') return { v: 'all' }
+  if (view.kind === 'gaps') return { v: 'gaps' }
   return {}
 }
 
@@ -139,6 +142,11 @@ export function filterGroups(groups: CatalogGroup[], words: string[]): CatalogGr
   return groups.map(group => ({ ...group, rows: group.rows.filter(row => matchesSearch(row, words)) })).filter(group => group.rows.length > 0)
 }
 
+/** The groups with only the rows named (the rows without a live sample, #1172); groups left empty drop out. */
+export function groupsOfRows(groups: CatalogGroup[], names: ReadonlySet<string>): CatalogGroup[] {
+  return groups.map(group => ({ ...group, rows: group.rows.filter(row => names.has(row.name)) })).filter(group => group.rows.length > 0)
+}
+
 /** Where a component sits: the group its tile is in, for the breadcrumb and the sidebar highlight. */
 export function groupOfRow(row: ManifestRow): { tier: 'kit' | 'parts', id: string, title: string } {
   return row.tier === 'kit'
@@ -205,7 +213,7 @@ const TRIGGER = { type: 'trigger' as const }
  * refuses (`aria-allowed-attr`); a button cannot carry `aria-current`, so the row that holds the page is marked by
  * `NAV_HOLDS_CURRENT` (and a screen-reader note, CatalogNav.vue). Group views stay one step away: the breadcrumb, the
  * overview's group headings and, in the icon rail, the popover links (`to`). The full search results (`?q=`) add a
- * "Results: …" place on top, and it is the only current one (#1153). A component row in `noSample` (no live sample, #1155) carries `noSample: true`.
+ * "Results: …" place on top, and it is the only current one (#1153); the gaps view (#1172) does the same with "Without a live sample". A component row in `noSample` (no live sample, #1155) carries `noSample: true`.
  */
 export function navTree(rows: ManifestRow[], view: CatalogView, noSample: ReadonlySet<string> = new Set()): NavigationMenuItem[][] {
   const searching = view.kind === 'search'
@@ -234,6 +242,7 @@ export function navTree(rows: ManifestRow[], view: CatalogView, noSample: Readon
   const overview = view.kind === 'overview'
   return [[
     ...(view.kind === 'search' ? [{ label: `Results: ${view.query}`, icon: 'i-ph-magnifying-glass', to: to(view), ...page(true) }] : []),
+    ...(view.kind === 'gaps' ? [{ label: 'Without a live sample', icon: 'i-ph-circle-dashed', to: to(view), ...page(true) }] : []),
     { label: 'Overview', icon: 'i-ph-squares-four', to: to({ kind: 'overview' }), ...page(overview) },
     {
       label: 'Tokens',
