@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-18T17:00:44+00:00",
+  "generatedAt": "2026-12-10T10:30:00+00:00",
   "title": "Design System: Kan-do",
   "extensions": {
     "colorMeta": {
@@ -332,7 +332,8 @@
       "**Do** use `bg-page` for the canvas and a white sheet (`PageSheet`, the card, the task sheet, a dialog, a menu) for everything entered, edited or operated and for the hard data; a page's intro and a side note lie flat on the canvas.",
       "**Do** name each sheet with a heading in the display face (`SectionHeader`, `PageHeader`).",
       "**Do** take a line height from the size token of the role (`text-body` for reading text) and a duration from the duration tokens.",
-      "**Do** ask small questions in place, on the card or the row they belong to, and offer undo for reversible actions."
+      "**Do** ask small questions in place, on the card or the row they belong to, and offer undo for reversible actions.",
+      "**Do** show a setting that holds one value at a time (grouping, stacking) as one segmented track, the picked option a raised light chip; show filters that combine as pills, one per property, each removable on its own (user, 2026-12-10, #1131). Whether \"off\" is a segment or a switch of its own is decided per use case."
     ],
     "donts": [
       "**Don't** use raw Tailwind palette classes (`text-gray-600`, `bg-red-500`) or arbitrary hex/px values; ESLint warns on them.",

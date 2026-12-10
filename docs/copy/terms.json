@@ -959,5 +959,69 @@
     "avoidEn": [],
     "status": "proposed",
     "note": "#1037: only in Kan-do Next. Not the release's \"what's new\" (WhatsNewDialog), which is for users."
+  },
+  {
+    "id": "board-view",
+    "concept": "The board options of one place (Heute or Alle): which cards show and how they are grouped and stacked (#1131)",
+    "de": "Ansicht",
+    "en": "view",
+    "avoidDe": [],
+    "avoidEn": [],
+    "status": "proposed",
+    "note": "#1131 (sprint #1139): the app bar trigger \"Ansicht\" and the panel behind it; \"Ansicht, angepasst\" while a filter, stacking or groups are on. Not \"Filter\" (one part of it) and not \"Darstellung\" (the settings section for the card look)."
+  },
+  {
+    "id": "board-group",
+    "concept": "Splitting a column into groups of cards by one property (#1131)",
+    "de": "Gruppieren",
+    "en": "group",
+    "avoidDe": [
+      "Bahnen"
+    ],
+    "avoidEn": [
+      "lanes"
+    ],
+    "status": "proposed",
+    "note": "The user's word in sprint round 2 of #1131 (2026-12-10): \"Gruppieren\" / \"Group\", without a column suffix. \"Bahnen\" was the design-round draft. Different from stacking (stack-cards), which collapses similar cards inside a group."
+  },
+  {
+    "id": "stack-cards",
+    "concept": "Collapsing similar cards of a column into one stack (#135)",
+    "de": "Karten stapeln",
+    "en": "stack cards",
+    "avoidDe": [],
+    "avoidEn": [],
+    "status": "proposed",
+    "note": "Label of the segmented choice in the view panel since #1131 (before: a switch in the Mehr panel). A stack is \"Stapel\" / \"stack\"."
+  },
+  {
+    "id": "board-filter",
+    "concept": "Showing only the cards with picked topics or priorities on one place (#1131)",
+    "de": "Filtern",
+    "en": "filter",
+    "avoidDe": [],
+    "avoidEn": [],
+    "status": "proposed",
+    "note": "#1131: the panel heading \"Filtern\", the pills \"Thema: …\" / \"Priorität: …\" with \"{n} ausgeblendet\", their ✕ \"Filter „Thema“ entfernen\" and the panel's \"Filter entfernen\". A filter ends with the day it was set on. Supersedes the single topic focus (focus-topic) as the board's filter."
+  },
+  {
+    "id": "link-views",
+    "concept": "Making Heute and Alle share one view (#1131)",
+    "de": "verknüpfen",
+    "en": "link",
+    "avoidDe": [],
+    "avoidEn": [],
+    "status": "proposed",
+    "note": "#1131: the switch \"Mit {place} verknüpfen\" / \"Heute und Alle verknüpft\"."
+  },
+  {
+    "id": "time-tracking",
+    "concept": "The task sheet row with the time spent against the timebox (#1130)",
+    "de": "Zeiterfassung",
+    "en": "time tracking",
+    "avoidDe": [],
+    "avoidEn": [],
+    "status": "proposed",
+    "note": "#1130 (sprint #1139): the property label; its sentence reads \"{spent} von {box} genutzt\" or \"{spent} erfasst\". The value itself stays time-spent (\"Aufgewendete Zeit\")."
   }
 ]
