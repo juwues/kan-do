@@ -98,7 +98,7 @@ const SMALLER_BY_DESIGN: Record<string, string> = {
   'components/task/TaskStackHeader.vue': 'round close button in the stack header, same look as the header add button',
   'components/task/TaskCard.vue': 'the card-corner menu button (#296): a 28 px circle with a 44 px hit area, tied to the card corner',
   'components/board/NewCardFlow.vue': '`.ncf__nav` on a 128 px card: the head ends 12 px above the answer row',
-  'components/board/BoardFocusBar.vue': '`.board-focus-bar__end`: 28 px round end button inside the 36 px focus pill, 4 px from its edge',
+  'components/board/BoardFocusBar.vue': '`.board-focus-bar__end`: 20 px round end button (`data-round="xs"`, 44 px hit area) inside the 24 px xs focus pill, 2 px from its edge',
   'components/board/BoardColumnNotice.vue': '`.notice__action`: 32 px action inside the 48 px note strip (#377, #1099); the yesterday note\'s toggle matches it',
   'components/board/ColumnSortingControl.vue': 'the column\'s sort menu trigger: a quiet 28 px ghost button under the column title, so it steps back behind the title and the cards (#1099); 44 px on a phone',
 }
