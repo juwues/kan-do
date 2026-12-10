@@ -8,7 +8,7 @@ One shell with the day close (#612): the title and the sheet centred vertically 
 @avoid Only the first start of a new day; closing the day is DayCloseStage.
 @responsibility
 - Shell only: headline (the page title, SectionHeader `display`) and summary on the photo, then one paper sheet (`.recap-stage__sheet`) with the decks (body) and the controls (foot) (#707; #428 had the decks on the photo, reversed by user decision of 2026-11-21). The title and summary lie on the photo, so DESIGN.md "The Bright Ground Rule" applies: its tokens must hold AA there (rendered scan)
-- Not modal (#245), teleported to `#recap-stage-host` (app.vue) so the inert board does not take it along and the bar stays above it: a `role="region"` named by the headline, no scrim, no focus trap. The app bar stays usable and sits above the stage (`--z-bar`); the board is `inert` behind it (`pages/tasks.vue`). Going to settings and coming back finds the same recap, because the state lives in `useNewDayRecap`
+- Not modal (#245), teleported to `#recap-stage-host` (app.vue) so the inert board does not take it along and the bar stays above it: a `role="region"` named by the headline, no scrim, no focus trap. The app bar stays usable and sits above the stage (`--z-bar`); the board is `inert` behind it (`pages/tasks.vue`). Going to settings and coming back finds the same recap, because the state lives in `useNewDayRecap`. A `/ui` fixture (`inPlace`, #1164) renders it where it is mounted, on its overlay stage, and leaves <html> unmarked
 - Focus starts on "Neuen Tag planen"; both buttons and Escape inside the stage call `leave()`: "Neuen Tag planen" goes to "Alle" first and then starts the day fresh (`useNewDay().freshStart()`, #387; it also arms the one-time note on "Alle", #711: the only thing here that moves a card) and archives yesterday's done tasks (`leave({ archive: true })`), "Überspringen und Board anzeigen" goes to Heute when "Alle" shows and moves and archives nothing (the done tasks stay in Erledigt under the "Gestern erledigt" note, whose "Gesehen" hides them), Escape only dismisses, never navigates, moves and archives nothing; `finishLeave()` after the curtain hands focus to the board
 - The app bar follows the open state (#428): while the recap is open its pill is Rückblick + Statistik (useAppNav), and leaving it turns Rückblick into Alle + Heute.
 - Open as the page mounts (an app start, or back from another page, #427): `pages/tasks.vue` runs the day check in setup and hides the board (`data-recap-cover`) until the recap is left, so the board is never seen before it; the stage fades in over `--duration-stage` (1.3 s, "Dawn", #463, `--recap-enter-duration`) also then, over the paper colour
@@ -20,7 +20,7 @@ One shell with the day close (#612): the title and the sheet centred vertically 
 -->
 <template>
   <!-- Outside the inert board (<main> in pages/tasks.vue), in app.vue's host: the same stacking context as the app bar, so the bar paints above the photo (#262) -->
-  <Teleport to="#recap-stage-host" defer>
+  <Teleport to="#recap-stage-host" defer :disabled="inPlace">
     <div
       v-if="shown"
       class="recap-stage"
@@ -136,7 +136,7 @@ defineOptions({ name: 'NewDayRecap' })
 
 const { t } = useI18n()
 const { locale } = useLocaleFormat()
-const { isOpen, snapshot, leave, finishLeave } = useNewDayRecap()
+const { isOpen, snapshot, leave, finishLeave, inPlace } = useNewDayRecap()
 // Resolved in setup: the fresh start needs the Nuxt-bound move path
 const { freshStart, armPlanNote } = useNewDay()
 const { isAll } = useBoardPlace()
@@ -201,7 +201,7 @@ const shown = computed(() => (isOpen.value || closing.value) && !!snapshot.value
 // The app bar's veil steps back while the stage exists, the curtain included (recap-stage.css). An attribute on <html>
 // instead of `html:has(.recap-stage)`, which restyles the whole page on every change below it (#275).
 const markStage = (on: boolean) => {
-  if (typeof document !== 'undefined') document.documentElement.toggleAttribute('data-recap-stage', on)
+  if (typeof document !== 'undefined' && !inPlace) document.documentElement.toggleAttribute('data-recap-stage', on)
 }
 watch(shown, markStage, { immediate: true, flush: 'post' })
 let curtainTimer: ReturnType<typeof setTimeout> | undefined

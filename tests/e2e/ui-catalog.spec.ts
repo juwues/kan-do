@@ -335,6 +335,74 @@ test.describe('/ui overlays on a sample stage', () => {
     await expect(page).toHaveURL(/c=AppDialog/)
   })
 
+  // #1164: the moments that cover the board, from fixtures through the module-state seam; none of them reaches the running app
+  for (const [label, viewport] of [['desktop', { width: 1280, height: 1600 }], ['390', { width: 390, height: 1600 }]] as const) {
+    test(`${label}: the board's covering moments open inside their stages and leave the app as it was (#1164)`, async ({ page }) => {
+      const vp = label === '390' ? '&vp=mobile' : ''
+      const stored = () => page.evaluate(() => Object.keys(window.localStorage).sort().map(key => [key, window.localStorage.getItem(key)]))
+      const insideStages = (selector: string) => page.evaluate(sel => Array.from(document.querySelectorAll(sel)).every(el => !!el.closest('[data-kd-stage]')), selector)
+
+      await openCatalog(page, `c=FocusOverlay${vp}`, viewport)
+      const before = await stored()
+      for (const id of ['mouse', 'touch']) {
+        const stage = stageOf(page, `FocusOverlay:variant:${id}`)
+        await expect(stage).toHaveAttribute('data-kd-stage-open', '')
+        const overlay = stage.getByTestId('focus-overlay')
+        await expect(overlay).toHaveClass(/is-on/)
+        // the pool stands at this sample's own Jetzt card, not at the other sample's
+        await expect.poll(() => overlay.evaluate((el) => {
+          const card = el.parentElement!.querySelector('#column-progress .task[data-current]')!.getBoundingClientRect()
+          const box = el.getBoundingClientRect()
+          const style = getComputedStyle(el)
+          const [x, y] = [parseFloat(style.getPropertyValue('--fx')) + box.left, parseFloat(style.getPropertyValue('--fy')) + box.top]
+          return x > card.left && x < card.right && y > card.top && y < card.bottom
+        })).toBe(true)
+      }
+
+      await openCatalog(page, `c=CommandPalette${vp}`, viewport)
+      for (const id of ['board', 'card']) {
+        const stage = stageOf(page, `CommandPalette:variant:${id}`)
+        await expect(stage).toHaveAttribute('data-kd-stage-open', '')
+        await expect(stage.locator('[data-kd-stage-portal] [role="dialog"]').getByRole('listbox')).toBeVisible()
+      }
+      // the card's actions come first in its palette; the board's has none
+      await expect(stageOf(page, 'CommandPalette:variant:card').locator('[role="group"]').first()).toContainText(/Verschieben|Move/)
+      // the app's own palette stays closed: every dialog on the page is a staged one
+      expect(await insideStages('[role="dialog"]')).toBe(true)
+      await stageOf(page, 'CommandPalette:variant:card').getByRole('option').first().click()
+      await expect(page).toHaveURL(/c=CommandPalette/)
+
+      await openCatalog(page, `c=NewDayRecap${vp}`, viewport)
+      for (const id of ['both', 'all-done']) await expect(stageOf(page, `NewDayRecap:variant:${id}`).getByTestId('new-day-recap')).toBeVisible()
+      await expect(page.locator('#recap-stage-host > *')).toHaveCount(0)
+      expect(await page.evaluate(() => document.documentElement.hasAttribute('data-recap-stage'))).toBe(false)
+      await stageOf(page, 'NewDayRecap:variant:both').getByTestId('recap-continue').click()
+      await expect(page).toHaveURL(/c=NewDayRecap/)
+
+      await openCatalog(page, `c=ToastLayer${vp}`, viewport)
+      for (const id of ['undo', 'error']) {
+        const toast = stageOf(page, `ToastLayer:variant:${id}`).locator('[role="dialog"] [data-toast-layer] [data-slot="viewport"] > li')
+        await expect(toast).toBeVisible()
+      }
+      // the app's toaster stayed in <body> with no toast: every toast viewport on the page is a staged one
+      expect(await insideStages('[data-slot="viewport"] > li')).toBe(true)
+
+      await openCatalog(page, `c=NewCardFlow${vp}`, viewport)
+      await expect(page.getByTestId('new-card-flow')).toHaveCount(4)
+      await expect(stageOf(page, 'NewCardFlow:variant:topic').locator('[data-kd-stage-portal] [role="option"]').first()).toBeVisible()
+      await expect(stageOf(page, 'NewCardFlow:variant:timebox-list').getByTestId('new-card-more-list')).toBeVisible()
+      // the create button never creates: the stage holds the click, the start state stores nothing
+      await stageOf(page, 'NewCardFlow:variant:title').getByTestId('new-card-confirm-title').click()
+
+      await openCatalog(page, `c=AddTargetSwitch${vp}`, viewport)
+      for (const [id, n] of [['two', 2], ['attention', 2]] as const) {
+        await expect(stageOf(page, `AddTargetSwitch:variant:${id}`).locator('[data-kd-stage-portal] [role="option"]')).toHaveCount(n)
+      }
+      expect(await stored()).toEqual(before)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    })
+  }
+
   test('the 390 px choice shows the phone form: the task sheet is a drawer from the stage bottom', async ({ page }) => {
     await openCatalog(page, 'c=TaskSheet&vp=mobile')
     const stage = stageOf(page, 'TaskSheet:variant:add')

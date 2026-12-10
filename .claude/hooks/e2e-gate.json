@@ -560,6 +560,7 @@
       "area": "focus overlay: dimmed board while a Jetzt task is focused, open layers",
       "paths": [
         "composables/useFocusOverlay.ts",
+        "components/board/FocusOverlay.vue",
         "composables/useInCardAdding.ts",
         "composables/useOpenLayer.ts",
         "lib/routeArrival.ts",
@@ -859,7 +860,8 @@
         "types/columnItem.ts",
         "types/boardGrouping.ts",
         "utils/columnItemSelector.ts",
-        "utils/revealDraft.ts"
+        "utils/revealDraft.ts",
+        "composables/useNewCardFlowPreview.ts"
       ],
       "specs": [
         "done-drop",

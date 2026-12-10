@@ -1,6 +1,7 @@
 /**
  * Loads what the `/ui` Components views render (kd#127, engine of #66): the manifest rows, each entry under `catalog/`,
- * the component an entry names (app component by its manifest path, Nuxt UI component from the library), the theme axes
+ * the component an entry names (app component by its manifest path, Nuxt UI component from the library, or the entry's
+ * stand-in under `samples/`), the theme axes
  * of a library matrix and the fixtures its examples ask for. One load per page visit, shared by every view.
  *
  * Dev only: imported from `dev-tools/ui-catalog/` and `pages/ui.vue`, so a build that drops the page drops this file and
@@ -32,6 +33,8 @@ const appComponents = import.meta.glob<{ default: Component }>('../../components
 const libraryComponents = import.meta.glob<{ default: Component }>(['#ui/components/*.vue', '!#ui/components/Chart.vue'])
 const themeModules = import.meta.glob<ThemeLike>('#build/ui/*.ts', { import: 'default' })
 const fixtureModules = import.meta.glob<{ default: CatalogFixture }>('./fixtures/*.ts')
+// Stand-ins (#1164): an entry's `sample` renders the component inside the frame it needs
+const sampleModules = import.meta.glob<{ default: Component }>('./samples/*.vue')
 
 const findGlob = <T>(modules: Record<string, () => Promise<T>>, suffix: string) => Object.entries(modules).find(([path]) => path.endsWith(suffix))?.[1]
 
@@ -39,10 +42,12 @@ async function resolveEntry(entry: CatalogEntry, appUi: Record<string, ThemeLike
   const row = manifest.find(r => r.name === entry.component)
   try {
     if (!row) throw new Error(`no manifest row for ${entry.component}`)
-    const loadComponent = row.source === 'nuxt-ui'
-      ? findGlob(libraryComponents, `/components/${entry.component.replace(/^U/, '')}.vue`)
-      : findGlob(appComponents, `/${row.path}`)
-    if (!loadComponent) throw new Error(`no component file for ${entry.component}`)
+    const loadComponent = entry.sample
+      ? findGlob(sampleModules, `/samples/${entry.sample}.vue`)
+      : row.source === 'nuxt-ui'
+        ? findGlob(libraryComponents, `/components/${entry.component.replace(/^U/, '')}.vue`)
+        : findGlob(appComponents, `/${row.path}`)
+    if (!loadComponent) throw new Error(entry.sample ? `no stand-in "${entry.sample}" (dev-tools/ui-catalog/samples/${entry.sample}.vue)` : `no component file for ${entry.component}`)
     const component = markRaw((await loadComponent()).default)
     let axes: ThemeAxis[] = []
     if (entry.matrix) {

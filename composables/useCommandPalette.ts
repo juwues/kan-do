@@ -8,9 +8,13 @@
  * groups; a row that only navigates is left out on its own page (`currentPath`, #234).
  * @responsibility Open/close state, focus capture + restore, command groups. No UI. Page-independent: mounted once in
  * app.vue (#224); card groups exist only while a card holds keyboard focus (the board), dialog commands go to the board first.
+ * The `/ui` seam (#1164, `useModuleStateOverride`): inside a component setup an injected `COMMAND_PALETTE_OVERRIDE_KEY`
+ * (a catalog fixture: its own open state, groups built by `buildCommandGroups` with inert actions) is returned instead of
+ * the module state, and nothing of the app (stores, task sync, routes) is resolved for it; the app provides none.
  */
 import { ICONS } from '~/lib/icons'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { useModuleStateOverride } from '~/composables/useModuleStateOverride'
 import { useI18n } from 'vue-i18n'
 import { deleteLabelKey, sourceCan } from '~/lib/taskSources'
 import type { CommandPaletteGroup, CommandPaletteItem } from '@nuxt/ui'
@@ -262,7 +266,23 @@ export function closeCommandPalette(): void {
   isOpen.value = false
 }
 
-export function useCommandPalette() {
+/** What `useCommandPalette()` returns: the app's one palette, or a `/ui` fixture's (#1164). */
+export interface CommandPalette {
+  isOpen: Ref<boolean>
+  groups: ComputedRef<CommandPaletteGroup<CommandPaletteItem>[]>
+  hasCard: ComputedRef<boolean>
+  open: () => void
+  restoreFocus: () => void
+}
+
+/** The `/ui` seam (#1164): a catalog fixture provides a palette under this key; the app never does. */
+export const COMMAND_PALETTE_OVERRIDE_KEY: InjectionKey<CommandPalette> = Symbol('command-palette-override')
+
+export function useCommandPalette(): CommandPalette {
+  return useModuleStateOverride(COMMAND_PALETTE_OVERRIDE_KEY) ?? moduleCommandPalette()
+}
+
+function moduleCommandPalette(): CommandPalette {
   const { t } = useI18n()
   const tasksStore = useTasksStore()
   const { moveOrSwapToStatus, canMoveOrSwapToStatus } = useTaskOperations()

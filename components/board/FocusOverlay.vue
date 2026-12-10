@@ -9,7 +9,7 @@ at the rim and absent at the Jetzt card (a pool around it), with a flat defocus 
 @responsibility
 - Two sibling layers, tint and blur, each fading on its own: an ancestor with opacity is the backdrop root and would
   stop `backdrop-filter` from seeing the board
-- Measures `#column-progress .task[data-current]` while it is visible or fading, so the pool follows the card (page
+- Measures `#column-progress .task[data-current]` of its own board (its parent element) while it is visible or fading, so the pool follows the card (page
   scroll, resize, a new card): per frame until the card's box has rested for about half a second, then only when a
   signal says it may have moved (#275: a resize of the overlay, the card or the page, any scroll, and a check once a
   second that also notices a new card). Measuring in every frame for as long as the overlay was lit kept a resting
@@ -101,7 +101,8 @@ const observe = (now: Element | null, was: Element | null) => {
 const measure = (): boolean => {
   // The overlay's own box: the board on the phone, the whole viewport on desktop (fixed, board-focus-overlay.css)
   const board = el.value
-  const card = document.querySelector<HTMLElement>('#column-progress .task[data-current]')
+  // Its own board's card (the overlay is a child of `.board`): a `/ui` page shows several overlays, each over its own card (#1164)
+  const card = (board?.parentElement ?? document).querySelector<HTMLElement>('#column-progress .task[data-current]')
   observedBoard = observe(board, observedBoard)
   observedCard = observe(card, observedCard)
   if (!board || !card) return false
