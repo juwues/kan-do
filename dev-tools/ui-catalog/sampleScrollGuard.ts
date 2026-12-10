@@ -10,7 +10,9 @@
  * While the page is mounted, `Element.prototype.scrollIntoView` does nothing for an element inside a sample
  * (`data-kd-sample`, `data-kd-preview`, the frame of a component's page; an overlay stage portals its overlay inside the sample, #1154); everything else scrolls as usual. CSS cannot
  * stop it (`scrollIntoView` walks every scrollable ancestor up to the viewport), and the components keep their behaviour
- * for the app. Dev tool only: `/ui` is removed from every shipped build.
+ * for the app. A `focus()` on an element inside a sample never scrolls either (#1165: a dialog that focuses its first field
+ * when it opens, which the feedback dialog does because it passes its own `content` props over the stage's quiet defaults,
+ * brought the overview to its sample); the element still takes the focus. Dev tool only: `/ui` is removed from every shipped build.
  */
 
 const SAMPLE = '[data-kd-sample], [data-kd-preview], [data-kd-sample-frame]'
@@ -25,8 +27,14 @@ export function installSampleScrollGuard(): () => void {
     original.apply(this, args)
   }
   Element.prototype.scrollIntoView = guarded
+  const originalFocus = typeof HTMLElement === 'undefined' ? undefined : HTMLElement.prototype.focus
+  const guardedFocus = function (this: HTMLElement, options?: FocusOptions) {
+    originalFocus?.call(this, this.closest(SAMPLE) ? { ...options, preventScroll: true } : options)
+  }
+  if (originalFocus) HTMLElement.prototype.focus = guardedFocus
   return () => {
     // Only take back our own patch: another one installed later stays
     if (Element.prototype.scrollIntoView === guarded) Element.prototype.scrollIntoView = original
+    if (originalFocus && HTMLElement.prototype.focus === guardedFocus) HTMLElement.prototype.focus = originalFocus
   }
 }

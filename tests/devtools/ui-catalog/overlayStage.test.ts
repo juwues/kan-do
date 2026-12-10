@@ -191,6 +191,7 @@ describe('activationTarget (#1154, D3)', () => {
     <button role="radio" id="radio">Radio</button>
     <button role="combobox" id="combo">Combo</button>
     <div role="menuitem" aria-haspopup="menu" id="sub">Sub</div>
+    <button aria-haspopup="dialog" id="popup">Mehr</button>
     <input id="input">
     <a id="anchor">no href</a>`
   const $ = (id: string) => root.querySelector(`#${id}`)
@@ -202,6 +203,14 @@ describe('activationTarget (#1154, D3)', () => {
 
   it('a radio, a combobox, a submenu trigger, a field and a bare anchor are not', () => {
     for (const id of ['radio', 'combo', 'sub', 'input', 'anchor']) expect(activationTarget($(id), root), id).toBeNull()
+  })
+
+  it('a popup trigger opens a part of the overlay on a stage, but is an activation for a block with inertActions (#1165): its popup would portal to <body>', () => {
+    expect(activationTarget($('popup'), root)).toBeNull()
+    expect(activationTarget($('popup'), root, { popups: true })).toBe($('popup'))
+    expect(activationTarget($('sub'), root, { popups: true })).not.toBeNull()
+    // a radio, a combobox and a field stay selections there too
+    for (const id of ['radio', 'combo', 'input']) expect(activationTarget($(id), root, { popups: true }), id).toBeNull()
   })
 
   it('nothing outside the root counts', () => {

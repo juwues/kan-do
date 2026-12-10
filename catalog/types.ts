@@ -97,6 +97,8 @@ export interface CatalogExample {
   slots?: Record<string, string | I18nRef>
   /** Stage: the buttons of the `footer` slot, in order; the last one is the primary action. */
   actions?: (string | I18nRef)[]
+  /** Window stage (#1165): the point of the example is at the end of a tall overlay (an error below the form, a consent box above the send button): the stage scrolls the overlay's body to its end once it is open. */
+  scrollEnd?: boolean
 }
 
 export interface CatalogStateExample extends CatalogExample {
@@ -142,8 +144,8 @@ export interface CatalogEntry {
   opens?: CatalogOpens
   /**
    * A block whose buttons and links reach app state its fixture does not cover (#1162: the web export reads the real
-   * storage, "Lösen" opens the app's one conflict modal): a click on a button or link of its samples does nothing (the
-   * stage's activation rule, `stageGuard.ts`); focus, hover and the look stay. Not needed with `stage` (already inert).
+   * storage, "Lösen" opens the app's one conflict modal): a click on a button, link or popup trigger of its samples does nothing (the
+   * stage's activation rule, `stageGuard.ts`, with popup triggers counted); focus, hover and the look stay. Not needed with `stage` (already inert).
    */
   inertActions?: boolean
   /**

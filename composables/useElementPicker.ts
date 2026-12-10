@@ -6,8 +6,12 @@
  * (Tab/Shift+Tab walk focusable elements, ArrowUp the parent, ArrowDown the first child, Enter picks,
  * Escape cancels). `ElementPickerBar` renders the hint bar, the outline and the live region.
  * @responsibility Capture-phase listeners and their cleanup; candidate state; nothing is stored.
+ * The `/ui` seam (#1165, `useModuleStateOverride`): inside a component setup an injected `ELEMENT_PICKER_OVERRIDE_KEY` (a catalog
+ * fixture: active, a fixed candidate, inert `start` and `cancel`) is returned instead of the module state, so no listener is
+ * added to the page; the app provides none, so its path is the module state alone.
  */
-import { computed, readonly, shallowRef } from 'vue'
+import { computed, readonly, shallowRef, type InjectionKey } from 'vue'
+import { useModuleStateOverride } from '~/composables/useModuleStateOverride'
 import { describeElement, elementLabel } from '~/lib/feedback/describeElement'
 import type { ElementInfo } from '~/lib/feedback/types'
 
@@ -107,7 +111,17 @@ function onSwallow(event: Event) {
   stop(event)
 }
 
-export function useElementPicker() {
+/** What `useElementPicker()` returns. */
+export type ElementPicker = ReturnType<typeof moduleElementPicker>
+
+/** The `/ui` seam (#1165): a catalog fixture provides a picker under this key; the app never does. */
+export const ELEMENT_PICKER_OVERRIDE_KEY: InjectionKey<ElementPicker> = Symbol('element-picker-override')
+
+export function useElementPicker(): ElementPicker {
+  return useModuleStateOverride(ELEMENT_PICKER_OVERRIDE_KEY) ?? moduleElementPicker()
+}
+
+function moduleElementPicker() {
   /**
    * Starts picking. Resolves with the picked element's description, or `null` when cancelled.
    * Only one pick runs at a time; a second call cancels the first.

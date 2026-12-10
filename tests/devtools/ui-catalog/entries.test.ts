@@ -161,21 +161,21 @@ describe('catalog entries (#66)', () => {
       expect(entryProblems(menuPath, corner, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('does not open by contextmenu')]))
     })
 
+    it('scrollEnd belongs to a window stage (#1165)', () => {
+      const end = { ...dialog, variants: [{ id: 'md', scrollEnd: true }] } as CatalogEntry
+      expect(entryProblems(windowPath, end, manifest)).toEqual([])
+      const plain = { ...end, stage: undefined } as CatalogEntry
+      expect(entryProblems(windowPath, plain, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('`scrollEnd` scrolls the body of a dialog')]))
+      const menuWithEnd = { ...menu, variants: [{ id: 'a', scrollEnd: true }] } as CatalogEntry
+      expect(entryProblems(menuPath, menuWithEnd, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('`scrollEnd`')]))
+    })
+
     it('checks the i18n keys of slots and actions', () => {
       const keyed = { ...dialog, variants: [{ id: 'md', slots: { body: { $t: 'no.such.body' } }, actions: [{ $t: 'no.such.action' }] }] } as CatalogEntry
       expect(entryProblems(windowPath, keyed, manifest, locales)).toEqual(expect.arrayContaining([
         expect.stringContaining('no.such.body is missing in de'),
         expect.stringContaining('no.such.action is missing in de'),
       ]))
-    })
-
-    it('the overlays bound to module-level state keep a note naming the issue that brings them (D4)', () => {
-      const parked = ['FeedbackDialog', 'ElementPickerBar']
-      for (const name of parked) {
-        const entry = loaded.find(l => l.entry.component === name)!.entry
-        expect(entry.stage, name).toBeUndefined()
-        expect(entry.sampleNote, name).toMatch(/#116[2-5]/)
-      }
     })
 
     it('every overlay of this issue is on a stage', () => {
@@ -187,6 +187,8 @@ describe('catalog entries (#66)', () => {
         DataConflictModal: 'window', DataFolderChangeModal: 'window', UpdateDialog: 'window', WhatsNewDialog: 'window',
         // the board's covering moments (#1164)
         FocusOverlay: 'window', NewCardFlow: 'menu', AddTargetSwitch: 'menu', NewDayRecap: 'window', ToastLayer: 'window', CommandPalette: 'window',
+        // the feedback tool (#1165)
+        FeedbackDialog: 'window', ElementPickerBar: 'window',
       })
     })
   })
@@ -237,6 +239,25 @@ describe('catalog entries (#66)', () => {
       const entry = loaded.find(l => l.entry.component === name)!.entry
       expect([...(entry.variants ?? []), ...entry.states].every(example => !!example.fixture), name).toBe(true)
     }
+  })
+
+  it('the feedback dialog, annotator, picker bar and the app nav render live samples, no note (#1165); each from its own fixture or stand-in', () => {
+    const parts = ['FeedbackDialog', 'FeedbackAnnotator', 'ElementPickerBar', 'AppNav']
+    for (const name of parts) {
+      const entry = loaded.find(l => l.entry.component === name)!.entry
+      expect(entry.sampleNote, name).toBeUndefined()
+      expect([...(entry.variants ?? []), ...entry.states].length, name).toBeGreaterThan(0)
+    }
+    // a sample of the dialog, the annotator and the bar reads the app's draft or picker unless every example brings its fixture or stand-in
+    const feedback = ['FeedbackDialog', 'FeedbackAnnotator'].flatMap(name => loaded.find(l => l.entry.component === name)!.entry.variants ?? [])
+    expect(feedback.every(example => /^feedback/.test(example.fixture ?? ''))).toBe(true)
+    expect(loaded.find(l => l.entry.component === 'ElementPickerBar')!.entry.sample).toBe('ElementPickerBarOnPage')
+    // the app bar: a fixture route per example, in the board host (its stores are the sample's own), every button and link inert
+    const nav = loaded.find(l => l.entry.component === 'AppNav')!.entry
+    expect(nav.sample).toBe('AppNavOnPage')
+    expect(nav.host).toBe('board')
+    expect(nav.inertActions).toBe(true)
+    expect((nav.variants ?? []).every(example => /^appNav/.test(example.fixture ?? ''))).toBe(true)
   })
 
   it('a stand-in sample (#1164) is for an app component, needs examples and must exist; every stand-in is used', () => {

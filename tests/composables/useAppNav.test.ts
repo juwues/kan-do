@@ -11,7 +11,7 @@ const recapFlag = vi.hoisted(() => ({ ref: null as unknown as { value: boolean }
 vi.mock('~/composables/useNewDayRecap', async () => {
   const { ref: vueRef } = await import('vue')
   recapFlag.ref = vueRef(false)
-  return { recapOpen: recapFlag.ref }
+  return { recapOpen: recapFlag.ref, useRecapOpen: () => recapFlag.ref }
 })
 vi.mock('nuxt/app', () => ({
   useRouter: () => ({ currentRoute: ref(route) }),

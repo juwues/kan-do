@@ -11,7 +11,7 @@
 - A `fixture` runs inside the sample (and its host), so it reads and seeds the sample's own stores; its props go over the entry's
 - An entry with `stage` (#1154) renders inside UiCatalogOverlayStage, open (an example's own `content` merged over the stage's defaults): a menu gets its skeleton ground as its default slot (the anchor it opens at), `slots` fill named slots with one paragraph each, `actions` fill the footer with buttons (the last one primary); the stage's breakpoint is the viewport choice (390 px: the phone form), else the window's
 - An example with `scene: 'card-layer'` (#1155) renders the component as a layer over a fixture card (UiCatalogCardLayerScene); `replay` marks it `data-kd-motion` instead of `data-kd-sample` (no resting look to fingerprint) and adds a Replay button that mounts the host and the fixture again, so the animation plays from its start
-- `inertActions` (#1162): a click (also from Enter or Space) on a button or link inside the sample never reaches its handler, so a block whose handler reaches app state beyond its fixture stays a look; focus and hover stay
+- `inertActions` (#1162): a click (also from Enter or Space) on a button, link or popup trigger inside the sample never reaches its handler (a popup would portal to <body>, #1165), so a block whose handler reaches app state beyond its fixture stays a look; focus and hover stay
 - Resolve `{ $t: key }` copy with the active app locale, so the language toggle switches the sample copy and nothing else
 -->
 <template>
@@ -23,7 +23,7 @@
     :data-kd-state="state || undefined"
     @click.capture="onClickCapture"
   >
-    <UiCatalogOverlayStage v-if="stage" v-slot="{ bind }" :kind="stage" :desktop="stageDesktop" :opens="opens" :at="at" :tile="preview">
+    <UiCatalogOverlayStage v-if="stage" v-slot="{ bind }" :kind="stage" :desktop="stageDesktop" :opens="opens" :at="at" :tile="preview" :scroll-end="scrollEnd">
       <HostScope v-slot="{ tasksFor }" :host="host">
         <FixtureScope v-slot="{ fixtureProps }" :fixture="fixture" :context="fixtureContext">
           <div data-kd-stage-inline :class="stage === 'menu' && opens === 'mount' && !host ? 'w-96 max-w-full overflow-hidden rounded-lg bg-default shadow-lg ring-1 ring-default' : 'contents'">
@@ -110,6 +110,8 @@ const props = defineProps<{
   at?: 'corner'
   slots?: Record<string, string | I18nRef>
   actions?: (string | I18nRef)[]
+  /** The example's `scrollEnd`: the stage scrolls the overlay's body to its end once it is open. */
+  scrollEnd?: boolean
   /** The page's viewport choice: `mobile` renders a stage's overlay in its phone form. */
   viewport?: 'desktop' | 'mobile'
   /** The entry's Nuxt UI theme: an example's own `content` is merged over the stage defaults of that theme. */
@@ -120,7 +122,7 @@ const props = defineProps<{
 
 /** `inertActions`: the activation never reaches the component (a link does not navigate either). */
 function onClickCapture(event: MouseEvent) {
-  if (!props.inertActions || !(event.currentTarget instanceof Element) || !activationTarget(event.target, event.currentTarget)) return
+  if (!props.inertActions || !(event.currentTarget instanceof Element) || !activationTarget(event.target, event.currentTarget, { popups: true })) return
   event.preventDefault()
   event.stopPropagation()
 }

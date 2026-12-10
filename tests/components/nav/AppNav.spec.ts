@@ -22,7 +22,7 @@ const recapFlag = vi.hoisted(() => ({ ref: null as unknown as { value: boolean }
 vi.mock('~/composables/useNewDayRecap', async () => {
   const { ref: vueRef } = await import('vue')
   recapFlag.ref = vueRef(false)
-  return { recapOpen: recapFlag.ref }
+  return { recapOpen: recapFlag.ref, useRecapOpen: () => recapFlag.ref }
 })
 // `isOpen` hides the topic funnel while day close shows (#608)
 const dayCloseOpenFlag = vi.hoisted(() => ({ ref: null as unknown as { value: boolean } }))

@@ -11,13 +11,18 @@
  *   Heute: the user is either in the recap or free to visit the planning and the board); `selectedPlace` is `'recap'` while the route is
  *   the board page the recap sits over, else `currentPlace`. Leaving the recap turns Rückblick into Alle + Heute
  * - `showsBar`: false for routes that opt out with `definePageMeta({ appNav: false })` (welcome, ui, error-test, index)
- * - Reads the live router route (`useLiveRoute`), so the selection follows the URL in the same tick
+ * - Reads the live router route (`useLiveRoute`), so the selection follows the URL in the same tick; the `/ui` seam (#1165,
+ *   `useModuleStateOverride`) lets a catalog sample pass a fixture route under `LIVE_ROUTE_OVERRIDE_KEY` (inside a component setup
+ *   only; the app provides none), since `/ui`'s own route (`appNav: false`) would hide the bar and select no place
+ * - The recap's open state comes from `useRecapOpen()`, which a sample's recap fixture overrides the same way (#1164)
  * - `currentPlace`: the place to mark with `aria-current="page"`; `null` on a route without bar or place. `'more'`
  *   marks the third segment, never the ⋯ button
  */
-import { computed } from 'vue'
+import { computed, type InjectionKey, type Ref } from 'vue'
 import { useRouter } from 'nuxt/app'
-import { recapOpen } from '~/composables/useNewDayRecap'
+import type { RouteLocationNormalizedLoaded } from 'vue-router'
+import { useModuleStateOverride } from '~/composables/useModuleStateOverride'
+import { useRecapOpen } from '~/composables/useNewDayRecap'
 
 /** The places of the bar: "Alle" (all, #354), Heute (board), Statistik (statistics) and `more` (a page behind ⋯, shown as the third segment) */
 export type AppNavPlace = 'all' | 'board' | 'statistics' | 'more'
@@ -59,12 +64,19 @@ export function thirdItemOfPath(path: string): ThirdItem | null {
  * Suspense has resolved (`_route.sync()` in NuxtPage), so it still names the old page while the URL has already
  * changed. An async page (statistics) made the bar select the old place and close a panel opened in that gap (#507).
  */
-export function useLiveRoute() {
-  return useRouter().currentRoute
+export function useLiveRoute(): LiveRoute {
+  return useModuleStateOverride(LIVE_ROUTE_OVERRIDE_KEY) ?? useRouter().currentRoute
 }
+
+/** The part of the live route the app bar and the palette read. */
+export type LiveRoute = Readonly<Ref<Pick<RouteLocationNormalizedLoaded, 'path' | 'fullPath' | 'meta'>>>
+
+/** The `/ui` seam (#1165): a catalog sample provides a fixture route under this key; the app never does. */
+export const LIVE_ROUTE_OVERRIDE_KEY: InjectionKey<LiveRoute> = Symbol('live-route-override')
 
 export function useAppNav() {
   const route = useLiveRoute()
+  const recapOpen = useRecapOpen()
 
   const showsBar = computed(() => route.value.meta.appNav !== false)
   const currentPlace = computed<AppNavPlace | null>(() => (showsBar.value ? placeOfPath(route.value.path) : null))
