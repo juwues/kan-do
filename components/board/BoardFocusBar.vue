@@ -2,13 +2,14 @@
 @component BoardFocusBar
 @kind compound
 @category layout
-@description What the board says while a filter of the view is on (#161, #1131): one pill per filtered property ("Thema: Baustelle oder Büro", "Priorität: Hoch"), each with its own ✕ that removes that property's filter, then "n ausgeblendet". Nothing at rest.
+@description What the board says while a filter of the view is on (#161, #1131): one pill per filtered property ("Thema: Baustelle oder Büro", "Priorität: Hoch"), each an xs pill (24 px, 12 px text, #1131 round 3) with its own ✕ that removes that property's filter, then "n ausgeblendet". Nothing at rest.
 @usage `<BoardFocusBar />` once in Board.vue, before the columns (desktop), and `<BoardFocusBar phone />` at the head of the active page of the phone board (#608); it reads `useBoardView`. The filters are picked in the view panel (BoardViewPanel).
 @avoid Not a filter toolbar and not where filters are picked: the pills are a status, their ✕ the only controls.
 @responsibility
 - Desktop: a centred row at the top of the board in the flow; its height grows 0 → full over `--duration-slow` with the board's glide of the same filter change and shrinks over `--duration-base` (rule 82: the columns move with it, no one-frame jump; reduced motion: instant; it mounts open and the growth is scripted, so the glide reads the final layout, #1131)
 - Phone (#608, rule 85: only the app bar is fixed over a list): the bar is the first item of the active page's scroll container (`phone`), so it scrolls away with the list; nothing floats over the cards. Every page carries a bar (only the `active` one is exposed, the rest are inert and aria-hidden), so a page change mounts nothing mid-slide and the lists never jump; a bar opening on a scrolled page scrolls the list back to the top
 - One pill per property (#1131 round 2, the user's "one pill per property like Linear, in the current design"): Thema first, then Priorität; the values are a disjunction list of the locale (Intl.ListFormat: "Baustelle oder Büro"), since a card shows with any of them. Each ✕ is named for its property ("Filter „Thema“ entfernen") and clears only it; the last one closes the bar
+- Size xs, one step below the field-height chips so the status sits back in the hierarchy (user, sprint test round 3): 24 px high, the 12 px label text, the ✕ a 20 px round `data-round="xs"` button (app.config.ts) with an invisible 44 px hit area, so it stays a usable target at every width
 - Pills wrap onto a second line in a narrow column; "n ausgeblendet" follows them as quiet text and is a polite status region, so the number is read out when it changes
 - Task text (the topic names) is private: `data-private`
 -->
@@ -22,7 +23,7 @@
     :data-testid="active ? 'focus-bar' : undefined"
     :inert="active ? undefined : true"
     :aria-hidden="active ? undefined : 'true'"
-  ><div class="board-focus-bar__inner"><div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-2 pb-1" :class="phone ? 'px-3' : 'px-4'">
+  ><div class="board-focus-bar__inner"><div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-2 pb-1.5" :class="phone ? 'px-3' : 'px-4'">
     <div
       v-for="pill in shownPills"
       :key="pill.property"
@@ -40,7 +41,7 @@
           color="neutral"
           variant="ghost"
           class="board-focus-bar__end"
-          data-round="sm"
+          data-round="xs"
           data-fill="none"
           :aria-label="t(pill.clearKey)"
           :data-testid="active ? `focus-end-${pill.property}` : undefined"
@@ -182,19 +183,19 @@ onBeforeUnmount(() => clearTimeout(hideTimer))
   overflow: hidden;
 }
 
-/* The pill: the answer chip's primary wash, so it reads as the state of the control that made it */
+/* The pill, size xs (24 px, 12 px text; the doc block): the answer chip's primary wash, the state of the control that made it */
 .board-focus-bar__pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.125rem;
   max-width: 100%;
-  height: var(--field-h);
-  margin-block: 0.125rem;
-  padding: 0 0.25rem 0 0.75rem;
+  height: 1.5rem;
+  margin-block: 0.25rem;
+  padding: 0 0.125rem 0 0.5rem;
   border-radius: 9999px;
   background: var(--primary-wash);
   color: var(--ui-primary);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   line-height: var(--lh-snug);
 }
 
@@ -210,6 +211,6 @@ onBeforeUnmount(() => clearTimeout(hideTimer))
   font-weight: 500;
 }
 
-/* The round look is the button theme's `data-round="sm"` with `data-fill="none"` (#602) */
+/* The round look is the button theme's `data-round="xs"` (20 px, 44 px hit area) with `data-fill="none"` (#602) */
 
 </style>

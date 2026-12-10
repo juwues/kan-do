@@ -8,7 +8,7 @@
  * - Counts (chips, hidden) cover the cards the place shows, Jetzt left out: on Heute Offen, Wartet and today's Erledigt, on
  *   "Alle" "Alle Aufgaben" and Offen (#354)
  * - Every change applies to this place only; while linked, to both (the store writes both copies)
- * - Linking (`useBoardViewLink`) makes the other place take this view at once, with a toast whose Rückgängig puts both places back
+ * - Linking (`useBoardViewLink`) makes the other place take this view at once, without a toast (the link switch shows the state)
  * - A change that re-lays the columns runs through `useBoardGlide` (#642)
  * @responsibility Read and change the current place's view; never mutates tasks
  */

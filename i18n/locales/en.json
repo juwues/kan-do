@@ -155,7 +155,6 @@
       "linkHintOff": "{place} then takes over this view.",
       "linkOn": "Today and All linked",
       "linkHintOn": "Changes apply to both. Turned off, each keeps this view.",
-      "linkedToast": "{place} now shows the same view as {from}.",
       "pillTopic": "Topic: {values}",
       "pillPriority": "Priority: {values}",
       "hidden": "{n} hidden",

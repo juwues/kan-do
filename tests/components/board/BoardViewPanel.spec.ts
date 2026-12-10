@@ -1,7 +1,7 @@
 /**
  * The view panel (#1131): topic and priority chips toggle with their state announced, more than 6 topics give way to a
  * sub page, Gruppieren and Karten stapeln are one choice each with Aus among the options (round 2), and the link switch
- * links with an undo toast.
+ * links with no toast.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
@@ -113,7 +113,7 @@ describe('BoardViewPanel (#1131)', () => {
     expect(document.activeElement?.getAttribute('data-testid')).toBe('view-topic-row')
   })
 
-  it('linking makes Alle take this view with a toast whose Rückgängig restores both; unlinking keeps the view', async () => {
+  it('linking makes Alle take this view without a toast; unlinking keeps the view', async () => {
     const board = useBoardStore()
     board.updateView('all', v => ({ ...v, lanes: 'priority' }))
     const w = render()
@@ -126,11 +126,10 @@ describe('BoardViewPanel (#1131)', () => {
     expect(w.find('[data-testid="view-link"]').text()).toContain('Heute und Alle verknüpft')
     // The name follows the label (reka reads the label text only once)
     expect(w.find('[data-testid="view-link"]').attributes('aria-label')).toBe('Heute und Alle verknüpft')
-    const toast = toastAdd.mock.calls[0]![0]
-    expect(toast.title).toBe('Alle zeigt jetzt dieselbe Ansicht wie Heute.')
-    toast.actions[0].onClick()
+    expect(toastAdd).not.toHaveBeenCalled()
+    await w.find('[data-testid="view-link"]').trigger('click')
     expect(board.boardViews.linked).toBe(false)
-    expect(board.viewOf('all').lanes).toBe('priority')
+    expect(board.viewOf('all').lanes).toBe('topic')
     expect(board.viewOf('today').lanes).toBe('topic')
   })
 })

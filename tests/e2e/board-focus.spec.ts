@@ -172,7 +172,7 @@ test.describe('board view: lanes, stacking and the link (#1131)', () => {
     await expect(list(page, 'open').locator(':scope > .task-stack')).toHaveCount(2)
   })
 
-  test('Heute and Alle keep their own view; linking copies it with Rückgängig, unlinking keeps it', async ({ page }) => {
+  test('Heute and Alle keep their own view; linking copies it without a toast, unlinking keeps it', async ({ page }) => {
     await gotoBoard(page)
     await pickLanes(page, 'topic')
     await page.goto('/all')
@@ -182,13 +182,18 @@ test.describe('board view: lanes, stacking and the link (#1131)', () => {
     await expect(panel.getByRole('radiogroup', { name: 'Gruppieren' })).toBeVisible()
     await expect(panel).not.toContainText('Bahnen')
     await panel.getByTestId('view-link').click()
-    // Alle linked from Alle: Heute takes Alle's plain view
-    const toasts = page.locator('[data-slot="viewport"]')
-    await expect(toasts.getByText('Heute zeigt jetzt dieselbe Ansicht wie Alle.')).toBeVisible()
-    await toasts.getByRole('button', { name: 'Rückgängig' }).click()
+    // Alle linked from Alle: Heute takes Alle's plain view; the switch shows it, no toast (test round 3)
+    await expect(panel.getByTestId('view-link')).toHaveAccessibleName('Heute und Alle verknüpft')
+    await expect(page.locator('[data-slot="viewport"] > li')).toHaveCount(0)
     await closeView(page)
     await page.goto('/tasks')
-    await expect(laneLabels(page)).toHaveText(['Baustelle', 'Büro', 'Ohne Thema'])
+    await expect(laneLabels(page)).toHaveCount(0)
+    const linked = await openView(page)
+    await expect(linked.getByTestId('view-link')).toBeChecked()
+    await linked.getByTestId('view-link').click()
+    await expect(linked.getByTestId('view-link')).not.toBeChecked()
+    await closeView(page)
+    await pickLanes(page, 'topic')
 
     // Linked from Heute: Alle takes the lanes; a change on Alle shows on Heute too
     const again = await openView(page)
