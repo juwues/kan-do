@@ -75,6 +75,18 @@ describe('catalog entries (#66)', () => {
     expect(entryProblems(path, withSamples, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('has samples')]))
   })
 
+  it('a scene needs a fixture and the board host, and does not combine with a stage (#1155)', () => {
+    const base = { component: 'TaskTimeboxNudge', source: 'app', alternatives: [], states: [], host: 'board' } as CatalogEntry
+    const path = 'catalog/action/TaskTimeboxNudge.catalog.ts'
+    const withScene = (over: Partial<CatalogEntry>, example = {}) => ({ ...base, variants: [{ id: 'a', scene: 'card-layer', fixture: 'timeboxNudgeCard', ...example }], ...over }) as CatalogEntry
+    expect(entryProblems(path, withScene({}), manifest, {}, fixtureNames)).toEqual([])
+    expect(entryProblems(path, withScene({}, { fixture: undefined }), manifest)).toEqual(expect.arrayContaining([expect.stringContaining('takes its card from a fixture')]))
+    expect(entryProblems(path, withScene({ host: undefined }), manifest)).toEqual(expect.arrayContaining([expect.stringContaining("host: 'board'")]))
+    expect(entryProblems(path, withScene({}, { scene: 'wobbly' }), manifest)).toEqual(expect.arrayContaining([expect.stringContaining('unknown scene "wobbly"')]))
+    expect(entryProblems(path, withScene({ host: undefined }, { scene: undefined, replay: true }), manifest)).toEqual(expect.arrayContaining([expect.stringContaining('Replay mounts the board host')]))
+    expect(entryProblems(path, withScene({ stage: 'menu' }), manifest)).toEqual(expect.arrayContaining([expect.stringContaining('do not combine')]))
+  })
+
   it('a trigger example without a slot is rejected, as it would render nothing (#75)', () => {
     const entry = { component: 'UCollapsible', source: 'nuxt-ui', theme: 'collapsible', alternatives: [], states: [], variants: [{ id: 'trigger', trigger: true }] } as CatalogEntry
     expect(entryProblems('catalog/display/UCollapsible.catalog.ts', entry, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('no slot')]))

@@ -108,7 +108,7 @@
               <p class="text-xs text-muted">{{ example.label ?? example.id }}</p>
               <UiCatalogSample
                 :component="component" :sample-key="`${row.name}:variant:${example.id}`" :props="example.props" :slot-text="example.slot" :open="example.open" :trigger="example.trigger"
-                :host="entry.host" :demo-tasks="example.demoTasks" :fixture="fixtureOf(example.fixture)" :inert-actions="entry.inertActions"
+                :host="entry.host" :demo-tasks="example.demoTasks" :fixture="fixtureOf(example.fixture)" :scene="example.scene" :replay="example.replay" :inert-actions="entry.inertActions"
                 :stage="entry.stage" :opens="entry.opens" :theme="entry.theme" :ground="example.ground" :at="example.at" :slots="example.slots" :actions="example.actions" :viewport="viewport"
               />
             </li>
@@ -122,7 +122,7 @@
               <p class="text-xs text-muted">{{ example.label ?? example.state }}</p>
               <UiCatalogSample
                 :component="component" :sample-key="`${row.name}:state:${example.id}`" :state="example.state" :props="example.props" :slot-text="example.slot" :open="example.open" :trigger="example.trigger"
-                :host="entry.host" :demo-tasks="example.demoTasks" :fixture="fixtureOf(example.fixture)" :inert-actions="entry.inertActions"
+                :host="entry.host" :demo-tasks="example.demoTasks" :fixture="fixtureOf(example.fixture)" :scene="example.scene" :replay="example.replay" :inert-actions="entry.inertActions"
                 :stage="entry.stage" :opens="entry.opens" :theme="entry.theme" :ground="example.ground" :at="example.at" :slots="example.slots" :actions="example.actions" :viewport="viewport"
               />
             </li>

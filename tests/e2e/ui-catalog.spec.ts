@@ -342,6 +342,63 @@ test.describe('/ui overlays on a sample stage', () => {
   })
 })
 
+// #1155: the board's list items, the timebox nudge, the completion burst and the calendar render live on /ui
+test.describe('/ui samples that need the board host or a fixed date (#1155)', () => {
+  test('BoardColumnItem shows a card, a collapsed stack, an expanded stack header and a deleted-card gap', async ({ page }) => {
+    await openCatalog(page, 'c=BoardColumnItem')
+    const sample = (id: string) => page.locator(`[data-kd-sample="BoardColumnItem:variant:${id}"]`)
+    await expect(sample('card').locator('.task')).toBeVisible()
+    await expect(sample('stack').locator('.task-stack')).toBeVisible()
+    await expect(sample('stack-header').getByRole('button', { name: /schließen/ })).toBeVisible()
+    await expect(sample('gap').getByRole('button', { name: /Rückgängig/ })).toBeVisible()
+    await expect(page.getByTestId('catalog-sample-note')).toHaveCount(0)
+  })
+
+  test('TaskTimeboxNudge lays its layer over a fixture card; an answer ends it in the throwaway board only, and it asks again', async ({ page }) => {
+    await openCatalog(page, 'c=TaskTimeboxNudge')
+    const sample = page.locator('[data-kd-sample="TaskTimeboxNudge:variant:over-card"]')
+    const layer = sample.getByRole('group', { name: /Timebox/ })
+    await expect(layer).toBeVisible()
+    const [card, box] = [(await sample.locator('.task').boundingBox())!, (await layer.boundingBox())!]
+    expect(Math.abs(card.width - box.width)).toBeLessThanOrEqual(1)
+    expect(Math.abs(card.height - box.height)).toBeLessThanOrEqual(1)
+    const before = await page.evaluate(() => [window.localStorage.getItem('tasks-store'), window.localStorage.getItem('board-store')])
+    await layer.getByRole('button', { name: '15 min' }).click()
+    // the layer leaves with the answer and comes back after it: the sample can be tried out again, with another chip (the picked one is reset)
+    await expect(layer.getByRole('button', { name: '15 min' })).not.toHaveClass(/is-picked/)
+    await layer.getByRole('button', { name: '30 min' }).click()
+    await expect(layer.getByRole('button', { name: '60 min' })).toBeVisible()
+    await layer.getByRole('button', { name: '60 min' }).click()
+    await expect(layer.getByRole('button', { name: '15 min' })).toBeVisible()
+    expect(await page.evaluate(() => [window.localStorage.getItem('tasks-store'), window.localStorage.getItem('board-store')])).toEqual(before)
+    // the countdown is held: the layer is still there after its 8 s would have run out
+    await expect(layer.locator('.nudge__bar')).toHaveCSS('animation-play-state', 'paused')
+  })
+
+  test('TaskCompletionBurst plays over a fixture card and again on Replay; it is outside the fingerprint and inside the page', async ({ page }) => {
+    await openCatalog(page, 'c=TaskCompletionBurst')
+    const sample = page.locator('[data-kd-motion="TaskCompletionBurst:variant:replay"]')
+    await expect(sample.locator('.task')).toBeVisible()
+    await expect(page.locator('[data-kd-sample^="TaskCompletionBurst"]')).toHaveCount(0)
+    const first = await sample.locator('.completion-burst').elementHandle()
+    await sample.getByRole('button', { name: 'Replay' }).click()
+    // a new burst was mounted over the card (the old element is gone), clipped by its frame
+    await expect.poll(async () => first && (await first.evaluate(el => el.isConnected))).toBe(false)
+    await expect(sample.locator('.completion-burst__piece')).toHaveCount(40)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    await expect(sample.locator('[data-kd-scene-clip]')).toHaveCSS('overflow', 'clip')
+  })
+
+  test('UCalendar shows the fixed month of FIXTURE_NOW with a selected day, never the real today', async ({ page }) => {
+    await openCatalog(page, 'c=UCalendar')
+    const sample = page.locator('[data-kd-sample="UCalendar:variant:month"]')
+    await expect(sample).toContainText('November 2026')
+    await expect(sample.locator('[data-selected]')).toHaveCount(1)
+    await expect(sample.locator('[data-today]')).toHaveCount(0)
+    // no fixed sixth week (the entry's `fixedWeeks: false`): the days of the next month shown are its first week at most, so the real today never appears
+  })
+})
+
 test.describe('/ui style fingerprint', () => {
   test('the computed styles of every sample match tests/e2e/snapshots/ui-catalog/', async ({ page }, testInfo) => {
     // the one-page view: every sample of every entry, the whole theme of each library matrix
@@ -362,7 +419,9 @@ test.describe('/ui style fingerprint', () => {
         const staged = stage && (stage.querySelector<HTMLElement>('[data-kd-stage-portal] [data-slot="content"]') ?? stage.querySelector<HTMLElement>('[data-kd-stage-inline]')?.firstElementChild as HTMLElement | null)
         // A hosted sample (#77): the component sits inside the host's frame; the frame is not what the sample shows
         const frame = wrapper.querySelector<HTMLElement>('[data-kd-board-host]')
-        const element = stage ? staged ?? null : (frame ?? wrapper).firstElementChild as HTMLElement | null
+        // A scene (#1155): the layer over its card, never the frame around them
+        const layer = wrapper.querySelector<HTMLElement>('[data-kd-scene-layer]')?.firstElementChild as HTMLElement | null | undefined
+        const element = stage ? staged ?? null : layer ?? (frame ?? wrapper).firstElementChild as HTMLElement | null
         if (!element) throw new Error(`${key} rendered nothing`)
         if (key in result) duplicates.push(key)
         // A focus ring exists only while the element has focus

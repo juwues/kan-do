@@ -107,6 +107,40 @@ test.describe('/ui catalog shell', () => {
     await expect(nav.getByRole('button', { name: /^Action ?, holds the current page/ })).toHaveAttribute('aria-expanded', 'true')
   })
 
+  test('the overview counts the rows with a live sample and marks the rest on the tile and in the sidebar, never by colour alone (#1155)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/ui')
+    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    const line = page.locator('[data-kd-coverage]')
+    await expect(line).toHaveText(/^\d+ of \d+ with a live sample$/)
+    const [covered, total] = (await line.innerText()).match(/\d+/g)!.map(Number) as [number, number]
+    // every manifest row counts: a tile each, and the tiles without a live sample are the gap
+    await expect(page.locator('[data-kd-tile]')).toHaveCount(total)
+    await expect(page.locator('[data-kd-tile] [data-kd-no-sample-marker]')).toHaveCount(total - covered)
+    expect(covered).toBeGreaterThan(100)
+    expect(total - covered).toBeGreaterThan(0)
+
+    // a row without a live sample: a neutral skeleton of its kind with the words, a marker, and the accessible name says so
+    const board = page.locator('[data-kd-tile="Board"]')
+    await expect(board.locator('[data-kd-skeleton]')).toBeAttached()
+    await expect(board.locator('[data-kd-skeleton]')).toContainText('No live sample')
+    await expect(board.locator('[data-kd-preview]')).toHaveCount(0)
+    await expect(board.getByRole('link', { name: /^Board ?, no live sample$/ })).toBeAttached()
+    await expect(board.locator('.tile-preview')).not.toHaveText(/^(primitive|component|compound|block)$/)
+    // a row with a live sample has neither
+    const button = page.locator('[data-kd-tile="UButton"]')
+    await expect(button.locator('[data-kd-skeleton]')).toHaveCount(0)
+    await expect(button.getByRole('link', { name: 'UButton', exact: true })).toBeAttached()
+
+    // the sidebar names it too: the kept notes (Board and its neighbours) are marked, a component with a sample is not
+    const nav = page.getByRole('complementary').getByRole('navigation', { name: 'Catalog' })
+    await nav.getByRole('button', { name: /^Feature parts/ }).click()
+    await nav.getByRole('button', { name: /^Board/ }).click()
+    await expect(nav.getByRole('link', { name: /^ColumnDropZone ?, no live sample$/ })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'BoardColumnHeader', exact: true })).toBeVisible()
+    await expect(nav.locator('[data-kd-no-sample-marker]').first()).toBeVisible()
+  })
+
   test('an overlay tile shows the open overlay itself, pinned and cropped by the tile, never a word for it (#1154)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/ui?v=kit.overlay')
