@@ -17,7 +17,46 @@ async function expectNoBlockingAxe(page: Page) {
   expect(blocking.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => `${n.target.join(' ')} (${[...n.any, ...n.all, ...n.none].flatMap(c => c.relatedNodes ?? []).slice(0, 2).map(r => r.html.slice(0, 120)).join(' ; ')})`).join(' | ')}`)).toEqual([])
 }
 
+/** CPU throttle that matches CI's runner for the one-page view (`.claude/rules/ui-catalog.md` "Time to ready"). */
+const THROTTLE = 4
+/**
+ * The budget of the one-page view's own work until it is ready: script, layout and style recalculation of the main thread (CDP
+ * `Performance.getMetrics`) at that throttle. The wall time is not held, since it doubles under load: five idle runs on the final page of
+ * #1171 #1172 #1183 #1184 (2026-12-10) took 4.7-5.3 s, twelve beside five other workers 7.6-8.2 s (a full gate run 11 s). The work did not:
+ * idle 1838-2023 ms, loaded 2252-2445 ms. 3200 ms is 1.3x the loaded worst; idle, the page may grow by 70 % before it fails here, and
+ * the 10 s wait fails at about +110 %. A PR that fails it measured a real growth: profile it (ui-catalog.md), do not raise it.
+ */
+const READY_WORK_BUDGET_MS = 3200
+
 test.describe('/ui catalog shell', () => {
+  // #1183: the one-page view's time to ready grew with every sample PR (6.1 s, 8.6 s, 10.3 s) and went red on `main` only once it crossed
+  // the 10 s wait. This measures it at CI's speed and fails well under that wait, so the next growth shows in the PR that causes it.
+  // At a 4x CPU throttle (CI's ~10 s at the time, .claude/rules/ui-catalog.md). It holds the page's own work, not the wall time: that doubles on a loaded machine.
+  test('the one-page view is ready within its budget at CI-like speed (#1183)', async ({ page }) => {
+    test.setTimeout(60_000)
+    const client = await page.context().newCDPSession(page)
+    await client.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE })
+    await client.send('Performance.enable')
+    await page.goto('/ui?v=all')
+    // from the navigation's start to the flag, measured in the page: no round trip of the test runner in it
+    const ms = Math.round(await page.evaluate(() => new Promise<number>((resolve) => {
+      const ready = () => document.querySelector('[data-kd-catalog-ready]')
+      if (ready()) return resolve(performance.now())
+      const observer = new MutationObserver(() => {
+        if (ready()) {
+          observer.disconnect()
+          resolve(performance.now())
+        }
+      })
+      observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-kd-catalog-ready'] })
+    })))
+    const metrics = Object.fromEntries((await client.send('Performance.getMetrics')).metrics.map(metric => [metric.name, metric.value]))
+    const workMs = Math.round((metrics.ScriptDuration! + metrics.LayoutDuration! + metrics.RecalcStyleDuration!) * 1000)
+    test.info().annotations.push({ type: 'catalog-ready-ms', description: `${workMs} ms of work (budget ${READY_WORK_BUDGET_MS} ms), ready after ${ms} ms, throttle ${THROTTLE}x` })
+    console.log(`catalog-ready-ms ${ms} work-ms ${workMs} (script ${Math.round(metrics.ScriptDuration! * 1000)}, layout ${Math.round(metrics.LayoutDuration! * 1000)}, style ${Math.round(metrics.RecalcStyleDuration! * 1000)})`)
+    expect(workMs, `script, layout and style work until [data-kd-catalog-ready] of /ui?v=all at ${THROTTLE}x CPU throttle (ready after ${ms} ms; the wait is 10 s)`).toBeLessThan(READY_WORK_BUDGET_MS)
+  })
+
   test('lists the Tokens part from the real sources, each token with its value and definition', async ({ page }) => {
     // the one-page view holds every token group at once
     await page.goto('/ui?v=all')

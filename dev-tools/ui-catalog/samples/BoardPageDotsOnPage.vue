@@ -14,7 +14,7 @@
       <span class="page-dots-frame__card" />
       <span class="page-dots-frame__card" />
     </div>
-    <BoardPageDots v-bind="$attrs" />
+    <BoardPageDots v-bind="props" />
     <p class="page-dots-frame__caption">Phone only</p>
   </div>
 </template>
@@ -22,7 +22,10 @@
 <script setup lang="ts">
 import BoardPageDots from '~/components/board/BoardPageDots.vue'
 
-defineOptions({ name: 'UiCatalogBoardPageDotsOnPage', inheritAttrs: false })
+defineOptions({ name: 'UiCatalogBoardPageDotsOnPage' })
+
+/** The indicator's own props, handed on as they are. */
+const props = defineProps<{ page: number, offsetPx: number, live: boolean, count?: number }>()
 </script>
 
 <style scoped>
