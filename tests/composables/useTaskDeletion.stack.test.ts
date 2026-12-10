@@ -967,3 +967,99 @@ function permutations3(items: string[]): string[][] {
     ? [items]
     : items.flatMap((item, index) => permutations3([...items.slice(0, index), ...items.slice(index + 1)]).map(rest => [item, ...rest]))
 }
+
+describe('deleting a whole expanded stack while the same group stands in another lane (#1131 hardening)', () => {
+  // Lanes by priority, stacks by topic: "Design" stands expanded in both lanes of the one Offen list
+  let tasksStore: ReturnType<typeof useTasksStore>
+  let boardStore: ReturnType<typeof useBoardStore>
+  const slotOf = (id: string) => tasksStore.pendingDeletes[id]?.slot ?? closingGaps[id]?.slot
+
+  const items = () => {
+    const order = boardStore.columnByTaskStatus(TaskStatus.Open)!.taskOrder
+    return buildColumnItems({
+      tasks: [...tasksStore.tasks].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)),
+      groupKey: 'topic', expandedKeys: ['Design'], groupLabel: key => key, isMuted: () => false,
+      gaps: useDeletedGaps().gaps.value, laneKey: 'priority',
+    })
+  }
+  /** The board's DOM for these items: lane labels, unscoped header keys (as BoardColumnItem renders them), cards, gaps. */
+  function render(): void {
+    document.body.innerHTML = ''
+    const list = document.createElement('div')
+    for (const item of items()) {
+      const el = document.createElement('div')
+      if (item.kind === 'lane') el.dataset.testid = 'board-lane-label'
+      else if (item.kind === 'stack-header') { el.className = 'task-stack-header'; el.dataset.stackHeader = item.groupKey }
+      else if (item.kind === 'gap') el.dataset.gapId = item.gap.taskId
+      else if (item.kind === 'card') {
+        el.className = 'task-wrapper'
+        el.dataset.taskId = item.task.id
+        Object.defineProperty(el, 'offsetHeight', { value: 100 })
+      }
+      list.append(el)
+    }
+    document.body.append(list)
+  }
+  const withPriority = (task: Task, priority: number): Task => ({ ...task, priority }) as Task
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    localStorage.clear()
+    setActivePinia(createPinia())
+    tasksStore = useTasksStore()
+    boardStore = useBoardStore()
+    boardStore.setSingleSource('local')
+    boardStore.updateView('today', v => ({ ...v, stack: { enabled: true, key: 'topic' }, lanes: 'priority' }))
+    tasksStore.setTasks([
+      // the higher priority's lane comes first: u1, a1 and a2 stand in lane 1, above the other "Design" stack
+      withPriority(makeTask('u1'), 3), withPriority(makeTask('a1', 'Design'), 3), withPriority(makeTask('a2', 'Design'), 3),
+      makeTask('b1', 'Design'), makeTask('b2', 'Design'),
+    ])
+    boardStore.reconcileColumnsWithTasks(tasksStore.tasks)
+  })
+
+  afterEach(() => {
+    resetTaskDeletionState()
+    document.body.innerHTML = ''
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('groupHasNoHeaderOrStack looks at the card\'s own lane only', () => {
+    render()
+    const laneLabels = document.querySelectorAll('[data-testid="board-lane-label"]')
+    expect(laneLabels).toHaveLength(2)
+    expect(groupHasNoHeaderOrStack('Design', 'a1')).toBe(false)
+    // lane 1 without its header: the header of the same group in lane 2 does not count
+    document.querySelector('[data-stack-header="Design"]')!.remove()
+    expect(groupHasNoHeaderOrStack('Design', 'a1')).toBe(true)
+    expect(groupHasNoHeaderOrStack('Design', 'b1')).toBe(false)
+  })
+
+  it.each([[['a1', 'a2']], [['a2', 'a1']]])('deleting both members in lane 1 in the order %j keeps both gaps in place, not at the column end', (order) => {
+    const api = useTaskDeletion()
+    for (const id of order) {
+      render()
+      expect(api.deleteTaskWithUndo(id)).toBe(true)
+      vi.advanceTimersByTime(10)
+    }
+    expect(slotOf('a1')?.afterId).toBe('u1')
+    expect(slotOf('a2')?.afterId).toBe('a1')
+    const keys = items().map(item => item.key)
+    expect(keys.slice(0, 4)).toEqual([keys[0], 'u1', 'gap:a1', 'gap:a2'])
+    expect(keys.at(-1)).toBe('b2')
+  })
+
+  it('the gap under the same group\'s header in the other lane stays there when lane 1\'s group is gone', () => {
+    tasksStore.addTask(makeTask('b3', 'Design'))
+    boardStore.reconcileColumnsWithTasks(tasksStore.tasks)
+    const api = useTaskDeletion()
+    for (const id of ['b1', 'a1', 'a2']) {
+      render()
+      expect(api.deleteTaskWithUndo(id)).toBe(true)
+      vi.advanceTimersByTime(10)
+    }
+    expect(slotOf('b1')?.afterId).toBe(stackHeaderKey('Design'))
+    expect(items().map(item => item.key).slice(-4)).toEqual([stackHeaderKey('priority:1\u0000Design'), 'gap:b1', 'b2', 'b3'])
+  })
+})
