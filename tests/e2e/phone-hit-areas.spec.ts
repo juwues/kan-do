@@ -125,7 +125,8 @@ const SCREENS: Array<{ name: string, seed?: (context: BrowserContext) => Promise
       await expect(page.locator('.board')).toHaveCount(0)
       for (const tab of ['board', 'sources', 'manage'] as const) {
         await openSettings(page, tab)
-        const small = await undersizedControls(page, { exceptions: EXCEPTIONS })
+        // The page scrolls: a switch at the fold sits half under the floating nav bar at rest (#1141), so each control is measured in the middle of the screen
+        const small = await undersizedControls(page, { exceptions: EXCEPTIONS, scroll: true })
         if (process.env.HIT_SURVEY) console.log(`SURVEY settings ${tab}: ${JSON.stringify(small)}`)
         else expect(small, `settings ${tab}`).toEqual([])
       }
