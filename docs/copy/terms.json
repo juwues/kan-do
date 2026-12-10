@@ -1017,8 +1017,8 @@
   {
     "id": "time-tracking",
     "concept": "The task sheet row with the time spent against the timebox (#1130)",
-    "de": "Zeiterfassung",
-    "en": "time tracking",
+    "de": "Zeit",
+    "en": "time",
     "avoidDe": [],
     "avoidEn": [],
     "status": "proposed",
