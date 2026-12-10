@@ -1,2 +1,3 @@
-- status: Gefiltert nach Baustelle, 2 ausgeblendet
-- button "Filter entfernen"
+- paragraph: "Thema: Baustelle"
+- button "Filter „Thema“ entfernen"
+- status: 2 ausgeblendet

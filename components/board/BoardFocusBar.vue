@@ -2,14 +2,14 @@
 @component BoardFocusBar
 @kind compound
 @category layout
-@description What the board says while a filter of the view is on (#161, #1131): one pill "Gefiltert nach <names>, n ausgeblendet" with its ✕, which removes every filter of the place. Nothing at rest.
+@description What the board says while a filter of the view is on (#161, #1131): one pill per filtered property ("Thema: Baustelle oder Büro", "Priorität: Hoch"), each with its own ✕ that removes that property's filter, then "n ausgeblendet". Nothing at rest.
 @usage `<BoardFocusBar />` once in Board.vue, before the columns (desktop), and `<BoardFocusBar phone />` at the head of the active page of the phone board (#608); it reads `useBoardView`. The filters are picked in the view panel (BoardViewPanel).
-@avoid Not a filter toolbar and not where filters are picked: the pill is a status, its ✕ is the only control.
+@avoid Not a filter toolbar and not where filters are picked: the pills are a status, their ✕ the only controls.
 @responsibility
 - Desktop: a centred row at the top of the board in the flow; its height grows 0 → full over `--duration-slow` with the board's glide of the same filter change and shrinks over `--duration-base` (rule 82: the columns move with it, no one-frame jump; reduced motion: instant; it mounts open and the growth is scripted, so the glide reads the final layout, #1131)
 - Phone (#608, rule 85: only the app bar is fixed over a list): the bar is the first item of the active page's scroll container (`phone`), so it scrolls away with the list; nothing floats over the cards. Every page carries a bar (only the `active` one is exposed, the rest are inert and aria-hidden), so a page change mounts nothing mid-slide and the lists never jump; a bar opening on a scrolled page scrolls the list back to the top
-- Names: the picked topics, then the picked priority levels, joined as a list of the locale (Intl.ListFormat: "Angebote, Hoch und Niedrig")
-- The pill is a polite status region, so the hidden number is read out when it changes; ✕ is named "Filter entfernen"
+- One pill per property (#1131 round 2, the user's "one pill per property like Linear, in the current design"): Thema first, then Priorität; the values are a disjunction list of the locale (Intl.ListFormat: "Baustelle oder Büro"), since a card shows with any of them. Each ✕ is named for its property ("Filter „Thema“ entfernen") and clears only it; the last one closes the bar
+- Pills wrap onto a second line in a narrow column; "n ausgeblendet" follows them as quiet text and is a polite status region, so the number is read out when it changes
 - Task text (the topic names) is private: `data-private`
 -->
 <template>
@@ -22,15 +22,19 @@
     :data-testid="active ? 'focus-bar' : undefined"
     :inert="active ? undefined : true"
     :aria-hidden="active ? undefined : 'true'"
-  ><div class="board-focus-bar__inner"><div class="board-focus-bar__body">
-    <div class="board-focus-bar__pill" :data-testid="active ? 'focus-pill' : undefined">
-      <p class="board-focus-bar__text" role="status" aria-live="polite" :data-testid="active ? 'focus-pill-text' : undefined">
-        <i18n-t keypath="board.view.pill" scope="global">
-          <template #names><span class="board-focus-bar__topic" data-private>{{ shownNames }}</span></template>
-          <template #n>{{ shownHidden }}</template>
+  ><div class="board-focus-bar__inner"><div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-2 pb-1" :class="phone ? 'px-3' : 'px-4'">
+    <div
+      v-for="pill in shownPills"
+      :key="pill.property"
+      class="board-focus-bar__pill"
+      :data-testid="active ? `focus-pill-${pill.property}` : undefined"
+    >
+      <p class="board-focus-bar__text" :data-testid="active ? `focus-pill-text-${pill.property}` : undefined">
+        <i18n-t :keypath="pill.keypath" scope="global">
+          <template #values><span class="board-focus-bar__topic" :data-private="pill.property === 'topic' ? '' : undefined">{{ pill.values }}</span></template>
         </i18n-t>
       </p>
-      <UTooltip :text="t('board.view.clearFilters')" :disabled="isPhone">
+      <UTooltip :text="t(pill.clearKey)" :disabled="isPhone">
         <UButton
           icon="i-ph-x-bold"
           color="neutral"
@@ -38,12 +42,15 @@
           class="board-focus-bar__end"
           data-round="sm"
           data-fill="none"
-          :aria-label="t('board.view.clearFilters')"
-          :data-testid="active ? 'focus-end' : undefined"
-          @click="clearFilters"
+          :aria-label="t(pill.clearKey)"
+          :data-testid="active ? `focus-end-${pill.property}` : undefined"
+          @click="pill.clear"
         />
       </UTooltip>
     </div>
+    <p class="m-0 text-sm whitespace-nowrap text-muted" role="status" aria-live="polite" :data-testid="active ? 'focus-hidden' : undefined">
+      {{ t('board.view.hidden', { n: shownHidden }) }}
+    </p>
   </div></div></div>
 </template>
 
@@ -69,13 +76,31 @@ const rootEl = ref<HTMLElement | null>(null)
 
 const { t, locale } = useI18n()
 const isPhone = useIsPhone()
-const { filter, filterCount, hiddenCount, clearFilters } = useBoardView()
+const { filter, filterCount, hiddenCount, clearTopics, clearPriorities } = useBoardView()
 
 const showsPill = computed(() => filterCount.value > 0)
-/** The picked topics, then the picked levels high to low, as one list of the locale */
-const names = computed(() => {
-  const levels = [...filter.value.priorities].sort((a, b) => b - a).map(level => getPriorityLabel(level))
-  return new Intl.ListFormat(locale.value, { type: 'conjunction' }).format([...filter.value.topics, ...levels])
+
+interface FilterPill {
+  property: 'topic' | 'priority'
+  keypath: string
+  clearKey: string
+  /** The picked values as one "or" list of the locale ("Baustelle oder Büro"): a card shows with any of them */
+  values: string
+  clear: () => void
+}
+
+/** One pill per filtered property (#1131 round 2): Thema, then Priorität (levels high to low), each with its own ✕ */
+const pills = computed<FilterPill[]>(() => {
+  const list = (values: string[]) => new Intl.ListFormat(locale.value, { type: 'disjunction' }).format(values)
+  const out: FilterPill[] = []
+  if (filter.value.topics.length > 0) {
+    out.push({ property: 'topic', keypath: 'board.view.pillTopic', clearKey: 'board.view.clearTopic', values: list(filter.value.topics), clear: clearTopics })
+  }
+  if (filter.value.priorities.length > 0) {
+    const levels = [...filter.value.priorities].sort((a, b) => b - a).map(level => getPriorityLabel(level))
+    out.push({ property: 'priority', keypath: 'board.view.pillPriority', clearKey: 'board.view.clearPriority', values: list(levels), clear: clearPriorities })
+  }
+  return out
 })
 
 /**
@@ -89,11 +114,11 @@ const names = computed(() => {
  */
 const wanted = computed(() => showsPill.value)
 /** What the bar shows, kept while it shrinks away: its content must not vanish before the height has gone (#608) */
-const shownNames = ref(names.value)
+const shownPills = ref(pills.value)
 const shownHidden = ref(hiddenCount.value)
 watchEffect(() => {
   if (!wanted.value) return
-  shownNames.value = names.value
+  shownPills.value = pills.value
   shownHidden.value = hiddenCount.value
 })
 const mounted = ref(wanted.value)
@@ -157,14 +182,6 @@ onBeforeUnmount(() => clearTimeout(hideTimer))
   overflow: hidden;
 }
 
-/* The bar's own space (0.5rem above, 0.25rem below) sits inside the clipped box, so it grows and shrinks with the height */
-.board-focus-bar__body {
-  display: flex;
-  justify-content: center;
-  padding: 0.5rem 1rem 0.25rem;
-}
-
-
 /* The pill: the answer chip's primary wash, so it reads as the state of the control that made it */
 .board-focus-bar__pill {
   display: inline-flex;
@@ -172,7 +189,7 @@ onBeforeUnmount(() => clearTimeout(hideTimer))
   gap: 0.25rem;
   max-width: 100%;
   height: var(--field-h);
-    margin-block: 0.125rem;
+  margin-block: 0.125rem;
   padding: 0 0.25rem 0 0.75rem;
   border-radius: 9999px;
   background: var(--primary-wash);
@@ -195,8 +212,4 @@ onBeforeUnmount(() => clearTimeout(hideTimer))
 
 /* The round look is the button theme's `data-round="sm"` with `data-fill="none"` (#602) */
 
-/* Phone (#608): the first item of the page's list, in the flow like the cards (the page's own gutter is the inset) */
-.board-focus-bar.is-phone .board-focus-bar__body {
-  padding-inline: 0.75rem;
-}
 </style>

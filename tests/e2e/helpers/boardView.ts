@@ -1,7 +1,8 @@
 /**
  * @module boardView
  * @description E2E helpers for the board's view panel (#1131): the sliders icon beside ⋯ opens one panel (portalled to
- * <body>) with Filtern, Anzeigen and the link of Heute and Alle; a filter shows the pill above the columns. Helpers wait
+ * <body>) with Filtern, Anzeigen (Gruppieren and Karten stapeln, one segmented choice each) and the link of Heute and
+ * Alle; a filter shows one pill per filtered property above the columns. Helpers wait
  * on the panel, never on a guessed duration.
  */
 
@@ -48,18 +49,26 @@ export async function pickLanes(page: Page, key: 'off' | 'topic' | 'priority' | 
   await closeView(page)
 }
 
-/** Turns "Karten stapeln" of the place that shows on or off (the first stack key when none is set) and closes the panel. */
-export async function toggleStacking(page: Page): Promise<void> {
+/** Picks what "Karten stapeln" of the place that shows stacks by ("off" turns it off) and closes the panel. */
+export async function pickStacking(page: Page, key: 'off' | 'topic' | 'activity' | 'priority'): Promise<void> {
   const panel = await openView(page)
-  await panel.getByTestId('view-stack').click()
+  await panel.getByTestId(`view-stack-${key}`).click()
   await closeView(page)
 }
 
-/** The pill's text ("Gefiltert nach …, n ausgeblendet") */
-export const filterPillText = (page: Page): Locator => page.getByTestId('focus-pill-text')
+/** The texts of the filter pills, one per filtered property ("Thema: Baustelle oder Büro", "Priorität: Hoch") */
+export const filterPillTexts = (page: Page): Locator => page.locator('[data-testid^="focus-pill-text-"]')
 
-/** Removes every filter of the place through the pill's ✕ and waits until the pill is gone. */
+/** The quiet "n ausgeblendet" after the pills */
+export const filterHidden = (page: Page): Locator => page.getByTestId('focus-hidden')
+
+/** Removes every filter of the place through the pills' ✕, one property after another, and waits until the bar is gone. */
 export async function clearFilters(page: Page): Promise<void> {
-  await page.getByTestId('focus-end').click()
+  // Only the open bar's: a closing bar keeps its last pill while it shrinks (#608)
+  const ends = page.locator('[data-testid="focus-bar"].is-open [data-testid^="focus-end-"]')
+  for (let left = await ends.count(); left > 0; left--) {
+    await ends.first().click()
+    await expect(ends).toHaveCount(left - 1)
+  }
   await expect(page.getByTestId('focus-bar')).toHaveCount(0)
 }

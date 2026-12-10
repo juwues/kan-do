@@ -2,7 +2,7 @@
 @component BoardViewPanel
 @kind block
 @category navigation
-@description Content of the view popover behind the app bar's sliders icon (#1131): every view option of the board place that shows, in one panel: Filtern (topics and priorities), Anzeigen (Karten stapeln, Bahnen), then the link of Heute and Alle
+@description Content of the view popover behind the app bar's sliders icon (#1131): every view option of the board place that shows, in one panel: Filtern (topics and priorities, several at once), Anzeigen (Gruppieren and Karten stapeln, one choice each), then the link of Heute and Alle
 @usage Rendered inside the UPopover of BoardViewTrigger; reads `useBoardView`, `useBoardGrouping` and `useBoardViewLink`, no props
 @avoid Not the Mehr panel (MorePanel: pages and the day's actions) and not where the board says a filter is on (BoardFocusBar's pill).
 @responsibility
@@ -10,7 +10,8 @@
 - Filtern: topic chips and priority chips (ChoiceChip toggles with `aria-pressed`, several at once, the count of cards beside each); "Filter entfernen" in the heading row only while a filter is on. No topics on the board: no Thema group
 - More than 6 topics (D4): one Thema row with the picked value opens a sub page in the same panel (a back row "Thema", named "Zurück: Thema" so the name keeps the visible word, a check list of topics with counts); the back row gets focus on entry and returns focus to the Thema row
 - Never taller than the room above or below the icon: the panel scrolls inside the popover (a short or landscape phone)
-- Anzeigen: "Karten stapeln" (switch, with the stack-by chips under it, named "Stapeln nach"; their room is held on a phone, MorePanel's former row, #602) and Bahnen (one chip per offered key; Speicherort only with several storage locations), the label says where they apply on this place
+- Anzeigen (#1131 round 2): Gruppieren (the lanes: Aus, Thema, Aktivität, Priorität, Speicherort only with several storage locations) and Karten stapeln (Aus, then the stack keys), each one SegmentedChoice: one bar, one highlighted segment, "Aus" one of its options (no separate switch). Gruppieren comes first: stacks are built inside a group. Filters stay chips: several values at once. "Aus" of stacking keeps the stored key
+- Pattern: pick one of a few words → reused SegmentedChoice (`block`: the bar spans the panel, segments that do not fit wrap)
 - Link: a switch with a hint line (USwitch `description`), its label and hint say what linking does and what it means while on; the label is also its `aria-label` (reka reads a label's text once)
 - Every change applies to the place that shows (both while linked); the columns behind the open panel update at once
 - Task text (topic names) is private: `data-private`
@@ -125,58 +126,35 @@
       </section>
       <USeparator class="my-1" />
       <section :aria-labelledby="showHeadingId">
-        <SectionHeader :id="showHeadingId" tag="h2" size="label" class="px-2 pt-2">{{ t('board.view.showHeading') }}</SectionHeader>
-        <div class="space-y-4 p-2">
+        <div class="flex min-h-9 items-center px-2 pt-2">
+          <SectionHeader :id="showHeadingId" tag="h2" size="label" class="mb-0">{{ t('board.view.showHeading') }}</SectionHeader>
+        </div>
+        <div class="space-y-3 p-2">
           <div>
-            <UFormField>
-              <USwitch
-                :model-value="groupingEnabled"
-                :label="t('board.sync.stackCards')"
-                data-testid="view-stack"
-                @update:model-value="setGroupingEnabled"
-              />
-              <template #help>
-                <span class="text-xs max-md:text-body">{{ t('board.sync.stackHelp') }}</span>
-              </template>
-            </UFormField>
-            <!-- Aligned with MorePanel's former stacking row (#602, #610): on a phone the panel grows upward, so the chips' room is held while stacking is off and the switch stays under the finger; desktop opens the row in place -->
-            <UCollapsible :open="groupingEnabled || isPhone">
-              <template #content>
-                <div
-                  role="group"
-                  :aria-label="t('board.view.stackBy')"
-                  :inert="!groupingEnabled"
-                  class="flex flex-wrap gap-1.5 pt-3"
-                  :class="{ invisible: !groupingEnabled }"
-                  data-testid="view-stack-by"
-                >
-                  <ChoiceChip
-                    v-for="option in groupingOptions"
-                    :key="option.value"
-                    :picked="effectiveGroupKey === option.value"
-                    :aria-pressed="effectiveGroupKey === option.value"
-                    @click="setGroupingKey(option.value)"
-                  >
-                    {{ option.label }}
-                  </ChoiceChip>
-                </div>
-              </template>
-            </UCollapsible>
+            <p class="mb-1.5 text-xs text-muted" aria-hidden="true">{{ t('board.view.group') }}</p>
+            <SegmentedChoice
+              :model-value="laneKey"
+              :options="laneOptions"
+              :label="t('board.view.group')"
+              block
+              item-testid="view-lane"
+              data-testid="view-lanes"
+              @update:model-value="setLanes"
+            />
           </div>
           <div>
-            <p :id="lanesLabelId" class="mb-1.5 text-xs text-muted">{{ t(place === 'all' ? 'board.view.lanesAll' : 'board.view.lanesToday') }}</p>
-            <div role="group" :aria-labelledby="lanesLabelId" class="flex flex-wrap gap-1.5" data-testid="view-lanes">
-              <ChoiceChip
-                v-for="key in laneChoices"
-                :key="key"
-                :picked="laneKey === key"
-                :aria-pressed="laneKey === key"
-                :data-testid="`view-lane-${key}`"
-                @click="setLanes(key)"
-              >
-                {{ laneName(key) }}
-              </ChoiceChip>
-            </div>
+            <p class="mb-1.5 text-xs text-muted" aria-hidden="true">{{ t('board.sync.stackCards') }}</p>
+            <SegmentedChoice
+              :model-value="stackValue"
+              :options="stackOptions"
+              :label="t('board.sync.stackCards')"
+              :aria-describedby="stackHelpId"
+              block
+              item-testid="view-stack"
+              data-testid="view-stack-by"
+              @update:model-value="setStack"
+            />
+            <p :id="stackHelpId" class="mt-1.5 text-xs text-muted max-md:text-body">{{ t('board.sync.stackHelp') }}</p>
           </div>
         </div>
       </section>
@@ -200,14 +178,14 @@
 import { computed, nextTick, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ChoiceChip from '~/components/ui/ChoiceChip.vue'
+import SegmentedChoice from '~/components/ui/SegmentedChoice.vue'
 import SectionHeader from '~/components/ui/SectionHeader.vue'
 import { ICONS } from '~/lib/icons'
 import { TOPIC_CHIP_LIMIT, useBoardView } from '~/composables/useBoardView'
 import { useBoardViewLink } from '~/composables/useBoardViewLink'
 import { useBoardGrouping } from '~/composables/useBoardGrouping'
-import { useIsPhone } from '~/composables/useIsDesktop'
 import { getPriorityLabel } from '~/utils/taskStatusMappings'
-import type { LaneKey } from '~/types/boardGrouping'
+import type { GroupKey, LaneKey } from '~/types/boardGrouping'
 
 defineOptions({ name: 'BoardViewPanel' })
 
@@ -216,15 +194,14 @@ const filterHeadingId = useId()
 const showHeadingId = useId()
 const topicLabelId = useId()
 const priorityLabelId = useId()
-const lanesLabelId = useId()
+const stackHelpId = useId()
 
 const {
-  place, filter, filterCount, topicChoices, priorityChoices, laneChoices, laneKey,
+  filter, filterCount, topicChoices, priorityChoices, laneChoices, laneKey,
   toggleTopic, togglePriority, clearFilters, setLanes,
 } = useBoardView()
-const { groupingOptions, groupingEnabled, effectiveGroupKey, setGroupingEnabled, setGroupingKey } = useBoardGrouping()
+const { groupingOptions, groupingEnabled, effectiveGroupKey, setStacking } = useBoardGrouping()
 const { linked, otherName, setLinked } = useBoardViewLink()
-const isPhone = useIsPhone()
 /** The back row's name keeps its visible word (WCAG 2.5.3): "Zurück: Thema" */
 const backLabel = computed(() => `${t('common.back')}: ${t('board.view.topic')}`)
 const linkLabel = computed(() => (linked.value ? t('board.view.linkOn') : t('board.view.linkOff', { place: otherName.value })))
@@ -237,6 +214,18 @@ const LANE_NAMES: Record<LaneKey, string> = {
   source: 'board.view.laneSource',
 }
 const laneName = (key: LaneKey) => t(LANE_NAMES[key])
+const laneOptions = computed(() => laneChoices.value.map(key => ({ value: key, label: laneName(key) })))
+
+/** Stacking as one choice (#1131 round 2): "Aus" or the key it stacks by; "Aus" keeps the stored key */
+const STACK_OFF = 'off'
+const stackOptions = computed(() => [
+  { value: STACK_OFF, label: t('board.view.laneOff') },
+  ...groupingOptions.value.map(option => ({ value: option.value as string, label: option.label })),
+])
+const stackValue = computed(() => (groupingEnabled.value && effectiveGroupKey.value ? effectiveGroupKey.value : STACK_OFF))
+function setStack(value: string) {
+  setStacking(value === STACK_OFF ? null : (value as GroupKey))
+}
 
 /** The Thema row's value (D4): every topic, the one picked, or how many are picked */
 const topicValue = computed(() => {

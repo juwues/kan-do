@@ -92,6 +92,29 @@ describe('useBoardView', () => {
     expect(view.changed.value).toBe(false)
   })
 
+  it('each pill clears its own property: topics, then priorities, the other filter stays (round 2)', () => {
+    const view = useBoardView()
+    view.toggleTopic('Baustelle')
+    view.togglePriority(3)
+    view.clearTopics()
+    expect(view.filter.value).toEqual({ topics: [], priorities: [3] })
+    view.toggleTopic('Büro')
+    view.clearPriorities()
+    expect(view.filter.value).toEqual({ topics: ['Büro'], priorities: [] })
+    view.clearTopics()
+    expect(view.filterCount.value).toBe(0)
+    expect(boardStore.viewOf('today').filterDay).toBeNull()
+  })
+
+  it('stacking as one choice: a key turns it on, Aus turns it off and keeps the key (round 2)', () => {
+    const grouping = useBoardGrouping()
+    grouping.setStacking('activity')
+    expect(boardStore.viewOf('today').stack).toEqual({ enabled: true, key: 'activity' })
+    grouping.setStacking(null)
+    expect(boardStore.viewOf('today').stack).toEqual({ enabled: false, key: 'activity' })
+    expect(grouping.groupingEnabled.value).toBe(false)
+  })
+
   it('Heute and Alle keep their own view: a filter, stacking and lanes set on Alle leave Heute plain', () => {
     setCurrentBoardPath('/all')
     const view = useBoardView()

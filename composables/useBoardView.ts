@@ -3,7 +3,7 @@
  * @description The view of the board place that shows (#1131): what it filters (topics, priorities), how it stacks cards
  * and what its lanes split by, and the link of Heute and Alle. State lives in the board store (`views`, D6); this is the one
  * read and write side the view panel, the filter pill, the columns, stacks and the drag go through.
- * - Filters: several topics and several priorities; within one property any picked value shows a card, across the two all
+ * - Filters: several topics and several priorities (the board shows one pill per filtered property, each cleared on its own); within one property any picked value shows a card, across the two all
  *   must match. A card in Jetzt is never hidden. Filters end with the day they were set on (D3), stacking and lanes stay
  * - Counts (chips, hidden) cover the cards the place shows, Jetzt left out: on Heute Offen, Wartet and today's Erledigt, on
  *   "Alle" "Alle Aufgaben" and Offen (#354)
@@ -139,6 +139,16 @@ export function useBoardView() {
     changeFilter(() => ({ topics: [], priorities: [] }))
   }
 
+  /** Removes the topic filter only (its pill's ✕) */
+  function clearTopics() {
+    changeFilter((_topics, priorities) => ({ topics: [], priorities }))
+  }
+
+  /** Removes the priority filter only (its pill's ✕) */
+  function clearPriorities() {
+    changeFilter(topics => ({ topics, priorities: [] }))
+  }
+
   function setLanes(key: LaneKey) {
     void around(() => boardStore.updateView(place.value, current => ({ ...current, lanes: key })))
   }
@@ -151,6 +161,6 @@ export function useBoardView() {
   return {
     place, otherPlace, view, linked, filter, filterCount, laneChoices, laneKey, changed,
     topicChoices, priorityChoices, hiddenCount, passes, applyFilter, applyFilterOf,
-    toggleTopic, togglePriority, clearFilters, setLanes, unlink,
+    toggleTopic, togglePriority, clearFilters, clearTopics, clearPriorities, setLanes, unlink,
   }
 }

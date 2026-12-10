@@ -314,8 +314,8 @@ test.describe('board view (#161, kd#178, #1131)', () => {
     await gotoBoard(page)
     await expect(page.getByTestId('view-trigger')).toMatchAriaSnapshot({ name: 'view-trigger-rest-1280.aria.yml' })
     const panel = await openView(page)
-    await panel.getByTestId('view-stack').click()
-    await expect(panel.getByTestId('view-stack-by')).toBeVisible()
+    await panel.getByTestId('view-stack-topic').click()
+    await expect(panel.getByTestId('view-stack-topic')).toHaveAttribute('aria-checked', 'true')
     await expect(panel).toMatchAriaSnapshot({ name: 'view-panel-1280.aria.yml' })
   })
 

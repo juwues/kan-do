@@ -42,7 +42,7 @@ describe('splitIntoLanes', () => {
   })
 
   it('Speicherort is offered only with several storage locations, else it reads as no lanes', () => {
-    expect(laneChoices(false)).toEqual(['off', 'topic', 'priority', 'activity'])
+    expect(laneChoices(false)).toEqual(['off', 'topic', 'activity', 'priority'])
     expect(laneChoices(true)).toContain('source')
     expect(effectiveLaneKey('source', false)).toBe('off')
     expect(effectiveLaneKey('topic', false)).toBe('topic')

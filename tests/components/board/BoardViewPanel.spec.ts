@@ -1,6 +1,7 @@
 /**
- * The view panel (#1131): stacking lives here now, topic and priority chips toggle with their state announced, more than
- * 6 topics give way to a sub page, lanes say where they apply, and the link switch links with an undo toast.
+ * The view panel (#1131): topic and priority chips toggle with their state announced, more than 6 topics give way to a
+ * sub page, Gruppieren and Karten stapeln are one choice each with Aus among the options (round 2), and the link switch
+ * links with an undo toast.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
@@ -24,8 +25,6 @@ const stubs = {
   },
   USwitch: { props: ['modelValue', 'label', 'description'], emits: ['update:modelValue'], template: '<button role="switch" :aria-checked="modelValue" v-bind="$attrs" @click="$emit(\'update:modelValue\', !modelValue)">{{ label }} {{ description }}</button>' },
   UCheckbox: { props: ['modelValue'], emits: ['update:modelValue'], template: '<button role="checkbox" :aria-checked="modelValue" v-bind="$attrs" @click="$emit(\'update:modelValue\', !modelValue)"><slot name="label" /></button>' },
-  UFormField: { template: '<div><slot /></div>' },
-  UCollapsible: { props: ['open'], template: '<div><slot v-if="open" name="content" /></div>' },
   USeparator: true,
   UIcon: true,
 }
@@ -63,28 +62,36 @@ describe('BoardViewPanel (#1131)', () => {
     expect(useBoardStore().activeFilterOf('today')).toEqual({ topics: [], priorities: [] })
   })
 
-  it('Karten stapeln picks the first stack key, shows the "Stapeln nach" chips and changes this place only', async () => {
+  it('Karten stapeln is one choice with Aus as an option: a key turns it on, Aus turns it off and keeps the key; this place only', async () => {
     const w = render()
-    expect(w.find('[data-testid="view-stack-by"]').exists()).toBe(false)
-    await w.find('[data-testid="view-stack"]').trigger('click')
     const group = w.find('[data-testid="view-stack-by"]')
-    expect(group.attributes('aria-label')).toBe('Stapeln nach')
-    expect(group.findAll('button').map(c => c.text())).toEqual(['Thema', 'Aktivität', 'Priorität'])
-    await group.findAll('button')[2]!.trigger('click')
+    expect(group.attributes('role')).toBe('radiogroup')
+    expect(group.attributes('aria-label')).toBe('Karten stapeln')
+    expect(group.findAll('[role="radio"]').map(c => c.text())).toEqual(['Aus', 'Thema', 'Aktivität', 'Priorität'])
+    expect(w.find('[data-testid="view-stack-off"]').attributes('aria-checked')).toBe('true')
+    await w.find('[data-testid="view-stack-priority"]').trigger('click')
     expect(useBoardStore().viewOf('today').stack).toEqual({ enabled: true, key: 'priority' })
+    expect(w.find('[data-testid="view-stack-priority"]').attributes('aria-checked')).toBe('true')
     expect(useBoardStore().viewOf('all').stack.enabled).toBe(false)
+    await w.find('[data-testid="view-stack-off"]').trigger('click')
+    expect(useBoardStore().viewOf('today').stack).toEqual({ enabled: false, key: 'priority' })
+    expect(w.find('[data-testid="view-stack-off"]').attributes('aria-checked')).toBe('true')
   })
 
-  it('the lanes label names where they apply: Offen on Heute, both columns on Alle; no Speicherort on a one-source board', async () => {
+  it('Gruppieren is one choice named the same on both places, with no column suffix; no Speicherort on a one-source board', async () => {
     const w = render()
-    expect(w.text()).toContain('Bahnen in Offen')
+    const group = w.find('[data-testid="view-lanes"]')
+    expect(group.attributes('role')).toBe('radiogroup')
+    expect(group.attributes('aria-label')).toBe('Gruppieren')
+    expect(group.findAll('[role="radio"]').map(c => c.text())).toEqual(['Aus', 'Thema', 'Aktivität', 'Priorität'])
+    expect(w.text()).not.toContain('Bahnen')
     expect(w.find('[data-testid="view-lane-source"]').exists()).toBe(false)
     await w.find('[data-testid="view-lane-topic"]').trigger('click')
     expect(useBoardStore().viewOf('today').lanes).toBe('topic')
     setCurrentBoardPath('/all')
     await nextTick()
-    expect(w.text()).toContain('Bahnen in beiden Spalten')
-    expect(pressed(w, 'view-lane-off')).toEqual(['true'])
+    expect(w.find('[data-testid="view-lanes"]').attributes('aria-label')).toBe('Gruppieren')
+    expect(w.find('[data-testid="view-lane-off"]').attributes('aria-checked')).toBe('true')
   })
 
   it('with more than 6 topics a Thema row opens the sub page; its back row returns', async () => {
