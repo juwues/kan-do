@@ -91,6 +91,15 @@ describe('dropdown menu rows keep the phone floor (#336)', () => {
   })
 })
 
+describe('a picker row keeps the room of its check (#666, #1161)', () => {
+  // A pick moves the check to the new row while the list fades out: without the 20 x 20 px room (the `lg` check) both rows'
+  // labels change width in one frame, which the motion guard reads as a jump
+  it.each(['select', 'selectMenu'])('%s reserves the check box on every row', (key) => {
+    const trailing = themeBlock(key).match(/^\s*itemTrailing: '([^']+)'/m)?.[1] ?? ''
+    expect(trailing.split(' ')).toEqual(expect.arrayContaining(['min-w-5', 'min-h-5']))
+  })
+})
+
 describe('command palette rows keep the phone floor (#345)', () => {
   it('a row is 36 px from md up and at least 44 px below it, content centred below md', () => {
     // The rows' look is the `commandPalette` theme (#599), not a call-site `:ui`
