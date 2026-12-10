@@ -8,6 +8,7 @@
 - Sidebar navigation from 1024 px: the whole catalog as one tree (#1150), folding to an icon rail that stays folded on every catalog page; below 1024 px the same tree in a left drawer from the menu button, closed by a navigation
 - A search field with quick results under it (#1153); typing never changes the page, "Show all" opens the results page `?q=`
 - The viewport and sample-language switches are the kit `SegmentedChoice` at the right end of the top bar and apply to every sample (#1152); the viewport is in the address (`vp=mobile`) and every catalog link keeps it
+- The top bar is one step darker than the page (`--ui-color-neutral-300`, #1184): the `SegmentedChoice` track (`--ui-bg-muted`) is 1.47:1 against it (1.04:1 on the page ground), the bar's text 5.2:1 or more; a tool-page choice, not an app token
 - Replaces the hand-written `/styleguide`; chrome is English (epic decision D2), light only
 - Mounts the parts from `dev-tools/ui-catalog/`: nothing of the catalog sits in a folder shipped code imports from
 - `data-kd-ui-catalog` marks the page; the build-output test (tests/config/ui-catalog-build-output.test.ts) searches a production build for it
@@ -18,7 +19,8 @@
 -->
 <template>
   <div data-kd-ui-catalog class="px-safe min-h-dvh bg-page" :data-kd-catalog-ready="ready || undefined">
-    <header class="pt-safe sticky top-0 z-20 border-b border-default bg-page">
+    <!-- a step darker than the page (neutral 300): the SegmentedChoice track (`--ui-bg-muted`) and its picked chip read against it (#1184) -->
+    <header class="pt-safe sticky top-0 z-20 border-b border-accented bg-(--ui-color-neutral-300)">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 lg:h-14 lg:flex-nowrap lg:px-6">
         <UButton
           ref="menuButton"
