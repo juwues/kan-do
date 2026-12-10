@@ -178,6 +178,28 @@ describe('UiCatalogOverlayStage (#1154)', () => {
     field.focus()
     expect(document.activeElement).toBe(field)
   })
+
+  it('keeps a self-focus it hands back from the document: reka runs a page scan per open layer for every focusin that gets there (#1181)', async () => {
+    wrapper = mountStage()
+    await flushPromises()
+    const field = document.querySelector<HTMLInputElement>('[data-testid="field"]')!
+    const seen = vi.fn()
+    document.addEventListener('focusin', seen)
+    try {
+      field.focus()
+      expect(seen).not.toHaveBeenCalled()
+      expect(document.activeElement).not.toBe(field)
+
+      // a focus the user brought is no self-focus: it still reaches the document, as reka and the guard expect
+      field.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      field.focus()
+      expect(seen).toHaveBeenCalledTimes(1)
+      expect(document.activeElement).toBe(field)
+    }
+    finally {
+      document.removeEventListener('focusin', seen)
+    }
+  })
 })
 
 describe('activationTarget (#1154, D3)', () => {
