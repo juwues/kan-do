@@ -574,5 +574,21 @@ button[data-slot='base'].task-property-value[aria-haspopup='listbox']:focus-visi
     flex-wrap: nowrap;
     gap: 0.375rem;
   }
+
+  /* The offer's chips are small (#1130, test round 2): a side offer, not the answer of a flow. 28 px high with xs text; a phone keeps the 44 px touch floor (#592) and only gets the smaller text and padding. `--field-h` set here also sizes the "Eigene" field */
+  .task-time-tracking .task-time-tracking__chips {
+    --field-h: 1.75rem;
+  }
+
+  .task-time-tracking .task-time-tracking__chips .choice-chip {
+    padding-inline: 0.5rem;
+    font-size: var(--text-xs);
+  }
+
+  @media (--phone) {
+    .task-time-tracking .task-time-tracking__chips {
+      --field-h: 2.75rem;
+    }
+  }
 }
 

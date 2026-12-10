@@ -6,7 +6,7 @@
 @usage Used by TaskSheetDetail, the body of the detail route in the task sheet (/tasks/:id and /statistics/:id)
 @avoid Shared body of the task detail (board and statistics open the same sheet); not for the add form, which is TaskForm.
 @responsibility
-- Two panes (#1130, choice 1A; reverses the Details / Eigenschaften tabs of #870): the title row across (the status symbol, the title, the task menu; the close button of the shell beside it), the planned-days line or the carried-over question under the title, then the properties on the left, always visible, and on the right a pane with the tabs Teilaufgaben and Notiz only (`UTabs` link, "Switch a view in a page"), the footer line (TaskDetailMetadata: source, creation date and, for ad-hoc work, its badge, #886) under both. Desktop sheet (`TaskMorphShell`, fixed frame #870): one grid (`.task-sheet-panes--desk`, task-detail.css), two equal columns; the property column and the tab body each scroll on their own and show the soft edge shadow where they continue (`.task-scroll-cue`, #871). Drawer: one column, scrolled by the drawer: title, properties, the tabs (the list sticks to the top), the footer; the tab body keeps a minimum height (`min-h-64`) so a short tab does not lower the drawer. No tab at all (a preview without a note, a Reminders task without one): no pane
+- Two panes (#1130, choice 1A; reverses the Details / Eigenschaften tabs of #870): the title row across (the status symbol, the title, the task menu; the close button of the shell beside it), the carried-over question under the title, then the properties on the left, always visible, and on the right a pane with the tabs Teilaufgaben and Notiz only (`UTabs` link, "Switch a view in a page"), the footer line (TaskDetailMetadata: source, creation date, the planned-days line with its dots from day 2 and, for ad-hoc work, its badge, #886) under both. Desktop sheet (`TaskMorphShell`, fixed frame #870): one grid (`.task-sheet-panes--desk`, task-detail.css), two equal columns; the property column and the tab body each scroll on their own and show the soft edge shadow where they continue (`.task-scroll-cue`, #871). Drawer: one column, scrolled by the drawer: title, properties, the tabs (the list sticks to the top), the footer; the tab body keeps a minimum height (`min-h-64`) so a short tab does not lower the drawer. No tab at all (a preview without a note, a Reminders task without one): no pane
 - The pane opens on Teilaufgaben when the task has sub tasks, else on Notiz when it has a note, else on Teilaufgaben (D1); the tab is local state, chosen again with each task; a tab that goes away while open hands over to the other. Teilaufgaben (#940) only for a source with sub tasks (Local, Todoist, Notion once its sub-items are on; #949: also a Notion parent while the connection's sub-item choice is open, with NotionSubItemsQuestion and a dot on the tab), its tab shows done/total as an outline badge (read as "2 von 5 Teilaufgaben erledigt"); Notiz holds the note alone (TaskDetailNotes), its tab marks a note with a dot ("vorhanden" for assistive tech); a source that owns the text shows it only when there is a note. The inactive tab is not mounted: an open editor ends by its blur when the tab is left
 - Properties, in this order (#1130): Priorität, Thema, Aktivität, Zeiterfassung (TaskTimeTracking: time spent and timebox as one sentence with its own row, the timebox offer under it), "Erledigt am" on a done task, then the board's extra properties (TaskDetailCustomFields, one column). Label left of the value (TaskPropertyRow); no per-row icons, dividers or chips (kd#176); Zeiterfassung's 4 px line is the one bar on the sheet, still no ring
 - Status (#1130): TaskStatusSymbol before the title, the symbol only, a list of Offen, Jetzt, Wartet, Erledigt with symbol and name; picking moves the task through `useTaskStatusActions.changeStatus` (#795: four statuses)
@@ -15,7 +15,7 @@
 - Control alignment (#1130, kd#201): the status symbol, the menu and the close button are 36 px squares (44 px on a phone) on the title's first line (`--sheet-control-top`), the X in the middle of its button; the title block ends 96 px (`pe-24` worth) from the sheet's edge, so it never runs under the controls. The triage block sits below them, across both panes
 - Render the error state when the task is not found; handle inline updates and synchronization (every field edit goes through `useTaskSync().editTask`; time spent through the store's `setTimeSpent`, which also resolves an open "Zeit abziehen" question, #356)
 - Topic and activity pickers (TopicPropertyPicker): the topic mark before each option, no control inside an option; an edit mode in the picker's footer ("Bearbeiten" / "Fertig") lists one button row per option, and a row closes the picker and opens the shared TopicEditorHost under the property rows (#430, #431, #443); topics also get a "Themen verwalten" row. A source that owns the text (Reminders, #551) shows Thema and Aktivität as plain values and leaves an empty one out
-- Host the carried-over triage block and line (#99), both under the title (#846); a status change that ends the nudge closes the block and opens the line in place over `--duration-slow` (#610). "Unterteilen" (#948) opens Teilaufgaben and focuses its tab
+- Host the carried-over triage block (#99) under the title (#846) and the planned-days line "An {n} Tagen eingeplant" with its dots in the footer (#1130, user, test round 2: it left the title block); a status change that ends the nudge closes the block and the footer line appears. "Unterteilen" (#948) opens Teilaufgaben and focuses its tab
 - Done day (kd#131, agent-decided): a done task has the row "Erledigt am" after Zeiterfassung, the correction of a task marked done late, not part of completing: a DatePickerField without Löschen, limited to the days from the task's creation to today; picking a day goes through `useTaskSync.setCompletedDay`. A task whose connection holds no completion date says "Gilt nur in Kan-do." beside the value
 - The title's error line is not held open (#846; #594 held it): the lines under the title follow the title directly, and the rare error (an emptied title) opens its line while the field is being edited
 -->
@@ -59,18 +59,6 @@
           <UIcon :name="remindersHint.icon" class="size-4 shrink-0" aria-hidden="true" />
           {{ remindersHint.text }}
         </p>
-        <!-- The line opens in place when a status change ends the triage block (#610) -->
-        <UCollapsible :open="!isSmallerStep && !remindersHint && isCarryOverVisible && !isCarryOverNudgeDue">
-          <template #content>
-            <p
-              class="mt-1 flex items-center gap-2 text-sm text-muted"
-              data-testid="carry-over-line"
-            >
-              <TaskCarryOverDots :day="carryOverDay" decorative />
-              {{ t('task.carryOver.label', { n: carryOverDay }) }}
-            </p>
-          </template>
-        </UCollapsible>
       </div>
       <!-- Task menu (#705): beside the title on the drawer; on desktop absolutely left of the shell's close button, still after the title in the tab order. Planning for today lives here (#1130) -->
       <TaskSheetMenu
@@ -253,6 +241,7 @@
       :icon="sourceMetaOf(task.source).icon"
       :created-at="formatDate(task.createdAt)"
       :adhoc="task.isUnplanned === true"
+      :carry-over-day="isCarryOverVisible && !isCarryOverNudgeDue ? carryOverDay : undefined"
     />
   </div>
 </template>
@@ -296,7 +285,6 @@ import { useToday } from '~/composables/useToday';
 import TopicPropertyPicker from '~/components/task/TopicPropertyPicker.vue';
 import TopicEditorHost from '~/components/topic/TopicEditorHost.vue';
 import TaskCarryOverTriage from '~/components/task/TaskCarryOverTriage.vue';
-import TaskCarryOverDots from '~/components/task/TaskCarryOverDots.vue';
 import { useTaskCarryOver } from '~/composables/useCarryOver';
 import { deleteLabelKey, sourceCan, sourceTaskUrl } from '~/lib/taskSources';
 import { sourceMetaOf } from '~/utils/sourceMeta';

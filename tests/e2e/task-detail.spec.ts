@@ -1238,9 +1238,9 @@ for (const { name, viewport, touch, expected } of [
       // A value that opens a list (a select with a chevron), and the status symbol (#1130)
       await expect.poll(() => heightOf(page.getByRole('combobox', { name: /^Status:/ }))).toBe(expected)
       await expect.poll(() => heightOf(page.getByRole('button', { name: /^Priorität:/ }))).toBe(expected)
-      // A free value (text on a dotted rule) and the timebox offer's chips
+      // A free value (text on a dotted rule); the timebox offer's chips are small on desktop (28 px, #1130 test round 2), the 44 px touch floor holds on a phone (#592)
       await expect.poll(() => heightOf(page.getByRole('button', { name: /^Aufgewendete Zeit ändern:/ }))).toBe(expected)
-      await expect.poll(() => heightOf(page.getByRole('button', { name: '15 min' }))).toBe(expected)
+      await expect.poll(() => heightOf(page.getByRole('button', { name: '15 min' }))).toBe(touch ? expected : 28)
       // The offer is one row (D3): every chip shares the first chip's top
       const tops = await page.getByTestId('timebox-offer').getByRole('button').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
       expect(new Set(tops).size).toBe(1)
