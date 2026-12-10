@@ -21,7 +21,7 @@ export function isDevInstance(env: Record<string, string | undefined>): boolean 
 
 /**
  * Whether the dev-only pages are part of the build: any run whose NODE_ENV is not `production` (`nuxt dev`, tests; `nuxi prepare` and typecheck set it to production, so they omit the pages),
- * a production build with `KANDO_UI_CATALOG=1` (set by `scripts/e2e-server.mjs`, like `NOTION_STUB_ENABLED`), or the dev instance (`isDevInstance`).
+ * a production build with `KANDO_UI_CATALOG=1` (set by `scripts/e2e-server.mjs`, like `NOTION_STUB_ENABLED`, and by `scripts/workers-preview.mjs` for a `proto/*` preview build, #1158), or the dev instance (`isDevInstance`).
  */
 export function shouldShipDevPages(env: Record<string, string | undefined>): boolean {
   return env.NODE_ENV !== 'production' || env.KANDO_UI_CATALOG === '1' || isDevInstance(env)
