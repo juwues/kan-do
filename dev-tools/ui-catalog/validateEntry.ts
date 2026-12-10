@@ -2,7 +2,7 @@
  * Validation of a catalog entry (#66) against the manifest, used by tests/devtools/ui-catalog/entries.test.ts. Pure: it
  * returns the problems as text, so the test can also prove that a bad entry is caught.
  */
-import { CATALOG_DEMO_TASKS, CATALOG_GROUNDS, CATALOG_OPENS, CATALOG_STAGES, CATALOG_STATES, type CatalogEntry } from '~/catalog/types'
+import { CATALOG_DEMO_TASKS, CATALOG_GROUNDS, CATALOG_SCENES, CATALOG_OPENS, CATALOG_STAGES, CATALOG_STATES, type CatalogEntry } from '~/catalog/types'
 import { isI18nRef, type ManifestRow } from './catalogModel'
 
 /** Every i18n key an entry refers to (slots and props, nested). */
@@ -46,6 +46,13 @@ export function entryProblems(path: string, entry: CatalogEntry, manifest: Manif
   }
   for (const example of [...(entry.variants ?? []), ...entry.states]) {
     if (example.fixture && fixtureNames && !fixtureNames.includes(example.fixture)) problems.push(`example "${example.id}": no fixture "${example.fixture}" (dev-tools/ui-catalog/fixtures/${example.fixture}.ts)`)
+  }
+  for (const example of [...(entry.variants ?? []), ...entry.states]) {
+    if (example.scene && !(CATALOG_SCENES as readonly string[]).includes(example.scene)) problems.push(`example "${example.id}": unknown scene "${example.scene}" (${CATALOG_SCENES.join(', ')})`)
+    if (example.scene && !example.fixture) problems.push(`example "${example.id}": a scene takes its card from a fixture (\`{ task, layer }\`)`)
+    if (example.scene && entry.host !== 'board') problems.push(`example "${example.id}": a scene draws a TaskCard, which reads the stores: the entry needs \`host: 'board'\``)
+    if (example.replay && entry.host !== 'board') problems.push(`example "${example.id}": Replay mounts the board host again; the entry needs \`host: 'board'\``)
+    if (example.scene && entry.stage) problems.push(`example "${example.id}": a scene and a stage do not combine`)
   }
   problems.push(...stageProblems(entry, hasSamples))
   if (entry.screen && !entry.screen.startsWith('/')) problems.push('`screen` is a route of the app and starts with "/"')

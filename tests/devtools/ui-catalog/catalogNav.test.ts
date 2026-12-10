@@ -126,6 +126,13 @@ describe('navTree (#1150)', () => {
     expect(find(lists, 'Display').to).toEqual({ path: '/ui', query: { v: 'kit.display' } })
   })
 
+  it('marks the component rows without a live sample and no other row (#1155)', () => {
+    const lists = navTree(rows, parseView({}, rows), new Set(['TopicMark', 'Gadget'])) as Item[][]
+    const marked = flat(lists.flat()).filter(item => (item as { noSample?: boolean }).noSample).map(item => item.label)
+    expect(marked).toEqual(['TopicMark', 'Gadget'])
+    expect(flat(navTree(rows, parseView({}, rows)).flat() as Item[]).some(item => (item as { noSample?: boolean }).noSample)).toBe(false)
+  })
+
   it('the overview is the current page and opens the kit', () => {
     const lists = tree({})
     expect(current(lists)).toEqual([['Overview', 'page']])

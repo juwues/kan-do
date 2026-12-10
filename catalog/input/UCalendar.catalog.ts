@@ -1,8 +1,8 @@
 import type { CatalogEntry } from '../types'
 
 /**
- * No samples: the calendar draws the current month and highlights today, so its box and styles move with the date and
- * the style fingerprint would drift; DatePickerField (the one place it is used) shows it in its popover.
+ * A fixed month: the month of `FIXTURE_NOW` (November 2026, in the past) with a selected day (fixture `calendarMonth`), so the calendar never marks the real
+ * today (no fixed sixth week: the days of the next month shown are its 1st to 6th at most) and its style fingerprint does not drift with the date. DatePickerField (the one place it is used) shows it in its popover.
  */
 export default {
   component: 'UCalendar',
@@ -14,6 +14,8 @@ export default {
   avoid: 'Not a standalone page element and not for a date typed as text (UInput); a new date field is a DatePickerField.',
   alternatives: ['DatePickerField'],
   theme: 'calendar',
-  sampleNote: 'it draws the current month and marks today, so its styles move with the date; DatePickerField shows it in its popover (task-detail.spec.ts exercises it).',
+  variants: [
+    { id: 'month', label: 'a fixed month with a selected day', fixture: 'calendarMonth', props: { size: 'md', fixedWeeks: false } },
+  ],
   states: [],
 } satisfies CatalogEntry
