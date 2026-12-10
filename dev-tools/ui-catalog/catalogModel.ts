@@ -27,14 +27,14 @@ export interface ManifestRow {
   usedValues?: Record<string, string[]>
 }
 
-/** Display titles of the sections, in page order (epic #58 D2; the page chrome is English, these are the app's own names for the groups). */
+/** Display titles of the sections, in page order (epic #58 D2: the page chrome is English, the group titles too, #1150). */
 export const CATEGORY_TITLES: Record<CatalogCategory, string> = {
-  'input': 'Eingabe',
-  'action': 'Aktion',
+  'input': 'Input',
+  'action': 'Action',
   'navigation': 'Navigation',
   'feedback': 'Feedback',
   'overlay': 'Overlay',
-  'display': 'Darstellung',
+  'display': 'Display',
   'layout': 'Layout',
 }
 

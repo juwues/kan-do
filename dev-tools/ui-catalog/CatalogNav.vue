@@ -1,68 +1,84 @@
 <!--
 @component UiCatalogNav
-@description The navigation of `/ui` (kd#127): Overview, the token groups, the kit by category and the feature parts by area, each with its count.
-@usage <UiCatalogNav :manifest="manifest" :view="view" /> in the sidebar of `pages/ui.vue` (and in its menu on a phone)
+@description The navigation of `/ui` (#1150, kd#127): the whole catalog as one tree, Overview, Tokens ▸ sections, Kit ▸ category ▸ components, Feature parts ▸ area ▸ components, then "Everything on one page".
+@usage <UiCatalogNav :manifest="manifest" :view="view" :collapsed="collapsed" /> in the sidebar of `pages/ui.vue` and in its phone drawer
 @responsibility
-- List what the page holds from the manifest and the token sections, never a typed list of components
-- The token groups unfold only inside the Tokens view (twelve links that would push the kit off a laptop screen); kit and feature parts are always listed
-- Mark the current view (`aria-current="page"`); the page of a component marks the group it sits in
-- Links are plain router links to `/ui?v=...`, so every view has an address and the back button works
+- List what the page holds from the manifest and the token sections (`navTree` in catalogNav.ts), never a typed list of components
+- The branch of the current page is open on load; the current page carries the fill and `aria-current="page"`, the group and tier that hold it a stronger title and a screen-reader note (a disclosure button cannot carry `aria-current`); in the icon rail the tier that holds it carries the fill; a "Results: …" place on top while the full search results show (#1153), then the only current one
+- The current page's fill is the solid neutral marker (`bg-inverted`), never green (The One Lamp Rule) and never the faint light fill of the library, which reads as nothing on the paper (#1150)
+- A tier or group row is a disclosure button (a link with a folding chevron inside fails axe `aria-allowed-attr`); its view is one step away (breadcrumb, overview headings, "All token groups"); collapsed to an icon rail, a tier opens its groups as a popover of links and a link shows its name as a tooltip
+- Rows are 32 px on a desktop and 44 px below 1024 px, where the tree is the phone drawer (DESIGN.md touch floor)
+- Links are plain router links to `/ui?…`, so every view has an address and the back button works; each is at least 24 px high
+- Pattern: navigate between the catalog's places, aligned with the Nuxt UI dashboard template (vertical UNavigationMenu, nested children, tooltip and popover when collapsed)
 - Chrome of the dev tool: English, light only
 -->
 <template>
-  <nav aria-label="Catalog" class="space-y-5 text-sm">
-    <ul class="space-y-0.5">
-      <li><NuxtLink :to="{ path: '/ui' }" :class="linkClass(current === '')" :aria-current="current === '' ? 'page' : undefined">Overview</NuxtLink></li>
-    </ul>
-    <div v-for="section in sections" :key="section.id" class="space-y-1">
-      <NuxtLink :to="{ path: '/ui', query: { v: section.id } }" class="flex min-h-6 items-center px-2 text-xs font-medium text-muted hover:text-default" :aria-current="current === section.id ? 'page' : undefined">
-        {{ section.title }}
-      </NuxtLink>
-      <ul v-if="section.open" class="space-y-0.5">
-        <li v-for="item in section.items" :key="item.id">
-          <NuxtLink :to="{ path: '/ui', query: { v: item.id } }" :class="linkClass(current === item.id)" :aria-current="current === item.id ? 'page' : undefined">
-            <span class="min-w-0 truncate">{{ item.title }}</span>
-            <span v-if="item.count !== undefined" class="text-xs" :class="current === item.id ? 'text-inverted' : 'text-muted'">{{ item.count }}</span>
-          </NuxtLink>
-        </li>
-      </ul>
-    </div>
-    <ul class="space-y-0.5 border-t border-default pt-3">
-      <li><NuxtLink :to="{ path: '/ui', query: { v: 'all' } }" :class="linkClass(current === 'all')" :aria-current="current === 'all' ? 'page' : undefined">Everything on one page</NuxtLink></li>
-    </ul>
+  <nav aria-label="Catalog">
+    <UNavigationMenu
+      :key="openKey"
+      orientation="vertical"
+      color="neutral"
+      variant="pill"
+      :collapsed="collapsed"
+      :items="items"
+      tooltip
+      popover
+      :ui="{ link: 'min-h-8 max-lg:min-h-11', childLink: 'min-h-8 max-lg:min-h-11', separator: 'my-2' }"
+    >
+      <template #item-label="{ item }">
+        {{ item.label }}<span v-if="holds(item)" class="sr-only">, holds the current page</span>
+      </template>
+    </UNavigationMenu>
   </nav>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { TOKEN_SECTIONS, groupOfRow, kitGroups, partGroups, viewQuery, type CatalogView } from './catalogNav'
+import type { NavigationMenuItem } from '@nuxt/ui'
+import { NAV_HOLDS_CURRENT, groupOfRow, navTree, type CatalogView } from './catalogNav'
 import type { ManifestRow } from './catalogModel'
 
 defineOptions({ name: 'UiCatalogNav' })
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   manifest: ManifestRow[]
   view: CatalogView
-}>()
+  /** The icon rail of the sidebar. */
+  collapsed?: boolean
+}>(), { collapsed: false })
 
-/** The `v` value of the current view; a component's page counts as its group. */
-const current = computed(() => {
-  if (props.view.kind === 'component') {
-    const name = props.view.name
-    const row = props.manifest.find(candidate => candidate.name === name)
-    return row ? groupOfRow(row).id : ''
+/** The current page: a solid neutral fill, its icon and chevron in the same inverted text. */
+const PAGE_UI = { linkLeadingIcon: 'text-inverted', linkTrailingIcon: 'text-inverted' }
+const PAGE_CLASS = 'text-inverted before:bg-inverted hover:before:bg-inverted'
+
+const holds = (item: NavigationMenuItem) => typeof item.class === 'string' && item.class.split(' ').includes(NAV_HOLDS_CURRENT)
+
+function dress(item: NavigationMenuItem, top = false): NavigationMenuItem {
+  const children = item.children?.map(child => dress(child))
+  const mono = item.to && typeof item.to === 'object' && 'query' in item.to && (item.to.query as Record<string, string>).c ? 'font-mono' : ''
+  // the icon rail shows only the four tiers: the one that holds the page carries the fill there, or the rail says nowhere where one is
+  const page = item['aria-current'] === 'page' || (props.collapsed && top && holds(item))
+  return {
+    ...item,
+    class: [item.class, mono, page ? PAGE_CLASS : ''].filter(Boolean).join(' ') || undefined,
+    ...(page ? { ui: PAGE_UI } : {}),
+    ...(item.badge !== undefined ? { badge: { label: String(item.badge), color: 'neutral' as const, variant: page ? 'solid' as const : 'soft' as const } } : {}),
+    ...(children ? { children } : {}),
   }
-  return viewQuery(props.view).v ?? ''
+}
+
+const items = computed(() => navTree(props.manifest, props.view).map(list => list.map(item => dress(item, true))))
+
+/** Re-mount when the page moves to another group or tier, so the branch of the new page opens by itself; inside one group the folds stay as the user left them. */
+const openKey = computed(() => {
+  const view = props.view
+  if (view.kind === 'component') {
+    const row = props.manifest.find(candidate => candidate.name === view.name)
+    return row ? groupOfRow(row).id : view.kind
+  }
+  if (view.kind === 'tokens') return 'tokens'
+  if (view.kind === 'kit') return view.category ? `kit.${view.category}` : 'kit'
+  if (view.kind === 'parts') return view.area ? `parts.${view.area}` : 'parts'
+  return view.kind
 })
-
-const sections = computed(() => [
-  { id: 'tokens', title: 'Tokens', open: current.value.startsWith('tokens'), items: TOKEN_SECTIONS.map(section => ({ id: `tokens.${section.id}`, title: section.title, count: undefined as number | undefined })) },
-  { id: 'kit', title: 'Kit', open: true, items: kitGroups(props.manifest).map(group => ({ id: group.id, title: group.title, count: group.rows.length })) },
-  { id: 'parts', title: 'Feature parts', open: true, items: partGroups(props.manifest).map(group => ({ id: group.id, title: group.title, count: group.rows.length })) },
-])
-
-const linkClass = (active: boolean) => [
-  'flex min-h-7 items-center justify-between gap-2 rounded-md px-2 py-1 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
-  active ? 'bg-inverted text-inverted' : 'text-default hover:bg-elevated',
-]
 </script>

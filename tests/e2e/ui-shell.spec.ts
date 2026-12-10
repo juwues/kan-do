@@ -68,16 +68,62 @@ test.describe('/ui catalog shell', () => {
     // a tile repeats a sample as a picture: none of them is a fingerprinted sample
     await expect(page.locator('[data-kd-sample]')).toHaveCount(0)
     await expect(page.locator('[data-kd-tile="UButton"] [data-kd-preview]')).toHaveCount(1)
+    // a white card with a white preview at full scale (#1151): a chip at 75 % was hard to read
+    const preview = page.locator('[data-kd-tile="UButton"] .tile-preview > div')
+    await expect(preview).toHaveCSS('transform', 'none')
+    await expect(page.locator('[data-kd-tile="UButton"] .tile-preview')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
 
+    // #1150: the tree lists every group and every component; the overview opens the kit
     const nav = page.getByRole('complementary').getByRole('navigation', { name: 'Catalog' })
-    const link = nav.getByRole('link', { name: /^Aktion/ })
-    await link.focus()
+    await expect(nav.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    const group = nav.getByRole('button', { name: /^Action/ })
+    await expect(group).toHaveAttribute('aria-expanded', 'false')
+    await group.focus()
     await page.keyboard.press('Enter')
+    await expect(group).toHaveAttribute('aria-expanded', 'true')
+    const item = nav.getByRole('link', { name: 'UButton', exact: true })
+    await item.focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/c=UButton/)
+    await expect(page.getByRole('heading', { level: 2, name: 'UButton' })).toBeFocused()
+    // the component is the page; its group and tier hold it (a disclosure button says so in its name)
+    await expect(item).toHaveAttribute('aria-current', 'page')
+    await expect(nav.locator('[aria-current="page"]')).toHaveCount(1)
+    await expect(nav.getByRole('button', { name: /^Action ?, holds the current page/ })).toBeVisible()
+    await expect(nav.getByRole('button', { name: /^Kit ?, holds the current page/ })).toBeVisible()
+    // the group's own view is one step away
+    await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Action' }).click()
     await expect(page).toHaveURL(/v=kit\.action/)
-    await expect(link).toHaveAttribute('aria-current', 'page')
-    await expect(page.getByRole('heading', { level: 2, name: 'Kit: Aktion' })).toBeFocused()
+    await expect(page.getByRole('heading', { level: 2, name: 'Kit: Action' })).toBeFocused()
     await expect(page.locator('[data-kd-tile="UButton"]')).toBeVisible()
     await expect(page.locator('[data-kd-tile="UInput"]')).toHaveCount(0)
+    await expect(nav.getByRole('button', { name: /^Action ?, holds the current page/ })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  test('a component page opens its branch on load; the sidebar folds to a rail and stays folded on the next page (#1150)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/ui?c=StatsTile')
+    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    const sidebar = page.getByRole('complementary')
+    const nav = sidebar.getByRole('navigation', { name: 'Catalog' })
+    await expect(nav.getByRole('link', { name: 'StatsTile', exact: true })).toHaveAttribute('aria-current', 'page')
+    await expect(nav.getByRole('button', { name: /^Statistics ?, holds the current page/ })).toHaveAttribute('aria-expanded', 'true')
+    await expect(nav.getByRole('button', { name: /^Feature parts ?, holds the current page/ })).toHaveAttribute('aria-expanded', 'true')
+    // English group titles, never a folder name
+    await expect(nav.getByRole('button', { name: /^Now window/ })).toBeVisible()
+    await expect(nav.getByRole('button', { name: /^Legal/ })).toBeVisible()
+
+    const fold = sidebar.getByRole('button', { name: 'Collapse sidebar' })
+    await expect(fold).toHaveAttribute('aria-expanded', 'true')
+    await fold.click()
+    const unfold = sidebar.getByRole('button', { name: 'Expand sidebar' })
+    await expect(unfold).toHaveAttribute('aria-expanded', 'false')
+    expect((await sidebar.boundingBox())!.width).toBeLessThanOrEqual(48)
+    await page.getByRole('navigation', { name: 'Neighbours' }).getByRole('link').first().click()
+    await expect(page).not.toHaveURL(/c=StatsTile/)
+    await expect(unfold).toBeVisible()
+    await unfold.click()
+    await expect(nav.getByRole('button', { name: /^Statistics/ })).toBeVisible()
   })
 
   test('a tile opens the page of its component; the breadcrumb and the back button lead back (kd#127)', async ({ page }) => {
@@ -87,37 +133,111 @@ test.describe('/ui catalog shell', () => {
     await expect(page).toHaveURL(/c=UButton/)
     await expect(page.getByRole('heading', { level: 2, name: 'UButton' })).toBeFocused()
     await expect(page.locator('#component-UButton')).toContainText('The one button of the app')
-    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Aktion' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Action' })).toBeVisible()
     await page.goBack()
     await expect(page).toHaveURL(/v=kit\.action/)
     await expect(page.locator('[data-kd-tile="UButton"]')).toBeVisible()
   })
 
-  test('the search filters the tiles of both tiers and says so when nothing matches (kd#127)', async ({ page }) => {
-    await page.goto('/ui')
+  test('quick results at the field never change the page; arrows and Enter open a hit, Esc closes, `/` focuses (#1153)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/ui?c=UButton')
     await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
-    const search = page.getByRole('searchbox', { name: 'Search components' })
-    await search.fill('stats ring')
-    // both tiers: StatsRing is kit, StatsEstimateRing a statistics part
-    await expect(page.locator('[data-kd-tile="StatsRing"]')).toBeVisible()
-    await expect(page.locator('[data-kd-tile="StatsEstimateRing"]')).toBeVisible()
-    await expect(page.locator('[data-kd-tile="UButton"]')).toHaveCount(0)
-    expect(await page.locator('[data-kd-tile]').count()).toBeLessThan(10)
+    const search = page.getByRole('combobox', { name: 'Search components and tokens' })
+    const panel = page.getByRole('listbox', { name: 'Search results' })
+    await page.locator('body').press('/')
+    await expect(search).toBeFocused()
+    await page.keyboard.type('stats ring')
+    await expect(panel).toBeVisible()
+    await expect(search).toHaveAttribute('aria-expanded', 'true')
+    // both tiers: StatsRing is kit, StatsEstimateRing a statistics part; the page under the panel stays
+    await expect(panel.getByRole('group', { name: 'Kit' }).getByRole('option', { name: /StatsRing/ })).toBeVisible()
+    await expect(panel.getByRole('group', { name: 'Feature parts' }).getByRole('option', { name: /StatsEstimateRing/ })).toBeVisible()
+    await expect(page).toHaveURL(/c=UButton/)
+    await expect(page.locator('#component-UButton')).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+    await expect(search).toHaveAttribute('aria-expanded', 'false')
+    await page.keyboard.press('ArrowDown')
+    await expect(panel).toBeVisible()
+    // ArrowDown moved past the first hit: the second is the highlighted option, Enter opens it
+    const second = panel.getByRole('option').nth(1)
+    await expect(second).toHaveAttribute('aria-selected', 'true')
+    await expect(search).toHaveAttribute('aria-activedescendant', (await second.getAttribute('id'))!)
+    const picked = (await second.locator('span').first().textContent())!.trim()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(new RegExp(`c=${picked}(&|$)`))
+    await expect(panel).toBeHidden()
+
+    // a click outside closes it; nothing matched says so
     await search.fill('zzzz')
-    await expect(page.getByText('Nothing matches.')).toBeVisible()
-    await search.fill('')
-    await expect(page.getByRole('heading', { level: 2, name: 'Overview' })).toBeVisible()
+    await expect(panel.getByText('Nothing matches “zzzz”.')).toBeVisible()
+    await page.mouse.click(1200, 600)
+    await expect(panel).toBeHidden()
   })
 
-  test('on a phone the navigation sits in a menu that closes after a choice (kd#127)', async ({ page }) => {
+  test('"Show all" opens the results page: its own address, the only marked place, reload and Back work; a token name finds its group (#1153)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/ui?c=UButton')
+    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    const search = page.getByRole('combobox', { name: 'Search components and tokens' })
+    await search.fill('menu')
+    const showAll = page.getByRole('option', { name: /^Show all \d+ results for “menu”/ })
+    await showAll.click()
+    await expect(page).toHaveURL(/q=menu/)
+    await expect(page.getByRole('heading', { level: 2, name: 'Results: menu' })).toBeFocused()
+    await expect(page.locator('[data-kd-tile="UDropdownMenu"]')).toBeVisible()
+    await expect(search).toHaveValue('menu')
+    const nav = page.getByRole('complementary').getByRole('navigation', { name: 'Catalog' })
+    await expect(nav.locator('[aria-current]')).toHaveCount(1)
+    await expect(nav.getByRole('link', { name: 'Results: menu' })).toHaveAttribute('aria-current', 'page')
+
+    await page.reload()
+    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expect(page.getByRole('heading', { level: 2, name: 'Results: menu' })).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL(/c=UButton/)
+    await expect(page.locator('#component-UButton')).toBeVisible()
+
+    // a token name finds the section that lists it
+    await search.fill('--ui-bg-muted')
+    await expect(page.getByRole('listbox', { name: 'Search results' }).getByRole('group', { name: 'Tokens' }).getByRole('option', { name: /Surfaces and colour tokens/ })).toBeVisible()
+    await page.goto('/ui?q=zzzz')
+    await expect(page.getByRole('main').getByText('Nothing matches “zzzz”.')).toBeVisible()
+  })
+
+  test('on a phone the tree opens in a drawer from the menu button, closes after a choice and hands the focus back (#1150)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/ui')
     await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
     await expect(page.getByRole('complementary')).toBeHidden()
-    await page.getByText('Menu', { exact: true }).click()
-    await page.getByRole('banner').getByRole('navigation', { name: 'Catalog' }).getByRole('link', { name: /^Statistics/ }).click()
-    await expect(page).toHaveURL(/v=parts\.statistics/)
-    await expect(page.getByRole('banner').getByRole('navigation', { name: 'Catalog' })).toBeHidden()
+    // the search placeholder fits the phone field (#1153 known issue: it was cut)
+    const search = page.getByRole('combobox', { name: 'Search components and tokens' })
+    expect(await search.evaluate((el: HTMLInputElement) => {
+      const probe = document.createElement('span')
+      probe.style.font = getComputedStyle(el).font
+      probe.textContent = el.placeholder
+      document.body.append(probe)
+      const fits = probe.getBoundingClientRect().width <= el.clientWidth
+      probe.remove()
+      return fits
+    })).toBe(true)
+    const menu = page.getByRole('button', { name: 'Open navigation' })
+    await menu.click()
+    const drawer = page.getByRole('dialog', { name: 'UI catalog' })
+    const tree = drawer.getByRole('navigation', { name: 'Catalog' })
+    await tree.getByRole('button', { name: /^Feature parts/ }).click()
+    await tree.getByRole('button', { name: /^Statistics/ }).click()
+    await tree.getByRole('link', { name: 'StatsTile', exact: true }).click()
+    await expect(page).toHaveURL(/c=StatsTile/)
+    await expect(drawer).toBeHidden()
+    await expect(menu).toBeFocused()
+    // opened again, the branch of the page is open and the page is marked
+    await menu.click()
+    await expect(tree.getByRole('link', { name: 'StatsTile', exact: true })).toHaveAttribute('aria-current', 'page')
+    await tree.getByRole('link', { name: 'Overview' }).click()
+    await expect(drawer).toBeHidden()
     await expect(page.locator('[data-kd-tile="StatsTile"]')).toBeVisible()
   })
 
@@ -135,7 +255,7 @@ test.describe('/ui catalog shell', () => {
         await page.goto(url)
         await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
         // resolved colours are read after mount: wait for the first role ramp to paint
-        if (view === 'tokens') await expect(page.locator('#tokens-roles ~ ul li ul li').first()).toBeVisible()
+        if (view === 'tokens') await expect(page.locator('#tokens-roles ~ div ul li ul li').first()).toBeVisible()
         // The samples and tile previews are the app's own components (judged by a11y.spec.ts); the chrome of the page is held to AA
         const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).exclude('[data-kd-sample]').exclude('[data-kd-preview]').analyze()
         const blocking = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
@@ -187,6 +307,13 @@ test.describe('/ui catalog shell', () => {
           const x = box.x + box.width / 2
           const y = box.y + box.height / 2
           if (box.width === 0 || x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) return []
+          // a link scrolled out of its own scroll box (the sidebar tree) is clipped, not covered
+          for (let box2 = link.parentElement; box2; box2 = box2.parentElement) {
+            const style = getComputedStyle(box2)
+            if (!/(auto|scroll|hidden)/.test(style.overflowY)) continue
+            const clip = box2.getBoundingClientRect()
+            if (y < clip.top || y >= clip.bottom || x < clip.left || x >= clip.right) return []
+          }
           const hit = document.elementFromPoint(x, y)
           if (!hit || link.contains(hit) || hit.contains(link)) return []
           return [`${link.getAttribute('href')} at ${Math.round(x)},${Math.round(y)} is under <${hit.tagName.toLowerCase()} ${hit.getAttribute('placeholder') ?? hit.textContent?.trim().slice(0, 30) ?? ''}>`]
