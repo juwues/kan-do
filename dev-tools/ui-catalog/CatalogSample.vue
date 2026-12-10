@@ -11,6 +11,7 @@
 - A `fixture` runs inside the sample (and its host), so it reads and seeds the sample's own stores; its props go over the entry's
 - An entry with `stage` (#1154) renders inside UiCatalogOverlayStage, open (an example's own `content` merged over the stage's defaults): a menu gets its skeleton ground as its default slot (the anchor it opens at), `slots` fill named slots with one paragraph each, `actions` fill the footer with buttons (the last one primary); the stage's breakpoint is the viewport choice (390 px: the phone form), else the window's
 - An example with `scene: 'card-layer'` (#1155) renders the component as a layer over a fixture card (UiCatalogCardLayerScene); `replay` marks it `data-kd-motion` instead of `data-kd-sample` (no resting look to fingerprint) and adds a Replay button that mounts the host and the fixture again, so the animation plays from its start
+- `inertActions` (#1162): a click (also from Enter or Space) on a button or link inside the sample never reaches its handler, so a block whose handler reaches app state beyond its fixture stays a look; focus and hover stay
 - Resolve `{ $t: key }` copy with the active app locale, so the language toggle switches the sample copy and nothing else
 -->
 <template>
@@ -20,6 +21,7 @@
     :data-kd-motion="replay && !preview ? sampleKey : undefined"
     :data-kd-preview="preview ? sampleKey : undefined"
     :data-kd-state="state || undefined"
+    @click.capture="onClickCapture"
   >
     <UiCatalogOverlayStage v-if="stage" v-slot="{ bind }" :kind="stage" :desktop="stageDesktop" :opens="opens" :at="at" :tile="preview">
       <HostScope v-slot="{ tasksFor }" :host="host">
@@ -77,6 +79,7 @@ import UiCatalogOverlayStage from './OverlayStage.vue'
 import UiCatalogSkeleton from './Skeleton.vue'
 import { resolveProps, resolveSlot } from './catalogModel'
 import { withStageContent } from './stageTheme'
+import { activationTarget } from './stageGuard'
 import type { CatalogFixture } from './useCatalog'
 
 defineOptions({ name: 'UiCatalogSample' })
@@ -109,7 +112,16 @@ const props = defineProps<{
   viewport?: 'desktop' | 'mobile'
   /** The entry's Nuxt UI theme: an example's own `content` is merged over the stage defaults of that theme. */
   theme?: string
+  /** The entry's `inertActions`: a click on a button or link does nothing. */
+  inertActions?: boolean
 }>()
+
+/** `inertActions`: the activation never reaches the component (a link does not navigate either). */
+function onClickCapture(event: MouseEvent) {
+  if (!props.inertActions || !(event.currentTarget instanceof Element) || !activationTarget(event.target, event.currentTarget)) return
+  event.preventDefault()
+  event.stopPropagation()
+}
 
 /**
  * Runs the fixture during its own setup, below the sample host: a store the fixture resolves is the sample's Pinia, not

@@ -1,11 +1,17 @@
 import type { CatalogEntry } from '../types'
 
-/** Description, usage and avoid come from the doc block of the component (the manifest). */
+/**
+ * Description, usage and avoid come from the doc block of the component (the manifest). Renders from a data-folder
+ * fixture (#1162): its "Jetzt sichern" and reload run the fixture's actions, which do nothing; "Wiederherstellen" only emits.
+ */
 export default {
   component: 'DataBackupList',
   source: 'app',
   alternatives: ['ListRow'],
   screen: '/settings/data',
-  sampleNote: 'reads the data-folder composable (backups, restore state) of /settings/data; its rows are ListRow, shown there.',
-  states: [],
+  variants: [{ id: 'list', label: 'ten backups (other device, unreadable, newer app)', fixture: 'dataFolderBackups' }],
+  states: [
+    { id: 'empty', state: 'empty', label: 'no backup yet', fixture: 'dataFolderBackupsEmpty' },
+    { id: 'error', state: 'error', label: 'list and daily backup failed', fixture: 'dataFolderBackupsFailed' },
+  ],
 } satisfies CatalogEntry

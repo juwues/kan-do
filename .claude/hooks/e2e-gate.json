@@ -227,6 +227,7 @@
         "scripts/ui-manifest.mjs",
         "scripts/ui-find.mjs",
         "dev-tools/ui-catalog/**",
+        "composables/useModuleStateOverride.ts",
         "catalog/**",
         "lib/devPages.ts"
       ],
@@ -1017,6 +1018,7 @@
       "paths": [
         "components/settings/Data*",
         "composables/useData*",
+        "composables/useModuleStateOverride.ts",
         "composables/useWebDataTransfer*",
         "composables/useKeychainStatus*",
         "pages/settings/data.vue",

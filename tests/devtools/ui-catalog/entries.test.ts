@@ -168,7 +168,7 @@ describe('catalog entries (#66)', () => {
     })
 
     it('the overlays bound to module-level state keep a note naming the issue that brings them (D4)', () => {
-      const parked = ['DataConflictModal', 'DataFolderChangeModal', 'UpdateDialog', 'WhatsNewDialog', 'FeedbackDialog', 'ElementPickerBar', 'ToastLayer', 'NewDayRecap', 'CommandPalette']
+      const parked = ['UpdateDialog', 'WhatsNewDialog', 'FeedbackDialog', 'ElementPickerBar', 'ToastLayer', 'NewDayRecap', 'CommandPalette']
       for (const name of parked) {
         const entry = loaded.find(l => l.entry.component === name)!.entry
         expect(entry.stage, name).toBeUndefined()
@@ -182,8 +182,21 @@ describe('catalog entries (#66)', () => {
         TaskCardContextMenu: 'menu', UContextMenu: 'menu', UDropdownMenu: 'menu', UPopover: 'menu', UTooltip: 'menu', UCommandPalette: 'menu',
         AppDialog: 'window', UModal: 'window', USlideover: 'window', UDrawer: 'window', ResponsiveOverlay: 'window', TaskSheet: 'window',
         SyncWarningModal: 'window', DataRestoreModal: 'window', DisconnectSourceDialog: 'window', TopicEditorHost: 'window',
+        DataConflictModal: 'window', DataFolderChangeModal: 'window',
       })
     })
+  })
+
+  it('the desktop data parts render live samples from data-folder fixtures, no note (#1162)', () => {
+    const parts = ['DataExportImport', 'DataBackupList', 'DataConflictCopies', 'LocalStorageDetails', 'DataStorageNotice', 'DataConflictModal', 'DataFolderChangeModal']
+    for (const name of parts) {
+      const entry = loaded.find(l => l.entry.component === name)!.entry
+      const examples = [...(entry.variants ?? []), ...entry.states]
+      expect(entry.sampleNote, name).toBeUndefined()
+      expect(examples.length, name).toBeGreaterThan(0)
+      // every sample gets its own fixture: a data part without one would read the module state of the running app
+      expect(examples.every(example => /^data(Folder|Transfer)/.test(example.fixture ?? '')), name).toBe(true)
+    }
   })
 
   it('every fixture file is used by an entry', () => {
