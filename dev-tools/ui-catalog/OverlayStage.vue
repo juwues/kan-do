@@ -8,7 +8,7 @@
 - Open the overlay as the entry says (`opens`): pass `open: true` and keep it (`open`: a close the overlay asks for itself, `update:open` false, is not taken: a tooltip closes when another one opens, a menu when its trigger is pressed, and the stage's examples stay open side by side), dispatch the synthetic right-click a context menu opens from at the ground (`contextmenu`, from the corner button with `at: 'corner'`), or render it as is and close on `close` (`mount`)
 - Keep it inert (D3): a click (also from Enter or Space) on a button, link, menu item or list option inside the stage never reaches the component's handler: it closes the example, which reopens after `REOPEN_MS`; Escape inside the stage does the same and closes nothing else; typing, choosing a radio or checkbox and hover still work
 - Show a render error of its example inside the stage (`role="alert"`) and keep the example closed; the rest of the page renders on
-- Never take the page's focus: focus that lands inside the stage without a pointer press, a key inside it or a Tab is handed back (an overlay that focuses itself on mount, ResponsiveOverlay's drawer)
+- Never take the page's focus: focus that lands inside the stage without a pointer press, a key inside it or a Tab is handed back (an overlay that focuses itself on mount, ResponsiveOverlay's drawer); that `focusin` stops at the stage (#1181): reka runs one page scan per open layer for every `focusin` that reaches the document, which made the one-page view's time to ready grow with the square of the stages
 - Never move app state: the app's one toaster is not moved into a stage (a `ToastLayer` inside the stage is taken off the layer stack as soon as it registers)
 - Decide the breakpoint of its subtree (`DESKTOP_OVERRIDE_KEY` of `useIsDesktop`), so the 390 px choice shows a sheet's phone form on a desktop window; a change remounts the overlay (ResponsiveOverlay freezes its form while open)
 - Frame: a containing block that clips (`overflow: clip`, `contain: paint`), so no overlay paints outside its stage or over the sticky top bar, the search panel or the phone drawer of the catalog. Menu stage: a muted frame as tall as the open menu needs (a ResizeObserver on the menu, no polling; a mounted inline cast without a ground, such as NewCardFlow's card, down to the menu's bottom, or the cast plus a drawer under it); its menus are placed by their anchor alone, never shifted or flipped against the window (`avoidCollisions: false`; reka would measure the window, so a stage below the fold showed its menu cut off), and a context menu is pinned at its point inside the stage (reka keeps that point in window coordinates, so it would hang where the card was after a scroll), further left when the menu would cross the stage's right edge. Window stage: 520 px high (760 px for the phone form, about a phone's visible height, so a page-like moment such as the recap fits). Tile: no ground, no scrim, no observer
@@ -159,8 +159,13 @@ function onKeydownCapture(event: KeyboardEvent) {
 
 function onFocusIn(event: FocusEvent) {
   if (props.tile || userActed || recentTab()) return
-  // An overlay focused itself (no pointer, key or Tab brought the focus here): give it back to the page
-  if (event.target instanceof HTMLElement) event.target.blur()
+  // An overlay focused itself (no pointer, key or Tab brought the focus here): give it back to the page. The event stops here:
+  // reka listens to `focusin` on the document once per open layer and each of them scans the whole page for layers, so with
+  // 60 stages open the one-page view spent a third of its load time on focus events nobody acts on (#1181)
+  if (event.target instanceof HTMLElement) {
+    event.stopPropagation()
+    event.target.blur()
+  }
 }
 
 // ── Context menus: the synthetic right-click at the ground ─────────────────────────────────────────────────────────
