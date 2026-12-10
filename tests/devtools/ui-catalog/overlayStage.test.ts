@@ -185,14 +185,20 @@ describe('UiCatalogOverlayStage (#1154)', () => {
     const field = document.querySelector<HTMLInputElement>('[data-testid="field"]')!
     const seen = vi.fn()
     document.addEventListener('focusin', seen)
-    field.focus()
-    expect(seen).not.toHaveBeenCalled()
+    try {
+      field.focus()
+      expect(seen).not.toHaveBeenCalled()
+      expect(document.activeElement).not.toBe(field)
 
-    // a focus the user brought is no self-focus: it still reaches the document, as reka and the guard expect
-    field.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
-    field.focus()
-    expect(seen).toHaveBeenCalledTimes(1)
-    document.removeEventListener('focusin', seen)
+      // a focus the user brought is no self-focus: it still reaches the document, as reka and the guard expect
+      field.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      field.focus()
+      expect(seen).toHaveBeenCalledTimes(1)
+      expect(document.activeElement).toBe(field)
+    }
+    finally {
+      document.removeEventListener('focusin', seen)
+    }
   })
 })
 
