@@ -12,6 +12,8 @@
 - Never move app state: the app's one toaster is not moved into a stage (a `ToastLayer` inside the stage is taken off the layer stack as soon as it registers)
 - Decide the breakpoint of its subtree (`DESKTOP_OVERRIDE_KEY` of `useIsDesktop`), so the 390 px choice shows a sheet's phone form on a desktop window; a change remounts the overlay (ResponsiveOverlay freezes its form while open)
 - Frame: a containing block that clips (`overflow: clip`, `contain: paint`), so no overlay paints outside its stage or over the sticky top bar, the search panel or the phone drawer of the catalog. Menu stage: a muted frame as tall as the open menu needs (a ResizeObserver on the menu, no polling; a mounted inline cast without a ground, such as NewCardFlow's card, down to the menu's bottom, or the cast plus a drawer under it); its menus are placed by their anchor alone, never shifted or flipped against the window (`avoidCollisions: false`; reka would measure the window, so a stage below the fold showed its menu cut off), and a context menu is pinned at its point inside the stage (reka keeps that point in window coordinates, so it would hang where the card was after a scroll), further left when the menu would cross the stage's right edge. Window stage: 520 px high (760 px for the phone form, about a phone's visible height, so a page-like moment such as the recap fits). Tile: no ground, no scrim, no observer
+- `scrollEnd` (an example's flag): once the overlay is open its body scrolls to the end, for a tall dialog whose point is below the fold (#1165: the consent box, the send error)
+- A centred dialog's width and its maximum height are the stage's, not the window's (#1165: a tall dialog scrolls its body inside the crop, title and footer in view)
 - Accepted exception (#1151, user 2026-12-10): a card-shaped overlay (a dialog, a menu panel) sits on the component's white sheet, against DESIGN.md "never a sheet on a sheet": the stage is a catalog stage, not app UI. Not a DESIGN.md rule; it holds for `/ui` alone
 - Accepted trade-offs: media queries inside an overlay follow the window, not the stage (at the 390 px choice on a desktop window a dialog keeps its desktop max-width and spacing; its width alone is capped to the stage); a drawer stage sets the browser bar tint (`theme-color`) while mounted, as in the app; while a menu of the catalog page itself is open, a click may close a stage's overlay, which reopens after a beat
 - Dev tool only: lives under dev-tools/ui-catalog/, English chrome, semantic tokens, light only
@@ -62,7 +64,9 @@ const props = withDefaults(defineProps<{
   at?: 'corner'
   /** The overview tile: the overlay alone, pinned top left, no ground, scrim or observers. */
   tile?: boolean
-}>(), { desktop: true, opens: 'open', at: undefined, tile: false })
+  /** Scroll the overlay's body to its end once it is open (#1165): the point of the example lies below the fold of a tall dialog. */
+  scrollEnd?: boolean
+}>(), { desktop: true, opens: 'open', at: undefined, tile: false, scrollEnd: false })
 
 defineSlots<{
   default(props: { bind: Record<string, unknown> }): unknown
@@ -207,6 +211,15 @@ function measureMenu() {
   menuHeight.value = Math.ceil(extent + 2 * PAD + OFFSET)
 }
 
+/** A tall dialog shows its start; an example whose point is at its end (`scrollEnd`) scrolls the body there once its content has laid out (an image sizes late, so again after a beat). */
+function scrollBodyToEnd() {
+  const toEnd = () => {
+    const body = contentEl()?.querySelector<HTMLElement>('[data-slot="body"]')
+    if (body) body.scrollTop = body.scrollHeight
+  }
+  requestAnimationFrame(() => { toEnd(); setTimeout(toEnd, 300) })
+}
+
 function onMutation() {
   const content = contentEl()
   hasPortal.value = Boolean(portal.value?.firstElementChild)
@@ -215,6 +228,7 @@ function onMutation() {
   if (content && active.value) {
     const firstSight = !isOpen.value
     isOpen.value = true
+    if (firstSight && props.scrollEnd && !props.tile) scrollBodyToEnd()
     if (sizes && content !== observed) {
       if (observed) sizes.unobserve(observed)
       sizes.observe(content)
@@ -291,6 +305,8 @@ onBeforeUnmount(() => {
 /* A dialog is `100vw - 2rem` wide up to its max-width; on the stage a centred one (not a drawer or slideover) takes the stage width instead, so it keeps its margin on a narrow stage */
 .overlay-stage--window:not(.overlay-stage--tile) .overlay-stage__portal > [data-slot="content"][role="dialog"]:not([data-vaul-drawer], [data-side]) {
   width: calc(100% - 2rem) !important;
+  /* ... and its height is the stage's too (#1165): the modal's own cap is the window's, so a tall dialog (the feedback review) would stand taller than the stage and lose its title and footer to the clip; capped, its body scrolls */
+  max-height: calc(100% - 2rem) !important;
 }
 /* A context menu at its point, in stage coordinates (set by the stage when it opens the menu) */
 .overlay-stage--pinned .overlay-stage__portal > [data-reka-popper-content-wrapper] {

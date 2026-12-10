@@ -88,6 +88,7 @@ function stageProblems(entry: CatalogEntry, hasSamples: boolean): string[] {
     if (example.ground && !(CATALOG_GROUNDS as readonly string[]).includes(example.ground)) problems.push(`example "${example.id}": unknown ground "${example.ground}" (${CATALOG_GROUNDS.join(', ')})`)
     if (example.at && entry.opens !== 'contextmenu') problems.push(`example "${example.id}": \`at\` places a context menu; the entry does not open by contextmenu`)
     if ((example.slots || example.actions) && !entry.stage) problems.push(`example "${example.id}": \`slots\` and \`actions\` fill an overlay on a stage; the entry has no \`stage\``)
+    if (example.scrollEnd && entry.stage !== 'window') problems.push(`example "${example.id}": \`scrollEnd\` scrolls the body of a dialog; the entry has no window stage`)
     if (example.open && entry.stage) problems.push(`example "${example.id}": a stage opens its overlay itself; drop \`open\``)
     if (example.trigger && entry.stage) problems.push(`example "${example.id}": on a stage the trigger is the skeleton ground; drop \`trigger\``)
   }

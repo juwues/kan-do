@@ -403,6 +403,126 @@ test.describe('/ui overlays on a sample stage', () => {
     })
   }
 
+  // #1165: the feedback tool and the app bar, from fixtures through the module-state seam; none of them reaches the running app
+  for (const [label, viewport] of [['desktop', { width: 1280, height: 1600 }], ['390', { width: 390, height: 1600 }]] as const) {
+    test(`${label}: the feedback dialog, annotator, picker bar and app bar render from fixtures and send, pick and navigate nothing (#1165)`, async ({ page }) => {
+      const vp = label === '390' ? '&vp=mobile' : ''
+      const stored = () => page.evaluate(() => Object.keys(window.localStorage).sort().map(key => [key, window.localStorage.getItem(key)]))
+      const insideStages = (selector: string) => page.evaluate(sel => Array.from(document.querySelectorAll(sel)).every(el => !!el.closest('[data-kd-stage]')), selector)
+      const requests: string[] = []
+      page.on('request', request => { if (/\/api\/feedback|api\.github\.com/.test(request.url())) requests.push(request.url()) })
+
+      await openCatalog(page, `c=FeedbackDialog${vp}`, viewport)
+      const before = await stored()
+      for (const id of ['form', 'form-empty', 'annotate', 'review-relay', 'review-owner', 'review-browser', 'send-problem']) {
+        await expect(stageOf(page, `FeedbackDialog:variant:${id}`)).toHaveAttribute('data-kd-stage-open', '')
+      }
+      // the draft is the fixture's: a title, the picked element and the screenshot thumbnail; the empty form has none of them
+      const form = stageOf(page, 'FeedbackDialog:variant:form')
+      await expect(form.getByTestId('feedback-title')).toHaveValue(/Karte springt/)
+      await expect(form.getByTestId('feedback-element')).toBeVisible()
+      await expect(form.getByTestId('feedback-screenshot-thumb')).toBeVisible()
+      const empty = stageOf(page, 'FeedbackDialog:variant:form-empty')
+      await expect(empty.getByTestId('feedback-title')).toHaveValue('')
+      await expect(empty.getByTestId('feedback-next')).toBeDisabled()
+      await expect(empty.getByTestId('feedback-add-screenshot')).toBeVisible()
+      // the annotate step draws the screenshot on a canvas with its marks
+      const annotate = stageOf(page, 'FeedbackDialog:variant:annotate')
+      await expect(annotate.getByTestId('annotate-canvas')).toBeVisible()
+      await expect(annotate.getByTestId('annotate-undo')).toBeEnabled()
+      // the relay review holds the send back until the consent box is ticked; a tick is the sample's own
+      const relay = stageOf(page, 'FeedbackDialog:variant:review-relay')
+      await expect(relay.getByTestId('feedback-retention-notice')).toBeVisible()
+      await expect(relay.getByTestId('feedback-send-relay')).toBeDisabled()
+      await expect(stageOf(page, 'FeedbackDialog:variant:review-owner').getByTestId('feedback-send')).toBeVisible()
+      await expect(stageOf(page, 'FeedbackDialog:variant:review-browser').getByTestId('feedback-open-browser')).toBeVisible()
+      await expect(stageOf(page, 'FeedbackDialog:variant:send-problem').getByTestId('feedback-problem')).toBeVisible()
+      // the point of a tall review lies below the fold of the dialog body: the stage scrolls it into view (the consent box, the send error)
+      for (const [id, testId] of [['review-relay', 'feedback-consent'], ['send-problem', 'feedback-problem']] as const) {
+        const stage = stageOf(page, `FeedbackDialog:variant:${id}`)
+        await expect.poll(async () => {
+          const [body, point] = [await stage.locator('[data-slot="body"]').boundingBox(), await stage.getByTestId(testId).boundingBox()]
+          return !!body && !!point && point.y >= body.y - 1 && point.y + point.height <= body.y + body.height + 1
+        }).toBe(true)
+      }
+      // a dialog on the page is a staged one: the app's own feedback dialog stays closed
+      expect(await insideStages('[role="dialog"]')).toBe(true)
+      // "Zurück" of the review only closes the example, which reopens: no step changes, nothing is sent
+      await stageOf(page, 'FeedbackDialog:variant:review-owner').getByTestId('feedback-send').click()
+      await expect(stageOf(page, 'FeedbackDialog:variant:review-owner')).not.toHaveAttribute('data-kd-stage-open')
+      await expect(stageOf(page, 'FeedbackDialog:variant:review-owner')).toHaveAttribute('data-kd-stage-open', '', { timeout: 4000 })
+      await expect(page).toHaveURL(/c=FeedbackDialog/)
+
+      await openCatalog(page, `c=FeedbackAnnotator${vp}`, viewport)
+      const annotator = page.locator('[data-kd-sample="FeedbackAnnotator:variant:marked"]')
+      const canvas = annotator.getByTestId('annotate-canvas')
+      await expect(canvas).toBeVisible()
+      // the fixture screenshot carries two marks: a rectangle (red-ish stroke) and a redaction (ink)
+      await expect.poll(() => canvas.evaluate((el) => {
+        const c = el as HTMLCanvasElement
+        const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data
+        let ink = 0
+        for (let i = 0; i < data.length; i += 4) if (data[i]! < 40 && data[i + 1]! < 40 && data[i + 2]! < 40) ink++
+        return ink > 1000
+      })).toBe(true)
+      // a mark drawn by hand joins the sample's marks and takes the undo with it; clearing leaves the screenshot
+      const box = (await canvas.boundingBox())!
+      await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.1)
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3, { steps: 4 })
+      await page.mouse.up()
+      await expect(canvas).toHaveAttribute('aria-label', /3/)
+      await annotator.getByTestId('annotate-clear').click()
+      await expect(annotator.getByTestId('annotate-undo')).toBeDisabled()
+      await expect(canvas).toBeVisible()
+
+      await openCatalog(page, `c=ElementPickerBar${vp}`, viewport)
+      const withCandidate = stageOf(page, 'ElementPickerBar:variant:candidate')
+      await expect(withCandidate.getByTestId('element-picker-bar')).toBeVisible()
+      const [stageBox, outline] = [(await withCandidate.boundingBox())!, (await withCandidate.getByTestId('element-picker-outline').boundingBox())!]
+      expect(outline.x).toBeGreaterThanOrEqual(stageBox.x)
+      expect(outline.y).toBeGreaterThanOrEqual(stageBox.y)
+      expect(outline.x + outline.width).toBeLessThanOrEqual(stageBox.x + stageBox.width + 0.5)
+      await expect(withCandidate.getByTestId('element-picker-chip')).toHaveText('TaskCard')
+      await expect(stageOf(page, 'ElementPickerBar:variant:no-candidate').getByTestId('element-picker-outline')).toHaveCount(0)
+      // the picker of the page is not running: no crosshair over the catalog, and a click on the page is not swallowed
+      expect(await page.evaluate(() => document.documentElement.classList.contains('kando-picking'))).toBe(false)
+      const swallowed = await page.evaluate(() => {
+        const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+        document.body.dispatchEvent(click)
+        return click.defaultPrevented
+      })
+      expect(swallowed).toBe(false)
+
+      await openCatalog(page, `c=AppNav${vp}`, viewport)
+      const nav = (id: string) => page.locator(`[data-kd-sample="AppNav:variant:${id}"]`)
+      for (const id of ['board', 'statistics', 'third-segment', 'problem', 'recap']) await expect(nav(id).getByTestId('app-nav')).toBeVisible()
+      await expect(nav('board').getByTestId('app-nav-place-board')).toHaveAttribute('aria-current', 'page')
+      await expect(nav('statistics').getByTestId('app-nav-place-statistics')).toHaveAttribute('aria-current', 'page')
+      await expect(nav('third-segment').getByTestId('app-nav-place-more')).toHaveAttribute('aria-current', 'page')
+      await expect(nav('recap').getByTestId('app-nav-place-recap')).toHaveAttribute('aria-current', 'page')
+      await expect(nav('recap').getByTestId('app-nav-place-board')).toHaveCount(0)
+      // the problem dot: ⋯ is named for it, and only in that example
+      await expect(nav('problem').getByTestId('app-nav-more')).toHaveAttribute('aria-label', /problem/i)
+      await expect(nav('board').getByTestId('app-nav-more')).not.toHaveAttribute('aria-label', /problem/i)
+      // the bar sits at the top of its frame on desktop and at the bottom of it in the phone form (a 390 px window)
+      const frame = (await nav('board').locator('[data-kd-app-nav-frame]').boundingBox())!
+      const bar = (await nav('board').getByTestId('app-nav-pill').boundingBox())!
+      if (label === '390') expect(frame.y + frame.height - (bar.y + bar.height)).toBeLessThan(24)
+      else expect(bar.y - frame.y).toBeLessThan(24)
+      // every link and button does nothing: the address stays and the Mehr panel never opens; nothing else of the page is an app bar
+      await nav('statistics').getByTestId('app-nav-place-board').click()
+      await nav('statistics').getByTestId('app-nav-more').click()
+      await expect(page).toHaveURL(/c=AppNav/)
+      await expect(page.getByTestId('more-panel')).toHaveCount(0)
+      await expect(page.getByTestId('app-nav')).toHaveCount(5)
+
+      expect(requests).toEqual([])
+      expect(await stored()).toEqual(before)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    })
+  }
+
   test('the 390 px choice shows the phone form: the task sheet is a drawer from the stage bottom', async ({ page }) => {
     await openCatalog(page, 'c=TaskSheet&vp=mobile')
     const stage = stageOf(page, 'TaskSheet:variant:add')

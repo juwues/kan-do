@@ -7,8 +7,11 @@
  * pressed "Tag abschließen", so the sheet keeps its content while the curtain plays over the emptied board. This composable acts
  * on nothing: the one action with an effect is `useDayCloseAction().finishDay` (kept apart so a caller that only opens the
  * stage, like the palette, never pulls the sync path in). `open()` does nothing while the new-day recap is open. Today's done tasks and the Offen/Jetzt/Wartet tasks as the sheet's data.
+ * The `/ui` seam (#1165, `useModuleStateOverride`): inside a component setup an injected `DAY_CLOSE_OVERRIDE_KEY` (a catalog
+ * fixture: closed, inert actions) is returned instead of the module state, so the app bar of a sample never opens the app's stage.
  */
-import { computed, readonly, ref } from 'vue'
+import { computed, readonly, ref, type InjectionKey } from 'vue'
+import { useModuleStateOverride } from '~/composables/useModuleStateOverride'
 import { useTasksStore } from '~/store/tasks'
 import { recapIsOpen } from '~/lib/recapOpenState'
 import type { Task } from '~/types/task'
@@ -20,7 +23,17 @@ let returnFocusTo: HTMLElement | null = null
 /** The day as the sheet showed it when "Tag abschließen" was pressed: taking the tasks off must not empty the sheet while it leaves. */
 const closing = ref<{ done: Task[], inFlight: Task[] } | null>(null)
 
-export function useDayClose() {
+/** What `useDayClose()` returns. */
+export type DayClose = ReturnType<typeof moduleDayClose>
+
+/** The `/ui` seam (#1165): a catalog fixture provides a day-close state under this key; the app never does. */
+export const DAY_CLOSE_OVERRIDE_KEY: InjectionKey<DayClose> = Symbol('day-close-override')
+
+export function useDayClose(): DayClose {
+  return useModuleStateOverride(DAY_CLOSE_OVERRIDE_KEY) ?? moduleDayClose()
+}
+
+function moduleDayClose() {
   const tasksStore = useTasksStore()
 
   /**

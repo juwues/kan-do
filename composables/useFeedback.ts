@@ -30,7 +30,7 @@
  * browser path is what is left when there is no relay (static host, fork, missing server token): `relayDown`.
  */
 import { ICONS } from '~/lib/icons'
-import { computed, hasInjectionContext, reactive, readonly, ref, shallowRef } from 'vue'
+import { computed, hasInjectionContext, reactive, readonly, ref, shallowRef, type InjectionKey } from 'vue'
 import { useNuxtApp, useRuntimeConfig, useToast } from '#imports'
 import { translate, getActiveLocale } from '~/lib/i18n'
 import { buildIssueBody, previewLines } from '~/lib/feedback/buildIssueBody'
@@ -47,6 +47,7 @@ import { isTauri } from '~/utils/isTauri'
 import { toSecretError, useSecrets, type EntrySource } from '~/composables/useSecrets'
 import { useTasksStore } from '~/store/tasks'
 import { useElementPicker } from '~/composables/useElementPicker'
+import { useModuleStateOverride } from '~/composables/useModuleStateOverride'
 import { CaptureError, useScreenshotCapture, type CaptureFailureKind } from '~/composables/useScreenshotCapture'
 import { useErrorHandler } from '~/composables/useErrorHandler'
 
@@ -302,7 +303,17 @@ function httpProblem(status: number): SendProblem {
   return 'unexpected'
 }
 
-export function useFeedback() {
+/** What `useFeedback()` returns: the dialog's state, its derived views and its actions. */
+export type Feedback = ReturnType<typeof moduleFeedback>
+
+/** The `/ui` seam (#1165): a catalog fixture provides a feedback state under this key; the app never does. */
+export const FEEDBACK_OVERRIDE_KEY: InjectionKey<Feedback> = Symbol('feedback-override')
+
+export function useFeedback(): Feedback {
+  return useModuleStateOverride(FEEDBACK_OVERRIDE_KEY) ?? moduleFeedback()
+}
+
+function moduleFeedback() {
   const publicConfig = useRuntimeConfig().public
   relayUrl.value = String(publicConfig.feedbackRelayUrl ?? '')
   webVersion = publicConfig.clientVersion ? String(publicConfig.clientVersion) : null

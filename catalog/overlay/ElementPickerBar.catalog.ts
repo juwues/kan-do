@@ -1,11 +1,21 @@
 import type { CatalogEntry } from '../types'
 
-/** Description, usage and avoid come from the doc block of the component (the manifest). */
+/**
+ * Description, usage and avoid come from the doc block of the component (the manifest). In a window crop over a skeleton page
+ * (#1154) from a stand-in (#1165, `ElementPickerBarOnPage`): the real bar over a picker fixture (`useElementPicker`'s seam) with
+ * the first skeleton card as the candidate. The app's picker stays idle: no listener on the page, no pick.
+ */
 export default {
   component: 'ElementPickerBar',
   source: 'app',
   alternatives: ['UTooltip', 'FeedbackDialog'],
   screen: '/tasks',
-  sampleNote: "is the chrome of the feedback element picker and follows the pointer over the live page through `useElementPicker` (module-level): a sample would start the running app's picker, so it is not on an overlay stage yet; #1165 brings it with a fixture seam.",
+  stage: 'window',
+  opens: 'mount',
+  sample: 'ElementPickerBarOnPage',
+  variants: [
+    { id: 'candidate', label: 'a card under the pointer: outline, name chip and hint bar', props: { candidate: true } },
+    { id: 'no-candidate', label: 'nothing found yet: the hint bar alone', props: { candidate: false } },
+  ],
   states: [],
 } satisfies CatalogEntry

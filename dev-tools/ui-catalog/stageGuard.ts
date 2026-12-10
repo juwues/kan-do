@@ -24,14 +24,20 @@ export const STAGE_SELECTOR = '[data-kd-stage]'
 
 const ACTIVATION = 'button, a[href], input[type="submit"], input[type="button"], input[type="reset"], [role^="menuitem"], [role="option"]'
 /** Changes a value inside the overlay or opens a part of it: no action of the app. */
-const SELECTION = '[role="radio"], [role="checkbox"], [role="switch"], [role="tab"], [role="combobox"], [aria-haspopup]:not([aria-haspopup="false"])'
+const POPUP = '[aria-haspopup]:not([aria-haspopup="false"])'
+const SELECTION = `[role="radio"], [role="checkbox"], [role="switch"], [role="tab"], [role="combobox"], ${POPUP}`
+const SELECTION_WITHOUT_POPUPS = '[role="radio"], [role="checkbox"], [role="switch"], [role="tab"], [role="combobox"]'
 
-/** The element a click on `target` activates inside `root`, or `null` when the click activates nothing there. */
-export function activationTarget(target: EventTarget | null, root: Element): Element | null {
+/**
+ * The element a click on `target` activates inside `root`, or `null` when the click activates nothing there. A trigger of a popup
+ * opens a part of the overlay and is no activation on a stage; `popups` (a block with `inertActions`, #1165) counts it as one:
+ * the popup would portal to <body>, outside the sample, where its rows reach the app (the app bar's Mehr panel).
+ */
+export function activationTarget(target: EventTarget | null, root: Element, { popups = false }: { popups?: boolean } = {}): Element | null {
   if (!(target instanceof Element) || !root.contains(target)) return null
   const element = target.closest(ACTIVATION)
   if (!element || !root.contains(element)) return null
-  if (element.matches(SELECTION)) return null
+  if (element.matches(popups ? SELECTION_WITHOUT_POPUPS : SELECTION)) return null
   return element
 }
 
