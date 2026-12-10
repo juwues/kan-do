@@ -305,12 +305,10 @@ test.describe('grouping on a mixed board', () => {
     await enableSourceOnCard(context)
     await page.goto('/tasks')
     await expect(card(page, 'local-open-1')).toBeVisible()
-    const options = (await openView(page)).getByRole('group', { name: 'Stapeln nach' }).getByRole('button')
-    await expect(options).toHaveCount(3)
-    await expect(options.nth(0)).toHaveText('Thema')
-    await expect(options.nth(0)).toHaveAttribute('aria-pressed', 'true') // the persisted custom key is not offered: the board shows the first option
-    await expect(options.nth(1)).toHaveText('Aktivität')
-    await expect(options.nth(2)).toHaveText('Priorität')
+    // "Karten stapeln" is one segmented choice since #1131 round 2, "Aus" its first option
+    const options = (await openView(page)).getByRole('radiogroup', { name: 'Karten stapeln' }).getByRole('radio')
+    await expect(options).toHaveText(['Aus', 'Thema', 'Aktivität', 'Priorität'])
+    await expect(options.nth(1)).toHaveAttribute('aria-checked', 'true') // the persisted custom key is not offered: the board shows the first property
   })
 
   test('a Notion-only board keeps its custom property option', async ({ context, page }) => {
@@ -324,8 +322,9 @@ test.describe('grouping on a mixed board', () => {
     await page.goto('/tasks')
     await expect(page.locator('.task').first()).toBeVisible()
     const panel = await openView(page)
-    await panel.getByRole('switch', { name: /Karten stapeln/ }).click()
-    await expect(panel.getByRole('group', { name: 'Stapeln nach' }).getByRole('button')).toHaveCount(4)
+    // Aus, Thema, Aktivität, Priorität and the custom property "Bereich"
+    await expect(panel.getByRole('radiogroup', { name: 'Karten stapeln' }).getByRole('radio')).toHaveCount(5)
+    await expect(panel.getByRole('radiogroup', { name: 'Karten stapeln' }).getByRole('radio').nth(4)).toHaveText('Bereich')
   })
 })
 

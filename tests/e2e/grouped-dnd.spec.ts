@@ -171,10 +171,11 @@ test('stack by activity (#505): the chip stacks tasks of one activity, ignores t
   await expect(openList(page).locator('.task-stack')).toHaveCount(0)
 
   const panel = await openView(page)
-  const chips = panel.getByRole('group', { name: 'Stapeln nach' }).getByRole('button')
-  await expect(chips).toHaveText(['Thema', 'Aktivität', 'Priorität'])
-  await chips.getByText('Aktivität').click()
-  await expect(chips.filter({ hasText: 'Aktivität' })).toHaveAttribute('aria-pressed', 'true')
+  // "Karten stapeln" is one segmented choice since #1131 round 2: a radio group with "Aus" as its first option
+  const options = panel.getByRole('radiogroup', { name: 'Karten stapeln' }).getByRole('radio')
+  await expect(options).toHaveText(['Aus', 'Thema', 'Aktivität', 'Priorität'])
+  await options.filter({ hasText: 'Aktivität' }).click()
+  await expect(options.filter({ hasText: 'Aktivität' })).toHaveAttribute('aria-checked', 'true')
   await closeView(page)
 
   const stack = openList(page).locator('.task-stack')

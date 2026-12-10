@@ -42,10 +42,9 @@ test('requirements sections 1-10 hold on one mixed board', async ({ context, pag
   await expect(page.getByTestId('task-source-icon')).toHaveCount(MIXED_SEED_TASKS.length - 1)
   await expect(page.locator('.task[data-task-id="page-2"]').getByTestId('task-source-icon')).toHaveCount(0)
   const panel = await openView(page)
-  await panel.getByRole('switch', { name: /Karten stapeln/ }).click()
-  // 9. Grouping on a mixed board offers properties every source has: topic, activity and priority, no custom property
-  await expect(panel.getByRole('group', { name: 'Stapeln nach' }).getByRole('button')).toHaveCount(3)
-  await panel.getByRole('switch', { name: /Karten stapeln/ }).click() // grouping off again: single cards for the rest of the walk
+  // 9. Stacking on a mixed board offers properties every source has: topic, activity and priority, no custom property
+  // ("Karten stapeln" is one segmented choice since #1131 round 2, "Aus" its first option; the board stays unstacked)
+  await expect(panel.getByRole('radiogroup', { name: 'Karten stapeln' }).getByRole('radio')).toHaveText(['Aus', 'Thema', 'Aktivität', 'Priorität'])
   await closeView(page)
   await expect(page.getByText(/nach Verbindung|Verbindung filtern/i)).toHaveCount(0)
 
