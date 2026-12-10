@@ -4,6 +4,7 @@
 @usage /ui in `npm run dev` and in the E2E build. Every other build removes the route (`pages:extend`, lib/devPages.ts), so nothing of this page ships.
 @responsibility
 - One route, the view in the address (`?v=tokens.colors`, `?v=kit.action`, `?v=parts.board`, `?c=UButton`, `?v=all`; dev-tools/ui-catalog/catalogNav.ts), so every view can be linked and the back button works
+- The overview says "N of M with a live sample" (every manifest row counts, #1155 D3) and the nav and tiles mark the rows without one
 - Sidebar navigation from 1024 px: the whole catalog as one tree (#1150), folding to an icon rail that stays folded on every catalog page; below 1024 px the same tree in a left drawer from the menu button, closed by a navigation
 - A search field with quick results under it (#1153); typing never changes the page, "Show all" opens the results page `?q=`
 - The viewport and sample-language switches are the kit `SegmentedChoice` at the right end of the top bar and apply to every sample (#1152); the viewport is in the address (`vp=mobile`) and every catalog link keeps it
@@ -34,7 +35,7 @@
         <!-- opened from the button above, not a trigger slot: the slot would take `class`, the sheet's width belongs on the content -->
         <USlideover v-model:open="drawer" side="left" title="UI catalog" class="max-w-80" @after:leave="returnFocus">
           <template #body>
-            <UiCatalogNav :manifest="manifest" :view="view" />
+            <UiCatalogNav :manifest="manifest" :view="view" :missing="coverage.missing" />
           </template>
         </USlideover>
         <NuxtLink :to="{ path: '/ui' }" class="font-display inline-flex min-h-6 shrink-0 items-center text-lg text-highlighted">UI catalog</NuxtLink>
@@ -63,7 +64,7 @@
         :class="collapsed ? 'w-12' : 'w-64'"
         aria-label="Catalog sidebar"
       >
-        <UiCatalogNav class="min-h-0 flex-1 overflow-y-auto" :manifest="manifest" :view="view" :collapsed="collapsed" />
+        <UiCatalogNav class="min-h-0 flex-1 overflow-y-auto" :manifest="manifest" :view="view" :collapsed="collapsed" :missing="coverage.missing" />
         <div class="mt-2 border-t border-default pt-2">
           <UButton
             color="neutral"
@@ -142,6 +143,11 @@
             <p class="mt-1 max-w-3xl text-sm text-muted">
               {{ kitCount }} kit components build every screen; {{ manifest.length - kitCount }} feature parts each serve one. Pick a tile for variants, states and when to use it.
             </p>
+            <!-- every manifest row counts (#1155 D3): a feature part without an entry is a gap too; the number moves when an entry gains a sample -->
+            <p class="mt-2 flex items-center gap-2 text-sm text-default" data-kd-coverage>
+              <UIcon name="i-ph-circle-dashed" class="size-4 shrink-0 text-muted" aria-hidden="true" />
+              <span>{{ coverage.covered }} of {{ coverage.total }} with a live sample</span>
+            </p>
           </div>
           <UiCatalogComponentGroups title="Kit" :intro="KIT_INTRO" :groups="kit" :resolved="resolved" :heading-level="3" />
           <UiCatalogComponentGroups title="Feature parts" :intro="PARTS_INTRO" :groups="parts" :resolved="resolved" :heading-level="3" />
@@ -163,6 +169,7 @@ import UiCatalogComponentCard from '~/dev-tools/ui-catalog/ComponentCard.vue'
 import UiCatalogComponentGroups from '~/dev-tools/ui-catalog/ComponentGroups.vue'
 import UiCatalogComponentsPart from '~/dev-tools/ui-catalog/ComponentsPart.vue'
 import UiCatalogTokensPart from '~/dev-tools/ui-catalog/TokensPart.vue'
+import { coverage as coverageOf } from '~/dev-tools/ui-catalog/catalogModel'
 import { groupOfRow, kitGroups, neighbours, parseView, partGroups, viewQuery } from '~/dev-tools/ui-catalog/catalogNav'
 import { installSampleScrollGuard } from '~/dev-tools/ui-catalog/sampleScrollGuard'
 import { searchCatalog } from '~/dev-tools/ui-catalog/searchModel'
@@ -192,6 +199,8 @@ function returnFocus() {
 }
 
 const view = computed(() => parseView(route.query, manifest))
+/** How many manifest rows show a live sample (#1155): shown on the overview, drawn as a marker on the tiles and nav rows without one. */
+const coverage = computed(() => coverageOf(manifest, Object.values(resolved).filter(result => !result.error).map(result => result.entry)))
 const allKit = computed(() => kitGroups(manifest))
 const allParts = computed(() => partGroups(manifest))
 const kitCount = computed(() => manifest.filter(row => row.tier === 'kit').length)

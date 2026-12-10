@@ -205,9 +205,9 @@ const TRIGGER = { type: 'trigger' as const }
  * refuses (`aria-allowed-attr`); a button cannot carry `aria-current`, so the row that holds the page is marked by
  * `NAV_HOLDS_CURRENT` (and a screen-reader note, CatalogNav.vue). Group views stay one step away: the breadcrumb, the
  * overview's group headings and, in the icon rail, the popover links (`to`). The full search results (`?q=`) add a
- * "Results: …" place on top, and it is the only current one (#1153).
+ * "Results: …" place on top, and it is the only current one (#1153). A component row in `noSample` (no live sample, #1155) carries `noSample: true`.
  */
-export function navTree(rows: ManifestRow[], view: CatalogView): NavigationMenuItem[][] {
+export function navTree(rows: ManifestRow[], view: CatalogView, noSample: ReadonlySet<string> = new Set()): NavigationMenuItem[][] {
   const searching = view.kind === 'search'
   const place: { group: string, component?: string, v: string } = searching ? { group: '', v: '' } : placeOf(view, rows)
   const page = (on: boolean) => (on ? { 'active': true, 'aria-current': 'page' as const } : { active: false })
@@ -219,6 +219,8 @@ export function navTree(rows: ManifestRow[], view: CatalogView): NavigationMenuI
     label: row.name,
     to: to({ kind: 'component', name: row.name }),
     ...page(place.component === row.name),
+    // a row without a live sample (#1155): CatalogNav draws the marker and its accessible name
+    ...(noSample.has(row.name) ? { noSample: true } : {}),
   })
   const group = (item: CatalogGroup): NavigationMenuItem => ({
     label: item.title,

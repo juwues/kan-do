@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { axesInUse, buildCompactMatrix, buildMatrix, exampleProps, groupByCategory, resolveSlot, resolveValue, sampleKeys, themeAxes, type ManifestRow } from '~/dev-tools/ui-catalog/catalogModel'
+import { axesInUse, buildCompactMatrix, buildMatrix, coverage, exampleProps, groupByCategory, hasLiveSample, resolveSlot, resolveValue, sampleKeys, themeAxes, type ManifestRow } from '~/dev-tools/ui-catalog/catalogModel'
 import type { CatalogEntry } from '~/catalog/types'
 
 const theme = {
@@ -151,5 +151,31 @@ describe('the matrix as the app uses it (kd#127)', () => {
 
   it('two axes give one grid without a strip', () => {
     expect(buildCompactMatrix(themeAxes(theme, undefined, ['color', 'variant']), undefined).map(section => section.title)).toEqual([''])
+  })
+})
+
+describe('coverage (#1155)', () => {
+  const entry = (component: string, over: Partial<CatalogEntry> = {}): CatalogEntry => ({ component, source: 'app', alternatives: [], states: [], ...over })
+  const matrix = entry('UMatrix', { source: 'nuxt-ui', theme: 'demo', matrix: { axes: ['color'] } })
+  const note = entry('Noted', { sampleNote: 'is a whole page' })
+  const stage = entry('Staged', { stage: 'window', variants: [{ id: 'open' }] })
+  const states = entry('Stated', { states: [{ id: 'focus', state: 'focus' }] })
+  const empty = entry('Empty')
+
+  it('an entry has a live sample when it renders a matrix, variants, states or a stage; a note, nothing or no entry is none', () => {
+    expect([matrix, stage, states].map(hasLiveSample)).toEqual([true, true, true])
+    expect([note, empty, undefined].map(hasLiveSample)).toEqual([false, false, false])
+  })
+
+  it('counts every manifest row: a row without an entry is a gap, and the missing names come in manifest order', () => {
+    const manifest = ['Noted', 'UMatrix', 'Staged', 'NoEntry', 'Stated'].map(name => ({ name }))
+    expect(coverage(manifest, [matrix, note, stage, states])).toEqual({ covered: 3, total: 5, missing: ['Noted', 'NoEntry'] })
+  })
+
+  it('the number moves when an entry gains a sample, and an entry the manifest does not know does not count', () => {
+    const manifest = [{ name: 'Noted' }, { name: 'Other' }]
+    expect(coverage(manifest, [note]).covered).toBe(0)
+    expect(coverage(manifest, [{ ...note, sampleNote: undefined, variants: [{ id: 'a' }] }]).covered).toBe(1)
+    expect(coverage(manifest, [matrix])).toEqual({ covered: 0, total: 2, missing: ['Noted', 'Other'] })
   })
 })
