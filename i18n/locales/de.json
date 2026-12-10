@@ -447,7 +447,7 @@
       "adhocBadge": "Ad-hoc"
     },
     "timeTracking": {
-      "label": "Zeiterfassung",
+      "label": "Zeit",
       "used": "{spent} von {box} genutzt",
       "tracked": "{spent} erfasst",
       "changeSpent": "Aufgewendete Zeit ändern",

@@ -1,4 +1,4 @@
-- text: Zeiterfassung
+- text: Zeit
 - paragraph:
   - spinbutton "Aufgewendete Zeit in Minuten": /\d+/
   - text: min von

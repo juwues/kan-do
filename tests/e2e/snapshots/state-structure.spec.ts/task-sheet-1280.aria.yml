@@ -10,7 +10,7 @@
   - 'button "Thema: Design"'
   - text: Aktivität
   - 'button "Aktivität: Planung"'
-  - text: Zeiterfassung
+  - text: Zeit
   - paragraph:
     - 'button "Aufgewendete Zeit ändern: 0 min"'
     - text: erfasst

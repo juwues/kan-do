@@ -1,4 +1,4 @@
-- text: Zeiterfassung
+- text: Zeit
 - paragraph:
   - 'button /Aufgewendete Zeit ändern: \d+ min/'
   - text: von

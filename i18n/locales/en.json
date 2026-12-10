@@ -447,7 +447,7 @@
       "adhocBadge": "Came up on the spot"
     },
     "timeTracking": {
-      "label": "Time tracking",
+      "label": "Time",
       "used": "{spent} of {box} used",
       "tracked": "{spent} tracked",
       "changeSpent": "Change time spent",

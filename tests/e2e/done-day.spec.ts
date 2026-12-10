@@ -65,7 +65,7 @@ test.describe('Done day of a task marked done late (kd#131)', () => {
   test('a done task without a completion day has no "Erledigt am" row; the other rows keep their order (#846, #1130)', async ({ page, baseURL }) => {
     await openSheet(page, baseURL, 'nodate-1')
     await expect(row(page)).toHaveCount(0)
-    await expect(page.getByTestId('task-property-list').getByTestId('task-property-row').locator('> span:first-child')).toHaveText(['Priorität', 'Thema', 'Aktivität', 'Zeiterfassung'])
+    await expect(page.getByTestId('task-property-list').getByTestId('task-property-row').locator('> span:first-child')).toHaveText(['Priorität', 'Thema', 'Aktivität', 'Zeit'])
     await expect(page.getByTestId('task-grid-spacer')).toHaveCount(0)
   })
 

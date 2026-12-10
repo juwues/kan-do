@@ -356,10 +356,10 @@ test.describe('Task Detail View', () => {
     await page.goto(`${baseURL}/tasks/test-task-1`);
     await expect(page.getByTestId('task-property-list')).toBeVisible();
 
-    // properties render as labelled rows without chips or icons (#1130: Priorität, Thema, Aktivität, Zeiterfassung)
+    // properties render as labelled rows without chips or icons (#1130: Priorität, Thema, Aktivität, Zeit)
     const list = page.getByTestId('task-property-list');
     await expect.soft(list.getByTestId('task-property-row'), 'properties render as labelled rows: four rows (#1130)').toHaveCount(4);
-    for (const label of ['Thema', 'Aktivität', 'Priorität', 'Zeiterfassung']) {
+    for (const label of ['Thema', 'Aktivität', 'Priorität', 'Zeit']) {
       await expect.soft(list.getByText(label, { exact: true }), `properties render as labelled rows: ${label}`).toBeVisible();
     }
     for (const gone of ['Status', 'Heute', 'Timebox', 'Aufgewendet']) {
@@ -391,7 +391,7 @@ test.describe('Task Detail View', () => {
     await expect.soft(page.getByText('Development').first(), 'shows topic badge when topic is set').toBeVisible();
 
     // The rows stand in the shown order (#1130); the DOM order is the tab order
-    await expect.soft(list.getByTestId('task-property-row').locator('> span:first-child'), 'the column\'s order').toHaveText(['Priorität', 'Thema', 'Aktivität', 'Zeiterfassung']);
+    await expect.soft(list.getByTestId('task-property-row').locator('> span:first-child'), 'the column\'s order').toHaveText(['Priorität', 'Thema', 'Aktivität', 'Zeit']);
     // #705: the task actions sit behind one menu in the title row; the footer line holds the facts only
     await expect.soft(page.getByTestId('task-detail-header').getByTestId('task-menu'), 'the menu is in the title row').toBeVisible();
     await expect.soft(page.getByTestId('task-metadata').getByRole('button'), 'no control in the footer line').toHaveCount(0);
