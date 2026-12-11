@@ -13,6 +13,7 @@
 - Not for a property value of the task sheet (a list value is a TaskPropertySelect, a free one an InlineEditable; DESIGN.md "Components")
 - Not for an option inside a list (a row of the select menu's item look, as NewCardOptionList)
 - Not for options with a description (ChoiceCard)
+- Not for a value on a row of the task sheet (`PropertyValueTrigger`) and not for swatches or glyphs (`SwatchRadioGroup`)
 @responsibility
 - Render one native `<button type="button">`; the host decides what a click means and sets `picked` (the answer just given, or the toggle that is on: solid primary, pressed in) and `current` (the value already set: a hairline ring)
 - One height, `--field-h` (assets/css/main.css), and one shape; `square` makes an icon-only chip as wide as it is tall. There is no size or shape prop: a host that needs room (the new-card flow's grid) lays the chip out, it does not resize it

@@ -11,6 +11,7 @@ export default {
   category: 'input',
   description: 'The one field wrapper: a label, help text and an error for one control.',
   usage: [
+    '- `<UFormField name="title" :label="t(\'…\')" :error="error"><UInput v-model="title" /></UFormField>`',
     '- Around every labelled control (UInput, USelect, UTextarea, UCheckbox, USwitch)',
     '- `label` names it, `help` explains it, `error` shows the failure below the control at one placement (the control gets `color="error"` and `highlight`)',
     '- A visually hidden label is `:ui="{ label: \'sr-only\' }"`, never a missing one',
@@ -19,8 +20,9 @@ export default {
     '- Not around a control that has no label of its own (a title field in a card keeps its own error line)',
     '- Not around a button',
     '- Not as a layout grid: spacing between fields belongs to the parent',
+    '- Not for a property row of the task sheet (`TaskPropertyRow`)',
   ].join('\n'),
-  alternatives: ['UInput', 'USelect', 'TaskPropertyRow'],
+  alternatives: ['TaskPropertyRow'],
   theme: 'form-field',
   matrix: {
     axes: ['size'],

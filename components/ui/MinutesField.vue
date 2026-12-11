@@ -11,6 +11,7 @@
 - Not a bordered form field (`UInput`)
 - Not the in-card minutes of the timebox nudge (`TaskTimeboxNudge`, sized for the card)
 - Only for a duration in minutes inside a label/value row
+- Not for a value that is read first and edited on a click (`InlineEditable`, `PropertyValueTrigger`)
 @responsibility
 - Render the row-high wrapper (the field height, `--field-h`), the number input without spin buttons, and the unit from `duration.unitMinute`
 - At rest the value sits on the dotted rule of a free value (darker on hover); focused it is a field: the select's fill and radius and the one focus halo, which follows the rounded shape (kd#225: the halo was a sharp box around bare text). The text does not move between the two: the box reaches 8 px left of the value column, like InlineEditable's trigger

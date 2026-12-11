@@ -8,6 +8,7 @@ export default {
   category: 'action',
   description: 'A text link to a page inside the app.',
   usage: [
+    '- `<ULink to="/settings/github" class="underline">{{ t(\'…\') }}</ULink>`',
     '- An in-app link inside a sentence (the feedback dialog\'s "Zugang einrichten"): `to` is a route and the caller adds the underline',
     '- Without a `class` it is unstyled apart from the theme\'s active colour',
   ].join('\n'),

@@ -11,6 +11,7 @@ export default {
   category: 'input',
   description: 'A group of exclusive, labelled options that are all visible at once.',
   usage: [
+    '- `<URadioGroup v-model="choice" :items="items" :legend="t(\'…\')" color="neutral" variant="list" />`',
     '- Two to five exclusive, labelled options that are all worth seeing at once: `color="neutral"`, the `list` variant',
     '- Give the group a `legend` or `aria-label`',
   ].join('\n'),

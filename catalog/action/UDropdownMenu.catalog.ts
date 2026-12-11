@@ -11,6 +11,7 @@ export default {
   category: 'action',
   description: 'A menu of actions or choices that opens from a button.',
   usage: [
+    '- `<UDropdownMenu :items="items"><UButton color="neutral" variant="ghost" icon="i-ph-dots-three" square :aria-label="t(\'…\')" /></UDropdownMenu>`',
     '- Several secondary actions behind one trigger',
     '- The trigger is a ghost neutral `UButton`; icon-only ones set an `aria-label` (task sheet "more actions")',
     '- A menu that picks one of a few values shows the active one in the trigger (column sort)',
@@ -24,7 +25,7 @@ export default {
     '- Not for one action (a `UButton`)',
     '- Not inside a drawer that has no menu primitive (NewCardFlow keeps plain buttons)',
   ].join('\n'),
-  alternatives: ['UButton', 'TaskCardContextMenu', 'ColumnSortingControl'],
+  alternatives: ['UButton', 'TaskCardContextMenu'],
   theme: 'dropdown-menu',
   stage: 'menu',
   variants: [

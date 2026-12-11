@@ -11,6 +11,7 @@ export default {
   category: 'input',
   description: 'A month calendar to pick a date or a range.',
   usage: [
+    '- `<UCalendar v-model="date" />`',
     '- Only inside DatePickerField\'s popover (a single date or a range, `md`)',
     '- Dates are `@internationalized/date` values, never strings',
   ].join('\n'),

@@ -3,8 +3,13 @@
 @kind primitive
 @category input
 @description Edit one value in place: a read-only display that switches to an input, with keyboard edit, save and cancel.
-@usage Wraps content that switches between a read-only display view and an editable input view.
-@avoid Only read-or-edit in place; a form field that is always editable uses a plain input.
+@usage
+- `<InlineEditable :model-value="notes" :label="t('task.field.notes')" multiline @save="save" />`
+- The display view and the edit view are the `#display` and `#edit` slots; Enter commits with `@save`, Escape backs out with `@cancel`
+- `affordance` picks how the display view shows that it is editable (`rule`, `fill`); `readonly` shows the display view only, `multiline` edits as a textarea
+@avoid
+- Not for a field that is always editable (`UInput`, `UTextarea` for several lines)
+- Not for a value that opens a list or a picker (`PropertyValueTrigger`)
 @responsibility
 - Handle read/edit mode toggling
 - `readonly` (#551, a Reminders title and notes): the display only, no trigger role, no hover fill, no dotted rule (it says "free input"), no edit; the field stays readable text, links in a `#display` slot stay clickable

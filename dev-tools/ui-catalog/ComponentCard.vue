@@ -1,11 +1,11 @@
 <!--
 @component UiCatalogComponentCard
-@description One component on `/ui`: its identity (name, description, labelled details, the jump row), its live samples on one white sheet, then the developer section (Usage with Avoid, Alternatives and Behaviour; the API). The page of a component, and one block of the one-page view.
+@description One component on `/ui`: its identity (name, description, labelled details, the jump row), its live samples on one white sheet, then the developer section (Usage with Avoid, Related and Behaviour; the API). The page of a component, and one block of the one-page view.
 @usage
 - `<UiCatalogComponentCard :row="row" :resolved="resolved[row.name]" :viewport="viewport" :heading-level="2" />`
 @responsibility
 - Print the texts of the manifest row (doc block, or the entry of a Nuxt UI component) and never type one of them again, flat on the paper
-- Parts in reading order (#1188): identity (the name as a sans heading, never monospace; the description right under it; a `dl` of Kind, Used in, Lives on and File or Library (the long path last, so a phone wraps only it), no middle-dot line; the tier is left out, the breadcrumb and group headings say it), the sheet, then Usage with Avoid, Alternatives and Behaviour as its sub-parts, then API; `@usage`/`@avoid` render through `UiCatalogDocText` (`- ` bullets, backtick code)
+- Parts in reading order (#1188): identity (the name as a sans heading, never monospace; the description right under it; a `dl` of Kind, Used in, Lives on and File or Library (the long path last, so a phone wraps only it), no middle-dot line; the tier is left out, the breadcrumb and group headings say it), the sheet, then Usage with Avoid, Related and Behaviour as its sub-parts, then API; `@usage`/`@avoid` render through `UiCatalogDocText` (`- ` bullets, backtick code; a component named there links to its page, #1193); Related lists the entry's `alternatives` that Avoid does not name (kit entries have none, a test keeps them in step), and only then
 - On a component's own page an "On this page" row under the details links the parts it shows (#1195; Content of #1197 too): a click scrolls the part's heading under the sticky bar and focuses it in place, never through the router (its scroll behaviour sends a hash to the top), and opens Behaviour first; the page order stays (user, D1 on #1188)
 - "Used in" is a disclosure (#1194): the consumer files (`usedIn`) open as a labelled full-width list under the details that scrolls in its own box (two columns from nine files), a file that is a component linked to its page; "Lives on" names the entry's `screen`, else for a feature part the screens its consumers lead up to (`screensOf`, at most three, nearest first); a kit component lives everywhere and gets none. A row without an entry names those screens in its no-preview note instead (said once)
 - A Nuxt UI row links "Nuxt UI" to its docs page (`nuxtUiDocsUrl`, a new tab); the API part (#1196) shows the props, v-models, events and slots `scripts/component-api.mjs` reads from an app component's SFC, as tables that scroll in their own focusable region, types and defaults as written in the source; a type a macro names that is declared elsewhere is named, never guessed, and a file that cannot be read shows the error in its API part; a library row points to its docs. Only on a component's own page: the one-page view is the look sheet, and its ready time has a budget
@@ -171,19 +171,19 @@
       </div>
     </PageSheet>
 
-    <!-- the developer section (#1188): after what it is and how it looks, how to use it; Avoid and the alternatives are parts of it -->
+    <!-- the developer section (#1188): after what it is and how it looks, how to use it; Avoid and the related components are parts of it -->
     <section :aria-labelledby="`component-${row.name}-usage`" class="space-y-3 pt-2" data-kd-component-usage>
       <component :is="`h${headingLevel + 1}`" :id="`component-${row.name}-usage`" tabindex="-1" :class="PART_HEADING">Usage</component>
-      <UiCatalogDocText class="max-w-3xl" :text="row.usage" />
+      <UiCatalogDocText class="max-w-3xl" :text="row.usage" :names="componentNames" :self="row.name" />
       <div class="max-w-3xl space-y-2 pt-2">
         <component :is="`h${headingLevel + 2}`" :id="`component-${row.name}-avoid`" tabindex="-1" :class="SUB_HEADING">Avoid</component>
-        <UiCatalogDocText :text="row.avoid" />
+        <UiCatalogDocText :text="row.avoid" :names="componentNames" :self="row.name" />
       </div>
-      <div v-if="entry?.alternatives.length" class="space-y-1 pt-2">
-        <component :is="`h${headingLevel + 2}`" :id="`component-${row.name}-alternatives`" tabindex="-1" :class="SUB_HEADING">Alternatives</component>
+      <div v-if="related.length" class="space-y-1 pt-2">
+        <component :is="`h${headingLevel + 2}`" :id="`component-${row.name}-related`" tabindex="-1" :class="SUB_HEADING">Related</component>
         <!-- a wrapping list with a gap, each link at least 24 px high: comma-run inline links fall below the WCAG 2.2 target size when they wrap -->
         <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <li v-for="name in entry.alternatives" :key="name">
+          <li v-for="name in related" :key="name">
             <NuxtLink :to="{ path: '/ui', query: { c: name } }" class="inline-flex min-h-6 items-center text-default underline underline-offset-2">{{ name }}</NuxtLink>
           </li>
         </ul>
@@ -249,6 +249,7 @@ import { computed, nextTick, ref } from 'vue'
 import PageSheet from '~/components/ui/PageSheet.vue'
 import { ICONS } from '~/lib/icons'
 import UiCatalogDocText from './DocText.vue'
+import { linkedNames } from '../../scripts/doc-text.mjs'
 import UiCatalogSample from './CatalogSample.vue'
 import UiCatalogSegmentedChoice from './SegmentedChoice.vue'
 import type { CatalogExample } from '~/catalog/types'
@@ -301,6 +302,14 @@ const consumers = computed(() => (props.row.usedIn.length === 1 ? '1 file' : `${
 const { manifest } = useCatalog()
 /** The consumer files open under the details (#1194); a file that is a component links to its page. */
 const showConsumers = ref(false)
+/** Every component name of the manifest: the names Usage and Avoid link (#1193). */
+const componentNames = computed(() => new Set(manifest.map(candidate => candidate.name)))
+/**
+ * The entry's alternatives that Avoid does not name (#1193): Avoid links its neighbours in the sentence that says when to
+ * use them, so only a neighbour it leaves out needs a list of its own.
+ */
+const avoidNames = computed(() => linkedNames(props.row.avoid, componentNames.value, props.row.name))
+const related = computed(() => (entry.value?.alternatives ?? []).filter(name => !avoidNames.value.has(name)))
 const consumerFiles = computed(() => props.row.usedIn.map(path => ({ path, name: manifest.find(candidate => candidate.path === path)?.name })))
 
 /** At most this many screens are named; the rest is a count. */
@@ -350,7 +359,7 @@ const jumps = computed(() => {
     ...(sheet ? exampleParts.value.map(part => ({ id: id(part.title.toLowerCase()), label: part.title })) : []),
     { id: id('usage'), label: 'Usage' },
     { id: id('avoid'), label: 'Avoid' },
-    entry.value?.alternatives.length ? { id: id('alternatives'), label: 'Alternatives' } : null,
+    related.value.length ? { id: id('related'), label: 'Related' } : null,
     hasBehaviour.value ? { id: id('behaviour'), label: 'Behaviour' } : null,
     { id: id('api'), label: 'API' },
   ].filter((jump): jump is { id: string, label: string } => jump !== null)

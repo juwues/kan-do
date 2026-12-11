@@ -8,6 +8,7 @@ export default {
   category: 'input',
   description: 'An on/off switch for a setting that takes effect at once.',
   usage: [
+    '- `<USwitch v-model="enabled" color="neutral" :label="t(\'…\')" />`',
     '- A setting that takes effect at once (stack cards, a recap preference)',
     '- `color="neutral"`, the default size; label it with `label` or `aria-label`',
   ].join('\n'),

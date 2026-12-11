@@ -8,12 +8,14 @@ export default {
   category: 'overlay',
   description: 'A panel that slides up from the bottom edge (a bottom sheet) on a phone.',
   usage: [
-    '- Only through ResponsiveOverlay (below 768 px its bottom sheet); TopicEditorHost uses it on a phone and is an inline panel from 768 px',
+    '- `<UDrawer v-model:open="open" :title="t(\'…\')">…</UDrawer>`',
+    '- Only through `ResponsiveOverlay` (below 768 px its bottom sheet); `TopicEditorHost` uses it on a phone and is an inline panel from 768 px',
     '- The theme sets scrim and z-index',
   ].join('\n'),
   avoid: [
     '- Not a desktop dialog (UModal)',
     '- Not a persistent side panel',
+    '- Not used directly: `ResponsiveOverlay` picks it on a phone and `USlideover` is the desktop side sheet',
   ].join('\n'),
   alternatives: ['ResponsiveOverlay', 'UModal', 'USlideover'],
   theme: 'drawer',

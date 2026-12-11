@@ -4,7 +4,8 @@
 @category overlay
 @description The anchor of a modal layer for the app's toasts: while its modal is open, the one toaster renders inside it, so a keyboard or screen reader reaches a toast's action over an open dialog, sheet or drawer.
 @usage
-- Inside the content of every modal shell (`TaskMorphShell`, `ResponsiveOverlay`, `AppDialog`, `NewCardFlow`'s drawer, `TopicEditorHost`, `CommandPalette`), last in its body: `<ToastLayer :open="open" />`
+- `<ToastLayer :open="open" />`
+- Inside the content of every modal shell (`TaskMorphShell`, `ResponsiveOverlay`, `AppDialog`, `NewCardFlow`'s drawer, `TopicEditorHost`, `CommandPalette`), last in its body
 - A shell that is mounted only while open leaves `open` out
 @avoid
 - Not inside a non-modal popover or menu: they neither trap focus nor hide the page, and a toast inside one would close with it

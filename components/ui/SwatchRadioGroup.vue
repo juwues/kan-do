@@ -11,6 +11,7 @@
 - Not for options that carry a text label (`URadioGroup`)
 - Not for a card choice with an icon and a description (reka-ui RadioGroup as in `LocalSetupFlow`)
 - Not for a toggle of one setting (`USwitch`, `UCheckbox`)
+- Not for text answers in a flow (`ChoiceChip`)
 @responsibility
 - Render `role="radiogroup"` with one native `<button role="radio">` per option (`aria-checked`, `aria-label` from the option); roving tabindex: the selected option (else the first) is the one Tab stop
 - Arrow keys move the focus and the selection to the neighbour (wrapping), Home/End to the ends, with `columns` Up/Down by a row (`utils/radioArrowKeys`); no library radio group does a grid, which is why this stays a hand-built role (decision D3 of #72)

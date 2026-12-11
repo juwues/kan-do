@@ -11,6 +11,7 @@ export default {
   category: 'input',
   description: 'A native-style select: pick one value from a short fixed list, shown as a field with a caret.',
   usage: [
+    '- `<USelect v-model="value" :items="items" :placeholder="t(\'…\')" :aria-label="t(\'…\')" />`',
     '- A short, fixed list without search where a field reads better than a menu: the Notion mapping steps',
     '- Inside a `UFormField`; no `size`, the theme default is the field height',
     '- Set `items` as `{ label, value }`, a `placeholder`, and an `aria-label` when it has no `UFormField` label',

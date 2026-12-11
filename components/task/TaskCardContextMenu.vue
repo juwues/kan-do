@@ -4,11 +4,13 @@
 @category overlay
 @description Wraps TaskCard with the context menu for quick task actions: right-click on desktop, the corner button on touch and phone width, and the ContextMenu key or Shift+F10 on the keyboard.
 @usage
-- Used in `BoardColumn` for the right-click and corner-button menu on task cards
+- `<TaskCardContextMenu :task="task"><TaskCard :task="task" /></TaskCardContextMenu>`
+- Wraps the card for the right-click and corner-button menu in `BoardColumn`
 - Around the cards under "Alle Aufgaben" (`BoardNotPlannedItem`) with `cornerButton` false, since the pick arrow holds that corner
 @avoid
 - Only wraps TaskCard for the right-click and corner-button menu
 - Not for stack headers or other rows
+- Not for another row (`UContextMenu`) or a menu behind a button (`UDropdownMenu`)
 @responsibility
 - Provides context menu with task actions (status, timebox, delete, etc.)
 - Handles custom timebox modal

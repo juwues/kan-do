@@ -8,6 +8,7 @@ export default {
   category: 'input',
   description: 'A select with a searchable popover list, for a value from a list that needs search or free entry.',
   usage: [
+    '- `<USelectMenu v-model="value" :items="items" :placeholder="t(\'…\')" />`',
     '- A value from a list that needs search or free entry: the Notion priority mapping',
     '- The `soft` variant, wrapped by TaskPropertySelect, is the property row of the task sheet; `property` is a plain-text trigger with a dotted rule on hover',
     '- Never set the `soft` or `property` look through `:ui`',
@@ -16,6 +17,7 @@ export default {
     '- Not for a short fixed list without search (USelect)',
     '- Not for choosing one of two or three (URadioGroup)',
     '- In the task sheet use TaskPropertySelect, not a bare `USelectMenu`',
+    '- A topic or activity is a `TopicPropertyPicker`',
   ].join('\n'),
   alternatives: ['USelect', 'TaskPropertySelect', 'TopicPropertyPicker'],
   theme: 'select-menu',

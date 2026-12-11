@@ -9,7 +9,7 @@
 - `hide-description` keeps a `description` for screen readers only
 - Every other UModal prop, event and slot passes through (`dismissible`, `close`, `content`, `@after:leave`)
 @avoid
-- Not for an overlay that becomes a bottom drawer on a phone (`ResponsiveOverlay`) or for the task sheet (`TaskSheet`)
+- Not for an overlay that becomes a bottom drawer on a phone (`ResponsiveOverlay` renders `UDrawer` there) or for the task sheet (`TaskSheet`)
 - Never a bare `UModal` with its own max-width class
 @responsibility
 - Apply the width of `utils/modalSizes.ts` by name, so no call site passes a `ui` prop for it

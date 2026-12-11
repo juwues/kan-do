@@ -14,6 +14,7 @@ export default {
   category: 'action',
   description: 'The one button of the app, for every action that is not a navigation.',
   usage: [
+    '- `<UButton color="neutral" variant="soft" :label="t(\'common.close\')" @click="close" />`',
     '- Every action that is not a navigation; a text-style action inside a quiet surface is `ghost` neutral, a button that reads as a link `link`',
     '- Back and forward steps are a ghost neutral square button with `ICONS.back` / `ICONS.forward` and an `aria-label` (never a raw `<button>`)',
     '- `md` is the default and the one height (36 px, `lg` lands on the same line); the one primary action of a surface is solid primary, not a taller button',
@@ -21,8 +22,9 @@ export default {
     '- Icon-only buttons set `square` and an `aria-label`',
   ].join('\n'),
   avoid: [
-    '- Not for navigation to a page (NuxtLink, ExternalLink for outside pages)',
+    '- Not for navigation to a page (`NuxtLink` in the app, `ULink` inside a sentence, `ExternalLink` for outside pages)',
     '- Not for a toggle that stays pressed (UCheckbox, USwitch)',
+    '- Not for several secondary actions behind one trigger (`UDropdownMenu`)',
   ].join('\n'),
   alternatives: ['ExternalLink', 'ULink', 'UDropdownMenu'],
   theme: 'button',

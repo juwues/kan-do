@@ -7,6 +7,7 @@ export default {
   category: 'display',
   description: 'A small quiet label for a status or count next to text.',
   usage: [
+    '- `<UBadge color="neutral" variant="soft" :label="t(\'…\')" />`',
     '- A quiet status or count next to text, such as the Standard marker on a source row: `neutral` `soft`, the default size',
     '- A domain chip with its own look (the stack pill) stays its own component',
   ].join('\n'),
@@ -14,6 +15,7 @@ export default {
     '- Not a button or a link (UButton)',
     '- Not a notification (UAlert)',
     '- Not a task-status chip (the card footer chips are custom)',
+    '- Not for the chips of a task card\'s footer (`TaskPriorityBadge`, `TaskStackPill`)',
   ].join('\n'),
   alternatives: ['TaskPriorityBadge', 'TaskStackPill'],
   theme: 'badge',

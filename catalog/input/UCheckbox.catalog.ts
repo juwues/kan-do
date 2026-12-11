@@ -8,6 +8,7 @@ export default {
   category: 'input',
   description: 'A checkbox for an independent yes/no among several, or a consent.',
   usage: [
+    '- `<UCheckbox v-model="agreed" :label="t(\'…\')" />`',
     '- An independent yes/no among several, or a consent, in the theme colour (green when ticked)',
     '- Never set a `color` at the call site',
     '- Always give it a `label` (or an `aria-label`)',

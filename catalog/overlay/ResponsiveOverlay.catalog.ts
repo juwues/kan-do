@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'ResponsiveOverlay',
   source: 'app',
-  alternatives: ['UModal', 'UDrawer', 'USlideover'],
+  alternatives: ['UModal'],
   stage: 'window',
   variants: [
     { id: 'modal', label: 'modal from 768 px (the day close)', props: { title: { $t: 'commandPalette.dayClose' }, desktop: 'modal' }, slots: { body: { $t: 'sync.warning.untouched' } }, actions: [{ $t: 'common.cancel' }, { $t: 'common.apply' }] },

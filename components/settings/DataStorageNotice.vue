@@ -9,6 +9,7 @@
 @avoid
 - Not for transient results: those use a toast
 - Not for a source's sync problem: that uses the sync popover
+- Not for a failure or state inside a flow (`UAlert`)
 @responsibility
 - Warning colour for read-only, missing-file, conflict and conflict copies (needs attention); neutral colour
   for a late iCloud upload in any state (uploading, pending, error: one copy, the data is safe locally); error colour for write-failed and an unavailable folder

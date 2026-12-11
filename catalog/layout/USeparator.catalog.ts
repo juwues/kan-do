@@ -7,6 +7,7 @@ export default {
   category: 'layout',
   description: 'A hairline between groups of content, optionally with a label or icon in the middle.',
   usage: [
+    '- `<USeparator class="my-1" />`',
     '- Between the groups of a popover or menu panel (the app bar\'s MorePanel), with a `my-1` margin from the call site',
     '- The app sets no variant: the default `neutral` solid line',
     '- Place it with a class; do not restyle its colour',

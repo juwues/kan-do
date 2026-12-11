@@ -8,6 +8,7 @@ export default {
   category: 'input',
   description: 'The multi-line text field, for several lines of free text such as notes and feedback.',
   usage: [
+    '- `<UTextarea v-model="notes" :rows="4" autoresize />`',
     '- Inside a `UFormField` when it has a label',
     '- `rows` sets the start height, `autoresize` grows it',
     '- Set no size: the theme field size applies',
