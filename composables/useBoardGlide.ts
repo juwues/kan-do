@@ -8,7 +8,8 @@ import { MOTION } from '~/lib/motionTokens'
  * instant and final, nothing waits for the glide.
  *
  * - `around(change)` reads the rects of the column items and the heights of the column lists, runs `change`, waits
- *   for the DOM (`nextTick`) and plays a FLIP: an item that exists before and after glides (`transform`), one that
+ *   for the DOM (`nextTick`) and plays a FLIP: an item that exists before and after glides (`transform`; one that
+ *   stays in its list glides only its move within the list, the list's own move is animated by what causes it, #1209), one that
  *   is new fades in, one that is gone is gone at once; a list whose height changed animates its height so everything
  *   below it follows; a column footer that arrives grows from nothing (height and padding) and fades in, so the board
  *   and the page above it take its height over the glide and not in one frame (#671).
@@ -104,6 +105,15 @@ export function useBoardGlide() {
       const id = taskIdOf(el)
       if (id) byTask.set(id, rect)
     }
+    // Where each item's list stood: an item that stays in its list glides only its move within the list (see below)
+    const parentOf = new Map<Element, Element>()
+    const parentsBefore = new Map<Element, DOMRect>()
+    for (const el of before.keys()) {
+      const parent = el.parentElement
+      if (!parent) continue
+      parentOf.set(el, parent)
+      if (!parentsBefore.has(parent)) parentsBefore.set(parent, parent.getBoundingClientRect())
+    }
     const heights = new Map<Element, number>()
     for (const list of document.querySelectorAll(LISTS)) heights.set(list, list.getBoundingClientRect().height)
     const footersBefore = new Set(document.querySelectorAll(FOOTERS))
@@ -119,6 +129,12 @@ export function useBoardGlide() {
       if (footersBefore.has(footer) || !onScreen(footer.getBoundingClientRect())) continue
       animations.push(growIn(footer, options))
     }
+    const parentsNow = new Map<Element, DOMRect>()
+    const parentNow = (parent: Element): DOMRect => {
+      let rect = parentsNow.get(parent)
+      if (!rect) parentsNow.set(parent, rect = parent.getBoundingClientRect())
+      return rect
+    }
     for (const el of document.querySelectorAll<HTMLElement>(ITEMS)) {
       const now = el.getBoundingClientRect()
       const was = before.get(el) ?? (() => { const id = taskIdOf(el); return id ? byTask.get(id) : undefined })()
@@ -126,8 +142,15 @@ export function useBoardGlide() {
         if (onScreen(now)) animations.push(el.animate({ opacity: [0, 1] }, options))
         continue
       }
-      const dx = was.left - now.left
-      const dy = was.top - now.top
+      // An item still in the list it was in moves with that list, and the list's own move is animated by what causes it
+      // (the filter bar growing above the columns, a list above it gliding its height): the transform carries only the
+      // move within the list. Counted twice, a card was drawn the bar's height above its place in the first frame (#1209).
+      const parent = el.parentElement && parentOf.get(el) === el.parentElement ? el.parentElement : null
+      const parentWas = parent ? parentsBefore.get(parent) : undefined
+      const shiftX = parent && parentWas ? parentNow(parent).left - parentWas.left : 0
+      const shiftY = parent && parentWas ? parentNow(parent).top - parentWas.top : 0
+      const dx = was.left - now.left + shiftX
+      const dy = was.top - now.top + shiftY
       if ((!dx && !dy) || (!onScreen(was) && !onScreen(now))) continue
       animations.push(el.animate({ transform: [`translate(${dx}px, ${dy}px)`, 'none'] }, options))
     }

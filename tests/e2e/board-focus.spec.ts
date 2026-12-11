@@ -226,6 +226,7 @@ test.describe('filter pill placement (#608, #1131)', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await gotoBoard(page)
     const before = (await card(page, 'a1').boundingBox())!.y
+    const beforeJetzt = (await card(page, 'run').boundingBox())!.y
     await openView(page)
     // Run the 200 ms grow at a tenth of its speed (CDP), so the sampling below does not depend on the runner's speed
     const cdp = await context.newCDPSession(page)
@@ -233,10 +234,12 @@ test.describe('filter pill placement (#608, #1131)', () => {
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.1 })
     await viewPanel(page).getByTestId('view-topic-chip').filter({ hasText: 'Baustelle' }).click()
     await expect(page.getByTestId('focus-bar')).toBeVisible()
-    // a1 is the first Baustelle card either way, so only the pill moves it
+    // a1 is the first Baustelle card either way, so only the pill moves it; the Jetzt card is never filtered and its list does not change
     const heights: number[] = []
+    const jetzt: number[] = []
     for (let i = 0; i < 40; i++) {
       heights.push((await card(page, 'a1').boundingBox())!.y - before)
+      jetzt.push((await card(page, 'run').boundingBox())!.y - beforeJetzt)
       await page.waitForTimeout(25)
     }
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 })
@@ -250,6 +253,11 @@ test.describe('filter pill placement (#608, #1131)', () => {
     const full = last
     expect(heights.some(h => h > 0 && h < full - 4), `the columns moved in one step: ${heights.join(', ')}`).toBe(true)
     expect(heights, 'the columns never move back while the pill grows').toEqual([...heights].sort((x, y) => x - y))
+    // The board glide moves a card within its list only: the pill's growth moves the list, so a card counted twice would first be drawn the pill's height above its place (#1209)
+    for (const [name, ys] of [['a1', heights], ['Jetzt', jetzt]] as const) {
+      expect(Math.min(...ys), `${name} went up before it went down: ${ys.join(', ')}`).toBeGreaterThanOrEqual(-1)
+      expect(ys, `${name} never moves back while the pill grows`).toEqual([...ys].sort((x, y) => x - y))
+    }
   })
 
   test('short lists: the pill adds no page scrollbar (#740)', async ({ context, page }) => {
