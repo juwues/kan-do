@@ -11,7 +11,9 @@ export default {
   screen: '/settings/data',
   variants: [{ id: 'list', label: 'ten backups (other device, unreadable, newer app)', fixture: 'dataFolderBackups' }],
   states: [
-    { id: 'empty', state: 'empty', label: 'no backup yet', fixture: 'dataFolderBackupsEmpty' },
     { id: 'error', state: 'error', label: 'list and daily backup failed', fixture: 'dataFolderBackupsFailed' },
+  ],
+  content: [
+    { id: 'empty', case: 'empty', label: 'no backup yet', fixture: 'dataFolderBackupsEmpty' },
   ],
 } satisfies CatalogEntry

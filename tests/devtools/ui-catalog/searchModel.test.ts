@@ -9,7 +9,7 @@ import { buildManifest } from '../../../scripts/ui-manifest.mjs'
 
 const row = (name: string, over: Partial<ManifestRow> = {}): ManifestRow => ({
   name, path: `components/task/${name}.vue`, source: 'app', kind: 'component', category: 'display', tier: 'feature', area: 'task',
-  description: '', usage: '', avoid: '', responsibility: [], variants: [], states: [], usedBy: {}, ...over,
+  description: '', usage: '', avoid: '', responsibility: [], variants: [], states: [], content: [], usedBy: {}, ...over,
 })
 
 const rows = [

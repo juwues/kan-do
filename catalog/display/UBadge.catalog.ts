@@ -18,7 +18,8 @@ export default {
   alternatives: ['TaskPriorityBadge', 'TaskStackPill'],
   theme: 'badge',
   matrix: { axes: ['color', 'variant', 'size'], only: { variant: ['soft'], size: ['md'] }, slot: { $t: 'sources.row.default' } },
-  states: [
-    { id: 'long-text', state: 'long-text', props: { color: 'neutral', variant: 'soft' }, slot: { $t: 'board.dropToComplete' } },
+  states: [],
+  content: [
+    { id: 'long-text', case: 'long-text', props: { color: 'neutral', variant: 'soft' }, slot: { $t: 'board.dropToComplete' } },
   ],
 } satisfies CatalogEntry

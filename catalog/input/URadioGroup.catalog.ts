@@ -34,6 +34,8 @@ export default {
   },
   states: [
     { id: 'disabled', state: 'disabled', props: { disabled: true, color: 'neutral', modelValue: 'a', items: [{ label: { $t: 'topic.hue.red' }, value: 'a' }, { label: { $t: 'topic.hue.green' }, value: 'b' }] } },
-    { id: 'long-text', state: 'long-text', label: 'long German label', props: { color: 'neutral', modelValue: 'a', items: [{ label: { $t: 'board.dropToComplete' }, value: 'a' }, { label: { $t: 'topic.hue.green' }, value: 'b' }] } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', label: 'long German label', props: { color: 'neutral', modelValue: 'a', items: [{ label: { $t: 'board.dropToComplete' }, value: 'a' }, { label: { $t: 'topic.hue.green' }, value: 'b' }] } },
   ],
 } satisfies CatalogEntry

@@ -14,7 +14,9 @@ export default {
     { id: 'readonly', props: { task: { id: 'cat-1', source: 'local', externalId: null, status: 0, title: 'Angebot Müller schreiben', activity: 'Planung', topic: 'Angebote', topicColorCode: null, priority: 1, notes: null, timeBoxSeconds: 3600, timeSpentSeconds: 0, timerId: null }, readonly: true, preview: true } },
   ],
   states: [
-    { id: 'long-text', state: 'long-text', props: { task: { id: 'cat-1', source: 'local', externalId: null, status: 0, title: 'Angebot für den Neubau des Gartenhauses mit Terrasse, Pergola und Bewässerungsanlage für Familie Müller-Lüdenscheidt überarbeiten', activity: 'Planung', topic: 'Angebote', topicColorCode: null, priority: 1, notes: 'Mit Pergola', timeBoxSeconds: 3600, timeSpentSeconds: 0, timerId: null } } },
     { id: 'selected', state: 'selected', label: 'drag preview', props: { task: { id: 'cat-1', source: 'local', externalId: null, status: 0, title: 'Angebot Müller schreiben', activity: 'Planung', topic: 'Angebote', topicColorCode: null, priority: 1, notes: null, timeBoxSeconds: 3600, timeSpentSeconds: 0, timerId: null }, preview: true } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', props: { task: { id: 'cat-1', source: 'local', externalId: null, status: 0, title: 'Angebot für den Neubau des Gartenhauses mit Terrasse, Pergola und Bewässerungsanlage für Familie Müller-Lüdenscheidt überarbeiten', activity: 'Planung', topic: 'Angebote', topicColorCode: null, priority: 1, notes: 'Mit Pergola', timeBoxSeconds: 3600, timeSpentSeconds: 0, timerId: null } } },
   ],
 } satisfies CatalogEntry

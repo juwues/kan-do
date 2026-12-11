@@ -18,9 +18,11 @@ export default {
   ],
   states: [
     { id: 'selected', state: 'selected', props: { ...shared, current: 2 } },
+  ],
+  content: [
     {
       id: 'long-text',
-      state: 'long-text',
+      case: 'long-text',
       props: { ...shared, current: 1, steps: [{ key: 'custom-properties', label: { $t: 'notion.modal.steps.customProperties' } }, { key: 'priority-mapping', label: { $t: 'notion.modal.steps.priority' } }] },
     },
   ],

@@ -10,7 +10,9 @@ export default {
     { id: 'done-column', label: 'Erledigt, completed last', props: { open: true, status: 3, sorting: { field: 'dateCompleted', direction: 'desc' } } },
   ],
   states: [
-    { id: 'long-text', state: 'long-text', label: 'sorted by priority: field and hint in the trigger', props: { open: true, status: 0, sorting: { field: 'priority', direction: 'desc' } } },
     { id: 'focus', state: 'focus', props: { open: true, status: 0, sorting: null } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', label: 'sorted by priority: field and hint in the trigger', props: { open: true, status: 0, sorting: { field: 'priority', direction: 'desc' } } },
   ],
 } satisfies CatalogEntry

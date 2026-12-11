@@ -35,11 +35,13 @@ export default {
     { id: 'disabled', state: 'disabled', props: { disabled: true }, slot: { $t: 'common.save' } },
     { id: 'loading', state: 'loading', props: { loading: true }, slot: { $t: 'common.save' } },
     { id: 'focus', state: 'focus', slot: { $t: 'common.save' } },
-    { id: 'icon-only', state: 'icon-only', props: { icon: ICONS.close, square: true, 'aria-label': { $t: 'common.close' }, variant: 'ghost', color: 'neutral' } },
+  ],
+  content: [
+    { id: 'icon-only', case: 'icon-only', props: { icon: ICONS.close, square: true, 'aria-label': { $t: 'common.close' }, variant: 'ghost', color: 'neutral' } },
     // The step control recipe (#71, audit "Back and forward"): ghost, neutral, square, the semantic icon pair, always labelled. #73 applies it at the call sites.
-    { id: 'step-back', state: 'icon-only', label: 'step control: back', props: { icon: ICONS.back, square: true, 'aria-label': { $t: 'board.quickAdd.back' }, variant: 'ghost', color: 'neutral' } },
-    { id: 'step-forward', state: 'icon-only', label: 'step control: forward', props: { icon: ICONS.forward, square: true, 'aria-label': { $t: 'board.quickAdd.skip' }, variant: 'ghost', color: 'neutral' } },
-    { id: 'block', state: 'long-text', label: 'block with long German label', props: { block: true, variant: 'soft', color: 'neutral' }, slot: { $t: 'board.dropToComplete' } },
-    { id: 'icon-leading', state: 'long-text', label: 'long German label with icon', props: { icon: 'i-ph-warning' }, slot: { $t: 'board.dropToComplete' } },
+    { id: 'step-back', case: 'icon-only', label: 'step control: back', props: { icon: ICONS.back, square: true, 'aria-label': { $t: 'board.quickAdd.back' }, variant: 'ghost', color: 'neutral' } },
+    { id: 'step-forward', case: 'icon-only', label: 'step control: forward', props: { icon: ICONS.forward, square: true, 'aria-label': { $t: 'board.quickAdd.skip' }, variant: 'ghost', color: 'neutral' } },
+    { id: 'block', case: 'long-text', label: 'block with long German label', props: { block: true, variant: 'soft', color: 'neutral' }, slot: { $t: 'board.dropToComplete' } },
+    { id: 'icon-leading', case: 'long-text', label: 'long German label with icon', props: { icon: 'i-ph-warning' }, slot: { $t: 'board.dropToComplete' } },
   ],
 } satisfies CatalogEntry

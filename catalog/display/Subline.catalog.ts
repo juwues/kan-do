@@ -6,5 +6,6 @@ export default {
   source: 'app',
   alternatives: ['SectionHeader', 'EmptyNote'],
   variants: [{ id: 'tagline', label: 'the welcome statement', props: { text: { $t: 'onboarding.page.tagline' } } }],
-  states: [{ id: 'long-text', state: 'long-text', label: 'two lines in a narrow column', props: { text: { $t: 'onboarding.page.intro' } } }],
+  states: [],
+  content: [{ id: 'long-text', case: 'long-text', label: 'two lines in a narrow column', props: { text: { $t: 'onboarding.page.intro' } } }],
 } satisfies CatalogEntry

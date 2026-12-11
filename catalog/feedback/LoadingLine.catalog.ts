@@ -8,7 +8,8 @@ export default {
   variants: [
     { id: 'default', props: {}, slot: { $t: 'notion.database.loading' } },
   ],
-  states: [
-    { id: 'long-text', state: 'long-text', props: {}, slot: { $t: 'board.dropToComplete' } },
+  states: [],
+  content: [
+    { id: 'long-text', case: 'long-text', props: {}, slot: { $t: 'board.dropToComplete' } },
   ],
 } satisfies CatalogEntry

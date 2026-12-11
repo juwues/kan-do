@@ -8,7 +8,8 @@ export default {
   variants: [
     { id: 'sheet', label: 'a settings section', props: { tag: 'section' }, slot: { $t: 'settings.data.folderHeading' } },
   ],
-  states: [
-    { id: 'long-text', state: 'long-text', props: { tag: 'section' }, slot: { $t: 'board.dropToComplete' } },
+  states: [],
+  content: [
+    { id: 'long-text', case: 'long-text', props: { tag: 'section' }, slot: { $t: 'board.dropToComplete' } },
   ],
 } satisfies CatalogEntry

@@ -15,7 +15,9 @@ export default {
   ],
   states: [
     { id: 'focus', state: 'focus', props: { status: 1, label: { $t: 'task.createAdHoc' }, icon: 'i-ph-lightning' } },
-    { id: 'long-text', state: 'long-text', label: 'long German label', props: { status: 1, label: { $t: 'board.dropToComplete' }, icon: 'i-ph-lightning' } },
     { id: 'disabled', state: 'disabled', label: 'hidden during a drag (inert, invisible)', props: { status: 1, label: { $t: 'task.createAdHoc' }, icon: 'i-ph-lightning', hidden: true } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', label: 'long German label', props: { status: 1, label: { $t: 'board.dropToComplete' }, icon: 'i-ph-lightning' } },
   ],
 } satisfies CatalogEntry

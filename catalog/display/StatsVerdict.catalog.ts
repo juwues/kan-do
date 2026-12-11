@@ -7,5 +7,6 @@ export default {
   alternatives: ['StatsTile'],
   screen: '/statistics',
   variants: [{ id: 'demo', label: 'verdict of the demo board', fixture: 'statsReview' }],
-  states: [{ id: 'empty', state: 'empty', label: 'no completed task yet', fixture: 'statsReviewEmpty' }],
+  states: [],
+  content: [{ id: 'empty', case: 'empty', label: 'no completed task yet', fixture: 'statsReviewEmpty' }],
 } satisfies CatalogEntry

@@ -10,7 +10,8 @@ export default {
     { id: 'default', props: { label: { $t: 'task.field.priority' } }, slot: { $t: 'topic.hue.red' } },
     { id: 'private', props: { label: { $t: 'task.field.topic' }, private: true }, slot: { $t: 'topic.hue.green' } },
   ],
-  states: [
-    { id: 'long-text', state: 'long-text', label: 'long German value', props: { label: { $t: 'task.field.timeSpentInMinutes' } }, slot: { $t: 'board.dropToComplete' } },
+  states: [],
+  content: [
+    { id: 'long-text', case: 'long-text', label: 'long German value', props: { label: { $t: 'task.field.timeSpentInMinutes' } }, slot: { $t: 'board.dropToComplete' } },
   ],
 } satisfies CatalogEntry
