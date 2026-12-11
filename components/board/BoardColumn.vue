@@ -2,9 +2,12 @@
 @component BoardColumn
 @kind compound
 @category layout
-@description Column component for the kanban board that displays tasks of a specific status
-@usage Used within the main board layout to organize tasks by their status
-@avoid Not for the Jetzt column, whose single card has its own content (BoardColumnProgressContent); not a drop target on its own (ColumnDropZone).
+@description Column of the kanban board that lists the tasks of one status ("Offen", "Jetzt", "Wartet", "Erledigt") under its header.
+@usage
+- Rendered by `Board.vue`, one per status column
+@avoid
+- Not for the "Jetzt" column, whose single card has its own content (`BoardColumnProgressContent`)
+- Not a drop target on its own (`ColumnDropZone`)
 @responsibility
 - Displays tasks of a specific status (Today, Doing, Waiting, Done)
 - Grouped columns: renders each group of 2+ as a collapsed TaskStack or, once expanded, as a header

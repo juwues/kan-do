@@ -1,7 +1,8 @@
 <!--
 @component UiCatalogTokenRow
-@description One design token of the `/ui` Tokens part (#65): a preview, the token's name, its authored and resolved value and where it is defined.
-@usage <UiCatalogTokenRow :token="token" :resolved="computedValue" />
+@description One design token on the `/ui` Tokens part: a preview, the token's name, its authored and resolved value and where it is defined.
+@usage
+- `<UiCatalogTokenRow :token="token" :resolved="computedValue" />`
 @responsibility
 - Draw the preview that fits the token's group (colour swatch, type sample, radius, shadow); other groups show text only
 - Name the definition (file and line), a trailing source comment and the values under a media query

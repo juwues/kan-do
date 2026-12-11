@@ -2,9 +2,12 @@
 @component ResponsiveOverlay
 @kind compound
 @category overlay
-@description The one overlay shell of the app: a centred modal (or a right-hand slideover) from 768px up, a bottom drawer below. The day close dialog and the task sheet are its hosts (#555, U12).
-@usage `<ResponsiveOverlay :open="..." :title="..." @update:open="...">` with `#body` and optionally `#title`, `#description`, `#footer`. `desktop="slideover"` swaps the modal for a side sheet. The per-variant look stays with the host (`desktopUi`, `mobileUi`, `closeButton`); this component owns only the choice and the lifecycle.
-@avoid The one overlay shell; a confirmation without a drawer variant may use a plain UModal.
+@description The one overlay shell of the app: a centred modal or a right-hand slideover on desktop, a bottom drawer on a phone.
+@usage
+- `<ResponsiveOverlay :open="..." :title="..." @update:open="...">` with `#body` and optionally `#title`, `#description`, `#footer`
+- `desktop="slideover"` swaps the modal for a side sheet
+- The per-variant look stays with the host (`desktopUi`, `mobileUi`, `closeButton`); this component owns only the choice and the lifecycle
+@avoid A confirmation without a drawer variant may use a plain `UModal` instead.
 @responsibility
 - Picks modal/slideover vs drawer from `useIsDesktop()` and freezes the choice while the overlay is open: swapping shells would remount the hosted content and drop drafts. A resize while open takes effect after the overlay has left
 - Provides the frozen choice to hosted content (`useOverlayIsDesktop()`), and passes it to the `#body` and `#footer` slots as `isDesktop`
@@ -14,6 +17,7 @@
 - Browser bar tint (#554): while the drawer variant is open it sets `<meta name="theme-color">` to the sheet white so the phone's browser bars blend into the drawer; closing or unmounting restores the page's own `theme-color` (the static manifest tag, #734; removes the meta when there was none), so the browser samples the page again. The modal and slideover never set it
 - Toasts (#991): every variant's body ends with a `ToastLayer`, so the app's toaster renders inside the open overlay (focus trap, not aria-hidden)
 - Focus handling (Escape guards, focus return) is the host's, handed in as `contentProps`
+- The modal or slideover from 768 px up, the drawer below
 -->
 <template>
   <UModal

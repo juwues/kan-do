@@ -2,8 +2,10 @@
 @component RemindersTodayRules
 @kind component
 @category display
-@description What the date in Apple Reminders does on the board (#552, today rule a of epic #481): the four-row examples table (which date counts as today) and the line about what Kan-do writes. Explains only; the rules themselves are slice 4.
-@usage <RemindersTodayRules show-lead /> as the Heute step of the setup (with the lead) and under "Heute" in the Erinnerungen-Einstellungen (without it)
+@description What the date in Apple Reminders does on the board: a four-row table of which date counts as today, and the line on what Kan-do writes. It explains only.
+@usage
+- `<RemindersTodayRules show-lead />` as the Heute step of the setup
+- Under "Heute" in the Erinnerungen settings, without `show-lead`
 @avoid Not a control and not a place to change the rule: there is nothing to choose here in v1.
 @responsibility
 - A real `<table>` (a visually hidden caption, row headers): Heute is the one row that puts a task on the board and is set in the highlight ink, the other three read "In Alle Aufgaben"

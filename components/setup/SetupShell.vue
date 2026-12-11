@@ -2,9 +2,15 @@
 @component SetupShell
 @kind compound
 @category layout
-@description The shell of a guided setup inside a sheet (#648, epic #607): the step rail on the left (a phone: label, n / m and a bar on top), one pane that follows its content's height in 300 ms, a footer bar with Zurück and Weiter, and the done beat that replaces all three. The flows keep their logic and fill the shell through props and the default slot.
-@usage <SetupShell :steps="[{ key, label }]" :current="1" :help="text" back-label="Zurück" next-test-id="wizard-proceed" :loading="busy" :error="message" @back="goBack" @next="proceed"> step content </SetupShell>; `done` with `done-title` shows the "… ist verbunden" beat instead (role="status", focused)
-@avoid Not a dialog and not a stepper for a few fields (a form in a sheet has a plain footer, `footer-actions`); it does not run a step list itself: the flow owns the step state, the answers and the primary action's meaning. No visible step heading: the rail names the step.
+@description The shell of a guided setup in a sheet: the step rail, one pane that eases to its content height, a footer with Zurück and Weiter, and a done beat. The flow fills it through props and the default slot.
+@usage
+- `<SetupShell :steps="[{ key, label }]" :current="1" :help="text" back-label="Zurück" next-test-id="wizard-proceed" :loading="busy" :error="message" @back="goBack" @next="proceed">` with the step content as its default slot
+- `done` with `done-title` shows the "… ist verbunden" beat instead of rail, pane and footer
+@avoid
+- Not a dialog
+- Not a stepper for a few fields (a form in a sheet has a plain footer, `footer-actions`)
+- Never a step list of its own: the flow owns the step state, the answers and the meaning of the primary action
+- Never a visible step heading: the rail names the step
 @responsibility
 - Rail (`SetupRail`: md and up the rail with the help, which reserves four lines so the footer never moves when a step's help is shorter or longer, below md label, n / m, bar and the help (#665, up to three lines reserved)), pane and footer share the sheet's padding (the shell adds none) and one content edge; the pane never has a scroll area of its own, a long list scrolls with the page
 - The pane is a labelled group (`role="group"`, named by the current step, or `pane-label`); after a step change focus moves to it (`preventScroll`), the DOM order is rail, pane, footer

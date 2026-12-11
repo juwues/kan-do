@@ -1,7 +1,9 @@
 <!--
 @component UiCatalogBoardPageDotsOnPage
-@description The `/ui` stand-in of BoardPageDots (#1171): the real phone page indicator in a phone-form frame over a skeleton page, visible at every window width, with a caption that it is phone only.
-@usage The entry `catalog/navigation/BoardPageDots.catalog.ts` names it (`sample: 'BoardPageDotsOnPage'`); every prop of an example (`page`, `offsetPx`, `live`, `count`) goes on to the indicator
+@description The `/ui` stand-in of BoardPageDots: the real phone page indicator in a phone-form frame over a skeleton page, shown at every window width and captioned as phone only.
+@usage
+- Named by the entry `catalog/navigation/BoardPageDots.catalog.ts` (`sample: 'BoardPageDotsOnPage'`)
+- Every prop of an example (`page`, `offsetPx`, `live`, `count`) goes on to the indicator
 @responsibility
 - Render the real BoardPageDots with the props it is given; the component itself is untouched. The app hides it from 768 px (`display: none`) and fixes it to the window's top edge, so on `/ui` it would show nothing at desktop width and sit over the sticky top bar at 390 px
 - Frame: a clipped containing block (`contain: paint`, like an overlay stage) on the page background, as wide as a phone and as high as the strip plus two skeleton cards; the dots stand at its top, `position: absolute`, and a rule of higher specificity turns them on whatever the window

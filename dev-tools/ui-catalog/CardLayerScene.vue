@@ -1,7 +1,9 @@
 <!--
 @component UiCatalogCardLayerScene
-@description A layer that the app draws over a task card, shown the same way on `/ui` (#1155): a fixture card in a frame and the entry's component on top of it (the timebox nudge, the completion burst).
-@usage <UiCatalogCardLayerScene :layer="TaskTimeboxNudge" :task="task" :layer-props="{ task }" /> inside the board sample host, from UiCatalogSample for an example with `scene: 'card-layer'`
+@description A layer the app draws over a task card (the timebox nudge, the completion burst), shown the same way on `/ui`: a fixture card in a frame with the entry's component on top of it.
+@usage
+- `<UiCatalogCardLayerScene :layer="TaskTimeboxNudge" :task="task" :layer-props="{ task }" />` inside the board sample host
+- Rendered by `UiCatalogSample` for an example with `scene: 'card-layer'`
 @responsibility
 - Draw the card as a `preview` (static: it never nudges, confirms or plays a burst by itself) and the layer in the same box, so an absolutely positioned layer covers exactly the card, as in a column
 - `clip` (an animation that flies out of the card, the burst): a fixed frame around the card that clips the pieces, as the board's `overflow: clip` does, so they never widen the page

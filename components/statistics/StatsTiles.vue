@@ -2,9 +2,11 @@
 @component StatsTiles
 @kind block
 @category display
-@description Q2 to Q4 of the Statistik page: three question tiles in a three-column row (one column below `md`; tiles hug their content, top aligned) that open one at a time, plus the full-width work-rhythm tile "Wann arbeite ich?" (#600) under them, which shares the same open state
-@usage Under the verdict in pages/statistics.vue
-@avoid Only under the verdict on the Statistik page.
+@description The Q2 to Q4 tiles of the Statistik page: three question tiles in a row that open one at a time, plus the full-width work-rhythm tile below them, which shares the same open state.
+@usage
+- Under the verdict in `pages/statistics.vue`
+@avoid
+- Only under the verdict on the Statistik page
 @responsibility
 - Own the page state `open: 2 | 3 | 4 | 5 | null` (initial value from the `initialOpen` prop, i.e. `?open=`; never written back, never persisted)
 - An opened tile holds its detail inside itself (#689, reverses #610 tile b): from `md` the open tile of Q2 to Q4 is first and spans all three columns (CSS `order`, so the DOM order stays 2, 3, 4 and a node never moves away from the toggle that has focus), the other tiles follow in the row below; opening a tile scrolls its toggle into view (`block: 'nearest'`, under the app bar; once more when the glide ends, because the old panel collapses above it) and the root sets `overflow-anchor: none`, so the browser's scroll anchoring does not pull the page back while the tile grows; below `md` it expands in place. From `md` opening, switching and closing glide over `--duration-place` (#789, `useTileGlide`: the change is instant, the boxes travel from their old place; the open tile animates its width under `overflow: hidden` with its summary and detail held at their final width, so no text re-wraps and the collapsible is measured at the width it ends with; the row's height glides so tile 5 and the page follow; `md:auto-rows-max` keeps the rows from being squeezed by that height); reduced motion has none. Each tile's toggle `aria-controls` names its own panel (`UCollapsible` over `--duration-slow`). While Q2 is open its small summary bars are not drawn, the detail shows them large with percent labels above the week table; the rings of Q3 and Q4 stay in the summary, which then puts the line left and the chart right (the open tile spans the row). Tile 5 is full width already, stays last and opens its panel inside itself

@@ -1,9 +1,10 @@
 <!--
 @component UpdatesSettingsPage
-@description Desktop-only sub-page /settings/updates: which version runs, whether updates work and why
-not, and where the log file lives (#225, ADR 009). Mostly text; the update itself is installed from
-UpdateDialog.
-@usage Command palette "Version & Updates", "Nach Updates suchen" for any outcome but an update or up to date, the start-up toast's dialog
+@description Desktop-only sub-page `/settings/updates`: which version runs, whether updates work and why not, and where the log file lives. Mostly text; the update itself is installed from UpdateDialog.
+@usage
+- Command palette "Version & Updates"
+- "Nach Updates suchen" for any outcome but an update or up to date
+- The start-up toast's dialog
 @responsibility
 - Show the app version and the last check; "Nach Updates suchen" runs one check and opens the dialog when an update exists
 - "Automatisch nach Updates suchen" (#746, `settingsStore.autoUpdateCheck`, default on): a switch row under the version, with the line that GitHub sees the IP address; off stops the launch check (`plugins/updater.client.ts`), the button above still checks by hand. `SettingSwitchRow`, aligned with the Fokus switch row on /settings

@@ -2,9 +2,11 @@
 @component StatsRing
 @kind primitive
 @category display
-@description Hand-built SVG ring (DESIGN.md "Components"): segments share one circle in the ink ramp, a neutral track, an optional tick for the user's usual value. No chart library.
-@usage Verdict (in-timebox share), the Q3 estimate ring and the Q4 time donut on the Statistik page
-@avoid A ring in the ink ramp only; not a chart library, and topic hues never go into charts.
+@description A hand-built SVG ring: segments share one circle in the ink ramp, on a neutral track, with an optional tick for the usual value. No chart library.
+@usage
+- Verdict (in-timebox share), the Q3 estimate ring and the Q4 time donut on the Statistik page
+@avoid
+- Not a chart library; topic hues never go into charts
 @responsibility
 - Draw up to six segments (percent of the circle, ramp step) separated by a small gap
 - `placeholder`: only the track, one step darker (`--ui-border-accented`, so it reads on the primary wash too) and hidden from assistive tech: the empty outline of a chart that has no data yet (kd#106, StatsVerdict)

@@ -1,11 +1,11 @@
 <!--
 @component CopyEditorHost
-@description Mount point of the live copy editor (#59, dev only; `app.vue` renders it only when `__COPY_EDITOR__`).
-Registers the one command-bar entry "Edit UI copy: text selection mode" and the ⌥⇧K toggle, which also reaches the
-pages without a command bar (/welcome, #337); while the mode is on it shows the mode bar and the hover outline, listens
-for ⌥K and Esc, runs the picker and applies saved edits to the running app through vue-i18n, so the page shows them live.
-@usage <component :is="CopyEditorHost" /> in app.vue.
+@description Mount point of the live copy editor (dev only): the text-selection mode toggle (⌥⇧K), the picker, and saved edits applied to the running app live.
+@usage
+- `<component :is="CopyEditorHost" />` in `app.vue`
+- `app.vue` renders it only when `__COPY_EDITOR__` is set
 @responsibility Wire mode, picker, shortcuts and live apply. Everything else sits in the bar, dialog and `edits.ts`.
+- The command-bar entry and the ⌥⇧K toggle also work on pages without a command bar (/welcome)
 -->
 <template>
   <div data-kando-copy-editor-root>

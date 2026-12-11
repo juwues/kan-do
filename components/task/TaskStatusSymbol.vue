@@ -2,9 +2,12 @@
 @component TaskStatusSymbol
 @kind component
 @category input
-@description The task's status as a symbol before the title of the task sheet (#1130): a quiet square trigger showing the status icon only, opening the list of the four columns with symbol and name.
-@usage <TaskStatusSymbol :status="task.status" @pick="changeStatus" /> in TaskDetailContent's title row, before the title
-@avoid Only the status of the open task in the sheet's title row. A status in a property row or the add form is a TaskPropertySelect; the card's status is the column it sits in.
+@description The task's status as a symbol before the title of the task sheet: a quiet square trigger that opens the list of the four columns with symbol and name.
+@usage
+- `<TaskStatusSymbol :status="task.status" @pick="changeStatus" />` in `TaskDetailContent`'s title row, before the title
+@avoid
+- Only the status of the open task in the sheet's title row
+- A status in a property row or the add form is a `TaskPropertySelect`; the card's status is the column it sits in
 @responsibility
 - A USelect (listbox, D4 of #1130) in the `symbol` variant (app.config.ts): the trigger shows the current status's symbol only, no chevron, at the field height and as wide as it is tall; it is named "Status: <name>" (`task.detail.statusTrigger`), so the name the symbol hides is heard
 - The list holds Offen, Jetzt, Wartet, Erledigt in column order, each with its symbol and name, the current one checked (aligned with TaskPropertySelect's status items); arrows, Enter and Escape come from the select

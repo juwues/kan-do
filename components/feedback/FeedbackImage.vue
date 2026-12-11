@@ -2,11 +2,11 @@
 @component FeedbackImage
 @kind primitive
 @category display
-@description Shows a screenshot of the feedback dialog on a `<canvas>` (#247, ADR 014). The image only ever
-lives in an `ImageBitmap`; it is never turned into an `<img>` with a blob or data source, so the CSP keeps
-`img-src 'self'`.
-@usage <FeedbackImage :bitmap="flat.bitmap" :label="t('feedback.screenshot.previewFinal')" />
-@avoid Canvas preview of the feedback screenshot; for ordinary images use a plain img.
+@description Shows a feedback screenshot on a `<canvas>`. The image only lives in an `ImageBitmap`, never as an `<img>` with a blob or data source, so the CSP keeps `img-src 'self'`.
+@usage
+- `<FeedbackImage :bitmap="flat.bitmap" :label="t('feedback.screenshot.previewFinal')" />`
+@avoid
+- Canvas preview of the feedback screenshot only; for ordinary images use a plain `img`
 @responsibility
 - Draws the bitmap (and optional marks) at its own pixel size; CSS scales it to the width of the dialog
 - `role="img"` with a text alternative from the caller

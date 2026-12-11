@@ -2,9 +2,10 @@
 @component BoardPageDots
 @kind primitive
 @category navigation
-@description Phone page indicator: one dot per column page above the column title (three on Heute, two on "Alle", #354), the active one a stretched pill
-@usage Rendered once by Board.vue beside .board (so it does not slide with the pages)
-@avoid Phone only, for the board's column pages; not a tab bar or pagination on desktop.
+@description Phone page indicator: one dot per column page above the column title, the active one a stretched pill.
+@usage Rendered once by `Board.vue` beside `.board`, so it does not slide with the pages
+@avoid
+- Phone only, for the board's column pages; not a tab bar or pagination on desktop
 @responsibility
 - Says how many pages the place has (Heute: Offen, Jetzt + Wartet, Erledigt; "Alle": "Alle Aufgaben", Offen; `count`) and which one is showing (kd#26)
 - Follows a live swipe: the pill stretches from one dot to the next with the finger, then settles on the board's own timing

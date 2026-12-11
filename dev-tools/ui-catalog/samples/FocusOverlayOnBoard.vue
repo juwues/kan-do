@@ -1,7 +1,9 @@
 <!--
 @component UiCatalogFocusOverlayOnBoard
-@description The `/ui` stand-in of FocusOverlay (#1164): the real overlay over a small board of the sample's own demo tasks in board order (Offen, Jetzt, Wartet), the Jetzt card lit in its pool and the other columns under the veil, as Board.vue renders it while a task sits in Jetzt.
-@usage The entry `catalog/display/FocusOverlay.catalog.ts` names it (`sample: 'FocusOverlayOnBoard'`, host `board`, window stage); the examples pass the overlay's props (`on`, `touch`, `swallowTap`, `leaving`)
+@description The `/ui` stand-in of FocusOverlay: the real overlay over a small board of demo tasks in board order ("Offen", "Jetzt", "Wartet"), the Jetzt card lit in its pool and the other columns under the veil.
+@usage
+- Named by the entry `catalog/display/FocusOverlay.catalog.ts` (`sample: 'FocusOverlayOnBoard'`, host `board`, window stage)
+- The examples pass the overlay's props (`on`, `touch`, `swallowTap`, `leaving`)
 @responsibility
 - Render FocusOverlay as the first child of the board frame, the frame it measures its card in (its parent), so the pool stands at this sample's Jetzt card and not at another sample's
 - The Jetzt column sits above the overlay and its card lifts while the overlay is on, as on the board (`board-focus-overlay.css`: the lit column above `--z-focus-overlay`, `--shadow-task-lifted` on the card); the Offen column lies under the veil

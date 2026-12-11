@@ -2,11 +2,14 @@
 @component DataResetSection
 @kind block
 @category action
-@description The "App zurücksetzen" section of /settings/data (kd#227): one sentence and one button. Pressing it turns the section into the confirmation in place
-(the same way the trash's "Papierkorb leeren" asks, DESIGN.md "An irreversible action confirms in place"): what is erased, what stays, the backup (desktop) or
-that it cannot be undone (web), then "App zurücksetzen" and "Abbrechen". The export section sits right above, so "export first" is one scroll away.
-@usage <DataResetSection /> below the export/import section of Daten & Speicher (web and desktop). The command palette's "App zurücksetzen…" goes to this page with the question already open.
-@avoid Only the app reset; deleting a task has its undo, taking one connection off the board is DisconnectSourceDialog.
+@description The "App zurücksetzen" section of `/settings/data`: one button that turns the section into a confirmation in place, saying what is erased, what stays and whether a backup exists. The export sits right above it.
+@usage
+- `<DataResetSection />` below the export/import section of Daten & Speicher (web and desktop)
+- The command palette's "App zurücksetzen…" goes to this page with the question already open
+@avoid
+- Only the app reset
+- Not for deleting a task (it has its own undo)
+- Not for taking one connection off the board (`DisconnectSourceDialog`)
 @responsibility
 - Question: focus moves to "Abbrechen" (Enter, a repeated Enter from the palette included, cancels); Esc and "Abbrechen" hand focus back to the opening button
 - "App zurücksetzen" is the only destructive control (error colour); it is disabled while working and the question cannot be cancelled then

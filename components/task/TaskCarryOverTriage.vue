@@ -2,15 +2,13 @@
 @component TaskCarryOverTriage
 @kind component
 @category action
-@description Triage block for a card carried over CARRY_OVER_NUDGE_DAYS or more board days (#99). Task sheet (#247; under the title, #846): one line, the sentence
-with the day count and beside it two soft buttons ("Ja, behalten" / "Nein, löschen"); after Keep it becomes a confirmation (check icon, status
-role, tip). `compact` (day-close rows): Keep, Make smaller and Delete as quiet ghost buttons.
-@usage <TaskCarryOverTriage :task-id="id" @smaller="focusTitle" @delete="deleteTask" @split="showSubtasks" />
-`compact` for list rows that already show the dots (#98): actions only, no wash, no heading, and a quiet look (all three
-ghost, #551) so the block never outweighs the primary of the surface that lists it.
-Standalone so the closing step (#98) can list it under "still open". Renders nothing when no nudge is due
-(fewer days, kept recently, Wartet or Erledigt).
-@avoid Only on cards carried over several days; not a general card menu (TaskCardContextMenu).
+@description The triage block for a card carried over `CARRY_OVER_NUDGE_DAYS` board days or more: one sentence with the day count and the answers "Ja, behalten" and "Nein, löschen".
+@usage
+- `<TaskCarryOverTriage :task-id="id" @smaller="focusTitle" @delete="deleteTask" @split="showSubtasks" />`
+- `compact` for list rows that already show the dots (day close): actions only, no wash, no heading, all three ghost so the block never outweighs the primary of the list
+- Renders nothing when no nudge is due (fewer days, kept recently, Wartet or Erledigt)
+@avoid
+- Not a general card menu (TaskCardContextMenu)
 @responsibility
 - Keep: silences the nudge for CARRY_OVER_NUDGE_DAYS further days (store), the dots keep counting
 - Make smaller (compact only, the day-close route to the sheet's smaller-step title edit) / Delete: emitted, the host owns the title field and the sheet lifecycle

@@ -6,9 +6,16 @@ export default {
   source: 'nuxt-ui',
   kind: 'primitive',
   category: 'action',
-  description: 'Text link to a page inside the app, with the theme\'s active and disabled looks.',
-  usage: 'An in-app link inside a sentence (the feedback dialog\'s "Zugang einrichten"): `to` is a route and the caller adds the underline. Without a `class` it is unstyled apart from the theme\'s active colour.',
-  avoid: 'Not for a page outside the app (ExternalLink: it opens the system browser on desktop), not for an action (UButton, `link` variant when it must read as text), not for a settings row (ListRow with `to`).',
+  description: 'A text link to a page inside the app.',
+  usage: [
+    '- An in-app link inside a sentence (the feedback dialog\'s "Zugang einrichten"): `to` is a route and the caller adds the underline',
+    '- Without a `class` it is unstyled apart from the theme\'s active colour',
+  ].join('\n'),
+  avoid: [
+    '- Not for a page outside the app (ExternalLink: it opens the system browser on desktop)',
+    '- Not for an action (UButton, `link` variant when it must read as text)',
+    '- Not for a settings row (ListRow with `to`)',
+  ].join('\n'),
   alternatives: ['ExternalLink', 'UButton'],
   theme: 'link',
   variants: [

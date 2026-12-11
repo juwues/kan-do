@@ -2,9 +2,14 @@
 @component IntroNote
 @kind component
 @category feedback
-@description The look every intro note shares (#853): a sheet of pale yellow note paper with an icon, a title in the display face, the note's text and a foot for its controls. It tells a new user what they see and what the next step is, and reads as a note on the desk, unlike any white task card or page sheet.
-@usage <IntroNote :icon="…" :title="…" :text="…"><template #lead>…step dots…</template>…links and the main button…</IntroNote>. Used by IntroHintOverlay (the welcome note, the tour and the step hints) and by BoardPlanNote (the planning note of "Alle", for a user of the hints). The caller owns the place, the `role="status"` region, the shadow and what the controls do.
-@avoid Not a notice about the board's state (BoardColumnNotice, NewDayNote), not a toast, not an alert (UAlert) and not an empty state (BoardEmptyState, EmptyState). Never for anything but an intro note: the marker yellow as a surface is recorded for this one use (DESIGN.md "The Marker Rule").
+@description The look every intro note shares: a sheet of pale yellow note paper with an icon, a display-face title, the text and a foot for its controls. It tells a new user what they see and what comes next.
+@usage
+- `<IntroNote :icon="…" :title="…" :text="…"><template #lead>…step dots…</template>…links and the main button…</IntroNote>`
+- Used by `IntroHintOverlay` (the welcome note, the tour and the step hints) and by `BoardPlanNote` (the planning note of "Alle", for a user of the hints)
+- The caller owns the place, the `role="status"` region, the shadow and what the controls do
+@avoid
+- Not a notice about the board's state (`BoardColumnNotice`, `NewDayNote`), not a toast, not an alert (`UAlert`), not an empty state (`BoardEmptyState`, `EmptyState`)
+- Never for anything but an intro note: the marker yellow as a surface is recorded for this one use (DESIGN.md "The Marker Rule")
 @responsibility
 - Note paper (user's choice 2A, #853 D2): `--intro-note-paper`, the marker yellow at 30 % in the sheet's white (`assets/css/intro-hint.css`), 16 px corners like every sheet, no tilt and no tape. Text is the ink (`--ui-text`); the quiet links use `--intro-note-quiet` (ink at 78 % in the paper, 4.5:1 and more on it) through a local `--ui-text-muted`, so Nuxt UI's link button stays a semantic token
 - Outline (user, #858, 2026-11-26): a permanent `outline: 2px solid var(--ui-text-highlighted)`, no offset, the ink of the title, so the sheet stands out from the desk and the cards. An outline (not a border) keeps the note's size; it follows the corners. No running light and no glow (the owner discarded them).

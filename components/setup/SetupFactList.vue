@@ -2,9 +2,14 @@
 @component SetupFactList
 @kind component
 @category display
-@description A wrapping row of neutral badges with an icon each, for what a setup needs or a schema holds (#441, #649): "Das brauchst du" in the Notion intro, "Nötig" and "Optional" at the database step.
-@usage <SetupFactList :label="t('...')" :items="[{ label: t('...'), icon: 'i-ph-key' }]" />; `label` names the list for screen readers.
-@avoid Not a choice or a filter (ChoiceChip is a button) and not a task property. The badges are plain facts: no click, no state, and no border pill that reads as a button.
+@description A wrapping row of neutral badges with an icon each, for what a setup needs or a schema holds: "Das brauchst du" in the Notion intro, "Nötig" and "Optional" at the database step.
+@usage
+- `<SetupFactList :label="t('...')" :items="[{ label: t('...'), icon: 'i-ph-key' }]" />`
+- `label` names the list for screen readers
+@avoid
+- Not for a choice or a filter (`ChoiceChip` is a button)
+- Not for a task property
+- The badges are plain facts: no click, no state, no border pill that reads as a button
 @responsibility
 - Render the items as a list (`ul` with the label as accessible name), each a neutral soft `UBadge` with its icon
 - Badges wrap onto further lines; nothing overflows at 390 px

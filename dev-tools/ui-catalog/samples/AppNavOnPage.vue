@@ -1,7 +1,9 @@
 <!--
 @component UiCatalogAppNavOnPage
-@description Stand-in of AppNav on `/ui` (#1165): the real app bar in a frame of its own over a skeleton page, so the bar's `position: sticky` (desktop) and `position: fixed` (phone) resolve against the frame, not the window.
-@usage Named as `sample: 'AppNavOnPage'` by the AppNav entry (with `host: 'board'`, `hostWide` and `inertActions`); the example's fixture (`appNavFixture.ts`) provides the route and the rest
+@description Stand-in of AppNav on `/ui`: the real app bar in a frame of its own over a skeleton page, so its sticky (desktop) and fixed (phone) positioning resolve against the frame, not the window.
+@usage
+- Named as `sample: 'AppNavOnPage'` by the AppNav entry (with `host: 'board'`, `hostWide` and `inertActions`)
+- The entry's fixture (`appNavFixture.ts`) provides the route and the rest
 @responsibility
 - Frame: a clipped containing block (`contain: paint`, like an overlay stage) on the page background, as high as a window crop; the bar stands at its top on desktop (in the flow, not sticky: a frame that is not a scroll container would let the page scroll move it) and at its bottom on a phone, where the app's own CSS fixes it
 - The form follows the window, not the frame (the app bar's media queries, an accepted trade-off like the stages'): the phone form shows at a 390 px window

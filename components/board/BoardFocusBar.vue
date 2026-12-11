@@ -2,9 +2,12 @@
 @component BoardFocusBar
 @kind compound
 @category layout
-@description What the board says while a filter of the view is on (#161, #1131): one pill per filtered property ("Thema: Baustelle oder Büro", "Priorität: Hoch"), each an xs pill (24 px, 12 px text, #1131 round 3) with its own ✕ that removes that property's filter, then "n ausgeblendet". Nothing at rest.
-@usage `<BoardFocusBar />` once in Board.vue, before the columns (desktop), and `<BoardFocusBar phone />` at the head of the active page of the phone board (#608); it reads `useBoardView`. The filters are picked in the view panel (BoardViewPanel).
-@avoid Not a filter toolbar and not where filters are picked: the pills are a status, their ✕ the only controls.
+@description What the board says while a view filter is on: one pill per filtered property (e.g. "Thema: Baustelle oder Büro"), each with its own ✕ to remove that filter, then the count of hidden tasks. Nothing at rest.
+@usage
+- `<BoardFocusBar />` once in `Board.vue` before the columns (desktop), and `<BoardFocusBar phone />` at the head of the active page of the phone board
+- Reads `useBoardView`; the filters are picked in `BoardViewPanel`
+@avoid
+- Not a filter toolbar and not where filters are picked: the pills are a status, their ✕ the only controls
 @responsibility
 - Desktop: a centred row at the top of the board in the flow; its height grows 0 → full over `--duration-slow` with the board's glide of the same filter change and shrinks over `--duration-base` (rule 82: the columns move with it, no one-frame jump; reduced motion: instant; it mounts open and the growth is scripted, so the glide reads the final layout, #1131)
 - Phone (#608, rule 85: only the app bar is fixed over a list): the bar is the first item of the active page's scroll container (`phone`), so it scrolls away with the list; nothing floats over the cards. Every page carries a bar (only the `active` one is exposed, the rest are inert and aria-hidden), so a page change mounts nothing mid-slide and the lists never jump; a bar opening on a scrolled page scrolls the list back to the top

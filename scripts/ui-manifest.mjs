@@ -24,7 +24,8 @@
  * `components` / `pages` / `layouts` / `app` (app.vue); the component itself and `pages/styleguide.vue` (the dev showcase
  * #65 removes: it is no real use) are not counted. A component mounted by `<component :is>` is not seen.
  *
- * `checkDocBlock` is pure: the missing or unknown tags of one doc block, used by `tests/config/component-conventions.test.ts`.
+ * `checkDocBlock` is pure: the missing or unknown tags of one doc block and the issue or PR ids in `@description`, `@usage`
+ * and `@avoid` (`docTagIds`, #1189), used by `tests/config/component-conventions.test.ts`.
  */
 import { readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -94,7 +95,8 @@ export function parseDocBlock(source) {
 }
 
 /**
- * Problems of one doc block (`[]` when fine): a missing doc block or required tag, an unknown `@kind` or `@category`.
+ * Problems of one doc block (`[]` when fine): a missing doc block or required tag, an unknown `@kind` or `@category`,
+ * an issue or PR id in an id-free tag (`docTagIds`).
  * @param {string} source
  * @returns {string[]}
  */
@@ -104,7 +106,28 @@ export function checkDocBlock(source) {
   const problems = REQUIRED_TAGS.filter(tag => !tags[tag]).map(tag => `missing @${tag}`)
   if (tags.kind && !UI_KINDS.includes(tags.kind)) problems.push(`@kind "${tags.kind}" is not one of ${UI_KINDS.join(', ')}`)
   if (tags.category && !UI_CATEGORIES.includes(tags.category)) problems.push(`@category "${tags.category}" is not one of ${UI_CATEGORIES.join(', ')}`)
+  for (const [tag, ids] of Object.entries(docTagIds(tags))) problems.push(`@${tag} holds an issue or PR id (${ids.join(', ')}); the page and git history carry the history`)
   return problems
+}
+
+/** The text tags that stay free of issue and PR ids (#1189); `@responsibility` may keep them, there an id points to the spec behind an invariant. */
+export const ID_FREE_TAGS = ['description', 'usage', 'avoid']
+const ISSUE_ID = /(?<![\w#&])(?:kd|PR)?#\d+(?!\w)/g
+
+/**
+ * The issue or PR ids (`#123`, `kd#45`) in the id-free tags of a doc block or a catalog entry, per tag; a tag without
+ * one is left out, so `{}` means clean. A `#` that is no id (`#default`, `#fff`) does not count.
+ * @param {Record<string, unknown>} tags
+ * @returns {Record<string, string[]>}
+ */
+export function docTagIds(tags) {
+  /** @type {Record<string, string[]>} */
+  const found = {}
+  for (const tag of ID_FREE_TAGS) {
+    const ids = typeof tags[tag] === 'string' ? tags[tag].match(ISSUE_ID) : null
+    if (ids) found[tag] = ids
+  }
+  return found
 }
 
 function walk(dir, accept, skipDir = () => false) {
@@ -246,6 +269,8 @@ export function buildManifest(root = ROOT) {
       if (missing.length > 0) throw new Error(`${path}: a nuxt-ui entry needs ${missing.join(', ')}`)
       if (!UI_KINDS.includes(entry.kind)) throw new Error(`${path}: kind "${entry.kind}" is not one of ${UI_KINDS.join(', ')}`)
       if (!UI_CATEGORIES.includes(entry.category)) throw new Error(`${path}: category "${entry.category}" is not one of ${UI_CATEGORIES.join(', ')}`)
+      const ids = Object.entries(docTagIds(entry)).map(([tag, found]) => `${tag} (${found.join(', ')})`)
+      if (ids.length > 0) throw new Error(`${path}: issue or PR ids in ${ids.join(', ')}`)
       return {
         name: entry.component,
         path,

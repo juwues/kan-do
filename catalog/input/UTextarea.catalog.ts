@@ -6,9 +6,16 @@ export default {
   source: 'nuxt-ui',
   kind: 'primitive',
   category: 'input',
-  description: 'The multi-line text field: the same variants, colours and sizes as UInput, with an optional auto-resize.',
-  usage: 'Several lines of free text: notes, feedback. Inside a UFormField when it has a label; `rows` sets the start height, `autoresize` grows it. Set no size: the theme field size applies.',
-  avoid: 'Not for a single line (UInput) and not for read-or-edit in place (InlineEditable with `multiline`).',
+  description: 'The multi-line text field, for several lines of free text such as notes and feedback.',
+  usage: [
+    '- Inside a `UFormField` when it has a label',
+    '- `rows` sets the start height, `autoresize` grows it',
+    '- Set no size: the theme field size applies',
+  ].join('\n'),
+  avoid: [
+    '- Not for a single line (UInput)',
+    '- Not for read-or-edit in place (InlineEditable with `multiline`)',
+  ].join('\n'),
   alternatives: ['UInput', 'InlineEditable'],
   theme: 'textarea',
   matrix: {

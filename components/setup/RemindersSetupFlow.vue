@@ -2,9 +2,13 @@
 @component RemindersSetupFlow
 @kind block
 @category input
-@description The Apple Reminders setup (#552, epic #481 slice 3) on the setup shell (#650, epic #607 slice 3): the rail (md and up) or progress bar (below md) beside three steps, Zugriff, Listen, Heute, one footer bar with Zurück and Weiter. No dialog. Both hosts render it: the welcome sheet (first run) and `/settings/reminders` while Reminders is not connected.
-@usage <RemindersSetupFlow :also-notion="wantNotion" @back="leaveFlow" @complete="onRemindersConnected" /> inside pages/welcome.vue; `:first-run="false"` where the board is already set up (the settings page runs it to connect later)
-@avoid Only the Reminders setup; changing the answers later is /settings/reminders, the Notion setup is NotionSetupFlow.
+@description The Apple Reminders setup on the setup shell: three steps (Zugriff, Listen, Heute) with a rail or progress bar, and a footer with Zurück and Weiter. No dialog; the welcome page and `/settings/reminders` (while not connected) both host it.
+@usage
+- `<RemindersSetupFlow :also-notion="wantNotion" @back="leaveFlow" @complete="onRemindersConnected" />` inside `pages/welcome.vue`
+- `:first-run="false"` where the board is already set up (the settings page runs it to connect later)
+@avoid
+- Not for changing the answers later: that is `/settings/reminders`
+- Not for the Notion setup: that is `NotionSetupFlow`
 @responsibility
 - Fills `SetupShell` (rail, pane, footer, done beat, error alert) and drives `useRemindersSetup`: the answers stay in the flow's state until the last button; Zurück connects and writes nothing
 - No visible step heading (the rail names the step, rule "say it once"); no scroll area inside the page at any step: many lists scroll with the page, the pane eases to its content in 300 ms (loading line, lists, denied panel, connect failure)

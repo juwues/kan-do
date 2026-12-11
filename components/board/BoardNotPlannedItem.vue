@@ -2,9 +2,11 @@
 @component BoardNotPlannedItem
 @kind component
 @category layout
-@description One card under "Alle Aufgaben" on the place "Alle" (#354, #355): the task's card with the board's card menu (#1129), the arrow that plans it for today on a phone or a touch-only device, and its registration with the board's drag so it can be carried onto Offen
-@usage Rendered by BoardNotPlanned, one per task, as the list's `li` (one root node per list item)
-@avoid Not a board card: no status column, no delete key, never a drop target for another card (SortableTaskWrapper is the card of a column). Not for a static list of cards (trash, recap).
+@description One card under "Alle Aufgaben": the task's card with its menu, the arrow that plans it for today on touch devices, and its drag registration to carry it onto "Offen".
+@usage Rendered by `BoardNotPlanned`, one per task, as the list's `li` (one root node per list item)
+@avoid
+- Not a board card: no status column, no delete key, never a drop target for another card (`SortableTaskWrapper` is the card of a column)
+- Not for a static list of cards (trash, recap)
 @responsibility
 - Status (#797): a task that waits and is off today shows its "Wartet" badge in the card's foot (TaskCard `statusBadge`); an Offen task shows none
 - Card: TaskCard as the board shows it (the source icon by the board's one rule: two or more sources, #609); a click, a tap or Enter on the focused card opens its sheet (`open`)

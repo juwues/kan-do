@@ -9,9 +9,16 @@ export default {
   source: 'nuxt-ui',
   kind: 'primitive',
   category: 'input',
-  description: 'A group of exclusive options with labels and descriptions, as a list, a card or a table, vertical or horizontal.',
-  usage: 'Two to five exclusive, labelled options that are all worth seeing at once: `color="neutral"`, the `list` variant. Give the group a `legend` or `aria-label`.',
-  avoid: 'Not for options that are pictures (SwatchRadioGroup), not for a long list (USelect, USelectMenu) and not for independent yes/no choices (UCheckbox, USwitch).',
+  description: 'A group of exclusive, labelled options that are all visible at once.',
+  usage: [
+    '- Two to five exclusive, labelled options that are all worth seeing at once: `color="neutral"`, the `list` variant',
+    '- Give the group a `legend` or `aria-label`',
+  ].join('\n'),
+  avoid: [
+    '- Not for options that are pictures (SwatchRadioGroup)',
+    '- Not for a long list (USelect, USelectMenu)',
+    '- Not for independent yes/no choices (UCheckbox, USwitch)',
+  ].join('\n'),
   alternatives: ['SwatchRadioGroup', 'USelect', 'UCheckbox'],
   theme: 'radio-group',
   matrix: {

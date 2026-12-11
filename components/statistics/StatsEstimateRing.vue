@@ -2,9 +2,11 @@
 @component StatsEstimateRing
 @kind component
 @category display
-@description Q3 chart: ring of the timeboxed tasks of the last 8 weeks that ran longer / as planned / shorter, with its legend
-@usage Summary of the Q3 tile
-@avoid Only the Q3 estimate chart; a generic ring is StatsRing.
+@description The Q3 chart: a ring of the timeboxed tasks of the last 8 weeks that ran longer, as planned, or shorter, with its legend.
+@usage
+- Summary of the Q3 tile
+@avoid
+- Not a generic ring (StatsRing)
 @responsibility
 - Ink ramp only, steps and order from `ESTIMATE_GROUPS` (`lib/inkRamp.ts`, shared with the day-close Timebox, #604): longer = darkest, as planned = 32 %, shorter = 18 %; no status colour
 - The aria-label and the legend carry the same numbers

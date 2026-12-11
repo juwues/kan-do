@@ -1,7 +1,9 @@
 <!--
 @component UiCatalogBoardHost
-@description Sample host of the `/ui` Components part for store-bound board blocks (#77, epic #58 D2): mounts a component inside a throwaway Pinia filled with the demo board and a drag-and-drop provider, so `BoardColumn` and its parts render from `?seed=demo` content without touching the real stores.
-@usage <UiCatalogBoardHost v-slot="{ tasksFor }"><BoardColumn :tasks="tasksFor('open')" ... /></UiCatalogBoardHost>; used by UiCatalogSample for entries with `host: 'board'`
+@description Sample host for store-bound board blocks on `/ui`: mounts a component inside a throwaway Pinia filled with the demo board and a drag-and-drop provider, so `BoardColumn` and its parts render without touching the real stores.
+@usage
+- `<UiCatalogBoardHost v-slot="{ tasksFor }"><BoardColumn :tasks="tasksFor('open')" ... /></UiCatalogBoardHost>`
+- Used by `UiCatalogSample` for entries with `host: 'board'`
 @responsibility
 - Create one fresh Pinia per sample (no persistence plugin, so no `appStorage` key is read or written) and provide it to everything below, so a store resolved while a descendant sets up is the sample's own, never the app's
 - Seed it with the demo board (tasks, carried-over counters, topic styles) in a child (UiCatalogBoardSeed): `inject` in the providing component itself would still find the app's Pinia and let the stores' own cross-store lookups reach the real ones

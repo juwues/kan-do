@@ -1,7 +1,9 @@
 <!--
 @component UiCatalogAddTargetSwitchInFooter
-@description The `/ui` stand-in of AddTargetSwitch (#1164): the real switch on the foot line of a skeleton add sheet, its list open upward into the sheet, as on `/tasks/add` with two or more connected sources.
-@usage The entry `catalog/input/AddTargetSwitch.catalog.ts` names it (`sample: 'AddTargetSwitchInFooter'`, menu stage); a fixture provides the sources (`addTargetFixture.ts`), the stage passes `open`
+@description The `/ui` stand-in of AddTargetSwitch: the real switch on the foot line of a skeleton add sheet, its list open upward into the sheet, as in the add sheet with two or more connected sources.
+@usage
+- Named by the entry `catalog/input/AddTargetSwitch.catalog.ts` (`sample: 'AddTargetSwitchInFooter'`, menu stage)
+- A fixture provides the sources (`addTargetFixture.ts`); the stage passes `open`
 @responsibility
 - Render the switch at the foot of a sheet-shaped frame (a hairline above it, room above for the list), so its list opens upward inside the stage as it does in the sheet
 - Hand the stage's attributes (`open`) to the switch, which hands them to its picker

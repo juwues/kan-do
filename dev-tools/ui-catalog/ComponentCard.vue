@@ -1,7 +1,8 @@
 <!--
 @component UiCatalogComponentCard
-@description One component on `/ui` (#66, kd#127, #1188): its identity (name, description, labelled details), the live samples of its entry on one white sheet (#1151), then a Usage section for developers with Avoid and the alternatives; the page of a component, and one block of the one-page view.
-@usage <UiCatalogComponentCard :row="row" :resolved="resolved[row.name]" :viewport="viewport" :heading-level="2" />
+@description One component on `/ui`: its identity (name, description, labelled details), its live samples on one white sheet, then a Usage section for developers with Avoid and the alternatives. The page of a component, and one block of the one-page view.
+@usage
+- `<UiCatalogComponentCard :row="row" :resolved="resolved[row.name]" :viewport="viewport" :heading-level="2" />`
 @responsibility
 - Print the texts of the manifest row (doc block, or the entry of a Nuxt UI component) and never type one of them again, flat on the paper
 - Three parts in reading order (#1188): identity (the name as a sans heading, never monospace; the description right under it; a `dl` of Kind, Used in, Lives on and File or Library (the long path last, so a phone wraps only it), no middle-dot line; the tier is left out, the breadcrumb and group headings say it), the sheet, then Usage with Avoid and Alternatives as its sub-headings; `@usage`/`@avoid` render through `UiCatalogDocText` (`- ` bullets, backtick code)

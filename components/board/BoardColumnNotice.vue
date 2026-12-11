@@ -2,9 +2,13 @@
 @component BoardColumnNotice
 @kind component
 @category feedback
-@description The compact strip a board column shows in place of cards (#293): a tinted surface with the card's radius, one line of content and exactly one soft action button. The shared basis of the deleted-card gap ("Im Papierkorb", "Rückgängig") and the yesterday note ("Gestern erledigt", "Gesehen"); the tone is the variant.
-@usage Rendered by TaskDeletedGap (`tone="trash"`) and BoardColumnYesterdayNote (`tone="done"`); the consumer sets the strip's width and what happens on the action. The default slot is the line's content, `below` is room under the line (the note's opened list; it sits above the wash), `backdrop` and `overlay` are absolutely positioned layers under and over the line (the gap's card picture and drain line).
-@avoid Not for an alert or an error (use a UAlert or the sync popover), not for a message that passes by (a toast), and never with a second action button; a strip with no action is not a notice.
+@description The compact strip a board column shows in place of cards: a tinted surface with one line of text and one soft action button. The tone ("trash" or "done") sets its look.
+@usage
+- Rendered by `TaskDeletedGap` (`tone="trash"`) and `BoardColumnYesterdayNote` (`tone="done"`)
+- The consumer sets the strip's width and what the action does; the default slot is the line's content, `below` is room under the line, `backdrop` and `overlay` are absolute layers under and over it
+@avoid
+- Not for an alert or an error (use a `UAlert` or the sync popover), not for a message that passes by (a toast)
+- Never with a second action button; a strip with no action is not a notice
 @responsibility
 - Surface (#605, #581; outline dropped #57): `--task-note-height` minimum (48px, 56px at 390px: the 32px button with 8px around it on desktop, the 44px phone button with 6px, #293, #424, #1099), card radius, a tone wash on `::before` (`trash`: 12 % `error-500` over the page; `done`: `--done-note-wash`, 70 % `success-100` over `success-50`), no border. The wash has no z-index and the surface opens no stacking context (an `isolation` here let the Jetzt column's drop zone cover the undo pill); a consumer that cross-fades into the strip animates `::before` itself (the gap does)
 - One action button, the same shape in both tones: `UButton` `variant="soft"`, the default 12 px radius (DESIGN.md radius scale, no pill), `text-sm` medium, 32 px high on desktop (#1099: smaller than the theme's 36 px, by this component's own CSS, not the theme's `xs`; 44 px on a phone); `trash` is `color="error"` (the global compound sets `error-700` text, #594), `done` is `color="neutral"` with `success-800` text. The line keeps at least 8 px between the button and the strip's edges (6 px at 390px, where the button keeps its 44 px hit area)

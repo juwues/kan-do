@@ -2,9 +2,13 @@
 @component SettingSelectRow
 @kind component
 @category input
-@description One setting picked from a short fixed list, as a row: label and one help line on the left, the select on the right; takes effect at once. First used for "Arbeitszeit pro Tag" (#306) and "Größe der Anzeige" (#845) on /settings.
-@usage <SettingSelectRow id="ui-scale" :label="t('…label')" :help="t('…help')" :items="[{ label: '100 %', value: 100 }]" :model-value="store.uiScale" @update:model-value="store.setUiScale" />
-@avoid Not for one on/off setting (SettingSwitchRow), not for a choice confirmed by a save button and not for a value the user types (UInput in a form field).
+@description One setting picked from a short fixed list, as a row: label and one help line on the left, the select on the right; it takes effect at once.
+@usage
+- `<SettingSelectRow id="ui-scale" :label="t('…label')" :help="t('…help')" :items="[{ label: '100 %', value: 100 }]" :model-value="store.uiScale" @update:model-value="store.setUiScale" />`
+@avoid
+- Not for one on/off setting (`SettingSwitchRow`)
+- Not for a choice confirmed by a save button
+- Not for a value the user types (`UInput` in a form field)
 @responsibility
 - The label names the select (`for`), the help line describes it (`aria-describedby`); ids and test ids derive from `id` (`<id>-select`, `<id>-label`, `<id>-help`, the row `<id>-setting`)
 - The select is 12rem wide beside the text, so a label like "100 % (Standard)" is not cut, and every select row of a page ends on the same left edge; on a phone the row wraps and the select takes the full width below the text

@@ -1,7 +1,9 @@
 <!--
 @component UiCatalogOverlayStage
-@description One example of an overlay entry on `/ui`, open (#1154, D1 "1B 2C 3B", D2): a clipped frame that stands for the page under the overlay, with the real overlay portalled into it. Menus, popovers and tooltips sit over a grey skeleton of their ground (`menu`); dialogs, sheets and drawers in a 1:1 window crop with a skeleton page and the scrim (`window`); on an overview tile the overlay alone, pinned top left (`tile`).
-@usage <UiCatalogOverlayStage kind="menu" ground="trigger" :desktop="true" v-slot="{ bind }"><UDropdownMenu v-bind="bind" :items="items"><UiCatalogSkeleton kind="trigger" /></UDropdownMenu></UiCatalogOverlayStage>; rendered by UiCatalogSample for an entry with `stage`
+@description One open overlay example on `/ui`: a clipped frame standing for the page under it, with the real overlay portalled in. Menus sit over a skeleton of their ground; dialogs and sheets in a window crop over a skeleton page; a tile shows the overlay alone.
+@usage
+- `<UiCatalogOverlayStage kind="menu" ground="trigger" :desktop="true" v-slot="{ bind }"><UDropdownMenu v-bind="bind" :items="items"><UiCatalogSkeleton kind="trigger" /></UDropdownMenu></UiCatalogOverlayStage>`
+- Rendered by `UiCatalogSample` for an entry with `stage`
 @responsibility
 - Provide Nuxt UI's portal target (`portalTargetInjectionKey`) with an element inside the stage, so every overlay below renders inside the sample's `data-kd-sample` wrapper (the scroll guard and the axe exclude cover it), never in <body>; the cast mounts only once that element exists
 - Wrap the overlay in a `UTheme` with the stage defaults of `stageTheme.ts` (not modal, no auto-focus, no outside dismissal, menus placed by their anchor alone). A component that passes such a prop itself keeps its own value (UTheme defaults only fill what is not passed): the page-wide guard of `stageGuard.ts` covers the outside dismissal for those, and a context menu is pinned by the stage

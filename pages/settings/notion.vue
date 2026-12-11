@@ -1,7 +1,8 @@
 <!--
 @component NotionSettingsPage
-@description Dedicated settings page for Notion integration configuration
-@usage Accessed via /settings/notion: connects Notion (setup stage), repairs or edits a connected one (tabs)
+@description Settings page for the Notion integration: connects Notion through the setup stage when it is not connected, and repairs or edits a connected one in tabs.
+@usage
+- Opened at `/settings/notion`: connects Notion (setup stage), or repairs or edits a connected one (tabs)
 @responsibility
 - Provides tabbed navigation (`UTabs` `variant="link"`, the light underline of an in-page view switch, #318, #368) to different configuration sections
 - One tab form with `/settings/topics` (#603): horizontal underline tabs without icons above a full-width panel, in the 672 px column of every settings sibling (it was a vertical icon list in 992 px). The list scrolls sideways inside itself when the tabs do not fit and keeps the active tab in view

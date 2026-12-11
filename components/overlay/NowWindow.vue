@@ -2,9 +2,12 @@
 @component NowWindow
 @kind block
 @category display
-@description The floating Now window (#383, #436, #565): a pill of system glass with the Jetzt task's title, its time and the pause and done buttons on one centre line, and coloured light in the glass behind them that drains to the left with the time left and fades out in a long, soft end with a bloom, a glint (a wide soft oval, #848) crossing it now and then while the task runs; it floats over every other window, Kan-do's own included
-@usage Only inside the pill window's own route (`pages/overlay.vue`, a second Tauri window); never on the board
-@avoid Not a control surface of the board: it shows one task and offers pause/resume, done and "open Kan-do", nothing else
+@description The floating Now window: a glass pill with the Jetzt task's title, its time, and pause and done buttons. A countdown of light in the glass drains to the left with the time left. It floats over every other window, Kan-do's own included.
+@usage
+- Only on the pill window's own route (`pages/overlay.vue`, a second Tauri window)
+- Never on the board
+@avoid
+- Not a control surface for the board: it shows one task and offers pause/resume, done and "open Kan-do", nothing else
 @responsibility
 - The glass is the window's own (`src-tauri/src/overlay.rs`: Liquid Glass on macOS 26 and later, vibrancy before, a capsule, 21 px (half the height), as `--now-radius`, clipped by one circular mask on the window's content view); this component draws no glass of its own, only a faint scrim, the light, its tint and the bevel rim, so the pill reads over a plain page (screenshots, the E2E stub; how they sit on the real glass is a manual check)
 - Shows the title (cut with an ellipsis, `data-private`) and the time of the Jetzt task: the time left, `+m:ss` over the timebox, or without a timebox the time passed, counting up; title, time and buttons share the pill's middle line

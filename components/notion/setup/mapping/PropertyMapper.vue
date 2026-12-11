@@ -4,7 +4,8 @@
 @category input
 @description Maps Notion database properties to kan-do task fields
 @usage Part of the Notion setup wizard that configures how database fields correspond to task properties
-@avoid Only maps Notion properties to task fields inside the Notion setup; not a generic key-value editor.
+@avoid
+- Not a generic key-value editor: it only maps Notion properties to task fields inside the Notion setup
 @responsibility
 - Allows selection of title, status, and optional fields (due date, priority, timebox, time spent)
 - Validates mapping configuration

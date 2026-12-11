@@ -2,15 +2,20 @@
 @component BoardCapacityDivider
 @kind component
 @category display
-@description The "Kapazität" divider in the Offen list (#132): a wavy red line with the label in its middle at the point where the day's time is used up, a muted helper text under it and an info button that opens a popover saying the estimate learns with use (or, with a working day set in Einstellungen, that it is based on it, #306) and, in a second paragraph, that a card without a timebox counts as long as similar done tasks took (30 min while too few, #302) and that this steers and improves feedback but is no prerequisite
-@usage Rendered by BoardColumnItem for the `capacity` list item, which BoardColumn inserts behind the card that fills the day (`useDayCapacity`, `withCapacityItem`). Only in the Offen column of the live board.
-@avoid Not an alert and not a limit: it only informs, nothing is blocked (the WIP limit of Jetzt is the rule). Not for another column or a static board; for a note that acknowledges something use BoardColumnYesterdayNote.
+@description The "Kapazität" line in the Offen list, at the point where the day's time runs out: a wavy line with the label, a helper text and an info button that explains the time estimate.
+@usage
+- Rendered by `BoardColumnItem` for the `capacity` list item that `BoardColumn` inserts behind the card that fills the day (`useDayCapacity`, `withCapacityItem`)
+- Only in the Offen column of the live board
+@avoid
+- Not an alert and not a limit: it only informs, nothing is blocked (the WIP limit of "Jetzt" is the rule)
+- Not for another column or a static board; for a note that acknowledges something use `BoardColumnYesterdayNote`
 @responsibility
 - One root element, no sortable, no drag, no drop: it sits between the draggable items of the flat list (#146) and dnd-kit never sees it
 - Wavy line (an SVG pattern in user space, so the waves keep their size at any width) in `error-700` with the label centred in it; the line is the `separator`, the label is its accessible name
 - Helper text under the line in muted small type, left-aligned, with the info button right of it (`UButton` ghost neutral: the default size, so the theme brings focus ring, hover wash and the 44 px phone floor, #552); the popover is Nuxt UI's `UPopover` (click or tap, Enter and Space on the button, Esc closes)
 - Card geometry: the card's width token capped like the card, centred, so the line and the text start where the cards start
 - Calm tone (PRODUCT.md): `error-700` text on the page ground for the label only; the helper stays `text-muted`, no fill, no icon beside the label
+- The info popover says the estimate learns with use (or uses the working day set in Einstellungen); a card without a timebox counts as long as similar done tasks took (30 min while too few are done)
 -->
 <template>
   <div

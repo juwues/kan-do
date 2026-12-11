@@ -2,9 +2,11 @@
 @component StatsVerdict
 @kind block
 @category display
-@description The opening of the Statistik page, always open and flat on the canvas (#238): one sentence on the last 7 days against the user's own 4 weeks before, one supporting line and a ring of the in-timebox share with a tick at the usual value
-@usage Top of pages/statistics.vue
-@avoid Only the always-open opening of the Statistik page; the other questions are StatsTile.
+@description The always-open opening of the Statistik page, flat on the canvas: one sentence on the last 7 days against their own 4 weeks before, a supporting line and a ring of the in-timebox share.
+@usage
+- Top of `pages/statistics.vue`
+@avoid
+- Not the other questions (StatsTile)
 @responsibility
 - Draw no sheet and no sub lines above the sentence (#238): the headline is the page's intro, the tiles below are the sheets that hold the data; a named `section` labelled by the headline
 - Pick the sentence from `review.state` / `review.verdict` (empty, thin, quiet, three verdict branches); never red, never praise

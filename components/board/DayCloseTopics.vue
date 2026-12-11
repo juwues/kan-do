@@ -2,9 +2,12 @@
 @component DayCloseTopics
 @kind component
 @category display
-@description The Themen chart of the day-close sheet (#480): today's done tasks by topic as one stacked bar in the ink ramp and a legend (topic mark, name, number of tasks).
-@usage <DayCloseTopics :rows="topicRows(done)" /> in DayCloseStage; renders nothing when no done task has a named topic.
-@avoid Not the four-week time donut (StatsTimeSplit: time, not count); the folding into "Sonstiges" lives in `topicRows` (`utils/dayClose.ts`), never here.
+@description The "Themen" chart of the day-close sheet: today's done tasks by topic as one stacked bar, with a legend of topic name and task count.
+@usage
+- `<DayCloseTopics :rows="topicRows(done)" />` in `DayCloseStage`; renders nothing when no done task has a named topic
+@avoid
+- Not the four-week time donut (`StatsTimeSplit`: time, not count)
+- The folding into "Sonstiges" lives in `topicRows` (`utils/dayClose.ts`), never here
 @responsibility
 - Counted by tasks, not time: a task without tracked time still counts, so it matches the progress text
 - The legend is the text equivalent (name and count); the bar is `aria-hidden`. A topic's hue stays on its TopicMark, never on the chart

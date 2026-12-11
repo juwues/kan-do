@@ -2,9 +2,12 @@
 @component SamplesSetupFlow
 @kind block
 @category input
-@description The sample start as page content inside the welcome sheet (#236): step 2 of "Mit Beispielaufgaben", says how to leave the trial, then opens the filled board
-@usage <SamplesSetupFlow @back="flow = null" @complete="onLocalDone" /> inside pages/welcome.vue
-@avoid Only the sample start on the welcome page; an empty local board is LocalSetupFlow.
+@description The sample start on the welcome page: step 2 of "Mit Beispielaufgaben". It says how to leave the trial, then opens the filled board.
+@usage
+- `<SamplesSetupFlow @back="flow = null" @complete="onLocalDone" />` inside `pages/welcome.vue`
+@avoid
+- Only the sample start on the welcome page
+- Not for an empty local board (`LocalSetupFlow`)
 @responsibility
 - Heading, a short line on what the board holds, and a note card with the way out: a reset under Einstellungen › Daten & Speicher removes the samples and the statistics collected meanwhile (the sample board stores none itself, a finished sample task does)
 - "Board ansehen" is the one primary action: stores the shared demo board (#527: tasks, carried-over counters, topic colours and symbols), then emits `complete`

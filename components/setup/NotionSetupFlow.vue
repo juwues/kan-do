@@ -2,9 +2,14 @@
 @component NotionSetupFlow
 @kind block
 @category input
-@description The Notion setup as page content, on the shared SetupShell (#649, #652, epic #607): guide rail (md and up) or progress bar (below md), one pane with the existing wizard steps, and a footer bar with Zurück and Weiter. No dialog: the welcome sheet and the stage of /settings/notion host the same component.
-@usage <NotionSetupFlow @back="flow = null" @complete="onConnected" /> inside pages/welcome.vue; <NotionSetupFlow back-target="settings" :intro="false" @back="…" @complete="…" /> on /settings/notion (`mode="settings"` for the shorter steps of a merely degraded connection)
-@avoid Not a dialog; the connected view of /settings/notion (tabs per section) is a different page.
+@description The Notion setup as page content on the shared `SetupShell`: a guide rail (or a progress bar below md), one pane with the wizard steps, and a footer with Zurück and Weiter. No dialog: the welcome page and `/settings/notion` host the same component.
+@usage
+- `<NotionSetupFlow @back="flow = null" @complete="onConnected" />` inside `pages/welcome.vue`
+- `<NotionSetupFlow back-target="settings" :intro="false" @back="…" @complete="…" />` on `/settings/notion`
+- `mode="settings"` for the shorter steps of a merely degraded connection
+@avoid
+- Not a dialog
+- Not the connected view of `/settings/notion` (tabs per section): that is a different page
 @responsibility
 - Fills SetupShell with the steps, the rail help, the footer state of WizardController (`canProceed`, `isValidating`, the step) and the primary action; hosts WizardController (steps, validation and saving unchanged) in its `mode`, `flush` (no padding of its own: the shell's content edge) and drives it: Weiter, Verbinden, Zurück
 - Zurück goes one step; from the first step it emits `back`, labelled by `back-target`: "Zurück zur Auswahl" (`choice`, the welcome page) or "Zurück zu Einstellungen" (`settings`, the stage of /settings/notion, #652); the last step's button reads "Verbinden"

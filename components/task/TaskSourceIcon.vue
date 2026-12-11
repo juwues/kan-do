@@ -2,13 +2,16 @@
 @component TaskSourceIcon
 @kind primitive
 @category display
-@description The source a task belongs to, as a 16px muted icon (#323)
-@usage <TaskSourceIcon :source="task.source" /> at the start of the TaskCard footer, only on a board that holds tasks from 2+ sources
-@avoid Only on a board with tasks from 2+ sources.
+@description The source a task belongs to, as a small muted icon.
+@usage
+- `<TaskSourceIcon :source="task.source" />` at the start of the TaskCard footer
+- Show it only on a board that holds tasks from 2+ sources
+@avoid Not on a board whose tasks all come from one source.
 @responsibility
 - Maps a source to its bundled icon (`ph` and the `kdsource` marks, no remote fetch, ADR 012; the monochrome Notion and Todoist marks (#904), muted text colour, no brand colour)
 - Names the source for assistive tech ("Lokal", "Notion", "Erinnerungen") and for hover; shows no visible text
 - Is not focusable and not interactive, so it adds no tab stop and is no drag handle
+- 16 px, in the muted text colour
 -->
 <template>
   <UIcon

@@ -1,7 +1,8 @@
 <!--
 @component UiCatalogBoardSeed
-@description Seeds the throwaway Pinia of a `/ui` board sample with the demo board (#77); a child of UiCatalogBoardHost so every store it touches resolves to the sample's Pinia.
-@usage Only inside UiCatalogBoardHost
+@description Seeds the throwaway Pinia of a `/ui` board sample with the demo board. It is a child of `UiCatalogBoardHost`, so every store it touches resolves to the sample's own Pinia.
+@usage
+- Only inside `UiCatalogBoardHost`
 @responsibility
 - Fill the tasks store (tasks, carried-over counters) and the topic styles from `buildDemoBoard()`, the content of `?seed=demo`
 - Render its slot, handing it `tasksFor(kind)`: the tasks of one demo column as the store holds them, so a `tasks` prop and the store agree on every id

@@ -2,9 +2,12 @@
 @component AppShell
 @kind block
 @category layout
-@description The application shell (the former root, moved from app.vue for the floating Now window, #383) that wraps all pages in Nuxt UI's UApp and performs global lifecycle tasks
-@usage Rendered by app.vue in every window but the floating Now window's; contains <NuxtPage /> to display the current route
-@avoid Never mounted in the floating Now window (`pages/overlay.vue`): it would load the data file and start the timers there (ADR 020)
+@description The application shell: wraps all pages in Nuxt UI's UApp and runs the app-wide lifecycle tasks (app bar, navigation progress, the one toaster, global dialogs).
+@usage
+- `app.vue` renders it in every window except the floating Now window's
+- Contains `<NuxtPage />`, which shows the current route
+@avoid
+- Never mounted in the floating Now window (`pages/overlay.vue`): it would load the data file and start the timers there (ADR 020)
 @responsibility
 - Mount the global app bar once (#470, ADR 017), before the page
 - Show the navigation progress bar (#376): 3px, `--ui-primary`, after a 150 ms wait, instant under reduced motion, no pointer events (assets/css/app-nav.css)

@@ -2,10 +2,14 @@
 @component GithubTokenRow
 @kind component
 @category input
-@description One GitHub token entry on /settings/github: purpose, required access and the state area
-(empty, checking, saved, rejected, error). Flat section, no card (DESIGN.md sub-page pattern).
-@usage <GithubTokenRow entry="github-updates" /> (updates: always; feedback: only while a Keychain token is stored, `showRow`, #280)
-@avoid Only the GitHub token entries on /settings/github; the Notion token is TokenStep. The feedback row never renders its empty (paste) state: nobody adds a feedback token any more.
+@description One GitHub token entry on `/settings/github`: what it is for, the access it needs and its state.
+@usage
+- `<GithubTokenRow entry="github-updates" />`
+- The feedback entry shows only while a Keychain token is stored (`showRow`)
+@avoid
+- Only the GitHub token entries on `/settings/github`
+- Not for the Notion token: that is `TokenStep`
+- The feedback entry never shows its empty (paste) state: nobody adds a feedback token any more
 @responsibility
 - Show the state of one Keychain entry: only the last four characters are ever visible
 - Paste, check and store a token ("Speichern"), re-check it ("Testen"), remove it with undo ("Entfernen")

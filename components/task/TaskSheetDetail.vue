@@ -2,9 +2,13 @@
 @component TaskSheetDetail
 @kind block
 @category overlay
-@description The detail route's body inside the task sheet: one task's detail with the delete flow (kd#179)
-@usage The page of every detail child route: `pages/tasks/[id].vue` (`/tasks/:id`) and `pages/statistics/[id].vue` (`/statistics/:id`). Reads the task id from the route.
-@avoid Not the add form (TaskForm), and not for use outside a task sheet route.
+@description The body of the detail route in the task sheet: one task with its delete flow.
+@usage
+- The page of every detail child route: `pages/tasks/[id].vue` (`/tasks/:id`) and `pages/statistics/[id].vue` (`/statistics/:id`)
+- Reads the task id from the route
+@avoid
+- Not the add form (TaskForm)
+- Not for use outside a task sheet route
 @responsibility
 - Show the task of the route's `:id` through TaskDetailContent (the error state when it does not exist)
 - Delete through the shared upstream-aware delete (undo toast, deferred upstream commit); the sheet closes first so it slides out with its content

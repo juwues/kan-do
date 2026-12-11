@@ -1,7 +1,8 @@
 <!--
 @component UiCatalogSample
-@description One live sample of a component on `/ui` (#66, kd#127): the real component with the props and default slot of an entry example, from plain data or a fixture; an overlay open on its stage (#1154).
-@usage <UiCatalogSample :component="Button" sample-key="UButton:state:disabled" :props="{ disabled: true }" slot-text="Save" />
+@description One live sample of a component on `/ui`: the real component with the props and default slot of an entry example, from plain data or a fixture. An overlay entry shows open on its stage.
+@usage
+- `<UiCatalogSample :component="Button" sample-key="UButton:state:disabled" :props="{ disabled: true }" slot-text="Save" />`
 @responsibility
 - Render the component with `v-bind` of the resolved props and the slot text; the component is the one the app uses, never a copy
 - Mark the wrapper `data-kd-sample="<component>:<group>:<id>"`; the fingerprint spec (tests/e2e/ui-catalog.spec.ts) records the computed styles of its first child (of the host frame `data-kd-board-host` for a hosted sample: the component, never the frame; of the overlay's own content element for a staged one, never the stage)

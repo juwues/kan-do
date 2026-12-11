@@ -1,7 +1,8 @@
 <!--
 @component UiCatalogTokensPart
-@description The Tokens part of `/ui` (#65): colours, type, radii, shadows, spacing, z-index, motion, breakpoints and icon sizes, read from the real sources.
-@usage <UiCatalogTokensPart :group="view.group" /> inside `pages/ui.vue`.
+@description The Tokens part of `/ui`: colours, type, radii, shadows, spacing, z-index, motion, breakpoints and icon sizes, read from the real sources.
+@usage
+- `<UiCatalogTokensPart :group="view.group" />` inside `pages/ui.vue`
 @responsibility
 - Read the stylesheets as text (`assets/css/*.css`, Tailwind's theme, Nuxt UI's runtime CSS) and the app config (`useAppConfig().ui`), group what they define (tokens.ts) and show each token with its value and where it is defined
 - Show what the browser resolves for each token (`getComputedStyle` on `:root`) next to the authored value

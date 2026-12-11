@@ -7,8 +7,14 @@ export default {
   kind: 'compound',
   category: 'overlay',
   description: 'A menu of actions that opens at the pointer on right-click or long-press.',
-  usage: 'Wrapping a row or card that has quick actions (the task card); items carry icons from lib/icons.ts and a destructive item uses the error colour.',
-  avoid: 'Not the only way to reach an action (it is invisible until used: every action also has a visible control) and not a dropdown from a button.',
+  usage: [
+    '- Wrapping a row or card that has quick actions (the task card)',
+    '- Items carry icons from `lib/icons.ts`; a destructive item uses the error colour',
+  ].join('\n'),
+  avoid: [
+    '- Not the only way to reach an action: it is invisible until used, so every action also has a visible control',
+    '- Not a dropdown from a button (UDropdownMenu)',
+  ].join('\n'),
   alternatives: ['TaskCardContextMenu', 'UPopover'],
   theme: 'context-menu',
   stage: 'menu',

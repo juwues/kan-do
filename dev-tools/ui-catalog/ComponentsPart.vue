@@ -1,7 +1,8 @@
 <!--
 @component UiCatalogComponentsPart
-@description The one-page view of the `/ui` components (#66, kd#127): every component of the manifest by category with its texts and every sample of its entry, the whole theme of a library matrix included.
-@usage <UiCatalogComponentsPart :manifest="manifest" :resolved="resolved" :viewport="viewport" /> for `/ui?v=all`
+@description The one-page view of the `/ui` components: every component of the manifest by category with its texts and every sample of its entry, the whole theme of a library matrix included.
+@usage
+- `<UiCatalogComponentsPart :manifest="manifest" :resolved="resolved" :viewport="viewport" />` for `/ui?v=all`
 @responsibility
 - Sections by category (display titles Input, Action, Navigation, Feedback, Overlay, Display, Layout; blocks last), each component as a full block: its texts flat, its samples on one white sheet (#1151)
 - Everything is on the page at once: the style fingerprint (tests/e2e/ui-catalog.spec.ts) reads this view, and it is the view to search with the browser's find

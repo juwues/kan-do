@@ -2,9 +2,14 @@
 @component RemindersAccessStep
 @kind block
 @category input
-@description Step 1 of the Apple Reminders setup (#552): says what macOS will ask and what Kan-do does and never does with the access, before the prompt appears, then shows the answer (asking, granted with the list count, granted but the lists unreadable, denied with the way out).
-@usage <RemindersAccessStep :access="access" :list-count="n" :lists-failed="failed" @open-settings="…" /> as the first step's pane content of RemindersSetupFlow (SetupShell; no heading and no scroll area of its own, the rail names the step); the buttons "Zugriff erlauben", "Weiter" and "Erneut prüfen" are the flow's one primary button
-@avoid Only the access step of the Reminders setup; the later state of the permission is the "Zugriff" section of /settings/reminders.
+@description Step 1 of the Apple Reminders setup: says what macOS will ask and what Kan-do does and never does with the access, before the prompt appears, then shows the answer.
+@usage
+- `<RemindersAccessStep :access="access" :list-count="n" :lists-failed="failed" @open-settings="…" />`
+- Pane content of step 1 in `RemindersSetupFlow` (`SetupShell`); no heading or scroll area of its own
+- The buttons "Zugriff erlauben", "Weiter" and "Erneut prüfen" are the flow's one primary button
+@avoid
+- Only the access step of the Reminders setup
+- Not for the later state of the permission: that is the "Zugriff" section of `/settings/reminders`
 @responsibility
 - Before the click: the intro, the preview of the macOS dialog (its usage string, until the Mac check of slice 1 confirms the real wording), and three facts (why full access, what Kan-do never does, how to revoke)
 - After it: one live region (`aria-live="polite"`) at the top of the step holds the waiting line, the granted line ("Kan-do sieht {n} Listen") or the denied panel, so the answer is always at the top of the pane; once access is granted the announcement folds away

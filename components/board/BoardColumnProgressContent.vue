@@ -2,9 +2,10 @@
 @component BoardColumnProgressContent
 @kind compound
 @category layout
-@description Specialized content for the Progress column
-@usage Rendered by BoardColumn for the Jetzt column only
-@avoid Only for the Jetzt column; the other columns render lists through BoardColumnItem.
+@description The content of the "Jetzt" column: the one running task, its progress bar and the add-and-start slot while it is empty.
+@usage Rendered by `BoardColumn` for the "Jetzt" column only
+@avoid
+- Only for the "Jetzt" column; the other columns render their lists through `BoardColumnItem`
 @responsibility
 - Renders the task list for "In Progress" tasks
 - Displays the dedicated progress bar for the active task

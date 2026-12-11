@@ -2,9 +2,15 @@
 @component SwatchRadioGroup
 @kind primitive
 @category input
-@description One choice from a small set of swatches or glyphs, shown as round colour swatches or a grid of glyph cells (#72; the topic editor's Farbe and Symbol, #431). A radio group whose options are pictures, not labelled rows.
-@usage <SwatchRadioGroup v-model="hue" variant="swatch" :options="[{ key: null, label: 'keine' }, { key: 'red', label: 'Rot' }]" :label="t('topic.editor.color')" item-testid="topic-hue"><template #option="{ option }">…the swatch…</template></SwatchRadioGroup>; `variant="glyph"` with `:columns="5"` for a grid (ArrowUp/Down move by a row); `@pick` fires on a click, not on arrow keys.
-@avoid Not for options that carry a text label (URadioGroup), not for a card choice with an icon and a description (reka-ui RadioGroup as in LocalSetupFlow) and not for a toggle of one setting (USwitch, UCheckbox).
+@description One choice from a small set of colour swatches or glyph cells: a radio group whose options are pictures, not labelled rows.
+@usage
+- `<SwatchRadioGroup v-model="hue" variant="swatch" :options="[{ key: null, label: 'keine' }, { key: 'red', label: 'Rot' }]" :label="t('topic.editor.color')" item-testid="topic-hue"><template #option="{ option }">…the swatch…</template></SwatchRadioGroup>`
+- `variant="glyph"` with `:columns="5"` for a grid (ArrowUp/Down move by a row)
+- `@pick` fires on a click, not on arrow keys
+@avoid
+- Not for options that carry a text label (`URadioGroup`)
+- Not for a card choice with an icon and a description (reka-ui RadioGroup as in `LocalSetupFlow`)
+- Not for a toggle of one setting (`USwitch`, `UCheckbox`)
 @responsibility
 - Render `role="radiogroup"` with one native `<button role="radio">` per option (`aria-checked`, `aria-label` from the option); roving tabindex: the selected option (else the first) is the one Tab stop
 - Arrow keys move the focus and the selection to the neighbour (wrapping), Home/End to the ends, with `columns` Up/Down by a row (`utils/radioArrowKeys`); no library radio group does a grid, which is why this stays a hand-built role (decision D3 of #72)

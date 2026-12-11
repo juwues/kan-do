@@ -2,9 +2,12 @@
 @component DayCloseTimebox
 @kind component
 @category display
-@description The Timebox chart of the day-close sheet (#480): how many of today's done tasks with a timebox and tracked time ran longer than planned, as planned and shorter than planned, three equal cells with the count, the label and one dot per task, and a caption naming the base. Same words, order and ink as the Statistik ring (#604).
-@usage <DayCloseTimebox :groups="timeBoxGroups(done)" /> in DayCloseStage; renders nothing without a base (no done task has a timebox and tracked time).
-@avoid Not the four-week estimate ring (StatsEstimateRing) and not a per-task row; the thresholds live in `utils/dayClose.ts` (the larger of 5 minutes and 20 % of the box), never here.
+@description The timebox chart of the day-close sheet: how many of today's done tasks ran longer than planned, as planned or shorter, as three cells with counts. Same words as the Statistik ring.
+@usage
+- `<DayCloseTimebox :groups="timeBoxGroups(done)" />` in `DayCloseStage`; renders nothing without a base (no done task has a timebox and tracked time)
+@avoid
+- Not the four-week estimate ring (`StatsEstimateRing`) and not a per-task row
+- The thresholds live in `utils/dayClose.ts` (the larger of 5 minutes and 20 % of the box), never here
 @responsibility
 - Three cells in one `<ul>` in the order of `ESTIMATE_GROUPS` (longer, as planned, shorter; test ids keep the group keys over, within, under): the visible count and label are the text equivalent, the dots are `aria-hidden` and wrap inside their cell
 - Ink ramp only (DESIGN.md "Charts"), the step of each group from `ESTIMATE_GROUPS` as in `StatsEstimateRing`; no red, no green (PRODUCT: the app does not judge)

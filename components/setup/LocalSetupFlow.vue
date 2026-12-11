@@ -2,9 +2,13 @@
 @component LocalSetupFlow
 @kind block
 @category input
-@description Step 2 of the welcome sheet (#294): says that tasks live on this device by default and offers further apps as choice cards, then starts the board or the Reminders or Notion setup
-@usage <LocalSetupFlow v-model:notion="wantNotion" v-model:reminders="wantReminders" @back="flow = null" @connect-reminders="openReminders" @connect-notion="openNotion" @complete="onLocalDone" /> inside pages/welcome.vue
-@avoid Only the second step on the welcome page; Notion is NotionSetupFlow, Apple Reminders is RemindersSetupFlow, the trial board is SamplesSetupFlow.
+@description Step 2 of the welcome sheet: says that tasks live on this device by default, offers further apps as choice cards, and starts the board or the Reminders or Notion setup.
+@usage
+- `<LocalSetupFlow v-model:notion="wantNotion" v-model:reminders="wantReminders" @back="flow = null" @connect-reminders="openReminders" @connect-notion="openNotion" @complete="onLocalDone" />`
+- Inside `pages/welcome.vue`
+@avoid
+- Only the second step of the welcome page
+- Not for Notion (`NotionSetupFlow`), Apple Reminders (`RemindersSetupFlow`) or the trial board (`SamplesSetupFlow`)
 @responsibility
 - Explains that tasks stay on this device, local tasks are always possible and services can be connected now or later in Einstellungen
 - Lists Notion, Erinnerungen (Apple Reminders, #552) and Todoist as checkbox cards (`ChoiceCard` with `v-model`, #651): the service icon, the name and a one-line description; Erinnerungen has no official icon in the bundled sets, so a list glyph stands in (known trade-off until an asset exists); Todoist is disabled with "Bald verfügbar"; Erinnerungen is enabled only in the Mac app (`useRemindersSupported`), in the web build it is disabled and its line reads "Nur in der Mac-App"

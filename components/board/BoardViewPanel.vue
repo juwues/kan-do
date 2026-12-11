@@ -2,9 +2,13 @@
 @component BoardViewPanel
 @kind block
 @category navigation
-@description Content of the view popover behind the app bar's sliders icon (#1131): every view option of the board place that shows, in one panel: Filtern (topics and priorities, several at once), Anzeigen (Gruppieren and Karten stapeln, one choice each), then the link of Heute and Alle
-@usage Rendered inside the UPopover of BoardViewTrigger; reads `useBoardView`, `useBoardGrouping` and `useBoardViewLink`, no props
-@avoid Not the Mehr panel (MorePanel: pages and the day's actions) and not where the board says a filter is on (BoardFocusBar's pill).
+@description The view popover of the board: filters by topic and priority, the grouping and stacking choices, and the link between "Heute" and "Alle".
+@usage
+- Rendered inside the `UPopover` of `BoardViewTrigger`
+- Reads `useBoardView`, `useBoardGrouping` and `useBoardViewLink`; no props
+@avoid
+- Not the Mehr panel (`MorePanel`: pages and the day's actions)
+- Not where the board says a filter is on (`BoardFocusBar`'s pill)
 @responsibility
 - Groups set apart by hairlines like the Mehr panel (#431): one heading level (SectionHeader `label`, h2), no heading inside a group; each heading names its `section`
 - Filtern: topic chips and priority chips (ChoiceChip toggles with `aria-pressed`, several at once, the count of cards beside each); "Filter entfernen" in the heading row only while a filter is on. No topics on the board: no Thema group

@@ -10,8 +10,16 @@ export default {
   kind: 'primitive',
   category: 'input',
   description: 'A native-style select: pick one value from a short fixed list, shown as a field with a caret.',
-  usage: 'A short, fixed list without search where a field reads better than a menu: the Notion mapping steps (inside a UFormField; no `size`, the theme default is the field height). Set `items` as `{ label, value }`, a `placeholder` and `aria-label` when it has no UFormField label.',
-  avoid: 'Not for a list that needs search or free values (USelectMenu), not for a property value in the task sheet (TaskPropertySelect) and not for two or three options that fit as a radio group (URadioGroup).',
+  usage: [
+    '- A short, fixed list without search where a field reads better than a menu: the Notion mapping steps',
+    '- Inside a `UFormField`; no `size`, the theme default is the field height',
+    '- Set `items` as `{ label, value }`, a `placeholder`, and an `aria-label` when it has no `UFormField` label',
+  ].join('\n'),
+  avoid: [
+    '- Not for a list that needs search or free values (USelectMenu)',
+    '- Not for a property value in the task sheet (TaskPropertySelect)',
+    '- Not for two or three options that fit as a radio group (URadioGroup)',
+  ].join('\n'),
   alternatives: ['USelectMenu', 'TaskPropertySelect', 'URadioGroup'],
   theme: 'select',
   matrix: {

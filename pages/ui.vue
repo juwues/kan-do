@@ -1,7 +1,9 @@
 <!--
 @page UiCatalog
-@description Dev-only catalog of the UI kit (#65, epic #58; structure kd#127): an overview of the kit and the feature parts as live tiles, one page per component, and the tokens by group, all generated from the doc blocks, `catalog/` and the real stylesheets.
-@usage /ui in `npm run dev` and in the E2E build. Every other build removes the route (`pages:extend`, lib/devPages.ts), so nothing of this page ships.
+@description Dev-only catalog of the UI kit: the kit and the feature parts as live tiles, one page per component, and the tokens by group, generated from the doc blocks, `catalog/` and the real stylesheets.
+@usage
+- `/ui` in `npm run dev` and in the E2E build
+- Every other build removes the route (`pages:extend`, `lib/devPages.ts`), so nothing of this page ships
 @responsibility
 - One route, the view in the address (`?v=tokens.colors`, `?v=kit.action`, `?v=parts.board`, `?c=UButton`, `?v=all`, `?v=gaps`; dev-tools/ui-catalog/catalogNav.ts), so every view can be linked and the back button works
 - The overview says "N of M with a live sample" (every manifest row counts, #1155 D3) and the nav and tiles mark the rows without one; a link under the line opens `?v=gaps`, the tiles of only those rows (#1172)

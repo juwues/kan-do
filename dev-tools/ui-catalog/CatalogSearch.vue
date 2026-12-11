@@ -1,7 +1,8 @@
 <!--
 @component UiCatalogSearch
-@description The search field of `/ui` (#1153) with its quick results right under it: up to four hits each for Kit, Feature parts and Tokens, and a last row that opens every result on its own page (`?q=`).
-@usage <UiCatalogSearch :manifest="manifest" /> in the top bar of `pages/ui.vue`
+@description The search field of `/ui` with its quick results right under it: up to four hits each for Kit, Feature parts and Tokens, and a last row that opens every result on its own page (`?q=`).
+@usage
+- `<UiCatalogSearch :manifest="manifest" />` in the top bar of `pages/ui.vue`
 @responsibility
 - Typing never changes the page under the panel: a hit or the last row navigates, nothing else does
 - An ARIA combobox: the input owns a listbox (`aria-controls`, `aria-expanded`, `aria-activedescendant`); ↑/↓ move through the hits and the "Show all" row and wrap, Enter opens the highlighted row, Esc, a click outside, the focus leaving the search (Tab) and a route change close the panel; the rows are options, not tab stops, and a press on the panel keeps the focus in the field

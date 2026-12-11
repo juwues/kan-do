@@ -6,9 +6,17 @@ export default {
   source: 'nuxt-ui',
   kind: 'primitive',
   category: 'input',
-  description: 'A checkbox with an optional label and description, in the semantic colours, with a list and a card variant.',
-  usage: 'An independent yes/no among several, or a consent, in the theme colour (green when ticked); never set a `color` at the call site. Always give it a `label` (or an `aria-label`).',
-  avoid: 'Not for a setting that applies at once (USwitch), not for one of several exclusive options (URadioGroup) and not for a toggle button (UButton with `aria-pressed`).',
+  description: 'A checkbox for an independent yes/no among several, or a consent.',
+  usage: [
+    '- An independent yes/no among several, or a consent, in the theme colour (green when ticked)',
+    '- Never set a `color` at the call site',
+    '- Always give it a `label` (or an `aria-label`)',
+  ].join('\n'),
+  avoid: [
+    '- Not for a setting that applies at once (USwitch)',
+    '- Not for one of several exclusive options (URadioGroup)',
+    '- Not for a toggle button (UButton with `aria-pressed`)',
+  ].join('\n'),
   alternatives: ['USwitch', 'URadioGroup'],
   theme: 'checkbox',
   matrix: {

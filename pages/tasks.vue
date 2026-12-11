@@ -1,7 +1,9 @@
 <!--
 @component TasksPage
-@description Hauptseite mit dem Kanban-Board, Synchronisationssteuerung und Modalen
-@usage Erreichbar unter /tasks (Heute) und /all ("Alle", #354: dieselbe Seite, das Board bleibt gemountet), zeigt Board, Setup- und Statistik-Modal
+@description Main page: the Kanban board, with sync control and the setup and statistics modals.
+@usage
+- Opened at `/tasks` ("Heute") and at `/all` ("Alle"), the same page, so the board stays mounted
+- Shows the board, the setup modal and the statistics modal
 @responsibility
 - Lädt und aktualisiert Aufgaben periodisch
 - Hosts the task sheet (`TaskSheetHost`, kd#179) for /tasks/:id and /tasks/add; the command palette (mounted in app.vue since #224) opens its dialogs from here

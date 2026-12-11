@@ -2,9 +2,13 @@
 @component NewDayNote
 @kind component
 @category feedback
-@description The notice of a day the user has not started fresh (#387): the board still shows yesterday's plan, because planning was skipped ("Direkt zum Board") or no recap was due. It says so and offers the fresh start with one button, "Neuen Tag planen", which takes everything unfinished off the board and archives yesterday's done tasks, onto "Alle Aufgaben", and leads to "Alle"; "Schließen" keeps the board as it is.
-@usage <NewDayNote /> above the board in pages/tasks.vue, below DataStorageNotice; it shows on Heute and on "Alle". State and both actions live in `useNewDay` (`noticeShown`, `freshStart`, `closeNotice`).
-@avoid Not the question about time after midnight (NewDayTimeNote), not the pointer to yesterday's cards in an empty Offen (BoardColumn) and not a toast: it stays until it is answered or its day ends. Never a dialog: the app moves no card by itself, and skipping is the user's choice.
+@description The notice of a day not started fresh, when the board still shows yesterday's plan: one button, "Neuen Tag planen", takes unfinished tasks off the board and archives yesterday's done ones.
+@usage
+- `<NewDayNote />` above the board in `pages/tasks.vue`, below `DataStorageNotice`; it shows on "Heute" and on "Alle"
+- State and both actions live in `useNewDay` (`noticeShown`, `freshStart`, `closeNotice`)
+@avoid
+- Not the question about time after midnight (`NewDayTimeNote`), not the pointer to yesterday's cards in an empty "Offen" (`BoardColumn`), and not a toast
+- Never a dialog: the app moves no card by itself, and skipping is the user's choice; it stays until it is answered or its day ends
 @responsibility
 - One neutral, persistent notice like NewDayTimeNote and the flat DataStorageNotice (a boxed, subtle UAlert as the theme draws it, `role="status"`, no call-site `:ui`): title (the board's state), description (what "Neuen Tag planen" does), two link actions with the notices' 44 px hit area on touch (`kando-notice-actions`), beside the text on desktop and below it on a phone
 - "Neuen Tag planen" is the same action as the recap's button of that name: `useNewDay().freshStart()` (once per day) and the archive of the tasks done before today (#462, `useArchiveDoneTasks`), then the move to "Alle" (on "Alle" the place stays); one polite line says how many tasks lie under "Alle Aufgaben" now, through the board's live region (`usePlanMoves().announcement`); keyboard focus goes to the board region, never to `<body>`

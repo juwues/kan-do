@@ -1,7 +1,8 @@
 <!--
 @component UiCatalogComponentTile
-@description One component on an overview of `/ui` (kd#127): a small live preview, its name, what it is and a link to its page.
-@usage <UiCatalogComponentTile :row="row" :resolved="resolved[row.name]" /> inside a list (it renders an `li`)
+@description One component on an `/ui` overview: a small live preview, its name, what it is and a link to its page.
+@usage
+- `<UiCatalogComponentTile :row="row" :resolved="resolved[row.name]" />` inside a list (it renders an `li`)
 @responsibility
 - Show one sample of the entry (`tilePreview`: the default cell of a library matrix, else the first variant or state) at full scale on white (#1151: a chip or a checkbox at 75 % was hard to read, and most kit components live on a white sheet), clipped and inert: a tile is a picture of the component, its page is where it is used
 - The tile is a white card on the paper with the page sheets' resting shadow (`--shadow-task`); hover and keyboard focus draw a ring, never a second shadow

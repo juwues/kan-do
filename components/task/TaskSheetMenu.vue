@@ -2,9 +2,13 @@
 @component TaskSheetMenu
 @kind component
 @category action
-@description The task menu of the task sheet (#705, reverses #244's footer row): one ⋯ button holding open in source, move to source, planning for today, the ad-hoc mark, copy id and Delete
-@usage <TaskSheetMenu :delete-label="…" :open-label="…" :move-targets="targets" :adhoc="task.isUnplanned === true" @delete="…" @open="…" @move="…" @update:adhoc="…" @copy-id="…" /> in the title row of the task sheet, left of the close button on desktop, beside the title in the drawer
-@avoid Only the task sheet's task-level actions; card actions are TaskCardContextMenu. Not for actions used all the time: those are rows of the sheet.
+@description The task menu of the task sheet: one ⋯ button holding open in source, move to source, planning for today, the ad-hoc mark, copy id and delete.
+@usage
+- `<TaskSheetMenu :delete-label="…" :open-label="…" :move-targets="targets" :adhoc="task.isUnplanned === true" @delete="…" @open="…" @move="…" @update:adhoc="…" @copy-id="…" />`
+- In the title row of the task sheet, left of the close button on desktop, beside the title in the drawer
+@avoid
+- Only task-level actions of the sheet (card actions are TaskCardContextMenu)
+- Not for actions used all the time (those are rows of the sheet)
 @responsibility
 - One quiet ghost icon button (`i-ph-dots-three-bold`, aria label `task.detail.menuLabel`) that opens a dropdown, end-aligned: open in source, move to source (a sub-menu of the targets, disabled ones with their hint, as in the card menu); the task's own entries, "Kam spontan dazu" and "ID kopieren"; Delete last in the error tone. Groups are set apart by the menu's separator
 - Open and move only exist on boards with a connected source; a Local board's menu holds the task's own entries and Delete

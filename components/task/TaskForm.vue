@@ -2,9 +2,12 @@
 @component TaskForm
 @kind block
 @category input
-@description Form component for creating and editing tasks with integration support
-@usage Used in task creation and editing modals, with buttons handled by parent modal
-@avoid Only creating and editing a task in the sheet; the in-card flow is NewCardFlow.
+@description The form that creates and edits a task, with integration support; the buttons come from the parent modal.
+@usage
+- Used in the task creation and editing modals, with buttons handled by the parent modal
+@avoid
+- Only creating and editing a task in the sheet
+- Not the in-card flow (NewCardFlow)
 @responsibility
 - Provides the same labelled property rows as TaskDetailContent (#161): one grammar for add and detail
 - Title as a large clean input, properties as label/value rows; Thema/Aktivität are rows with the empty "Auswählen" state

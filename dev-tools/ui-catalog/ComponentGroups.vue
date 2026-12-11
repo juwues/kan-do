@@ -1,7 +1,8 @@
 <!--
 @component UiCatalogComponentGroups
-@description Overview grids of `/ui` (kd#127): the components of one or more groups (a kit category, a feature area) as tiles under their group title.
-@usage <UiCatalogComponentGroups title="Kit" :groups="kitGroups(manifest)" :resolved="resolved" :heading-level="2" />
+@description Overview grids of `/ui`: the components of one or more groups (a kit category, a feature area) as tiles under their group title.
+@usage
+- `<UiCatalogComponentGroups title="Kit" :groups="kitGroups(manifest)" :resolved="resolved" :heading-level="2" />`
 @responsibility
 - One heading per group with its count, linked to the view that shows only that group, and a grid of tiles that uses the page width (two columns on a phone, up to six on a wide window)
 - Say so when no group is left (`emptyText`); the default slot adds a section below the groups (the token sections of the search results, #1153)

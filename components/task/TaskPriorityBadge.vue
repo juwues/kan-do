@@ -2,9 +2,12 @@
 @component TaskPriorityBadge
 @kind primitive
 @category display
-@description Visual indicator for task priority level (low, regular, high; #617): one badge size, the UBadge default; the tooltip and the accessible name say the level ("Priorität: Hoch"), so the footer's grey look (#1055) can show the icon alone
-@usage Used within task cards to display priority status
-@avoid Only the three priority levels on a card; statuses are columns, not badges.
+@description The priority badge of a task card (low, regular, high). The tooltip and the accessible name say the level ("Priorität: Hoch"), so the footer can show the icon alone.
+@usage
+- Used within `TaskCard` to display the priority
+@avoid
+- Only the three priority levels on a card
+- Statuses are columns, not badges
 @responsibility
 - Displays appropriate priority indicator based on task priority level
 - Done cards show no priority badge (#124, TaskCard)

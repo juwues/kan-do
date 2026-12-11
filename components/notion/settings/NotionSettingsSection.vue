@@ -4,7 +4,8 @@
 @category input
 @description Wrapper component for settings sections with save/cancel actions
 @usage Used in the Notion settings page to wrap each configuration section
-@avoid Only for the Notion settings sections; other settings pages use PageHeader, SectionHeader and plain rows.
+@avoid
+- Not for other settings pages: they use `PageHeader`, `SectionHeader` and plain rows
 @responsibility
 - Provides consistent layout for settings sections
 - Manages save/cancel button states

@@ -2,9 +2,12 @@
 @component TaskProgressChip
 @kind primitive
 @category display
-@description The timebox label of a task card as its progress item (#388); in Jetzt a timer bar that shrinks with the remaining time (#450)
-@usage Item of the TaskCard footer after the source icon, first when there is none (#584, #471; not on the add sheet's Jetzt draft)
-@avoid Only the timebox label of a task card; not for the add sheet's Jetzt draft.
+@description The timebox label of a task card, as its progress item: a chip with the spent share, and in Jetzt a timer bar that shrinks with the remaining time.
+@usage
+- Item of the `TaskCard` footer after the source icon, first when there is none
+@avoid
+- Only the timebox label of a task card
+- Not for the Jetzt draft of the add sheet
 @responsibility
 - Outside Jetzt: a light grey chip "45 min" (track and fill half a step lighter since #584) whose grey fill shows the spent share of the timebox (no colour, also not on overrun or done cards)
 - In Jetzt: once the card has settled it springs wider (x axis only) into a bar across the whole footer, anchored at its own

@@ -2,9 +2,15 @@
 @component AddTaskSlot
 @kind component
 @category action
-@description Draft host of a column: the box the draft card of the task being added appears in (#125). Jetzt: a card-sized add-and-start control that morphs into its draft in the same box. Offen (#248): no button of its own, the header's add button asks it to open; its draft enters at the start of the list
-@usage Offen: first item of the task list (BoardColumn); on "Alle" a second `in-card` host at the top of the "Alle Aufgaben" list (BoardNotPlanned, #567: its header button and the empty note's button open it, the task is made not planned) and a third in "Für heute" (`planned`, #941: a planned task), opened by the header button (`open()`) or by the sheet's draft (`/tasks/add`). Jetzt: overlay of the empty column (BoardColumnProgressContent), opens add-and-start
-@avoid Not the full add form: the sheet's TaskForm adds with all fields, NewCardFlow asks the guided questions; not for editing an existing task.
+@description The draft host of a column: the box where the draft of the task being added appears. On "Jetzt" a card-sized add-and-start button that turns into the draft in place; on "Offen" opened by the header's add button.
+@usage
+- "Offen": the first item of the task list in `BoardColumn`
+- On "Alle", a second host with `in-card` at the top of "Alle Aufgaben" in `BoardNotPlanned`, and a third for "Für heute" (`planned`)
+- Opened by the header button (`open()`) or by the sheet's draft (`/tasks/add`)
+- "Jetzt": overlay of the empty column in `BoardColumnProgressContent`, opens add-and-start
+@avoid
+- Not the full add form: the sheet's `TaskForm` adds with all fields, `NewCardFlow` asks the guided questions
+- Not for editing an existing task
 @responsibility
 - Offen (#248): renders nothing but the draft. While no draft is open it has no box at all (`display: contents` root, no wrapper), so card positions in the list equal a board without any slot and the list's gap never opens above the first card. The draft card enters at the top: its wrapper animates the row height 0fr to 1fr with opacity, and a negative bottom margin cancels the list gap while closed, so the cards below follow in step (--duration-base = 200ms, --ease-emphasized); cancel leaves just as fast and the cards close up; reduced motion is instant
 - Exposes `open()` (the header button's entry; the in-card flow for `inCard`, `open` emit otherwise) and `isDrafting` / `blockedByOtherCard` (the header button disables itself while either is true: a second click never opens a second card; the second is the planned slot of "Für heute" on "Alle" while the other side's card or the add sheet's draft is up, #941). Cancel and Esc hand focus to `focusFallback` (the header button); a save focuses the saved card (as before)

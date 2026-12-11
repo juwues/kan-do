@@ -4,7 +4,9 @@
 @category input
 @description Dedicated step to select additional (read-only) Notion properties to import
 @usage Part of the Notion setup wizard after core property mapping
-@avoid Only a step of the Notion setup wizard; not for editing mappings later outside the wizard.
+@avoid
+- Only a step of the Notion setup wizard
+- Not for editing mappings later, outside the wizard
 @responsibility
 - Lists eligible Notion properties that are not already mapped as core fields
 - Allows enabling/disabling and labeling of each custom property

@@ -2,9 +2,15 @@
 @component MinutesField
 @kind primitive
 @category input
-@description The minutes value of a property row: a short number field with its unit ("min") beside it, on a dotted rule at rest and a filled, rounded field while it is edited. Timebox and time spent in the task sheet and the add form's Timebox are this one field.
-@usage <MinutesField v-model.number="minutes" min="0" :aria-label="t('task.timebox')" data-testid="timebox-edit-input" @keydown.enter="save" />; or `:value` with `@input` where the host parses the value itself. Attributes and listeners land on the `<input>`.
-@avoid Not a bordered form field (UInput) and not the in-card minutes of the timebox nudge (TaskTimeboxNudge, sized for the card). Only for a duration in minutes inside a label/value row.
+@description The minutes value of a property row: a short number field with its unit "min" beside it, on a dotted rule at rest and a filled field while edited.
+@usage
+- `<MinutesField v-model.number="minutes" min="0" :aria-label="t('task.timebox')" data-testid="timebox-edit-input" @keydown.enter="save" />`
+- Or `:value` with `@input` where the host parses the value itself
+- Attributes and listeners land on the `<input>`
+@avoid
+- Not a bordered form field (`UInput`)
+- Not the in-card minutes of the timebox nudge (`TaskTimeboxNudge`, sized for the card)
+- Only for a duration in minutes inside a label/value row
 @responsibility
 - Render the row-high wrapper (the field height, `--field-h`), the number input without spin buttons, and the unit from `duration.unitMinute`
 - At rest the value sits on the dotted rule of a free value (darker on hover); focused it is a field: the select's fill and radius and the one focus halo, which follows the rounded shape (kd#225: the halo was a sharp box around bare text). The text does not move between the two: the box reaches 8 px left of the value column, like InlineEditable's trigger
