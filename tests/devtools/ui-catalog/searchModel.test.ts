@@ -108,7 +108,7 @@ describe('searchCatalog', () => {
   it('stop words and single letters are no words for the tokens either: "a" and "the of" match nothing', () => {
     expect(searchCatalog('a', rows, tokens).total).toBe(0)
     expect(searchCatalog('the of', rows, tokens).total).toBe(0)
-    expect(searchCatalog('--x', rows, [{ name: '--space-x', section: 'zIndex' }]).sections.map(section => section.id)).toEqual(['zIndex'])
+    expect(searchCatalog('--x', rows, [{ name: '--x-gap', section: 'zIndex' }]).sections.map(section => section.id)).toEqual(['zIndex'])
     expect(searchCatalog('z-index', rows, tokens).sections.map(section => section.id)).toEqual(['zIndex'])
   })
 
