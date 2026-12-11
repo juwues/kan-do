@@ -25,6 +25,8 @@ export default {
   states: [
     { id: 'focus', state: 'focus', props: { to: '/tasks', class: 'underline' }, slot: { $t: 'common.settings' } },
     { id: 'disabled', state: 'disabled', props: { to: '/tasks', disabled: true, class: 'underline' }, slot: { $t: 'common.settings' } },
-    { id: 'long-text', state: 'long-text', props: { to: '/tasks', class: 'underline' }, slot: { $t: 'board.dropToComplete' } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', props: { to: '/tasks', class: 'underline' }, slot: { $t: 'board.dropToComplete' } },
   ],
 } satisfies CatalogEntry

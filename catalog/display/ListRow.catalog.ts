@@ -12,7 +12,9 @@ export default {
   ],
   states: [
     { id: 'focus', state: 'focus', props: { action: true }, slot: { $t: 'common.save' } },
-    { id: 'long-text', state: 'long-text', props: { action: true }, slot: { $t: 'board.dropToComplete' } },
     { id: 'selected', state: 'selected', props: { action: true, expanded: true }, slot: { $t: 'common.save' } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', props: { action: true }, slot: { $t: 'board.dropToComplete' } },
   ],
 } satisfies CatalogEntry

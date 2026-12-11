@@ -10,7 +10,7 @@
 import { markRaw, ref, shallowReactive, type Component } from 'vue'
 import { useAppConfig } from '#imports'
 import type { CatalogEntry } from '~/catalog/types'
-import { themeAxes, type ManifestRow, type ThemeAxis, type ThemeLike } from './catalogModel'
+import { entryExamples, themeAxes, type ManifestRow, type ThemeAxis, type ThemeLike } from './catalogModel'
 
 /** Props a fixture returns; it runs inside the sample (and its host), so it may read and seed the sample's stores. */
 export type CatalogFixture = (context: { t: (key: string) => string, locale: string }) => Record<string, unknown>
@@ -58,7 +58,7 @@ async function resolveEntry(entry: CatalogEntry, appUi: Record<string, ThemeLike
       axes = themeAxes(await loadTheme(), config, entry.matrix.axes, entry.matrix.only)
     }
     const fixtures: Record<string, CatalogFixture> = {}
-    for (const name of new Set([...(entry.variants ?? []), ...entry.states].map(example => example.fixture).filter((n): n is string => !!n))) {
+    for (const name of new Set(entryExamples(entry).map(example => example.fixture).filter((n): n is string => !!n))) {
       const loadFixture = findGlob(fixtureModules, `/fixtures/${name}.ts`)
       if (!loadFixture) throw new Error(`no fixture "${name}" (dev-tools/ui-catalog/fixtures/${name}.ts)`)
       fixtures[name] = (await loadFixture()).default

@@ -12,6 +12,8 @@ export default {
   ],
   states: [
     { id: 'open', state: 'open', props: { n: 2, question: 'Wie lange dauert eine Aufgabe?', line: 'Meist etwas länger als geplant.', open: true } },
-    { id: 'long-text', state: 'long-text', props: { n: 2, question: 'Wie lange dauert eine Aufgabe im Durchschnitt über die letzten vier Wochen?', line: 'Angebot für den Neubau des Gartenhauses mit Terrasse, Pergola und Bewässerungsanlage für Familie Müller-Lüdenscheidt überarbeiten', open: false } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', props: { n: 2, question: 'Wie lange dauert eine Aufgabe im Durchschnitt über die letzten vier Wochen?', line: 'Angebot für den Neubau des Gartenhauses mit Terrasse, Pergola und Bewässerungsanlage für Familie Müller-Lüdenscheidt überarbeiten', open: false } },
   ],
 } satisfies CatalogEntry

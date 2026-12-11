@@ -29,6 +29,8 @@ export default {
   states: [
     { id: 'error', state: 'error', props: { label: { $t: 'task.field.title' }, error: { $t: 'task.form.titleRequired' } } },
     { id: 'required', state: 'focus', label: 'required with help', props: { label: { $t: 'task.field.title' }, required: true, help: { $t: 'task.form.durationHint' } } },
-    { id: 'long-text', state: 'long-text', label: 'long German help', props: { label: { $t: 'task.field.notes' }, help: { $t: 'board.dropToComplete' } } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', label: 'long German help', props: { label: { $t: 'task.field.notes' }, help: { $t: 'board.dropToComplete' } } },
   ],
 } satisfies CatalogEntry

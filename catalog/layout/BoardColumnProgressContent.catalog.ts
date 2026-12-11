@@ -9,7 +9,8 @@ export default {
   variants: [
     { id: 'with-task', label: 'the Jetzt card', demoTasks: 'progress', props: { listId: 'catalog-progress-list', isDragging: false, taskStatus: 1 } },
   ],
-  states: [
-    { id: 'empty', state: 'empty', label: 'empty (the add-and-start slot)', demoTasks: 'none', props: { listId: 'catalog-progress-list-empty', isDragging: false, taskStatus: 1 } },
+  states: [],
+  content: [
+    { id: 'empty', case: 'empty', label: 'empty (the add-and-start slot)', demoTasks: 'none', props: { listId: 'catalog-progress-list-empty', isDragging: false, taskStatus: 1 } },
   ],
 } satisfies CatalogEntry

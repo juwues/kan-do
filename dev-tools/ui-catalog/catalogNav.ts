@@ -166,12 +166,12 @@ export interface TilePreview {
   /** The example to render, or the default cell of a matrix. */
   example: CatalogExample
   /** `state` when the example is one of the entry's states: a focus sample is not focused on a tile. */
-  group: 'matrix' | 'variant' | 'state'
+  group: 'matrix' | 'variant' | 'state' | 'content'
 }
 
 /**
  * The one sample that stands for a component on its tile: the default cell of a library matrix, else the first variant,
- * else the first state (an overlay entry's first example renders in its stage's tile form, #1154). `undefined` for an entry
+ * else the first state, else the first content case (an overlay entry's first example renders in its stage's tile form, #1154). `undefined` for an entry
  * without samples and a component without an entry.
  */
 export function tilePreview(entry: CatalogEntry | undefined, axes: ThemeAxis[]): TilePreview | undefined {
@@ -183,7 +183,9 @@ export function tilePreview(entry: CatalogEntry | undefined, axes: ThemeAxis[]):
   const variant = entry.variants?.[0]
   if (variant) return { group: 'variant', example: variant }
   const state = entry.states[0]
-  return state ? { group: 'state', example: state } : undefined
+  if (state) return { group: 'state', example: state }
+  const content = entry.content?.[0]
+  return content ? { group: 'content', example: content } : undefined
 }
 
 /** Where a catalog link points: always `/ui`, the view in the query (the page's guard adds `vp`, #1152). */

@@ -20,7 +20,9 @@ export default {
     { id: 'default', props: { data: [{ title: 'Angebot Müller schreiben', time: '60 min' }, { title: 'Rechnung prüfen', time: '30 min' }], columns: [{ accessorKey: 'title', header: 'Aufgabe' }, { accessorKey: 'time', header: 'Zeit' }] } },
   ],
   states: [
-    { id: 'empty', state: 'empty', props: { data: [], columns: [{ accessorKey: 'title', header: 'Aufgabe' }] } },
     { id: 'loading', state: 'loading', props: { data: [], loading: true, columns: [{ accessorKey: 'title', header: 'Aufgabe' }] } },
+  ],
+  content: [
+    { id: 'empty', case: 'empty', props: { data: [], columns: [{ accessorKey: 'title', header: 'Aufgabe' }] } },
   ],
 } satisfies CatalogEntry

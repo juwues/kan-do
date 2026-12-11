@@ -40,10 +40,11 @@ export default {
       },
     },
   ],
-  states: [
+  states: [],
+  content: [
     {
       id: 'empty',
-      state: 'empty',
+      case: 'empty',
       label: 'a query that matches nothing',
       props: {
         autofocus: false,

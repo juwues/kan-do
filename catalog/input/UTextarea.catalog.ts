@@ -26,6 +26,8 @@ export default {
     { id: 'disabled', state: 'disabled', props: { disabled: true, rows: 2, placeholder: { $t: 'task.form.notesPlaceholder' } } },
     { id: 'error', state: 'error', props: { color: 'error', highlight: true, rows: 2, placeholder: { $t: 'task.form.notesPlaceholder' } } },
     { id: 'focus', state: 'focus', props: { rows: 2, placeholder: { $t: 'task.form.notesPlaceholder' } } },
-    { id: 'long-text', state: 'long-text', label: 'long German value', props: { rows: 2, modelValue: { $t: 'board.dropToComplete' } } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', label: 'long German value', props: { rows: 2, modelValue: { $t: 'board.dropToComplete' } } },
   ],
 } satisfies CatalogEntry

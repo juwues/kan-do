@@ -13,7 +13,8 @@ export default {
     { id: 'label', label: 'label, 12 px (a field group of the task sheet)', props: { text: { $t: 'task.field.properties' }, tag: 'h3', size: 'label' } },
     { id: 'label-icon', label: 'label with icon', props: { text: { $t: 'task.field.properties' }, tag: 'h3', size: 'label', icon: 'i-ph-sliders' } },
   ],
-  states: [
-    { id: 'long-text', state: 'long-text', label: 'long German text', props: { text: { $t: 'board.dropToComplete' }, tag: 'h3', size: 'sub' } },
+  states: [],
+  content: [
+    { id: 'long-text', case: 'long-text', label: 'long German text', props: { text: { $t: 'board.dropToComplete' }, tag: 'h3', size: 'sub' } },
   ],
 } satisfies CatalogEntry

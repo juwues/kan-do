@@ -16,6 +16,8 @@ export default {
   ],
   states: [
     { id: 'disabled', state: 'disabled', label: 'add button while a draft is open', props: { title: 'Offen', status: 0, taskCount: 4, showAdd: true, addDisabled: true } },
-    { id: 'empty', state: 'empty', props: { title: 'Offen', status: 0, taskCount: 0, isEmpty: true } },
+  ],
+  content: [
+    { id: 'empty', case: 'empty', props: { title: 'Offen', status: 0, taskCount: 0, isEmpty: true } },
   ],
 } satisfies CatalogEntry
