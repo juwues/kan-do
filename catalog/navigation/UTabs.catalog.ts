@@ -31,6 +31,8 @@ export default {
   matrix: { axes: ['variant', 'size'], props: { items, content: false, defaultValue: 'board' } },
   states: [
     { id: 'disabled', state: 'disabled', props: { items: [{ label: { $t: 'settings.tabs.board' }, value: 'board' }, { label: { $t: 'settings.tabs.sources' }, value: 'sources', disabled: true }], content: false, defaultValue: 'board', variant: 'pill' } },
-    { id: 'long-text', state: 'long-text', props: { items: [{ label: { $t: 'recap.deck.undone' }, value: 'a' }, { label: { $t: 'board.dropToComplete' }, value: 'b' }], content: false, defaultValue: 'a', variant: 'pill', class: 'max-w-72' } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', props: { items: [{ label: { $t: 'recap.deck.undone' }, value: 'a' }, { label: { $t: 'board.dropToComplete' }, value: 'b' }], content: false, defaultValue: 'a', variant: 'pill', class: 'max-w-72' } },
   ],
 } satisfies CatalogEntry

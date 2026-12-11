@@ -1,6 +1,6 @@
 /**
  * Entry types of the `/ui` Components part (#66, epic #58 D2): one `catalog/<category>/<Name>.catalog.ts` per
- * component declares its variants and states as data. The page (`dev-tools/ui-catalog/`) renders them; nothing here is
+ * component declares its variants, states and content cases as data. The page (`dev-tools/ui-catalog/`) renders them; nothing here is
  * app code, and nothing outside `dev-tools/ui-catalog/` and `scripts/ui-manifest.mjs` imports an entry (the dev-only
  * guarantee of #65: `pages/ui.vue` is removed from every other build, and with it everything it reaches).
  *
@@ -19,9 +19,17 @@
 /** Where a component comes from: this repo (`components/`, doc block) or the Nuxt UI library (entry carries the text). */
 export type CatalogSource = 'app' | 'nuxt-ui'
 
-/** Labels of a state example. The test rejects an entry that uses another one. */
-export const CATALOG_STATES = ['disabled', 'loading', 'empty', 'error', 'focus', 'long-text', 'icon-only', 'selected', 'open'] as const
+/** Labels of a state example: how the component reacts (interaction and status). The test rejects an entry that uses another one. */
+export const CATALOG_STATES = ['disabled', 'loading', 'error', 'focus', 'selected', 'open'] as const
 export type CatalogState = (typeof CATALOG_STATES)[number]
+
+/**
+ * Labels of a content example (#1197): what goes into the component, the stress cases (long German copy, an icon
+ * alone, no content). They have their own list and part on the sheet, apart from the states; the test rejects a label
+ * in the wrong list.
+ */
+export const CATALOG_CONTENT = ['long-text', 'icon-only', 'empty'] as const
+export type CatalogContentCase = (typeof CATALOG_CONTENT)[number]
 
 /** Same list as the `@kind` and `@category` grammar of the doc blocks (scripts/ui-manifest.mjs). */
 export type CatalogKind = 'primitive' | 'component' | 'compound' | 'block'
@@ -105,6 +113,10 @@ export interface CatalogStateExample extends CatalogExample {
   state: CatalogState
 }
 
+export interface CatalogContentExample extends CatalogExample {
+  case: CatalogContentCase
+}
+
 /** The theme-derived matrix of a Nuxt UI component: every combination of the listed theme axes (`color`, `variant`, `size`). */
 export interface CatalogMatrix {
   /** Axis names as the merged theme names them. The first two are rows and columns, further axes split the grid into sections. */
@@ -133,7 +145,10 @@ export interface CatalogEntry {
   matrix?: CatalogMatrix
   /** Named variants of an app component (the variants of a Nuxt UI component come from `matrix`). */
   variants?: CatalogExample[]
+  /** How the component reacts: disabled, loading, error, focus, selected, open (the States part). */
   states: CatalogStateExample[]
+  /** What goes into it (#1197): long German copy, an icon alone, no content (the Content part, after States). */
+  content?: CatalogContentExample[]
   /** Store-bound blocks only: render the samples inside this host instead of bare (see `CatalogHost`). */
   host?: CatalogHost
   /** With `host`: the frame is as wide as the sheet (a tile: a 44 rem frame its crop shows the top left of) instead of the board column's 22 rem, for a block with a side rail or two columns that the viewport, not the frame, lays out (#1163: the Notion setup flow). */

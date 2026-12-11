@@ -11,7 +11,9 @@ export default {
     { id: 'activity', props: { kind: 'activity', label: { $t: 'task.field.activity' }, modelValue: 'Review', items: ['Review', 'Planung'] } },
   ],
   states: [
-    { id: 'empty', state: 'empty', props: { kind: 'topic', label: { $t: 'task.field.topic' }, modelValue: null, items: [] } },
     { id: 'focus', state: 'focus', props: { kind: 'topic', label: { $t: 'task.field.topic' }, modelValue: 'Design', items: ['Design', 'Backend'] } },
+  ],
+  content: [
+    { id: 'empty', case: 'empty', props: { kind: 'topic', label: { $t: 'task.field.topic' }, modelValue: null, items: [] } },
   ],
 } satisfies CatalogEntry

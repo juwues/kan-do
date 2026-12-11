@@ -15,6 +15,8 @@ export default {
   states: [
     { id: 'disabled', state: 'disabled', props: { tone: 'value', inset: true, disabled: true }, slot: { $t: 'topic.hue.red' } },
     { id: 'focus', state: 'focus', props: { tone: 'value', inset: true }, slot: { $t: 'topic.hue.red' } },
-    { id: 'long-text', state: 'long-text', label: 'long German text', props: { tone: 'value', inset: true }, slot: { $t: 'board.dropToComplete' } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', label: 'long German text', props: { tone: 'value', inset: true }, slot: { $t: 'board.dropToComplete' } },
   ],
 } satisfies CatalogEntry

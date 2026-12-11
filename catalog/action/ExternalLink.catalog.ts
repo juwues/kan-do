@@ -10,6 +10,8 @@ export default {
   ],
   states: [
     { id: 'focus', state: 'focus', props: { href: 'https://example.org/' }, slot: { $t: 'common.close' } },
-    { id: 'long-text', state: 'long-text', props: { href: 'https://example.org/' }, slot: { $t: 'board.dropToComplete' } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', props: { href: 'https://example.org/' }, slot: { $t: 'board.dropToComplete' } },
   ],
 } satisfies CatalogEntry

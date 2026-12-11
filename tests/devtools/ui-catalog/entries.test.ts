@@ -5,7 +5,7 @@ import { join, relative, resolve } from 'node:path'
 import { buildManifest, catalogFiles, loadCatalogEntries } from '../../../scripts/ui-manifest.mjs'
 import type { CatalogEntry } from '~/catalog/types'
 import { entryProblems, missingEntries } from '~/dev-tools/ui-catalog/validateEntry'
-import type { ManifestRow } from '~/dev-tools/ui-catalog/catalogModel'
+import { entryExamples, type ManifestRow } from '~/dev-tools/ui-catalog/catalogModel'
 import de from '~/i18n/locales/de.json'
 import en from '~/i18n/locales/en.json'
 
@@ -42,12 +42,39 @@ describe('catalog entries (#66)', () => {
     expect(entryProblems(path, entry, manifest, locales, fixtureNames, sampleNames)).toEqual([])
   })
 
-  it('the manifest rows of the entries carry their variant and state names', () => {
+  it('the manifest rows of the entries carry their variant, state and content names (#1197)', () => {
     const button = manifest.find(r => r.name === 'UButton')!
     expect(button.source).toBe('nuxt-ui')
     expect(button.variants).toEqual(['color', 'variant', 'size'])
-    expect(button.states).toEqual(['disabled', 'loading', 'focus', 'icon-only', 'long-text'])
-    expect(manifest.find(r => r.name === 'ExternalLink')!.states).toContain('long-text')
+    expect(button.states).toEqual(['disabled', 'loading', 'focus'])
+    expect(button.content).toEqual(['icon-only', 'long-text'])
+    expect(manifest.find(r => r.name === 'ExternalLink')!.content).toContain('long-text')
+  })
+
+  it('keeps states and content cases apart: a content label in states, a state label in content and an id in both are caught (#1197)', () => {
+    const entry = loaded.find(l => l.entry.component === 'ChoiceChip')!.entry
+    const bad = {
+      ...entry,
+      states: [{ id: 'a', state: 'long-text' }, { id: 'b', state: 'focus' }],
+      content: [{ id: 'b', case: 'disabled' }, { id: 'c', case: 'wobbly' }, { id: 'd', case: 'empty', fixture: 'noSuchFixture' }],
+    } as unknown as CatalogEntry
+    const problems = entryProblems('catalog/input/ChoiceChip.catalog.ts', bad, manifest, locales, fixtureNames)
+    expect(problems).toEqual(expect.arrayContaining([
+      expect.stringContaining('"long-text" is a content case: move example "a" to `content`'),
+      expect.stringContaining('"disabled" is a state: move example "b" to `states`'),
+      expect.stringContaining('unknown content case "wobbly"'),
+      expect.stringContaining('"b" is used twice'),
+      expect.stringContaining('no fixture "noSuchFixture"'),
+    ]))
+  })
+
+  it('no entry lists a content label under states, and every content case of the sheet comes from `content` (#1197)', () => {
+    for (const { entry } of loaded) {
+      expect(entry.states.filter(example => ['long-text', 'icon-only', 'empty'].includes(example.state)).map(example => example.id), entry.component).toEqual([])
+    }
+    const chip = loaded.find(l => l.entry.component === 'ChoiceChip')!.entry
+    // "icon only" is a variant of the chip; a second copy under the content cases would show it twice
+    expect([...chip.states, ...(chip.content ?? [])].map(example => example.id)).not.toContain('icon-only')
   })
 
   it('fails on an entry whose component has no manifest row', () => {
@@ -95,11 +122,11 @@ describe('catalog entries (#66)', () => {
 
   it('a sample host belongs to an app component and demoTasks to an entry with a host (#77)', () => {
     const path = 'catalog/layout/BoardColumn.catalog.ts'
-    const column = { component: 'BoardColumn', source: 'app', alternatives: [], host: 'board', states: [{ id: 'e', state: 'empty', demoTasks: 'none' }] } as CatalogEntry
+    const column = { component: 'BoardColumn', source: 'app', alternatives: [], host: 'board', states: [], content: [{ id: 'e', case: 'empty', demoTasks: 'none' }] } as CatalogEntry
     expect(entryProblems(path, column, manifest)).toEqual([])
     const noHost = { ...column, host: undefined } as CatalogEntry
     expect(entryProblems(path, noHost, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('has no host')]))
-    const badTasks = { ...column, states: [{ id: 'e', state: 'empty', demoTasks: 'wobbly' }] } as unknown as CatalogEntry
+    const badTasks = { ...column, content: [{ id: 'e', case: 'empty', demoTasks: 'wobbly' }] } as unknown as CatalogEntry
     expect(entryProblems(path, badTasks, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('unknown demoTasks')]))
     const library = { component: 'USeparator', source: 'nuxt-ui', theme: 'separator', alternatives: [], host: 'board', states: [{ id: 'x', state: 'focus' }] } as CatalogEntry
     expect(entryProblems('catalog/layout/USeparator.catalog.ts', library, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('`host` is for an app component')]))
@@ -197,7 +224,7 @@ describe('catalog entries (#66)', () => {
     const parts = ['DataExportImport', 'DataBackupList', 'DataConflictCopies', 'LocalStorageDetails', 'DataStorageNotice', 'DataConflictModal', 'DataFolderChangeModal']
     for (const name of parts) {
       const entry = loaded.find(l => l.entry.component === name)!.entry
-      const examples = [...(entry.variants ?? []), ...entry.states]
+      const examples = entryExamples(entry)
       expect(entry.sampleNote, name).toBeUndefined()
       expect(examples.length, name).toBeGreaterThan(0)
       // every sample gets its own fixture: a data part without one would read the module state of the running app
@@ -211,7 +238,7 @@ describe('catalog entries (#66)', () => {
     }
     for (const [name, family] of Object.entries(fixtureFamily)) {
       const entry = loaded.find(l => l.entry.component === name)!.entry
-      const examples = [...(entry.variants ?? []), ...entry.states]
+      const examples = entryExamples(entry)
       expect(entry.sampleNote, name).toBeUndefined()
       expect(examples.length, name).toBeGreaterThan(0)
       // every sample gets its own fixture: without one the block would read the module state of the running app (or call Notion)
@@ -230,14 +257,14 @@ describe('catalog entries (#66)', () => {
     const moments = ['FocusOverlay', 'NewCardFlow', 'AddTargetSwitch', 'NewDayRecap', 'ToastLayer', 'CommandPalette']
     for (const name of moments) {
       const entry = loaded.find(l => l.entry.component === name)!.entry
-      const examples = [...(entry.variants ?? []), ...entry.states]
+      const examples = entryExamples(entry)
       expect(entry.sampleNote, name).toBeUndefined()
       expect(examples.length, name).toBeGreaterThan(1)
     }
     // a sample of these reads module state of the running app unless every example brings its fixture
     for (const name of ['NewCardFlow', 'AddTargetSwitch', 'NewDayRecap', 'CommandPalette']) {
       const entry = loaded.find(l => l.entry.component === name)!.entry
-      expect([...(entry.variants ?? []), ...entry.states].every(example => !!example.fixture), name).toBe(true)
+      expect(entryExamples(entry).every(example => !!example.fixture), name).toBe(true)
     }
   })
 
@@ -246,7 +273,7 @@ describe('catalog entries (#66)', () => {
     for (const name of parts) {
       const entry = loaded.find(l => l.entry.component === name)!.entry
       expect(entry.sampleNote, name).toBeUndefined()
-      expect([...(entry.variants ?? []), ...entry.states].length, name).toBeGreaterThan(0)
+      expect(entryExamples(entry).length, name).toBeGreaterThan(0)
     }
     // a sample of the dialog, the annotator and the bar reads the app's draft or picker unless every example brings its fixture or stand-in
     const feedback = ['FeedbackDialog', 'FeedbackAnnotator'].flatMap(name => loaded.find(l => l.entry.component === name)!.entry.variants ?? [])
@@ -264,7 +291,7 @@ describe('catalog entries (#66)', () => {
     const entry = loaded.find(l => l.entry.component === 'BoardPageDots')!.entry
     expect(entry.sample).toBe('BoardPageDotsOnPage')
     expect(entry.sampleNote).toBeUndefined()
-    expect([...(entry.variants ?? []), ...entry.states].length).toBeGreaterThan(0)
+    expect(entryExamples(entry).length).toBeGreaterThan(0)
   })
 
   it('a stand-in sample (#1164) is for an app component, needs examples and must exist; every stand-in is used', () => {
@@ -279,7 +306,7 @@ describe('catalog entries (#66)', () => {
   })
 
   it('every fixture file is used by an entry', () => {
-    const used = new Set(loaded.flatMap(l => [...(l.entry.variants ?? []), ...l.entry.states].map(example => example.fixture).filter(Boolean)))
+    const used = new Set(loaded.flatMap(l => entryExamples(l.entry).map(example => example.fixture).filter(Boolean)))
     expect(fixtureNames.filter(name => !used.has(name))).toEqual([])
   })
 

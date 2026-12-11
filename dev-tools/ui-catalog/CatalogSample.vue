@@ -7,7 +7,7 @@
 - Render the component with `v-bind` of the resolved props and the slot text; the component is the one the app uses, never a copy
 - Mark the wrapper `data-kd-sample="<component>:<group>:<id>"`; the fingerprint spec (tests/e2e/ui-catalog.spec.ts) records the computed styles of its first child (of the host frame `data-kd-board-host` for a hosted sample: the component, never the frame; of the overlay's own content element for a staged one, never the stage)
 - A tile preview (`preview`) is the same sample marked `data-kd-preview` instead: it repeats a sample of the component's page, so the fingerprint and the sample counts skip it; a staged one renders the stage's tile form (the overlay alone)
-- Mark `data-kd-state="focus"` samples: the spec focuses them before it records (a focus ring exists only while focused)
+- Mark the samples of a state with `data-kd-state` (a content case has none, #1197); `focus` ones: the spec focuses them before it records (a focus ring exists only while focused)
 - Entries with a `host` render inside it (UiCatalogBoardHost: throwaway Pinia with the demo board, #77) and receive the `tasks` of `demoTasks`; `hostWide` (#1163) makes its frame as wide as the sheet
 - A `fixture` runs inside the sample (and its host), so it reads and seeds the sample's own stores; its props go over the entry's
 - An entry with `stage` (#1154) renders inside UiCatalogOverlayStage, open (an example's own `content` merged over the stage's defaults): a menu gets its skeleton ground as its default slot (the anchor it opens at), `slots` fill named slots with one paragraph each, `actions` fill the footer with buttons (the last one primary); the stage's breakpoint is the viewport choice (390 px: the phone form), else the window's
