@@ -91,7 +91,7 @@
         <span class="text-xs text-muted" aria-hidden="true">On this page</span>
         <ul class="flex flex-wrap gap-x-4 gap-y-1">
           <li v-for="jump in jumps" :key="jump.id">
-            <a :href="`#${jump.id}`" class="inline-flex min-h-6 items-center text-default underline underline-offset-2" @click.prevent="jumpTo(jump.id)">{{ jump.label }}</a>
+            <a :href="`#${jump.id}`" class="inline-flex min-h-6 min-w-6 items-center justify-center text-default underline underline-offset-2" @click.prevent="jumpTo(jump.id)">{{ jump.label }}</a>
           </li>
         </ul>
       </nav>
