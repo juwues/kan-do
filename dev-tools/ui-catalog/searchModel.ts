@@ -48,9 +48,11 @@ export interface SearchResults {
 
 /** Every match of a search text, grouped Kit / Feature parts / Tokens; `perGroup` caps the hits of each group (the quick panel shows four). */
 export function searchCatalog(text: string, rows: ManifestRow[], tokens: TokenRef[], perGroup = Number.POSITIVE_INFINITY): SearchResults {
-  const words = searchWords(text)
+  // a word that is no query word (a stop word, one letter) is none for the tokens either; the words of a `--token` name
+  // find its section and are no task words, so they stay out of the component ranking
+  const words = searchWords(text).filter(word => queryWords(word).length > 0)
   if (words.length === 0) return { groups: [], total: 0, rows: [], tiers: { kit: [], parts: [] }, sections: [] }
-  const matched = findEntries(rows, queryWords(text)).map(found => found.entry)
+  const matched = findEntries(rows, queryWords(words.filter(word => !word.startsWith('--')).join(' '))).map(found => found.entry)
   const tokenSections = new Set(tokens.filter(token => words.every(word => token.name.toLowerCase().includes(word))).map(token => token.section))
   const sections = TOKEN_SECTIONS.filter(section => tokenSections.has(section.id)
     || words.every(word => section.title.toLowerCase().includes(word) || section.id.toLowerCase().includes(word)))

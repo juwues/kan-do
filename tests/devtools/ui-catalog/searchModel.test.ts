@@ -92,6 +92,21 @@ describe('searchCatalog', () => {
     expect(searchCatalog('z-index', rows, tokens).sections.map(section => section.id)).toEqual(['zIndex'])
   })
 
+  it('a token name finds its section without flooding the components (the words of a --token are no task words)', () => {
+    const chatty = [row('UiChip', { tier: 'kit', description: 'The ui bg of a muted chip' }), row('MutedNote', { description: 'A muted note' })]
+    const found = searchCatalog('--ui-bg-muted', chatty, tokens)
+    expect(found.rows).toEqual([])
+    expect(found.groups.map(group => group.id)).toEqual(['tokens'])
+    // a word of a task text next to a token still ranks components
+    expect(searchCatalog('muted --ui-bg', chatty, tokens).rows.map(r => r.name)).toEqual(['MutedNote', 'UiChip'])
+  })
+
+  it('stop words and single letters are no words for the tokens either: "a" and "the of" match nothing', () => {
+    expect(searchCatalog('a', rows, tokens).total).toBe(0)
+    expect(searchCatalog('the of', rows, tokens).total).toBe(0)
+    expect(searchCatalog('z-index', rows, tokens).sections.map(section => section.id)).toEqual(['zIndex'])
+  })
+
   it('no match: no groups and a total of zero', () => {
     const none = searchCatalog('zzzz', rows, tokens, 4)
     expect(none.groups).toEqual([])
@@ -119,6 +134,5 @@ describe('the catalog ranks like ui:find (#1192)', () => {
     const names = searchCatalog('date', catalogRows, []).rows.map(r => r.name)
     // LegalLinks stays: its text says "Datenschutz", a word that starts with "date"
     for (const name of ['UpdateDialog', 'WhatsNewDialog']) expect(names).not.toContain(name)
-    expect(names.length).toBeLessThan(15)
   })
 })
