@@ -9,7 +9,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'AddTaskSlot',
   source: 'app',
-  alternatives: ['UButton'],
+  alternatives: [],
   variants: [
     { id: 'progress', label: 'Jetzt', props: { status: 1, label: { $t: 'task.createAdHoc' }, icon: 'i-ph-lightning' } },
   ],

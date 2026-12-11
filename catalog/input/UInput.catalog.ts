@@ -11,6 +11,7 @@ export default {
   category: 'input',
   description: 'The one single-line text field, for every typed single-line value.',
   usage: [
+    '- `<UInput v-model="title" :placeholder="t(\'…\')" />`',
     '- A labelled field sits in a `UFormField` (label, help, error)',
     '- A field in a row of the task sheet or a card uses the `ghost` variant and its own label',
     '- Set no `size`: the theme default (36 px, 44 px on a phone) is the one field height; only a title field sets `xl`',
@@ -22,7 +23,7 @@ export default {
     '- Not for a choice from a list (USelect, USelectMenu)',
     '- Not for editing a displayed value in place (InlineEditable)',
   ].join('\n'),
-  alternatives: ['UTextarea', 'USelect', 'InlineEditable', 'UFormField'],
+  alternatives: ['UTextarea', 'USelect', 'InlineEditable'],
   theme: 'input',
   matrix: {
     axes: ['variant', 'size'],

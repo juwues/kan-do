@@ -13,6 +13,7 @@
 - Not for a pick among a few short words (`ChoiceChip`), not for an action in a row (`UButton`), not for an option inside a list (the select menu's item)
 - Not for one yes/no setting beside a sentence (`USwitch`, `UCheckbox`)
 - Never a filled look on a go-on card: no answer is the primary one; the wash is the checked state of a radio or checkbox card only
+- Not for plain text options (`URadioGroup`) and not for a row that opens a page (`ListRow` with `to`)
 @responsibility
 - Render one native `<button>`, a reka `RadioGroupItem` (a button with `role="radio"`) when `value` is set, or a reka `CheckboxRoot` (a button with `role="checkbox"`, `aria-checked`, Space toggles) when it has a `v-model`; the host owns the group (arrow keys and one Tab stop for radios, a fieldset with a legend for checkboxes) and the meaning of a click
 - One shell: 64 px minimum, 12 px corners (the radius of buttons and fields, DESIGN.md "Radius"), a hairline border that darkens on hover; a radio or checkbox card that is checked is a fill, the primary wash with a primary border and mark and ink text (DESIGN.md "States": selected is a fill; The One Lamp Rule: green without a solid fill, the one solid green stays the confirm button). Only a checked card is filled: no go-on answer is filled

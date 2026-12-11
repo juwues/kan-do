@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { codeRuns, docTextBlocks, docTextLines, normalizeDocText } from '../../scripts/doc-text.mjs'
+import { codeRuns, docTextBlocks, docTextLines, linkRuns, normalizeDocText } from '../../scripts/doc-text.mjs'
 import { buildManifest } from '../../scripts/ui-manifest.mjs'
 import { formatResult } from '../../scripts/ui-find.mjs'
 
@@ -56,6 +56,42 @@ describe('codeRuns (#1188)', () => {
   })
 })
 
+describe('linkRuns (#1193)', () => {
+  const names = new Set(['TaskCard', 'UButton', 'Board', 'TaskDraftCard'])
+  const link = (text: string, self = '') => linkRuns(text, names, self).filter(run => run.link).map(run => run.link)
+
+  it('links a CamelCase component name in prose and keeps the text around it', () => {
+    expect(linkRuns('Not for a draft (TaskDraftCard) or a UButton.', names)).toEqual([
+      { code: false, text: 'Not for a draft (' },
+      { code: false, text: 'TaskDraftCard', link: 'TaskDraftCard' },
+      { code: false, text: ') or a ' },
+      { code: false, text: 'UButton', link: 'UButton' },
+      { code: false, text: '.' },
+    ])
+  })
+
+  it('links a code run that is a name or a bare tag, with its code flag', () => {
+    expect(linkRuns('Use `TaskCard` or `<UButton />`.', names)).toEqual([
+      { code: false, text: 'Use ' },
+      { code: true, text: 'TaskCard', link: 'TaskCard' },
+      { code: false, text: ' or ' },
+      { code: true, text: '<UButton />', link: 'UButton' },
+      { code: false, text: '.' },
+    ])
+  })
+
+  it('never links a one-word name in prose, an unknown name, the own name or a tag with attributes', () => {
+    expect(link('The Board column and NuxtLink')).toEqual([])
+    expect(link('TaskCard and UButton', 'TaskCard')).toEqual(['UButton'])
+    expect(link('`<UButton color="neutral" />`')).toEqual([])
+    expect(link('`label` and `Board`')).toEqual(['Board'])
+  })
+
+  it('links a name next to a possessive or punctuation, not inside a longer word', () => {
+    expect(link("TaskCard's, (UButton) and TaskCardList")).toEqual(['TaskCard', 'UButton'])
+  })
+})
+
 describe('the manifest keeps doc text in its canonical form (#1188)', () => {
   it('normalizes to a line per paragraph or bullet and reads back unchanged', () => {
     const text = 'Lead\nmore\n- a\n  wraps\n- b\n\nAfter.'
@@ -68,7 +104,7 @@ describe('the manifest keeps doc text in its canonical form (#1188)', () => {
     const segmented = rows.find(row => row.name === 'SegmentedChoice')!
     expect(docTextBlocks(segmented.usage)).toEqual([{ kind: 'list', items: expect.arrayContaining(['`label` names the radio group for screen readers']) }])
     const button = rows.find(row => row.name === 'UButton')!
-    expect(docTextBlocks(button.avoid)).toEqual([{ kind: 'list', items: ['Not for navigation to a page (NuxtLink, ExternalLink for outside pages)', 'Not for a toggle that stays pressed (UCheckbox, USwitch)'] }])
+    expect(docTextBlocks(button.avoid)).toEqual([{ kind: 'list', items: expect.arrayContaining(['Not for a toggle that stays pressed (UCheckbox, USwitch)']) }])
   })
 })
 

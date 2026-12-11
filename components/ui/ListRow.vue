@@ -10,6 +10,7 @@
 @avoid
 - Not a card (`TaskCard`, `UCard`) and not a table row (`UTable`)
 - A row that is only text with no trailing part is a plain `<li>`
+- Not for a source's row (`SourceRow`) or the table of tasks (`TasksTable`)
 @responsibility
 - Render the `<li>`; the surrounding `<ul class="divide-y divide-default">` draws the hairlines
 - `to`: the row is one `NuxtLink` (it wins over `action`: no button, `expanded`, `label`, `#after` or `focus()`; `min-h-11 py-2`, focus ring), laid out `-mx-2 px-2` so its icon lines up with the rows of the list above (#683) and the tint has room around the text, `@click` is re-emitted so a host (a dialog) can close itself while the link navigates; `buttonTestid` names the link

@@ -4,6 +4,7 @@
 @category display
 @description A hand-built SVG ring: segments share one circle in the ink ramp, on a neutral track, with an optional tick for the usual value. No chart library.
 @usage
+- `<StatsRing :segments="segments" :label="label" :size="150" :thickness="14">{{ centre }}</StatsRing>`
 - Verdict (in-timebox share), the Q3 estimate ring and the Q4 time donut on the Statistik page
 @avoid
 - Not a chart library; topic hues never go into charts

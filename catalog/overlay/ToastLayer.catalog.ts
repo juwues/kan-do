@@ -8,7 +8,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'ToastLayer',
   source: 'app',
-  alternatives: ['ResponsiveOverlay', 'AppDialog'],
+  alternatives: [],
   stage: 'window',
   sample: 'ToastLayerInDialog',
   variants: [

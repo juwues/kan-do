@@ -7,7 +7,7 @@
  */
 
 /** @typedef {{ kind: 'paragraph', text: string } | { kind: 'list', items: string[] }} DocTextBlock */
-/** @typedef {{ code: boolean, text: string }} DocTextRun */
+/** @typedef {{ code: boolean, text: string, link?: string }} DocTextRun */
 
 const BULLET = /^\s*- (.*)$/
 
@@ -66,6 +66,59 @@ export function codeRuns(text) {
   }
   if (rest) runs.push({ code: false, text: rest })
   return runs
+}
+
+/** A name that is more than one capitalised word (`TaskCard`, `UButton`): the only plain word that can be a component link. */
+const CAMEL = /[a-z0-9][A-Z]|^[A-Z]{2}/
+/** A bare tag of a component: `<TaskCard>`, `<TaskCard />`; one with attributes is a mount example and stays code. */
+const BARE_TAG = /^<([A-Za-z][A-Za-z0-9]*)\s*\/?>$/
+
+/**
+ * `codeRuns` with the component names found (#1193): a code run that is exactly a name (or a bare tag of it) and a plain
+ * CamelCase word that is a name carry `link: <name>`. Never the text's own component, a name that is not in `names`, a
+ * one-word name in prose ("Board" is also a word) or a tag with attributes (a mount example).
+ * @param {string} text
+ * @param {ReadonlySet<string>} names every component name of the manifest
+ * @param {string} [self] the component the text belongs to
+ * @returns {DocTextRun[]}
+ */
+export function linkRuns(text, names, self = '') {
+  const linkable = name => names.has(name) && name !== self
+  return codeRuns(text).flatMap((run) => {
+    if (run.code) {
+      const name = BARE_TAG.exec(run.text)?.[1] ?? run.text
+      return linkable(name) ? [{ ...run, link: name }] : [run]
+    }
+    /** @type {DocTextRun[]} */
+    const out = []
+    let rest = 0
+    for (const match of run.text.matchAll(/[A-Za-z][A-Za-z0-9]*/g)) {
+      if (!CAMEL.test(match[0]) || !linkable(match[0])) continue
+      if (match.index > rest) out.push({ code: false, text: run.text.slice(rest, match.index) })
+      out.push({ code: false, text: match[0], link: match[0] })
+      rest = match.index + match[0].length
+    }
+    if (rest < run.text.length) out.push({ code: false, text: run.text.slice(rest) })
+    return out
+  })
+}
+
+/**
+ * The component names a doc text links (`linkRuns` over every paragraph and bullet): what Avoid "names" for the Related
+ * list on `/ui` and for the test that keeps a kit entry's `alternatives` in step with its Avoid (#1193).
+ * @param {string | undefined | null} text
+ * @param {ReadonlySet<string>} names
+ * @param {string} [self]
+ * @returns {Set<string>}
+ */
+export function linkedNames(text, names, self = '') {
+  const found = new Set()
+  for (const block of docTextBlocks(text)) {
+    for (const part of block.kind === 'list' ? block.items : [block.text]) {
+      for (const run of linkRuns(part, names, self)) if (run.link) found.add(run.link)
+    }
+  }
+  return found
 }
 
 /**

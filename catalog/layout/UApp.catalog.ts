@@ -7,6 +7,7 @@ export default {
   category: 'layout',
   description: 'The Nuxt UI provider every overlay, toast and tooltip needs: it hosts their portals and the global locale and tooltip settings.',
   usage: [
+    '- `<UApp><NuxtPage /></UApp>`',
     '- Once, around the whole app (`app.vue`)',
     '- Toasts, tooltips and overlays render only while a `UApp` is mounted above them',
   ].join('\n'),

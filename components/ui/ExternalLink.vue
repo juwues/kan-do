@@ -5,7 +5,8 @@
 @description Link to an external page. In the desktop app it opens in the system browser; on web it is a plain new-tab link.
 @usage
 - `<ExternalLink href="https://www.notion.so/my-integrations">Manage token</ExternalLink>`
-@avoid Only for pages outside the app; in-app links use `NuxtLink`.
+@avoid
+- Only for pages outside the app; in-app links use `NuxtLink` (`ULink` inside a sentence)
 @responsibility
 - Keep the href real so middle-click, copy-link and screen readers behave on web
 - `standalone` (a help line that is only the link): on a phone a 44 px high row (DESIGN.md "Space, size and shape", #592). A link inside a sentence stays inline text: WCAG 2.5.8 exempts it, and padding around an inline box cannot reach 44 px under a field above it (measured, #592)

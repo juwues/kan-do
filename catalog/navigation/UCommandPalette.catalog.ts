@@ -12,6 +12,7 @@ export default {
   category: 'navigation',
   description: 'A searchable list of grouped commands with keyboard navigation: the body of the Cmd/Ctrl+K palette.',
   usage: [
+    '- `<UCommandPalette :groups="groups" :back="false" :placeholder="t(\'…\')" />`',
     '- `groups` of items with an icon, a label and `kbds`',
     '- `loading` while the tasks load, an `#empty` slot with EmptyNote, `:back="false"`',
     '- `:ui` only places (padding, height)',
@@ -20,8 +21,9 @@ export default {
     '- Not for navigation by pointer (AppNav, MorePanel)',
     '- Not a select (USelectMenu)',
     '- The palette is desktop and keyboard only',
+    '- Not for the app\'s own palette (`CommandPalette`, which builds on this one)',
   ].join('\n'),
-  alternatives: ['CommandPalette', 'UKbd'],
+  alternatives: ['CommandPalette'],
   theme: 'command-palette',
   stage: 'menu',
   opens: 'mount',

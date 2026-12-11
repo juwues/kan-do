@@ -9,6 +9,7 @@
 @avoid
 - Not a hand-built spinner (`animate-spin` on a `div` or an icon) and not a page-level skeleton
 - Not for progress with a known end
+- Not for a button that waits (`UButton` with `loading`)
 @responsibility
 - One glyph (`i-ph-circle-notch`), one colour (muted text), one size (16 px icon, the body's 14 px text), `role="status"` so a screen reader hears the wait
 - The ring turns also under reduced motion: DESIGN.md "Motion" and `main.css` name the spinner (`animate-spin`) a progress exception, not movement (#603)

@@ -8,6 +8,7 @@ export default {
   category: 'overlay',
   description: 'A small floating panel anchored to a trigger, for pickers and short forms next to a control.',
   usage: [
+    '- `<UPopover><UButton … /><template #content>…the picker…</template></UPopover>`',
     '- Pickers and short forms next to a control (date picker, topic picker, sync status)',
     '- Position with the `content` prop, size with `:ui` `content`; z-index comes from the theme',
   ].join('\n'),

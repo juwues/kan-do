@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'DisclosureCaret',
   source: 'app',
-  alternatives: ['ListRow', 'StatsTile'],
+  alternatives: [],
   variants: [
     { id: 'closed', label: 'the block is closed: it points down', props: { open: false } },
     { id: 'open', label: 'the block is open: it points up', props: { open: true } },

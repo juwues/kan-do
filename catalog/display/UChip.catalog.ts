@@ -8,6 +8,7 @@ export default {
   category: 'display',
   description: 'A small dot or count anchored to the corner of another element.',
   usage: [
+    '- `<UChip color="error" inset><UIcon name="i-ph-dots-three" /></UChip>`',
     '- A status dot on an icon or control (the problem dot on the app bar\'s more pill): `color: error`, a size from the scale, `inset` to sit on the corner',
     '- The wrapped element is the default slot',
   ].join('\n'),

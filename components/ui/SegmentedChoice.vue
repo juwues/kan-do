@@ -10,7 +10,8 @@
 @avoid
 - Not for a single answer in a flow (ChoiceChip: its picked state is the solid primary, so five rows of it would be five lamps)
 - Not for options with a description (ChoiceCard)
-- Not for switching a view (tabs, the app bar's pill)
+- Not for swatches or glyphs (`SwatchRadioGroup`)
+- Not for switching a view (`UTabs`, the app bar's pill)
 @responsibility
 - One reka `RadioGroupRoot` (role `radiogroup`): one Tab stop, arrow keys move and pick, each segment is a `role="radio"` button
 - The picked segment is a lifted fill (page surface, a hairline, medium weight; no shadow: a control inside a sheet never casts one): The One Lamp Rule allows one solid green per view, so no option here is green

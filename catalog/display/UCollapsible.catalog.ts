@@ -7,6 +7,7 @@ export default {
   category: 'display',
   description: 'A trigger that shows or hides a block of content.',
   usage: [
+    '- `<UCollapsible><UButton … /><template #content>…the revealed part…</template></UCollapsible>`',
     '- A secondary detail the user opens on purpose (the task sheet metadata)',
     '- The default slot is the trigger, `content` the revealed part',
   ].join('\n'),

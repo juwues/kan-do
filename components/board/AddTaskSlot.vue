@@ -4,6 +4,7 @@
 @category action
 @description The draft host of a column: the box where the draft of the task being added appears. On "Jetzt" a card-sized add-and-start button that turns into the draft in place; on "Offen" opened by the header's add button.
 @usage
+- `<AddTaskSlot :status="TaskStatus.Open" :label="t('board.addTask')" />`
 - "Offen": the first item of the task list in `BoardColumn`
 - On "Alle", a second host with `in-card` at the top of "Alle Aufgaben" in `BoardNotPlanned`, and a third for "Für heute" (`planned`)
 - Opened by the header button (`open()`) or by the sheet's draft (`/tasks/add`)

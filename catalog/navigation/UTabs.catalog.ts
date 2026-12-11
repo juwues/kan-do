@@ -14,6 +14,7 @@ export default {
   category: 'navigation',
   description: 'A row of tabs that switches between a few views of one place.',
   usage: [
+    '- `<UTabs v-model="tab" :items="items" :content="false" />`',
     '- Switching between a few views of the same page (settings groups, the statistics tiles, the phone recap decks)',
     '- `:content="false"` with the page rendering the view, or the item slots where the view is the panel of its tab (Details, Notiz and Eigenschaften of the task sheet; `/settings/topics`)',
     '- `pill` is the white chip on a grey track; `link` in `xl` (16 px labels, 44 px, a 2 px underline) is the navigation of a page (Einstellungen)',

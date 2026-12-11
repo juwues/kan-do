@@ -8,6 +8,7 @@ export default {
   category: 'overlay',
   description: 'A one-line label that appears on hover or focus of its trigger.',
   usage: [
+    '- `<UTooltip :text="t(\'…\')"><UButton icon="i-ph-dots-three" square :aria-label="t(\'…\')" /></UTooltip>`',
     '- Names an icon-only control or adds a shortcut hint (`kbds`)',
     '- The trigger keeps its own `aria-label`',
   ].join('\n'),
@@ -15,6 +16,7 @@ export default {
     '- Not for information the user needs to proceed (put it on the page)',
     '- Not on touch-only controls',
     '- Not for long text',
+    '- Not for a form or a picker (`UPopover`)',
   ].join('\n'),
   alternatives: ['UPopover'],
   theme: 'tooltip',

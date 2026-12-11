@@ -8,12 +8,14 @@ export default {
   category: 'overlay',
   description: 'A panel that slides in from the right edge.',
   usage: [
-    '- Only inside ResponsiveOverlay (the task sheet on desktop), width `SHEET_WIDTH`',
+    '- `<USlideover v-model:open="open" :title="t(\'…\')">…</USlideover>`',
+    '- Only inside `ResponsiveOverlay` (the task sheet on desktop), width `SHEET_WIDTH`',
     '- Its overlay is the shared scrim (the cards behind fade back)',
   ].join('\n'),
   avoid: [
     '- Not a general dialog (UModal)',
     '- Not used directly in feature code',
+    '- Not directly: `ResponsiveOverlay` renders it on desktop and `UDrawer` on a phone',
   ].join('\n'),
   alternatives: ['ResponsiveOverlay', 'UModal', 'UDrawer'],
   theme: 'slideover',

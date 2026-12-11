@@ -100,7 +100,7 @@ test.describe('/ui component page: UButton', () => {
     await expect(card.locator('[data-kd-sample^="UButton:matrix:info/"]')).toHaveCount(0)
   })
 
-  test('texts, alternatives and neighbours come from the manifest', async ({ page }) => {
+  test('texts, links and neighbours come from the manifest', async ({ page }) => {
     await openCatalog(page, 'c=UButton')
     await expect(button(page)).toContainText('The one button of the app')
     // the details are labelled (#1188): a term for each value, no middle-dot line, no tier (the breadcrumb says it)
@@ -110,15 +110,39 @@ test.describe('/ui component page: UButton', () => {
     // the library links its docs page (#1196)
     await expect(details.getByRole('link', { name: /^Nuxt UI docs of UButton/ })).toHaveAttribute('href', 'https://ui.nuxt.com/docs/components/button')
     await expect(details).not.toContainText('·')
-    await expect(button(page).getByRole('heading', { level: 4, name: 'Alternatives' })).toBeVisible()
-    await button(page).getByRole('link', { name: 'ExternalLink' }).click()
+    // Avoid names its neighbours as links in its sentences (#1193): the alternatives it names need no list of their own
+    await expect(button(page).getByRole('heading', { level: 4, name: 'Related' })).toHaveCount(0)
+    await button(page).getByRole('list').filter({ hasText: 'Not for navigation to a page' }).getByRole('link', { name: 'ExternalLink' }).click()
     await expect(page).toHaveURL(/c=ExternalLink/)
     const link = page.locator('#component-ExternalLink')
     await expect(link.getByRole('heading', { level: 2, name: 'ExternalLink' })).toBeFocused()
     await expect(link).toContainText('Link to an external page')
     await expect(link).toContainText('Only for pages outside the app')
-    await expect(link.getByRole('heading', { name: 'Alternatives' })).toHaveCount(0) // ExternalLink names none
+    await expect(link.getByRole('heading', { name: 'Related' })).toHaveCount(0) // ExternalLink names none
     await expect(page.getByRole('navigation', { name: 'Neighbours' }).getByRole('link')).not.toHaveCount(0)
+  })
+})
+
+test.describe('/ui component page: Usage opens with the mount line, Avoid links its neighbours (#1193)', () => {
+  test('a component named in Avoid is a link to its page; its own name and one-word names are not', async ({ page }) => {
+    await openCatalog(page, 'c=TaskCard', { width: 1280, height: 900 })
+    const card = page.locator('#component-TaskCard')
+    const usage = card.locator('[data-kd-component-usage]')
+    await expect(usage.getByRole('link', { name: 'TaskDraftCard' })).toHaveAttribute('href', /c=TaskDraftCard/)
+    await expect(usage.getByRole('link', { name: 'TrashEntryRow' })).toBeVisible()
+    await expect(usage.getByRole('link', { name: 'TaskCard' })).toHaveCount(0)
+    // Usage opens with the mount tag, as one code run
+    await expect(usage.getByRole('list').first().getByRole('listitem').first().locator('code')).toContainText('<TaskCard')
+    await usage.getByRole('link', { name: 'TaskDraftCard' }).click()
+    await expect(page).toHaveURL(/c=TaskDraftCard/)
+  })
+
+  test('Related lists only the alternatives Avoid does not name, and only where there are any', async ({ page }) => {
+    await openCatalog(page, 'c=BoardColumn', { width: 1280, height: 900 })
+    const card = page.locator('#component-BoardColumn')
+    await expect(card.getByRole('heading', { level: 4, name: 'Related' })).toBeVisible()
+    await expect(card.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Related' })).toBeVisible()
+    await expect(card.getByRole('link', { name: 'TaskStack' })).toBeVisible()
   })
 })
 
@@ -126,7 +150,7 @@ test.describe('/ui component page: wayfinding, API and behaviour (#1194, #1195, 
   test('"On this page" lists the parts the page has; a link brings its heading under the bar, focuses it and keeps the address', async ({ page }) => {
     await openCatalog(page, 'c=UButton', { width: 1280, height: 900 })
     const jumps = button(page).getByRole('navigation', { name: 'On this page' })
-    await expect(jumps.getByRole('link')).toHaveText(['Theme matrix', 'States', 'Content', 'Usage', 'Avoid', 'Alternatives', 'API'])
+    await expect(jumps.getByRole('link')).toHaveText(['Theme matrix', 'States', 'Content', 'Usage', 'Avoid', 'API'])
     const url = page.url()
     await jumps.getByRole('link', { name: 'Avoid' }).click()
     const avoid = button(page).getByRole('heading', { name: 'Avoid', exact: true })
@@ -335,17 +359,17 @@ test.describe('/ui language toggle and viewport switch', () => {
     await expect(sheet.getByRole('heading', { level: 3 })).toHaveText(['Theme matrix', 'States', 'Content'])
     expect(await button(page).locator('[data-kd-sample]').count()).toBe(await sheet.locator('[data-kd-sample]').count())
     await expect(sheet.getByText('The one button of the app')).toHaveCount(0)
-    // three parts in reading order (#1188): identity (name, description, details), the sheet, then Usage with Avoid and the alternatives under it
+    // three parts in reading order (#1188): identity (name, description, details), the sheet, then Usage with Avoid under it
     await expect(button(page).getByRole('heading', { level: 2, name: 'UButton' })).toHaveCSS('font-family', /Figtree/)
     const order = await button(page).evaluate(card => ['[data-kd-component-description]', '[data-kd-component-details]', '[data-kd-component-sheet]', '[data-kd-component-usage]']
       .map(selector => card.querySelector(selector)!)
       .every((element, index, all) => index === 0 || Boolean(all[index - 1]!.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)))
     expect(order).toBe(true)
     const usage = button(page).locator('[data-kd-component-usage]')
-    await expect(usage.getByRole('heading')).toHaveText(['Usage', 'Avoid', 'Alternatives'])
+    await expect(usage.getByRole('heading')).toHaveText(['Usage', 'Avoid'])
     await expect(usage.getByRole('heading', { level: 4, name: 'Avoid' })).toBeVisible()
     // doc text (#1188): `- ` lines are a list, backticks are code
-    await expect(usage.getByRole('list').first().getByRole('listitem')).toHaveCount(5)
+    await expect(usage.getByRole('list').first().getByRole('listitem')).toHaveCount(6) // the mount line and five bullets
     await expect(usage.locator('code', { hasText: /^square$/ })).toHaveCSS('font-family', /monospace|Menlo|SFMono/)
     await expect(sheet).toHaveCSS('background-color', 'rgb(255, 255, 255)')
 

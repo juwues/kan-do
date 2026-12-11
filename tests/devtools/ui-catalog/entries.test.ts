@@ -29,6 +29,19 @@ function files(dir: string, accept: (name: string) => boolean): string[] {
   })
 }
 
+describe('content labels describe their sample (#1202)', () => {
+  const entryOf = (name: string) => loaded.find(l => l.entry.component === name)!.entry
+
+  it('a sample that is no stress case is a variant, not a content case', () => {
+    expect(entryOf('UKbd').content ?? []).toEqual([])
+    expect(entryOf('TaskCarryOverDots').content ?? []).toEqual([])
+    expect((entryOf('UAlert').content ?? []).map(example => `${example.id}:${example.case}`)).toEqual(['long-text:long-text'])
+    expect(entryOf('UKbd').variants?.map(example => example.id)).toContain('combo')
+    expect(entryOf('TaskCarryOverDots').variants?.map(example => example.id)).toContain('over-cap')
+    expect(entryOf('UAlert').variants?.map(example => example.id)).toContain('actions')
+  })
+})
+
 describe('catalog entries (#66)', () => {
   it('ships entries for the proofs (UButton, ExternalLink), the Aktion slice (#71), the Darstellung slice (#76) and the feedback slice (#74), library components included', () => {
     const names = loaded.map(l => l.entry.component)

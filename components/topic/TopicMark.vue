@@ -4,6 +4,7 @@
 @category display
 @description The mark before a topic's name: a small hue dot, or a symbol in the hue. A topic with neither renders nothing.
 @usage
+- `<TopicMark :topic="task.topic" />`
 - Before a topic's name: the card's topic line, the sheet's Thema row, picker options, the settings list, the editor preview, the statistics dialog
 @avoid
 - Never a coloured chip, label or surface: this mark is the only place a topic hue appears

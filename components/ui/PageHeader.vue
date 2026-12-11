@@ -4,9 +4,12 @@
 @category layout
 @description Reusable header for settings-style pages: title, description and optional actions. It scrolls away with the page.
 @usage
-- Used by the sub-page layout for the settings sub-pages (`/settings/*`)
+- `<PageHeader :title="pageTitle" :description="pageDescription"><template #back><BackButton … /></template></PageHeader>`
+- The sub-page layout renders it for the settings sub-pages (`/settings/*`)
 - Not on `/settings`, `/trash` or `/statistics` (`pageHeader: false`): the app bar names those, and the layout renders the title as a screen-reader-only `h1`
-@avoid Only the settings sub-pages; `/settings`, `/trash` and `/statistics` are named by the app bar.
+@avoid
+- Only the settings sub-pages; `/settings`, `/trash` and `/statistics` are named by the app bar
+- Not a title inside a page (`SectionHeader`)
 @responsibility
 - Provide consistent header styling across settings/detail pages; the title is the display role (36 px Fraunces, the size of the column names, kd#179)
 - No back arrow of its own (#470): a page is left through the app bar (Heute, Statistik) or ⋯ -> Einstellungen; the sub-page layout adds the `BackButton` to Einstellungen above the title, through the `back` slot, on a settings sub-page (#236, #263)
