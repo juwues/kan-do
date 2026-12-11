@@ -40,7 +40,7 @@
       </div>
     </div>
     <div class="min-w-0 space-y-0.5 p-3">
-      <NuxtLink :to="{ path: '/ui', query: { c: row.name } }" class="flex min-h-6 items-center gap-1.5 font-mono text-sm/6 text-highlighted after:absolute after:inset-0 focus-visible:outline-none">
+      <NuxtLink :to="{ path: '/ui', query: { c: row.name } }" class="flex min-h-6 items-center gap-1.5 text-sm/6 font-medium text-highlighted after:absolute after:inset-0 focus-visible:outline-none">
         <UIcon v-if="noSample" name="i-ph-circle-dashed" class="size-4 shrink-0 text-muted" aria-hidden="true" data-kd-no-sample-marker />
         <span class="truncate">{{ row.name }}</span>
         <span v-if="noSample" class="sr-only">, no live sample</span>

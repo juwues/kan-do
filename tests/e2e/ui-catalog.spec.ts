@@ -78,15 +78,19 @@ test.describe('/ui component page: UButton', () => {
   test('texts, alternatives and neighbours come from the manifest', async ({ page }) => {
     await openCatalog(page, 'c=UButton')
     await expect(button(page)).toContainText('The one button of the app')
-    await expect(button(page)).toContainText('Kit · primitive · Nuxt UI')
-    await expect(button(page).getByText('Alternatives')).toBeVisible()
+    // the details are labelled (#1188): a term for each value, no middle-dot line, no tier (the breadcrumb says it)
+    const details = button(page).getByRole('definition').locator('xpath=ancestor::dl')
+    await expect(details.getByRole('term')).toHaveText(['Kind', 'Used in', 'Library'])
+    await expect(details.getByRole('definition')).toHaveText(['primitive', /^\d+ files?$/, 'Nuxt UI'])
+    await expect(details).not.toContainText('·')
+    await expect(button(page).getByRole('heading', { level: 4, name: 'Alternatives' })).toBeVisible()
     await button(page).getByRole('link', { name: 'ExternalLink' }).click()
     await expect(page).toHaveURL(/c=ExternalLink/)
     const link = page.locator('#component-ExternalLink')
     await expect(link.getByRole('heading', { level: 2, name: 'ExternalLink' })).toBeFocused()
     await expect(link).toContainText('Link to an external page')
     await expect(link).toContainText('Only for pages outside the app')
-    await expect(link.getByText('Alternatives')).toHaveCount(0) // ExternalLink names none
+    await expect(link.getByRole('heading', { name: 'Alternatives' })).toHaveCount(0) // ExternalLink names none
     await expect(page.getByRole('navigation', { name: 'Neighbours' }).getByRole('link')).not.toHaveCount(0)
   })
 })
@@ -95,7 +99,8 @@ test.describe('/ui component pages: previews from fixtures (kd#127)', () => {
   test('a statistics part renders from the demo board through a fixture and names its screen', async ({ page }) => {
     await openCatalog(page, 'c=StatsTrendBars')
     const card = page.locator('#component-StatsTrendBars')
-    await expect(card).toContainText('Feature part')
+    // the tier is no detail any more (#1188 D1): the breadcrumb names it
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Feature parts')
     await expect(card.locator('[data-kd-sample="StatsTrendBars:variant:weeks"] > *').first()).toBeVisible()
     await expect(card.getByRole('link', { name: '/statistics' })).toBeVisible()
     await expect(card.getByTestId('catalog-sample-note')).toHaveCount(0)
@@ -180,7 +185,7 @@ test.describe('/ui language toggle and viewport switch', () => {
     await expect(sampleText(page)).toHaveText('Save')
     await expect(button(page).locator('[data-kd-sample="UButton:state:icon-leading"]')).toContainText('Drop here to mark the task as done')
     // chrome stays English and unchanged
-    await expect(button(page).getByText('Description')).toBeVisible()
+    await expect(button(page).getByRole('heading', { name: 'Usage' })).toBeVisible()
     await expect(language.getByRole('radio', { name: 'en' })).toBeChecked()
     expect(await page.evaluate(() => window.localStorage.getItem('kando-locale'))).toBe('en')
 
@@ -232,7 +237,18 @@ test.describe('/ui language toggle and viewport switch', () => {
     await expect(sheet.getByRole('heading', { level: 3 })).toHaveText(['Theme matrix', 'States'])
     expect(await button(page).locator('[data-kd-sample]').count()).toBe(await sheet.locator('[data-kd-sample]').count())
     await expect(sheet.getByText('The one button of the app')).toHaveCount(0)
-    await expect(button(page).getByRole('heading', { level: 3, name: 'When to use' })).toBeVisible()
+    // three parts in reading order (#1188): identity (name, description, details), the sheet, then Usage with Avoid and the alternatives under it
+    await expect(button(page).getByRole('heading', { level: 2, name: 'UButton' })).toHaveCSS('font-family', /Figtree/)
+    const order = await button(page).evaluate(card => ['[data-kd-component-description]', '[data-kd-component-details]', '[data-kd-component-sheet]', '[data-kd-component-usage]']
+      .map(selector => card.querySelector(selector)!)
+      .every((element, index, all) => index === 0 || Boolean(all[index - 1]!.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)))
+    expect(order).toBe(true)
+    const usage = button(page).locator('[data-kd-component-usage]')
+    await expect(usage.getByRole('heading')).toHaveText(['Usage', 'Avoid', 'Alternatives'])
+    await expect(usage.getByRole('heading', { level: 4, name: 'Avoid' })).toBeVisible()
+    // doc text (#1188): `- ` lines are a list, backticks are code
+    await expect(usage.getByRole('list').first().getByRole('listitem')).toHaveCount(5)
+    await expect(usage.locator('code', { hasText: /^square$/ })).toHaveCSS('font-family', /monospace|Menlo|SFMono/)
     await expect(sheet).toHaveCSS('background-color', 'rgb(255, 255, 255)')
 
     await openCatalog(page, 'c=Board')

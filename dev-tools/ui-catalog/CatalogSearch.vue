@@ -60,7 +60,7 @@
             @pointermove="active = indexOf(hit.id)"
             @click="choose(indexOf(hit.id))"
           >
-            <span class="block truncate font-mono text-sm text-highlighted">{{ hit.label }}</span>
+            <span class="block truncate text-sm text-highlighted">{{ hit.label }}</span>
             <span class="block truncate text-xs text-muted">{{ hit.sub }}</span>
           </div>
         </div>

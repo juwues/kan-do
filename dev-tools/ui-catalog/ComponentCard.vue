@@ -1,9 +1,10 @@
 <!--
 @component UiCatalogComponentCard
-@description One component on `/ui` (#66, kd#127): its description, usage, avoid and alternatives from the manifest, flat on the paper, and the live samples of its entry on one white sheet (#1151); the page of a component, and one block of the one-page view.
+@description One component on `/ui` (#66, kd#127, #1188): its identity (name, description, labelled details), the live samples of its entry on one white sheet (#1151), then a Usage section for developers with Avoid and the alternatives; the page of a component, and one block of the one-page view.
 @usage <UiCatalogComponentCard :row="row" :resolved="resolved[row.name]" :viewport="viewport" :heading-level="2" />
 @responsibility
-- Print the texts of the manifest row (doc block, or the entry of a Nuxt UI component) and never type one of them again; on a wide window the three texts sit side by side under "When to use", flat on the paper
+- Print the texts of the manifest row (doc block, or the entry of a Nuxt UI component) and never type one of them again, flat on the paper
+- Three parts in reading order (#1188): identity (the name as a sans heading, never monospace; the description right under it; a `dl` of Kind, Used in, Lives on and File or Library (the long path last, so a phone wraps only it), no middle-dot line; the tier is left out, the breadcrumb and group headings say it), the sheet, then Usage with Avoid and Alternatives as its sub-headings; `@usage`/`@avoid` render through `UiCatalogDocText` (`- ` bullets, backtick code)
 - Every view of the component sits on one `PageSheet` (`data-kd-component-sheet`): Values, Theme matrix, Variants, States, each a part under its own heading, split by a hairline (DESIGN.md "Sheets on a desk": one concern is one sheet); a part with nothing to show is left out; a render error shows inside the sheet, an entry without samples shows its note flat and no sheet
 - An overlay entry (`stage`, #1154) shows each example open on its own stage (UiCatalogOverlayStage) inside its Variants or States part, never a part of its own: menu stages side by side, window stages one under the other
 - Accepted exception (#1151, user 2026-12-10): card-shaped samples (TaskCard, the dialogs and menus of the overlay stages, the `PageSheet` sections of /settings/data, #1162, the `GithubTokenRow` sheet and the Notion setup flow's shell, #1163; the stand-in board and footer frame of #1164) sit on this sheet, against "never a sheet on a sheet": the sheet is a catalog stage, not app UI, so a sample is judged on white, where most kit components live. Not a DESIGN.md rule; it holds for `/ui` alone
@@ -14,46 +15,34 @@
 -->
 <template>
   <article :id="`component-${row.name}`" class="space-y-6" :aria-labelledby="`component-${row.name}-title`">
-    <header class="space-y-1">
-      <component :is="`h${headingLevel}`" :id="`component-${row.name}-title`" tabindex="-1" class="font-display text-2xl break-all text-highlighted outline-none" :data-kd-view-title="headingLevel === 2 ? '' : undefined">
-        <code class="font-mono">{{ row.name }}</code>
+    <!-- identity (#1188): what it is, before how it looks and how to use it -->
+    <header class="space-y-3">
+      <!-- a name, not code: sans like the rest of the page; monospace is left for code (#1188) -->
+      <component :is="`h${headingLevel}`" :id="`component-${row.name}-title`" tabindex="-1" class="text-2xl font-semibold break-all text-highlighted outline-none" :data-kd-view-title="headingLevel === 2 ? '' : undefined">
+        {{ row.name }}
       </component>
-      <p class="text-xs wrap-break-word text-muted">
-        {{ row.tier === 'kit' ? 'Kit' : 'Feature part' }} · {{ row.kind }} · {{ row.source === 'nuxt-ui' ? 'Nuxt UI' : row.path }} · {{ consumers }}
-      </p>
-    </header>
-
-    <section :aria-labelledby="`component-${row.name}-docs`" class="space-y-3">
-      <component :is="`h${headingLevel + 1}`" :id="`component-${row.name}-docs`" class="font-display text-lg text-highlighted">When to use</component>
-      <dl class="grid grid-cols-1 gap-x-10 gap-y-3 text-sm lg:grid-cols-3">
+      <p class="max-w-3xl text-body wrap-break-word text-default" data-kd-component-description>{{ row.description }}</p>
+      <!-- labelled facts, no middle-dot line; the tier is left out: the breadcrumb and the group headings say it (#1188 D1) -->
+      <dl class="flex flex-wrap gap-x-10 gap-y-3 pt-1 text-sm" :aria-label="`${row.name} details`" data-kd-component-details>
         <div>
-          <dt class="text-xs text-muted">Description</dt>
-          <dd class="wrap-break-word text-default">{{ row.description }}</dd>
+          <dt class="text-xs text-muted">Kind</dt>
+          <dd class="text-default">{{ row.kind }}</dd>
         </div>
         <div>
-          <dt class="text-xs text-muted">Usage</dt>
-          <dd class="wrap-break-word text-default">{{ row.usage }}</dd>
+          <dt class="text-xs text-muted">Used in</dt>
+          <dd class="text-default">{{ consumers }}</dd>
         </div>
-        <div>
-          <dt class="text-xs text-muted">Avoid</dt>
-          <dd class="wrap-break-word text-default">{{ row.avoid }}</dd>
+        <div v-if="entry?.screen">
+          <dt class="text-xs text-muted">Lives on</dt>
+          <dd><NuxtLink :to="entry.screen" class="inline-flex min-h-6 items-center font-mono text-xs text-default underline underline-offset-2">{{ entry.screen }}</NuxtLink></dd>
         </div>
-        <div v-if="entry?.alternatives.length" class="lg:col-span-3">
-          <dt class="text-xs text-muted">Alternatives</dt>
-          <dd class="text-default">
-            <!-- a wrapping list with a gap, each link at least 24 px high: comma-run inline links fall below the WCAG 2.2 target size when they wrap -->
-            <ul class="flex flex-wrap gap-x-4 gap-y-1">
-              <li v-for="name in entry.alternatives" :key="name">
-                <NuxtLink :to="{ path: '/ui', query: { c: name } }" class="inline-flex min-h-6 items-center underline underline-offset-2">{{ name }}</NuxtLink>
-              </li>
-            </ul>
-          </dd>
+        <div class="min-w-0">
+          <dt class="text-xs text-muted">{{ row.source === 'nuxt-ui' ? 'Library' : 'File' }}</dt>
+          <dd v-if="row.source === 'nuxt-ui'" class="text-default">Nuxt UI</dd>
+          <dd v-else class="font-mono text-xs break-all text-default">{{ row.path }}</dd>
         </div>
       </dl>
-      <p v-if="entry?.screen" class="text-sm text-default">
-        Lives on <NuxtLink :to="entry.screen" class="inline-flex min-h-6 items-center font-mono underline underline-offset-2">{{ entry.screen }}</NuxtLink>
-      </p>
-    </section>
+    </header>
 
     <p v-if="!entry" class="max-w-2xl text-sm text-muted" data-testid="catalog-no-entry">No isolated preview: a feature part is reviewed on the screen it serves.</p>
     <p v-else-if="entry.sampleNote" class="max-w-2xl text-sm text-muted" data-testid="catalog-sample-note">No live sample: {{ entry.sampleNote }}</p>
@@ -130,12 +119,32 @@
         </section>
       </div>
     </PageSheet>
+
+    <!-- the developer section (#1188): after what it is and how it looks, how to use it; Avoid and the alternatives are parts of it -->
+    <section :aria-labelledby="`component-${row.name}-usage`" class="space-y-3 pt-2" data-kd-component-usage>
+      <component :is="`h${headingLevel + 1}`" :id="`component-${row.name}-usage`" class="font-display text-lg text-highlighted">Usage</component>
+      <UiCatalogDocText class="max-w-3xl" :text="row.usage" />
+      <div class="max-w-3xl space-y-2 pt-2">
+        <component :is="`h${headingLevel + 2}`" class="text-sm font-semibold text-highlighted">Avoid</component>
+        <UiCatalogDocText :text="row.avoid" />
+      </div>
+      <div v-if="entry?.alternatives.length" class="space-y-1 pt-2">
+        <component :is="`h${headingLevel + 2}`" class="text-sm font-semibold text-highlighted">Alternatives</component>
+        <!-- a wrapping list with a gap, each link at least 24 px high: comma-run inline links fall below the WCAG 2.2 target size when they wrap -->
+        <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <li v-for="name in entry.alternatives" :key="name">
+            <NuxtLink :to="{ path: '/ui', query: { c: name } }" class="inline-flex min-h-6 items-center text-default underline underline-offset-2">{{ name }}</NuxtLink>
+          </li>
+        </ul>
+      </div>
+    </section>
   </article>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import PageSheet from '~/components/ui/PageSheet.vue'
+import UiCatalogDocText from './DocText.vue'
 import UiCatalogSample from './CatalogSample.vue'
 import UiCatalogSegmentedChoice from './SegmentedChoice.vue'
 import { axesInUse, buildCompactMatrix, buildMatrix, type ManifestRow } from './catalogModel'
@@ -169,7 +178,7 @@ const matrix = computed(() => {
 
 const consumers = computed(() => {
   const count = Object.values(props.row.usedBy).reduce((sum, n) => sum + n, 0)
-  return count === 1 ? 'used in 1 file' : `used in ${count} files`
+  return count === 1 ? '1 file' : `${count} files`
 })
 /** Samples wrap side by side; menu stages share a grid of equal columns; window stages (a window crop each) stand one under the other. */
 const listClass = computed(() => {

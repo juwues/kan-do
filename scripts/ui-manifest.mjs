@@ -8,7 +8,9 @@
  * Every `components/**\/*.vue` (except `components/prototype/`) opens with an HTML comment whose lines start with a tag:
  * `@component` (name), `@kind`, `@category`, `@description`, `@usage`, `@avoid`, `@responsibility` (a `- ` list) and
  * optional `@accessibility`. A tag's value runs until the next known tag line or the closing `-->`. The doc block is
- * the only source: the manifest has no hand-written field.
+ * the only source: the manifest has no hand-written field. `@usage` and `@avoid` (and a library entry's `usage`/`avoid`)
+ * are doc text (`scripts/doc-text.mjs`, #1188): prose, or `- ` bullets, with code between backticks; the row keeps them
+ * in its canonical form (`normalizeDocText`: a paragraph or a bullet per line), every other text on one line.
  *
  * Row: `{ name, path, source, kind, category, tier, area, description, usage, avoid, responsibility, variants, states, usedBy }`.
  * A library row also has `usedValues` (the static values the app's templates pass for its matrix axes, `usedValues()`).
@@ -28,6 +30,7 @@ import { readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { normalizeDocText } from './doc-text.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -225,8 +228,8 @@ export function buildManifest(root = ROOT) {
       kind: tags.kind,
       category: tags.category,
       description: oneLine(tags.description),
-      usage: oneLine(tags.usage),
-      avoid: oneLine(tags.avoid),
+      usage: normalizeDocText(tags.usage),
+      avoid: normalizeDocText(tags.avoid),
       responsibility: (tags.responsibility ?? '')
         .split(/\n(?=- )/)
         .map(oneLine)
@@ -250,8 +253,8 @@ export function buildManifest(root = ROOT) {
         kind: entry.kind,
         category: entry.category,
         description: oneLine(entry.description),
-        usage: oneLine(entry.usage),
-        avoid: oneLine(entry.avoid),
+        usage: normalizeDocText(entry.usage),
+        avoid: normalizeDocText(entry.avoid),
         responsibility: [],
         ...declared(entry),
         usedBy: usedBy(entry.component, path, rendered),
