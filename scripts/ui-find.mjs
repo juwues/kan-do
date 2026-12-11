@@ -10,6 +10,7 @@
  */
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { docTextLines } from './doc-text.mjs'
 import { buildManifest } from './ui-manifest.mjs'
 
 const WEIGHTS = { name: 4, description: 3, usage: 3, avoid: 1 }
@@ -50,13 +51,21 @@ export function findEntries(manifest, words) {
     .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
 }
 
+/** A doc text (`scripts/doc-text.mjs`): prose on the label's line; a text with bullets under it, one indented line each. */
+function field(label, text) {
+  const lines = docTextLines(text)
+  const head = `  ${`${label}:`.padEnd(10)}`
+  if (lines.length <= 1) return `${head}${lines[0] ?? ''}`
+  return [`  ${label}:`, ...lines.map(line => `            ${line}`)].join('\n')
+}
+
 export function formatResult({ entry, score }) {
   const variants = entry.variants?.length ? entry.variants.join(', ') : '-'
   return [
     `${entry.name}  [${entry.tier} · ${entry.kind} · ${entry.category} · ${entry.source}]  score ${score}`,
     `  path:     ${entry.path}`,
-    `  usage:    ${String(entry.usage).replace(/\s+/g, ' ')}`,
-    `  avoid:    ${String(entry.avoid).replace(/\s+/g, ' ')}`,
+    field('usage', entry.usage),
+    field('avoid', entry.avoid),
     `  variants: ${variants}`,
   ].join('\n')
 }

@@ -3,8 +3,14 @@
 @kind primitive
 @category input
 @description A quiet segmented group for "pick one of a few short words" that sits several times on one view (first used for the answer per Reminders list, #552; since #1131 the view panel's Gruppieren and Karten stapeln): a muted track with the picked segment lifted onto the page surface with a hairline, never a green fill.
-@usage <SegmentedChoice v-model="range" :options="[{ value: 'day', label: t('…day') }, { value: 'week', label: t('…week') }]" :label="t('…choiceLabel', { row })" item-testid="row-range" />; `label` names the radio group for screen readers; `item-testid` becomes `<item-testid>-<value>` on each segment.
-@avoid Not for a single answer in a flow (ChoiceChip: its picked state is the solid primary, so five rows of it would be five lamps), not for options with a description (ChoiceCard) and not for switching a view (tabs, the app bar's pill).
+@usage
+- `<SegmentedChoice v-model="range" :options="[{ value: 'day', label: t('…day') }, { value: 'week', label: t('…week') }]" :label="t('…choiceLabel', { row })" item-testid="row-range" />`
+- `label` names the radio group for screen readers
+- `item-testid` becomes `<item-testid>-<value>` on each segment
+@avoid
+- Not for a single answer in a flow (ChoiceChip: its picked state is the solid primary, so five rows of it would be five lamps)
+- Not for options with a description (ChoiceCard)
+- Not for switching a view (tabs, the app bar's pill)
 @responsibility
 - One reka `RadioGroupRoot` (role `radiogroup`): one Tab stop, arrow keys move and pick, each segment is a `role="radio"` button
 - The picked segment is a lifted fill (page surface, a hairline, medium weight; no shadow: a control inside a sheet never casts one): The One Lamp Rule allows one solid green per view, so no option here is green

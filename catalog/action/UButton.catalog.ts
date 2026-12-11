@@ -13,8 +13,17 @@ export default {
   kind: 'primitive',
   category: 'action',
   description: 'The one button of the app: solid, soft, ghost and link looks in the semantic colour roles, at one height (36 px, 48 px on a phone).',
-  usage: 'Every action that is not a navigation; a text-style action inside a quiet surface is `ghost` neutral, a button that reads as a link `link`. Back and forward steps are a ghost neutral square button with `ICONS.back` / `ICONS.forward` and an `aria-label` (never a raw `<button>`). `md` is the default and the one height (36 px, `lg` lands on the same line); the one primary action of a surface is solid primary, not a taller button; soft for a neutral action that stands alone and the one main action of a row, ghost for further actions in a row, card, menu or toolbar and every icon-only button (the button ladder, DESIGN.md "Components", The One Height Rule). Icon-only buttons set `square` and an aria-label.',
-  avoid: 'Not for navigation to a page (NuxtLink, ExternalLink for outside pages) and not for a toggle that stays pressed (UCheckbox, USwitch).',
+  usage: [
+    '- Every action that is not a navigation; a text-style action inside a quiet surface is `ghost` neutral, a button that reads as a link `link`',
+    '- Back and forward steps are a ghost neutral square button with `ICONS.back` / `ICONS.forward` and an `aria-label` (never a raw `<button>`)',
+    '- `md` is the default and the one height (36 px, `lg` lands on the same line); the one primary action of a surface is solid primary, not a taller button',
+    '- `soft` for a neutral action that stands alone and the one main action of a row, `ghost` for further actions in a row, card, menu or toolbar and every icon-only button (the button ladder, DESIGN.md "Components", The One Height Rule)',
+    '- Icon-only buttons set `square` and an `aria-label`',
+  ].join('\n'),
+  avoid: [
+    '- Not for navigation to a page (NuxtLink, ExternalLink for outside pages)',
+    '- Not for a toggle that stays pressed (UCheckbox, USwitch)',
+  ].join('\n'),
   alternatives: ['ExternalLink', 'ULink', 'UDropdownMenu'],
   theme: 'button',
   matrix: {

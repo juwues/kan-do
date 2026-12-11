@@ -35,6 +35,8 @@ Profile: `.claude/issue-workflow.md` "Pattern check".
 
 Every component's header doc block (`@component`, `@kind`, `@category`, `@description`, `@usage`, `@avoid`, `@responsibility`): allowed `@kind` / `@category` values are in `scripts/ui-manifest.mjs`, checked by `tests/config/component-conventions.test.ts`; the manifest behind `npm run ui:find` and `/ui` is derived on every run (nothing to regenerate or commit); terms in `GLOSSARY.md`.
 
+`@usage` and `@avoid` (and a catalog entry's `usage`/`avoid`) are doc text (#1188, `scripts/doc-text.mjs`): one prose paragraph, or a list of `- ` lines (one point per bullet; an indented line continues the bullet above it), or a lead line followed by bullets. Code goes between backticks (a tag, a prop, a token, a file), never bare. `/ui` renders bullets as a list and backticks as inline code; `ui:find` prints each bullet on its own line. Model: `components/ui/SegmentedChoice.vue`, `components/ui/ChoiceChip.vue`, `catalog/action/UButton.catalog.ts`.
+
 ## Component names carry the folder (#481)
 
 Nuxt auto-imports a nested component with its folder as prefix: `components/setup/Foo.vue` is `SetupFoo`, not `Foo`. Import it explicitly (or use the prefixed name) when you create one in a subfolder.

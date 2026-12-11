@@ -3,8 +3,16 @@
 @kind primitive
 @category input
 @description The one control for "pick one of a few" (#72, kd#178): a pill-shaped answer chip at the field height (36 px, 44 px on a phone), in the primary wash with primary text; a darker wash on hover, the solid primary when picked. The new-card flow's answers, the timebox nudge's presets, its icon controls and the board menu's grouping choice are this one chip.
-@usage <ChoiceChip :picked="picked === value" :current="value === current" @click="pick(value)">{{ label }}</ChoiceChip>; `square` for an icon alone where the options are symbols (give it an `aria-label`). A toggle that stays on beside others is the chip too: bind `picked` and keep `aria-pressed`. Native attributes (`disabled`, `aria-*`, `data-testid`, `type`) land on the button.
-@avoid Not for an action (UButton), not for a property value of the task sheet (a list value is a TaskPropertySelect, a free one an InlineEditable; DESIGN.md "Components") and not for an option inside a list (a row of the select menu's item look, as NewCardOptionList). Options with a description are a ChoiceCard.
+@usage
+- `<ChoiceChip :picked="picked === value" :current="value === current" @click="pick(value)">{{ label }}</ChoiceChip>`
+- `square` for an icon alone where the options are symbols (give it an `aria-label`)
+- A toggle that stays on beside others is the chip too: bind `picked` and keep `aria-pressed`
+- Native attributes (`disabled`, `aria-*`, `data-testid`, `type`) land on the button
+@avoid
+- Not for an action (UButton)
+- Not for a property value of the task sheet (a list value is a TaskPropertySelect, a free one an InlineEditable; DESIGN.md "Components")
+- Not for an option inside a list (a row of the select menu's item look, as NewCardOptionList)
+- Options with a description are a ChoiceCard
 @responsibility
 - Render one native `<button type="button">`; the host decides what a click means and sets `picked` (the answer just given, or the toggle that is on: solid primary, pressed in) and `current` (the value already set: a hairline ring)
 - One height, `--field-h` (assets/css/main.css), and one shape; `square` makes an icon-only chip as wide as it is tall. There is no size or shape prop: a host that needs room (the new-card flow's grid) lays the chip out, it does not resize it
