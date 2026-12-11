@@ -226,6 +226,7 @@
         "pages/ui.vue",
         "scripts/ui-manifest.mjs",
         "scripts/ui-find.mjs",
+        "scripts/ui-search.mjs",
         "scripts/doc-text.mjs",
         "dev-tools/ui-catalog/**",
         "composables/useModuleStateOverride.ts",

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { NavigationMenuItem } from '@nuxt/ui'
 import {
-  AREA_TITLES, NAV_HOLDS_CURRENT, TOKEN_SECTIONS, areaTitle, filterGroups, groupOfRow, groupsOfRows, kitGroups, matchesSearch, navTree, neighbours, parseView, partGroups, searchWords, tilePreview, viewQuery,
+  AREA_TITLES, NAV_HOLDS_CURRENT, TOKEN_SECTIONS, areaTitle, groupOfRow, groupsOfRows, kitGroups, navTree, neighbours, parseView, partGroups, searchWords, tilePreview, viewQuery,
 } from '~/dev-tools/ui-catalog/catalogNav'
 import { buildManifest } from '../../../scripts/ui-manifest.mjs'
 import type { ManifestRow, ThemeAxis } from '~/dev-tools/ui-catalog/catalogModel'
@@ -196,20 +196,9 @@ describe('navTree (#1150)', () => {
   })
 })
 
-describe('search', () => {
-  it('every word must match the name, the texts, the category title or the area', () => {
+describe('search words', () => {
+  it('lowercases and splits on whitespace', () => {
     expect(searchWords('  Task   form ')).toEqual(['task', 'form'])
-    expect(matchesSearch(rows[5]!, ['task', 'sheet'])).toBe(true)
-    expect(matchesSearch(rows[5]!, ['task', 'ring'])).toBe(false)
-    expect(matchesSearch(rows[0]!, ['action'])).toBe(true)
-    expect(matchesSearch(rows[4]!, ['statistics'])).toBe(true)
-    expect(matchesSearch(rows[4]!, [])).toBe(true)
-  })
-
-  it('filters the rows of each group and drops the groups left empty', () => {
-    const found = filterGroups([...kitGroups(rows), ...partGroups(rows)], ['stats'])
-    expect(found.map(group => [group.id, group.rows.map(r => r.name)])).toEqual([['parts.statistics', ['StatsRing', 'StatsTile']]])
-    expect(filterGroups(kitGroups(rows), [])).toEqual(kitGroups(rows))
   })
 })
 

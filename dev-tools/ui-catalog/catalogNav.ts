@@ -126,21 +126,8 @@ export function partGroups(rows: ManifestRow[]): CatalogGroup[] {
   return areas.map(area => ({ id: `parts.${area}`, title: areaTitle(area), rows: parts.filter(row => row.area === area).sort(byKindThenName) }))
 }
 
-/** Lowercased words of a search text; an empty list matches everything. */
+/** Lowercased words of a search text, as typed (the token match; components use `queryWords` of scripts/ui-search.mjs). */
 export const searchWords = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean)
-
-/** Every word must sit in the name, description, usage, category title or area of the row. */
-export function matchesSearch(row: ManifestRow, words: string[]): boolean {
-  if (words.length === 0) return true
-  const haystack = [row.name, row.description, row.usage, row.kind, CATEGORY_TITLES[row.category], row.category, areaTitle(row.area)].join(' ').toLowerCase()
-  return words.every(word => haystack.includes(word))
-}
-
-/** The groups with only the rows a search matches; groups left empty drop out. */
-export function filterGroups(groups: CatalogGroup[], words: string[]): CatalogGroup[] {
-  if (words.length === 0) return groups
-  return groups.map(group => ({ ...group, rows: group.rows.filter(row => matchesSearch(row, words)) })).filter(group => group.rows.length > 0)
-}
 
 /** The groups with only the rows named (the rows without a live sample, #1172); groups left empty drop out. */
 export function groupsOfRows(groups: CatalogGroup[], names: ReadonlySet<string>): CatalogGroup[] {
