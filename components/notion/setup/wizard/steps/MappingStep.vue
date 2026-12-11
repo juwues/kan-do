@@ -3,7 +3,8 @@
 @kind component
 @category input
 @description Setup wizard step for mapping Notion database properties to kan-do task fields
-@usage Used in the Notion setup wizard flow as a dedicated step for property mapping configuration
+@usage
+- Used in the Notion setup wizard as its property mapping step
 @avoid Only a step of the Notion setup wizard.
 @responsibility
 - Wraps the PropertyMapper component

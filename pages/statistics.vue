@@ -1,7 +1,9 @@
 <!--
 @component StatisticsPage
-@description Statistik (#469): a review of how work is going, answered in the user's questions and against their own last 4 weeks
-@usage Accessible via /statistics route; a task opens as /statistics/:id in the shared task sheet
+@description Statistics page: a review of how work is going, answered as the user's own questions against their last four weeks.
+@usage
+- Opened at `/statistics`
+- A task opens as `/statistics/:id` in the shared task sheet
 @responsibility
 - Compose the verdict (Q1, always open), the three question tiles (Q2 to Q4, open in place), the work-rhythm tile (#600) and the list of all completed tasks
 - No period filter: the windows are fixed (7 days against the 4 weeks before, 8 weekly points); `?timeFrame=` / `?section=` links are ignored

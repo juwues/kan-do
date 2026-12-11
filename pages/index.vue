@@ -1,7 +1,7 @@
 <!--
 @component IndexRedirect
-@description Leitet die Startseite auf /tasks weiter
-@usage Einstiegspunkt unter /
+@description Redirects the start page `/` to `/tasks`.
+@usage Entry point at `/`
 @responsibility
 - Clientseitige Weiterleitung zu /tasks
 -->

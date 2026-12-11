@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { UI_CATEGORIES, UI_KINDS, checkDocBlock } from '../../scripts/ui-manifest.mjs'
+import { UI_CATEGORIES, UI_KINDS, checkDocBlock, docTagIds, loadCatalogEntries, parseDocBlock } from '../../scripts/ui-manifest.mjs'
 
 // CLAUDE.md "Component Conventions": every component under components/ names itself with `defineOptions({ name })`
 // and carries an `@component` doc block. Pages and app.vue are exempt (Nuxt names a page by its route; pages use `@page`).
@@ -41,5 +41,17 @@ describe('component conventions', () => {
   it('every doc block names @kind, @category, @description, @usage and @avoid, with known kind and category', () => {
     const problems = files.flatMap(f => checkDocBlock(f.source).map(problem => `${f.rel}: ${problem}`))
     expect(problems, `Fix the doc block (kinds: ${UI_KINDS.join(', ')}; categories: ${UI_CATEGORIES.join(', ')}):\n${problems.join('\n')}`).toEqual([])
+  })
+
+  // #1189: `@description`, `@usage` and `@avoid` carry no issue or PR ids; the components above get it through
+  // checkDocBlock, the doc blocks of dev tools and pages and the catalog entries here.
+  it('doc blocks of dev-tools/ and pages/ and the catalog entries hold no issue or PR ids in description, usage and avoid', () => {
+    const blocks = ['dev-tools', 'pages'].flatMap(dir => vueFiles(join(root, dir)))
+      .map(path => ({ rel: relative(root, path), tags: parseDocBlock(readFileSync(path, 'utf8')) ?? {} }))
+    const entries = loadCatalogEntries(root).map(({ path, entry }) => ({ rel: path, tags: entry }))
+    expect(blocks.length + entries.length).toBeGreaterThan(100)
+    const problems = [...blocks, ...entries].flatMap(({ rel, tags }) =>
+      Object.entries(docTagIds(tags)).map(([tag, ids]) => `${rel}: ${tag} holds ${ids.join(', ')}`))
+    expect(problems, `Drop the ids (the history lives in git and @responsibility):\n${problems.join('\n')}`).toEqual([])
   })
 })

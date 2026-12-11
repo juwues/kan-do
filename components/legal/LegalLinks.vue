@@ -2,13 +2,18 @@
 @component LegalLinks
 @kind component
 @category navigation
-@description The three legal links of Kan-do (#745): Impressum, Datenschutz, Nutzungsbedingungen, as one quiet line of external links. URLs from `lib/legalLinks.ts`, in the app's language.
-@usage <LegalLinks /> on the welcome start view (under the version); <LegalLinks with-affiliation /> in Einstellungen › System ("Rechtliches") and at the Notion token step
-@avoid Not for a single legal link inside a sentence (the feedback notice links its page with ExternalLink directly); not a footer on every page.
+@description The three legal links: Impressum, Datenschutz, Nutzungsbedingungen, as one quiet line of external links, in the app's language.
+@usage
+- `<LegalLinks />` on the welcome start view, under the version
+- `<LegalLinks with-affiliation />` in Einstellungen › System ("Rechtliches") and at the Notion token step
+@avoid
+- Not for a single legal link inside a sentence (the feedback notice links its page with `ExternalLink` directly)
+- Not a footer on every page
 @responsibility
 - One `nav` landmark named "Rechtliche Hinweise", the links as a list; each opens outside the app (ExternalLink: system browser on desktop)
 - 14 px links, not the 12 px of the version line: they stand in a list, not in a sentence, so WCAG 2.5.8 needs real targets; `standalone` makes each a 44 px row on a phone (#592); wraps on a narrow phone
 - `with-affiliation`: the line "Notion ist eine Marke von Notion Labs, Inc. … nicht verbunden" below the links (the marks beside the app names are monochrome and unaltered, #904; this line says they are not ours)
+- The three URLs come from `lib/legalLinks.ts`
 -->
 <template>
   <nav :aria-label="t('legal.label')" data-testid="legal-links">

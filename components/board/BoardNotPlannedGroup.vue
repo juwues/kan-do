@@ -2,9 +2,13 @@
 @component BoardNotPlannedGroup
 @kind component
 @category layout
-@description One group of "Alle Aufgaben" on the place "Alle" (#469, #702, #741): the pair of card columns and, as a panel, the tinted surface with a label row (sans label, a quiet "plan all" button) above it
-@usage Rendered by BoardNotPlanned, with the list of cards (a TransitionGroup of BoardNotPlannedItem) in the default slot. `panel` for the block of the tasks left from the last planned day ("Von gestern"); left off for the plain list, which carries the label "Weitere Aufgaben" only while the block shows.
-@avoid Not a board column (BoardColumn) and not a page section (PageSheet, SectionHeader alone). Not for a list that folds or sorts: the group only contains.
+@description One group of "Alle Aufgaben": a pair of card columns, optionally shown as a tinted panel with a label row and a quiet "plan all" button.
+@usage
+- Rendered by `BoardNotPlanned`, with the list of cards (a `TransitionGroup` of `BoardNotPlannedItem`) in the default slot
+- `panel` marks the block of tasks left from the last planned day ("Von gestern"); off for the plain list, which carries the label "Weitere Aufgaben" only while the block shows
+@avoid
+- Not a board column (`BoardColumn`) and not a page section (`PageSheet`, `SectionHeader` alone)
+- Not for a list that folds or sorts: the group only contains
 @responsibility
 - Width: the pair of columns is as wide as two cards plus one `--task-list-gap`, centred in the side (a phone: one column, the page's width). Label and cards share the left edge of the pair
 - Panel (#469 D1, #702): a flat `--fill-on-canvas` surface with the card radius plus 4 px, no border and no shadow so it never reads as a card, reaching 1 rem beyond the cards (#702: the old 12 px read as narrow; a phone: 0.25rem inset from the page, the cards keep their edge)

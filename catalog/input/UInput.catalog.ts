@@ -9,9 +9,19 @@ export default {
   source: 'nuxt-ui',
   kind: 'primitive',
   category: 'input',
-  description: 'The one single-line text field: outline, soft, subtle, ghost and none variants with leading and trailing slots, a loading state and a highlight for an error.',
-  usage: 'Every typed single-line value. A labelled field sits in a UFormField (label, help, error); a field in a row of the task sheet or a card uses the `ghost` variant and its own label. Set no `size`: the theme default (36 px, 44 px on a phone) is the one field height; only a title field sets `xl`. A field that loads also sets `disabled`. An error sets `color="error"` and `highlight` and shows its text through the UFormField `error`.',
-  avoid: 'Not for several lines (UTextarea), not for a choice from a list (USelect, USelectMenu) and not for editing a displayed value in place (InlineEditable).',
+  description: 'The one single-line text field, for every typed single-line value.',
+  usage: [
+    '- A labelled field sits in a `UFormField` (label, help, error)',
+    '- A field in a row of the task sheet or a card uses the `ghost` variant and its own label',
+    '- Set no `size`: the theme default (36 px, 44 px on a phone) is the one field height; only a title field sets `xl`',
+    '- A field that loads also sets `disabled`',
+    '- An error sets `color="error"` and `highlight` and shows its text through the `UFormField` `error`',
+  ].join('\n'),
+  avoid: [
+    '- Not for several lines (UTextarea)',
+    '- Not for a choice from a list (USelect, USelectMenu)',
+    '- Not for editing a displayed value in place (InlineEditable)',
+  ].join('\n'),
   alternatives: ['UTextarea', 'USelect', 'InlineEditable', 'UFormField'],
   theme: 'input',
   matrix: {

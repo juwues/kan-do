@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { KIT_MIN_CONSUMERS, UI_CATEGORIES, UI_KINDS, areaOf, buildManifest, catalogFiles, checkDocBlock, loadCatalogEntries, componentFiles, parseDocBlock, tierOf, usedValues } from '../../scripts/ui-manifest.mjs'
+import { KIT_MIN_CONSUMERS, UI_CATEGORIES, UI_KINDS, areaOf, buildManifest, catalogFiles, checkDocBlock, docTagIds, loadCatalogEntries, componentFiles, parseDocBlock, tierOf, usedValues } from '../../scripts/ui-manifest.mjs'
 
 const block = (extra = '') => `<!--
 @component Demo
@@ -51,6 +51,24 @@ describe('checkDocBlock', () => {
       expect.stringContaining('@kind "widget"'),
       expect.stringContaining('@category "looks"'),
     ])
+  })
+
+  it('rejects an issue or PR id in @description, @usage and @avoid', () => {
+    expect(checkDocBlock(block().replace('One line', 'One line (#123)'))).toEqual(['@description holds an issue or PR id (#123); the page and git history carry the history'])
+    expect(checkDocBlock(block().replace('Used in a page', 'Used in a page (kd#45)'))).toEqual([expect.stringContaining('@usage holds an issue or PR id (kd#45)')])
+    expect(checkDocBlock(block().replace('use Other', 'use Other, PR #9 and #10'))).toEqual([expect.stringContaining('@avoid holds an issue or PR id (#9, #10)')])
+  })
+
+  it('leaves ids in @responsibility and a # that is no id alone', () => {
+    expect(checkDocBlock(block().replace('First duty', 'First duty (#123, kd#7)'))).toEqual([])
+    expect(checkDocBlock(block().replace('Used in a page', 'Used in a page, `#default` slot, `#fff`, `a#1b`'))).toEqual([])
+  })
+})
+
+describe('docTagIds', () => {
+  it('lists the ids per tag for any tag set (pages, dev tools, catalog entries)', () => {
+    expect(docTagIds({ description: 'A (#1)', usage: '- `x` kd#22', avoid: 'Not for y', responsibility: '- #3' })).toEqual({ description: ['#1'], usage: ['kd#22'] })
+    expect(docTagIds({ description: 'A plain line' })).toEqual({})
   })
 })
 

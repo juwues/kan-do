@@ -1,7 +1,7 @@
 <!--
 @component ErrorHandlerTestPage
-@description Testseite für die Fehlermeldungs- und Hinweisfunktionen
-@usage Manuell unter /error-test aufrufen, um Toasts/Trigger zu testen
+@description Test page for the error message and notice functions.
+@usage Open by hand at `/error-test` to test toasts and triggers
 @responsibility
 - Löst Fehler in verschiedenen Kontexten aus
 - Zeigt Erfolgs- und Warnmeldungen

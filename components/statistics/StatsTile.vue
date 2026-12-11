@@ -2,9 +2,11 @@
 @component StatsTile
 @kind compound
 @category display
-@description Disclosure tile of the Statistik page: a question as heading, one line and a mini chart; its detail opens inside the tile, in its own panel (#689)
-@usage Q2 to Q4 and the work-rhythm tile (5) in StatsTiles
-@avoid Only the disclosure tiles of the Statistik page; a one-question verdict that stays open is StatsVerdict.
+@description A disclosure tile of the Statistik page: a question as heading, one line and a mini chart; its detail opens inside the tile, in its own panel.
+@usage
+- The Q2 to Q4 tiles and the work-rhythm tile in `StatsTiles`
+@avoid
+- Not a one-question verdict that stays open (StatsVerdict)
 @responsibility
 - Heading `<h2>` holding one toggle `<button aria-expanded aria-controls>` with the trailing `DisclosureCaret` (#610: one chevron for every block that opens in place, it replaces the round expand/close button); Enter / Space toggles, Esc closes an open tile
 - A `PageSheet` (kd#180: the one sheet shape, 16 px radius and the resting shadow; no tones) that takes the size its grid cell gives it; the parent decides the cell (the open tile of Q2 to Q4 spans the row, #689); a `wide` tile is always full width and an open tile spans the row (#689); both put their line left and their chart right at `md+` (about 20rem, #600)

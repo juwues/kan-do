@@ -2,9 +2,13 @@
 @component BoardViewTrigger
 @kind primitive
 @category navigation
-@description The one entry to every view option of the board (#1131, in place of the topic funnel of #161): a round, muted sliders icon beside the ⋯ pill of the app bar that opens the view panel (BoardViewPanel); a dot while the place shows anything but the plain view (a filter, stacking or lanes on)
-@usage Rendered by AppNav next to the ⋯ pill, on the board route only: `<BoardViewTrigger />`. It owns no state: `useBoardView` does.
-@avoid Not the Mehr panel's ⋯ (pages and the day's actions); not a filter chip on the board (BoardFocusBar's pill says a filter is on).
+@description The one entry to every view option of the board: a round, muted sliders icon in the app bar that opens the view panel, with a dot while the board shows anything but the plain view.
+@usage
+- Rendered by `AppNav` next to the ⋯ pill, on the board route only: `<BoardViewTrigger />`
+- Owns no state: `useBoardView` does
+@avoid
+- Not the Mehr panel's ⋯ (pages and the day's actions)
+- Not a filter chip on the board (`BoardFocusBar`'s pill says a filter is on)
 @responsibility
 - A popover like the Mehr panel: under the icon on desktop, aligned to its end so the columns it changes stay in view; opening upward above the bottom bar on a phone
 - The tooltip opens on hover and keyboard focus only, not when a pointer close hands focus back

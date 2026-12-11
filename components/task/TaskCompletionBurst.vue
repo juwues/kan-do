@@ -2,10 +2,11 @@
 @component TaskCompletionBurst
 @kind primitive
 @category feedback
-@description The earned celebration of a completion (#692, DESIGN.md "Behaviour"): a short burst of small
-green pieces that flies out of the card's check, around and over the card, and fades.
-@usage Rendered by TaskCard while a completion plays (the card decides when); it tells the card when it is over.
-@avoid Only the completion celebration, driven by TaskCard; no other success feedback uses it.
+@description The celebration of a completion: a short burst of small green pieces that flies out of the check, around and over the card, and fades.
+@usage
+- Rendered by `TaskCard` while a completion plays (the card decides when); it tells the card when it is over
+@avoid
+- Only the completion celebration; no other success feedback uses it
 @responsibility
 - Draws 40 fixed pieces (8 x 16 px rectangles and 12 px dots, deterministic so screenshots are stable) in the done-green
   tints `success-200..500`, warning-orange `secondary-300/400`, sky `info-300/400` and the marker yellow, flying out along an

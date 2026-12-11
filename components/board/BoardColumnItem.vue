@@ -2,9 +2,11 @@
 @component BoardColumnItem
 @kind compound
 @category layout
-@description One element of a standard column's task list: a collapsed stack, the header row of an expanded one, or a sortable card
-@usage Rendered by BoardColumn, one per list item
-@avoid Not for the Jetzt column (BoardColumnProgressContent) and not for a card outside a column list; use TaskCard directly for a static card.
+@description One entry of a standard column's task list: a collapsed stack, the header row of an expanded one, or a sortable card.
+@usage Rendered by `BoardColumn`, one per list item
+@avoid
+- Not for the "Jetzt" column (`BoardColumnProgressContent`) and not for a card outside a column list
+- For a static card use `TaskCard` directly
 @responsibility
 - Renders a lane's label (#1131) as a SectionHeader `label` (h3): not a sortable, no drag, no drop; 20 px above it, none for the column's first lane
 - Renders the capacity divider (#132) as BoardCapacityDivider: not a sortable, no drag, no drop, like a gap

@@ -2,10 +2,11 @@
 @component FocusOverlay
 @kind primitive
 @category display
-@description The layer that calms the board while a task sits in Jetzt (#394): a light paper veil that is strongest
-at the rim and absent at the Jetzt card (a pool around it), with a flat defocus under the whole layer.
-@usage First child of `.board` in Board.vue, rendered only while the focus is possible (`focusEnabledNow`)
-@avoid A calming layer, not a modal backdrop (ResponsiveOverlay) and never interactive; only while a task sits in Jetzt.
+@description The layer that calms the board while a task sits in "Jetzt": a light paper veil, strongest at the rim and absent at the "Jetzt" card, with a flat defocus under the whole layer.
+@usage First child of `.board` in `Board.vue`, rendered only while the focus is possible (`focusEnabledNow`)
+@avoid
+- A calming layer, not a modal backdrop (`ResponsiveOverlay`), and never interactive
+- Only while a task sits in "Jetzt"
 @responsibility
 - Two sibling layers, tint and blur, each fading on its own: an ancestor with opacity is the backdrop root and would
   stop `backdrop-filter` from seeing the board

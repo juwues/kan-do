@@ -2,9 +2,13 @@
 @component MorePanel
 @kind block
 @category navigation
-@description Content of the Mehr popover behind the app bar's ⋯ (#470): the board controls and the pages that are not places
-@usage Rendered inside the UPopover of AppNav; reads stores and composables, one prop (`open`, to freeze the route-dependent rows while it fades out)
-@avoid Only the popover behind AppNav's ⋯; the places (Heute, Statistik) are the pill's segments, so no rows for them on any route.
+@description Content of the Mehr popover behind the app bar's ⋯: the board controls and the pages that are not places.
+@usage
+- Rendered inside the `UPopover` of `AppNav`; reads stores and composables
+- Prop `open` freezes the route-dependent rows while the popover fades out
+@avoid
+- Only the popover behind `AppNav`'s ⋯
+- Not for the places (Heute, Statistik): they are the pill's segments, so no rows for them on any route
 @responsibility
 - Groups, set apart by hairlines (#431): "Auf dieser Seite" (Tag abschließen; "Karten stapeln" moved to the view panel, #1131) -> "Seiten" (Papierkorb (n), Einstellungen, App-Update, each with a trailing arrow; then "Feedback senden", no arrow: it opens a dialog, #759) -> Befehle (desktop, a group of its own, no heading: the row names itself, #748) -> sync footer. One heading level, no heading inside a group (DESIGN.md Behaviour, "One heading level in a menu"); each heading names its `section`
 - "Auf dieser Seite" exists only while the board is the current place; its "Tag abschließen" is disabled while the new-day recap is open (the two never stand together, #480); "Seiten" and the sync footer on every page

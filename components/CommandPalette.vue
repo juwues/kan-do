@@ -2,11 +2,12 @@
 @component CommandPalette
 @kind component
 @category navigation
-@description Cmd/Ctrl+K command palette: app-wide commands in four groups (Aktionen, Gehe zu, Daten & Speicher, and on desktop App;
-#234) plus actions for the card that held keyboard focus when the palette opened (issue #101, Direction B; on every page since #224).
-The row that would navigate to the page the user is already on is left out (`buildCommandGroups`, `currentPath`).
-@usage Mounted once in app.vue while the app bar shows (not on /welcome); open with Cmd/Ctrl+K or the ⋯ panel's "Befehle". No tap entry on a phone (MorePanel hides "Befehle" there); the keyboard opens it on any width.
-@avoid Not for pointer navigation (AppNav, MorePanel); there is no tap entry on a phone. Rows keep the 44 px floor below md for Cmd/Ctrl+K in a narrow window and for a later phone entry (#345).
+@description The Cmd/Ctrl+K command palette: app-wide commands in grouped lists, plus actions for the card that held keyboard focus when it opened.
+@usage
+- Mounted once in `app.vue` while the app bar shows (not on `/welcome`)
+- Opened with Cmd/Ctrl+K or the ⋯ panel's "Befehle"; the keyboard opens it at any width
+@avoid
+- Not for pointer navigation (AppNav, MorePanel): on a phone there is no tap entry, MorePanel hides "Befehle" there
 @responsibility
 - Toasts (#991): a `ToastLayer` inside the modal content takes the app's toaster while the palette is open
 - Render UCommandPalette inside UModal; Esc closes and focus returns to the card
@@ -17,6 +18,8 @@ The row that would navigate to the page the user is already on is left out (`bui
 - One height (#601): the panel is `h-144` (capped by the window) with and without a result, so typing never resizes it; the list scrolls and the empty line shows inside it
 - Empty and loading states; screen-reader result status via role="status"
 - The heading of the card's move group names the card ("Verschieben: {title}"), so it is `data-private` and masked in a feedback screenshot (#254); the app groups' headings are not
+- The row that would navigate to the page the user is already on is left out (`buildCommandGroups`, `currentPath`)
+- Rows keep the 44 px touch floor below `md`, also in a narrow window and for a later phone entry
 -->
 <template>
   <UModal

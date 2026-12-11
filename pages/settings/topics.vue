@@ -1,9 +1,9 @@
 <!--
 @component SettingsTopicsPage
-@description "Themen und Aktivitäten" (/settings/topics, #430, #431): the home of topic management. Every topic and
-activity as a hairline row (mark, name, task count, "aus Notion" / "ungenutzt"), used or not, in two `UTabs` (`variant="link"`, the light underline of an in-page view switch, #318, #368). A row opens the
-shared TopicEditor: an inline panel under the row at >=768px, a bottom drawer at 390px. One row is open at a time.
-@usage Einstellungen -> "Themen und Aktivitäten", the task sheet picker's "Themen verwalten" row
+@description "Themen und Aktivitäten" (`/settings/topics`): the home of topic management. Every topic and activity as a hairline row with its task count and its "aus Notion" or "ungenutzt" note, in two tabs; a row opens the shared TopicEditor, one at a time.
+@usage
+- Einstellungen -> "Themen und Aktivitäten"
+- The task sheet picker's "Themen verwalten" row
 @responsibility
 - List `useTopicManagement().topics` / `.activities` with task counts and the source/unused note
 - Open one editor at a time (a rename re-keys it by the new name); Escape and Abbrechen close it and return focus to its row

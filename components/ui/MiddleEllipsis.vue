@@ -2,9 +2,14 @@
 @component MiddleEllipsis
 @kind primitive
 @category display
-@description One line of a user-given option name (a topic, an activity, a list value) that is shortened in the middle when it does not fit, so names that share a beginning or an ending stay apart: "Karriere: Bewerbung" and "Karriere: Weiterbildung" read "Karr…rbung" and "Karr…ldung", "Kunde Müller: Angebot" reads "Kun…Angebot" (kd#119).
-@usage <MiddleEllipsis :text="name" data-private /> inside a flex row or a pill that may shrink it (it has `min-width: 0`); attributes and classes land on the root span. The answer pills and list rows of the new-card flow, the stack pill and the topic lists use it.
-@avoid Not for running text or a title that may wrap (line-clamp, as TaskCard's title), not for a path in a sentence (`middleEllipsis()` in utils/middleEllipsis.ts returns a string of a fixed length) and not where only the beginning matters (Tailwind `truncate`).
+@description One line of a user-given option name (a topic, an activity, a list value) that is cut in the middle when it does not fit, so names that share a start or an end stay apart.
+@usage
+- `<MiddleEllipsis :text="name" data-private />` inside a flex row or a pill that may shrink it (it has `min-width: 0`)
+- Attributes and classes land on the root span
+@avoid
+- Not for running text or a title that may wrap (line-clamp, as TaskCard's title)
+- Not for a path in a sentence (`middleEllipsis()` in `utils/middleEllipsis.ts` returns a string of a fixed length)
+- Not where only the beginning matters (Tailwind `truncate`)
 @responsibility
 - A name that fits is one plain text node, exactly what a `truncate` span renders (same kerning, same pixels); that is also the state before the script runs, with the ellipsis at the end
 - A name that does not fit (measured: on mount, when the element's width changes (ResizeObserver: 390 px, desktop, a resized window), when the text changes and once the fonts are in) is drawn as a head and a short tail (`splitMiddle`, utils/middleEllipsis.ts: the last word when it has 3 to 7 graphemes, else the last 5 graphemes; at most half the name, never inside an emoji or a letter with its mark). The head is shortened by CSS `text-overflow: ellipsis`, the tail always shows, so the cut itself follows the width without any text measuring or character counting

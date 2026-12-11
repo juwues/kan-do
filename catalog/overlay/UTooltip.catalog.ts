@@ -7,8 +7,15 @@ export default {
   kind: 'primitive',
   category: 'overlay',
   description: 'A one-line label that appears on hover or focus of its trigger.',
-  usage: 'Names an icon-only control or adds a shortcut hint (kbds); the trigger keeps its own aria-label.',
-  avoid: 'Not for information the user needs to proceed (put it on the page), not on touch-only controls and not for long text.',
+  usage: [
+    '- Names an icon-only control or adds a shortcut hint (`kbds`)',
+    '- The trigger keeps its own `aria-label`',
+  ].join('\n'),
+  avoid: [
+    '- Not for information the user needs to proceed (put it on the page)',
+    '- Not on touch-only controls',
+    '- Not for long text',
+  ].join('\n'),
   alternatives: ['UPopover'],
   theme: 'tooltip',
   stage: 'menu',

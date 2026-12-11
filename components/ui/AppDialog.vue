@@ -2,9 +2,15 @@
 @component AppDialog
 @kind compound
 @category overlay
-@description The one dialog of the app: a UModal in one of the three named widths, with the theme's header, rules and footer.
-@usage <AppDialog v-model:open="isOpen" size="sm" :title="t('...')"> with `#body` and `#footer`. `size`: `sm` confirmations and one-field prompts, `md` (default) settings and simple forms, `lg` wide content (the setup wizard). `hide-description` keeps a `description` for screen readers only. Every other UModal prop, event and slot passes through (`dismissible`, `close`, `content`, `@after:leave`).
-@avoid Not for an overlay that becomes a bottom drawer on a phone (ResponsiveOverlay), not for the task sheet (TaskSheet), and never a bare UModal with its own max-width class.
+@description The one dialog of the app: a modal in one of three named widths, with the theme's header, rules and footer.
+@usage
+- `<AppDialog v-model:open="isOpen" size="sm" :title="t('...')">` with `#body` and `#footer`
+- `size`: `sm` for confirmations and one-field prompts, `md` (default) for settings and simple forms, `lg` for wide content (the setup wizard)
+- `hide-description` keeps a `description` for screen readers only
+- Every other UModal prop, event and slot passes through (`dismissible`, `close`, `content`, `@after:leave`)
+@avoid
+- Not for an overlay that becomes a bottom drawer on a phone (`ResponsiveOverlay`) or for the task sheet (`TaskSheet`)
+- Never a bare `UModal` with its own max-width class
 @responsibility
 - Apply the width of `utils/modalSizes.ts` by name, so no call site passes a `ui` prop for it
 - Merge a call site's `ui` (placing a part: a flush body, a scrolling body) over the width and the hidden description

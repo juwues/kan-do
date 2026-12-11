@@ -2,9 +2,13 @@
 @component ColumnSortingControl
 @kind component
 @category action
-@description Per-column sort menu in the column header: sort field and direction for one column
-@usage Rendered by BoardColumn; revealed by CSS while the column (`group/column`) is hovered, while it has focus or while its menu is `open`; `suppressed` hides it during a drag (#579: no Vue state changes on hover, so the column never re-renders)
-@avoid A smaller button than the ladder's (#1099: 28 px high on desktop, the same 14 px label, 44 px on a phone), the theme's `data-compact` look (app.config.ts) listed in button-ladder.test.ts, not its `xs`; it steps back behind the column title and the cards. Sorts one column only; board-wide controls (grouping, day close) live in MorePanel.
+@description The per-column sort menu in the column header: the sort field and direction of one column.
+@usage
+- Rendered by `BoardColumn`; revealed by CSS while the column (`group/column`) is hovered, has focus or its menu is `open`
+- `suppressed` hides it during a drag: no Vue state changes on hover, so the column never re-renders
+@avoid
+- Not a board-wide control: it sorts one column only; grouping and day close live in `MorePanel`
+- Not a ladder `xs` button: it uses the `data-compact` look (`app.config.ts`) and steps back behind the column title and the cards
 @responsibility
 - List the sort options for the column's status, mark the active one
 - Emit `change` (field, direction) and `open-change` so the header can keep the control visible while the menu is open

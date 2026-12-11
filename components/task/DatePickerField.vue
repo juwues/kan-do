@@ -2,11 +2,12 @@
 @component DatePickerField
 @kind component
 @category input
-@description Popover calendar picker for a date value of a task-sheet row: custom date properties and the done day.
-             Wraps UPopover + UCalendar. Replaces <input type="date">.
-@usage <DatePickerField v-model="field.value" />; a date that must exist and has limits (the done day, kd#131):
-       <DatePickerField :model-value="{ start: day }" :min-day="min" :max-day="max" :clearable="false" />
-@avoid Only a date inside a TaskPropertyRow; other values use TaskPropertySelect or InlineEditable.
+@description A popover calendar for a date value of a task-sheet row (custom date properties and the done day). Wraps UPopover and UCalendar; use it instead of `<input type="date">`.
+@usage
+- `<DatePickerField v-model="field.value" />`
+- A date that must exist and has limits (the done day): `<DatePickerField :model-value="{ start: day }" :min-day="min" :max-day="max" :clearable="false" />`
+@avoid
+- Only a date inside a TaskPropertyRow (other values use TaskPropertySelect or InlineEditable)
 @responsibility
 - Show the formatted date as plain text in read mode (or the muted empty CTA when value is null), no icon
 - Open a UCalendar popover on click

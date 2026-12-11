@@ -2,13 +2,12 @@
 @component TaskDeletedGap
 @kind component
 @category feedback
-@description The slot of a card that was just deleted (#422, UX decision D "Im Papierkorb"): the card's own box, with
-a trash icon, "Im Papierkorb" and a "Rückgängig" button centred in it (a `BoardColumnNotice` with `tone="trash"`, #293: the same strip and button shape as the yesterday note; the content stays centred, unlike the note's label-left action-right line, because the drain line and the fading card picture are centred on the box), all in raspberry on a muted raspberry fill without an
-outline (#581, #57; destructive state, The Status Is Not Decoration Rule), and a draining line along its bottom edge. From #57 the
-gap is compact (`--task-note-height`, the collapsed Yesterday note's height: 48px, 56px at 390px): the cards below glide up by the difference and back on undo.
-@usage Rendered by BoardColumn / BoardColumnProgressContent at the card's slot, from `useTaskDeletion().gaps`; never inside
-SortableTaskWrapper (a gap is no dnd-kit sortable: not draggable, not droppable, no sheet).
-@avoid Only the slot of a just-deleted card with undo; never inside a drag list.
+@description The slot of a just-deleted card that can be undone: its box with a trash icon, "Im Papierkorb" and a "Rückgängig" button, and a line that drains along its bottom edge.
+@usage
+- Rendered by `BoardColumn` / `BoardColumnProgressContent` at the slot of the card, from `useTaskDeletion().gaps`
+- Never inside `SortableTaskWrapper`: a gap is no dnd-kit sortable (not draggable, not droppable, no sheet)
+@avoid
+- Only the slot of a just-deleted card with undo
 @responsibility
 - Holds a compact slot (`--task-note-height`: 48px, 56px at 390px; icon, label and button stay on one line in the 245px desktop card of #939 through a 0.5rem line gap and 0.5rem button padding, #970; the line wraps only for large text) for the undo window, for a card and a stack alike; the box glides from the card's measured height (`--gap-from`) to it in `--duration-base` (200 ms); the card itself is already out of `tasks`
 - D6 transition: a non-interactive picture of the card (TaskCard `readonly`, `inert`) shrinks to 0.92 and fades out towards its

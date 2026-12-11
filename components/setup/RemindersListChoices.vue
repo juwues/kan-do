@@ -2,9 +2,14 @@
 @component RemindersListChoices
 @kind block
 @category input
-@description The answer per Apple Reminders list (#552, #575): one row per list with its colour, name, a count or "Wird nicht gelesen", and one switch that reads the list or not (a read list is always a Thema). The setup step and the Erinnerungen-Einstellungen both render it.
-@usage <RemindersListChoices :lists="lists" :roles="roles" :confirming="ask" @pick="(id, role) => …" @confirm="…" @cancel="…" /> where `roles` maps every list id to its role (`topic` = switch on, `off`) and `confirming` (settings only) is the list that waits for the answer to "nicht mehr lesen?"
-@avoid Only the lists of Apple Reminders; Notion's mapping steps are their own wizard steps.
+@description The answer per Apple Reminders list: one row per list with its colour, name and detail line (a count or "Wird nicht gelesen"), and a switch that reads the list or not; a read list is always a Thema. Used by the setup step and the Erinnerungen settings.
+@usage
+- `<RemindersListChoices :lists="lists" :roles="roles" :confirming="ask" @pick="(id, role) => …" @confirm="…" @cancel="…" />`
+- `roles` maps every list id to its role (`topic` = switch on, `off`)
+- `confirming` (settings only) is the list that waits for the answer to "nicht mehr lesen?"
+@avoid
+- Only the lists of Apple Reminders
+- Not for Notion's mapping: those are their own wizard steps
 @responsibility
 - A list of rows (`ul`) with hairlines: a colour dot (the list's own colour as Reminders holds it, a mark only and not a status: the one place a data colour appears outside topic hues; quieter when Aus), the name (truncates, `data-private`) and the detail line (together the `label` of the switch, so a tap on them toggles it), and a `USwitch` at the end of the row (named by the list, `reminders-list-toggle-<listId>`)
 - An Aus list is dimmed: its dot and name go muted and the detail reads "Wird nicht gelesen"

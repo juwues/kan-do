@@ -2,9 +2,12 @@
 @component NewCardFlow
 @kind block
 @category input
-@description Guided in-card adding of a task in Offen (#649) and, on the place "Alle", under "Alle Aufgaben" (#567, the task is made not planned, #367) and in "Für heute" (#941, `planned`: the task is planned): the add slot's box becomes a card that takes the title, stores the task when the title is confirmed (#758), then asks Thema and Aktivität (a combobox each), Timebox (pills) and Notiz one after another, each answer an edit of the stored task. No sheet, no route change.
-@usage Mounted by AddTaskSlot (Offen; on "Alle" the slot at the top of BoardNotPlanned) in place of the sheet; emits `saved` with the new task's id, or `cancel`
-@avoid Only in-card adding to Offen or "Alle Aufgaben"; add-and-start in Jetzt, editing and source fields use the sheet's TaskForm.
+@description Guided in-card adding of a task: the add slot's box becomes a card that takes the title, stores the task once the title is confirmed, then asks topic, activity, timebox and note in turn.
+@usage
+- Mounted by `AddTaskSlot` in place of the sheet (on "Offen"; on "Alle" the slot at the top of `BoardNotPlanned`; the "Für heute" slot plans the task); emits `saved` with the new task's id, or `cancel`
+- Each answer edits the stored task; no sheet, no route change
+@avoid
+- Only in-card adding to "Offen" or "Alle Aufgaben"; add-and-start in "Jetzt", editing and source fields use the sheet's `TaskForm`
 @responsibility
 - Toasts (#991): the phone's option drawer holds a `ToastLayer`, so the app's toaster renders inside it while it is open
 - Local state (title, topic, activity, timebox, notes, step) mirrors the stored task: it does not use `useTaskDraft`, which belongs to the sheet (draft card, spotlight, /tasks/add). The first title confirm creates the task through `useTaskSync().createTask` in the default source (`useAddTarget`; the check and Esc rest during the create, a create that lands after the card closed hides nothing, a refused create keeps the title step with the text); every later answer (a pick, a clear, the title confirmed again, the note on finish) is written at once through `useTaskSync().editTask` (#758). While the card asks, the board leaves the task's own card out (`setInCardTask`, `withoutInCardTask`), and the suggestions never learn from it. Steps follow that source's fields (`fieldsForSource`); a step with nothing to offer is skipped

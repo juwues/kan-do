@@ -1,13 +1,9 @@
 <!--
 @component SettingsPage
-@description "Einstellungen" (/settings, #394, #691): three groups behind a tab strip (`UTabs` `variant="link"`: an underline, lighter than the app bar's toggle, #308; rule candidate #318;
-sized up to read as the page's navigation, #333: `size="xl"`, which the theme draws with 16 px labels, 44 px high at every width and a 2 px indicator; the other tab strips keep `md`),
-one shown at a time, the active one in the URL as `?tab=board|sources|manage` (default board, unknown value = board):
-Board (the Fokus option and the working hours of the capacity divider, #306), Speicherorte (the former "Aufgaben-Quellen" page, #324: every source with its health, the default
-for new tasks, repair / configure / connect / disconnect) and System (hairline rows to Themen und Aktivitäten, Backup und
-App-Reset, and on desktop Updates and GitHub-Zugriff; below them a "Rechtliches" sheet with `LegalLinks` and the no-affiliation line for Notion and Todoist, #745).
-`/settings/sources` redirects here.
-@usage Board gear, command palette "Einstellungen", the sync popover's "Verbindung reparieren"
+@description "Einstellungen" (`/settings`): three tabs, one shown at a time (Board, Speicherorte, System), the active one in the URL as `?tab=board|sources|manage`. Speicherorte lists every source with its health and the default for new tasks.
+@usage
+- Board gear, command palette "Einstellungen"
+- The sync popover's "Verbindung reparieren"
 @responsibility
 - Board and System sheets carry a `SectionHeader` h2 ("Fokus und Arbeitszeit", "System"), like the Speicherorte sheet (#596); the tab strip keeps its normal padded tabs, so the first tab label sits 16 px inside the sheet edge by design (#596 item 10)
 - "Fokus": one switch row, "Jetzt-Karte im Fokus" (`settingsStore.focusEnabled`); takes effect on the board at once; on phone the 36×20 switch has a 44 px hit area (an invisible `::after`, kd#27)

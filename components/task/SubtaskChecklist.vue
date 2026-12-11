@@ -2,9 +2,15 @@
 @component SubtaskChecklist
 @kind compound
 @category input
-@description The checklist of a task's sub tasks (#940), the body of the task sheet's tab "Teilaufgaben": tick, rename, delete, reorder and add steps of one task.
-@usage <SubtaskChecklist :task-id="task.id" :can-complete="task.status !== TaskStatus.Done" @complete="changeStatus(TaskStatus.Done)" /> in TaskDetailContent's tab, only for a task whose source has sub tasks
-@avoid Not a list of tasks (the board) and not the note (TaskDetailNotes). The next step on a board card is TaskCardNextStep. A sub task is never a card.
+@description The checklist of a task's sub tasks: the body of the "Teilaufgaben" tab in the task sheet, where steps get ticked, renamed, deleted, reordered and added.
+@usage
+- `<SubtaskChecklist :task-id="task.id" :can-complete="task.status !== TaskStatus.Done" @complete="changeStatus(TaskStatus.Done)" />` in the TaskDetailContent tab
+- Only for a task whose source has sub tasks
+@avoid
+- Not a list of tasks (the board)
+- Not the note (TaskDetailNotes)
+- Not the next step on a board card (TaskCardNextStep)
+- A sub task is never a card
 @responsibility
 - Reads and writes through `useSubtasks` (every change goes through `useTaskSync.editSubtasks`); holds no list of its own
 - Empty (test round 1 of #948; #1130, user: diverged from EmptyState, which stays left-aligned on the page's reading axis): centred in the pane, the list icon (light, 24 px, `text-dimmed`) leading the sentence "Noch keine Teilaufgaben" (no full stop, the user's request), the subline centred under it, and below them the ways to start as soft neutral buttons, "Teilaufgabe hinzufügen" (opens the add field; the empty state steps aside while it is open) and, where "Unterteilen" is offered (`useSubtaskSuggestion`, #948 D2: Mac app, Apple Intelligence available), "Schritte vorschlagen": the same request as the carried-over question, loading on the button, the steps become rows and the first row's checkbox takes the focus; a failure toasts and gives the button its focus back. Neutral, not the primary: the sheet's green lamp stays with the task's own action

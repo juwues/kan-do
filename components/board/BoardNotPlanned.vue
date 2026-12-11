@@ -2,9 +2,13 @@
 @component BoardNotPlanned
 @kind block
 @category layout
-@description The "Alle Aufgaben" side of the place "Alle" (#354, epic #334): every task kan-do holds that is not on today's board, as cards under the column headline "Alle Aufgaben", each with the arrow that plans it for today
-@usage Rendered once by Board.vue as the first child of `.board`, left of Offen (desktop: two column tracks wide, the cards in two columns one `--task-list-gap` apart and centred in it, #373, #469; phone: a swipe page of its own left of Offen). `active` says whether the place "Alle" shows, `rendered` whether the cards are in the DOM (also while the board travels to Heute).
-@avoid Not a board column: no status, no sorting and no slot inside it (BoardColumn). Not for the trash or another static list of cards.
+@description The "Alle Aufgaben" side of the place "Alle": every task that is not on today's board, as cards under that headline, each with the arrow that plans it for today.
+@usage
+- Rendered once by `Board.vue` as the first child of `.board`, left of "Offen" (desktop two column tracks wide, phone a swipe page of its own)
+- `active` says whether the place "Alle" shows, `rendered` whether the cards are in the DOM (also while the board travels to "Heute")
+@avoid
+- Not a board column: no status, no sorting and no slot inside it (`BoardColumn`)
+- Not for the trash or another static list of cards
 @responsibility
 - Headline: BoardColumnHeader with the same 40 px row below it as every column, so the first card sits level with Offen's first. It reads "Alle Aufgaben" (#701; the app bar pill stays "Alle"), at the Display step on every width, as "Heute" heads Offen; the region's spoken name is the same key (`board.notPlanned.title`). It carries the round add button (#380; right beside the headline, 0.75 rem from it, on every width, #941: the button hangs out of the flow, so the headline stays centred; while the empty note offers "Aufgabe erstellen" the button fades out in place, 200 ms, #609): a task made on "Alle" is not planned and lands here, so the button sits where the task appears (#567: it opens the Heute flow, an AddTaskSlot `in-card` at the top of this list, which makes the task not planned; the empty note's "Aufgabe erstellen" opens the same card; the sheet under `/all/add` stays for the palette, nav and menu); Offen's ("Für heute") button on "Alle" makes a planned task in its own column (#941). The card is one card wide, centred above the panel and the cards (a place in the first grid cell would leave a gap beside it, and moving it between groups would lose the typed title), and the note gives way while it is open; the task is stored once its title is confirmed (#758) and shows as the card until it ends, a title not yet confirmed is lost when "Alle" is left
 - Cards: TaskCard as the board shows it (the source icon only on a board with two or more sources, #609: one rule for both columns); a click, a tap or Enter on the focused card opens its sheet under `/all/:id`, so closing returns to "Alle". No card menu. Each card is a BoardNotPlannedItem

@@ -7,8 +7,14 @@ export default {
   kind: 'compound',
   category: 'overlay',
   description: 'A panel that slides up from the bottom edge (a bottom sheet) on a phone.',
-  usage: 'Only through ResponsiveOverlay (below 768 px its bottom sheet); TopicEditorHost uses it on a phone and is an inline panel from 768 px. The theme sets scrim and z-index.',
-  avoid: 'Not a desktop dialog (UModal) and not a persistent side panel.',
+  usage: [
+    '- Only through ResponsiveOverlay (below 768 px its bottom sheet); TopicEditorHost uses it on a phone and is an inline panel from 768 px',
+    '- The theme sets scrim and z-index',
+  ].join('\n'),
+  avoid: [
+    '- Not a desktop dialog (UModal)',
+    '- Not a persistent side panel',
+  ].join('\n'),
   alternatives: ['ResponsiveOverlay', 'UModal', 'USlideover'],
   theme: 'drawer',
   stage: 'window',

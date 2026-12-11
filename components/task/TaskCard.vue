@@ -2,9 +2,12 @@
 @component TaskCard
 @kind compound
 @category display
-@description Displays and manages an individual task card on the kanban board
-@usage Used within BoardColumn to render task items with their properties and interactive elements
-@avoid The board card; static read-only copies (trash, day close, recap) use their own rows, drafts use TaskDraftCard.
+@description The board card of one task: the topic, the title, and a footer with source, timebox, carry-over dots and priority. A click or Enter opens the task sheet.
+@usage
+- Used within `BoardColumn` to render task items with their properties and interactive elements
+@avoid
+- Not a static read-only copy (trash, day close and recap have their own rows)
+- Not a draft (TaskDraftCard)
 @responsibility
 - Displays task information: the topic first, the title below it (#584), then the footer (source icon, timebox chip,
   carried-over dots, priority; #471). The activity is not on the card (#584): the sheet, the grouping and the statistics keep it.

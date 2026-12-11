@@ -2,9 +2,13 @@
 @component DayCloseSummary
 @kind component
 @category display
-@description Top of the day-close sheet (#237, #480): the progress text ("n von n geplanten Aufgaben erledigt", or "Alle Aufgaben erledigt" with a trophy when nothing is left open), or the one quiet line when nothing was done and nothing is planned.
-@usage <DayCloseSummary :done-count="done.length" :open-count="open.length" /> at the top of the sheet in DayCloseStage. Planned = done today + still open (Offen, Jetzt, Wartet).
-@avoid Not a chart (DayCloseTimebox, DayCloseTopics, StatsVerdict) and not a list of tasks; the date is the stage's subline, not part of this block.
+@description The top of the day-close sheet: the progress text ("n von n geplanten Aufgaben erledigt", or "Alle Aufgaben erledigt" when nothing is left open), or one quiet line when nothing was done or planned.
+@usage
+- `<DayCloseSummary :done-count="done.length" :open-count="open.length" />` at the top of the sheet in `DayCloseStage`
+- Planned = done today + still open ("Offen", "Jetzt", "Wartet")
+@avoid
+- Not a chart (`DayCloseTimebox`, `DayCloseTopics`, `StatsVerdict`) and not a list of tasks
+- The date is the stage's subline, not part of this block
 @responsibility
 - Headline from the two counts; nothing done and nothing open: the quiet "nothing done" line only, no numbers
 - The trophy is decoration (`aria-hidden`); the text carries the meaning

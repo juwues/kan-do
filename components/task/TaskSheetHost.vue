@@ -2,9 +2,13 @@
 @component TaskSheetHost
 @kind block
 @category overlay
-@description The one host of the task sheet: opens it while a nested route of the page is active and wires its close flow (kd#179)
-@usage Mount once in a page that has task child routes (`pages/tasks.vue` with `/tasks/:id` and `/tasks/add`, `pages/statistics.vue` with `/statistics/:id`) and put the page's `<NuxtPage />` in the default slot.
-@avoid Not a dialog host; other overlays use ResponsiveOverlay or AppDialog directly. The sheet itself is TaskSheet.
+@description The one host of the task sheet: opens it while a nested route of the page is active and wires its close flow.
+@usage
+- Mount once in a page with task child routes: `pages/tasks.vue` (`/tasks/:id`, `/tasks/add`) and `pages/statistics.vue` (`/statistics/:id`)
+- Put the `<NuxtPage />` of the page in the default slot
+@avoid
+- Not a dialog host: other overlays use ResponsiveOverlay or AppDialog directly
+- The sheet itself is TaskSheet
 @responsibility
 - Open while a nested route is active and the sheet is not dismissed; every close goes through `useTaskSheet` (the sheet animates out first, then the route returns to the host page)
 - Origin: the detail route's task id, so the desktop sheet grows from that task's card (TaskMorphShell, #468)

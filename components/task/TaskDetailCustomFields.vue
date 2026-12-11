@@ -2,9 +2,11 @@
 @component TaskDetailCustomFields
 @kind component
 @category input
-@description Custom (Notion) properties of a task as label/value rows of the task detail's property column, with inline editing
-@usage Used in TaskDetailContent under the standard properties, on the sheet and in the drawer (#1130: the tab "Eigenschaften" of #870 is gone; the strip and its popover of #705 are gone since #846)
-@avoid Only the Notion custom properties in the task detail; core properties use TaskPropertyRow.
+@description The Notion custom properties of a task as label and value rows in the property column of the task detail, with inline editing.
+@usage
+- Used in `TaskDetailContent` under the standard properties, on the sheet and in the drawer
+@avoid
+- Only the Notion custom properties (core properties use TaskPropertyRow)
 @responsibility
 - Renders every custom property type (text, number, url, email, phone, checkbox, select, multi-select, date)
 - The rows use the standard properties' grid (`.task-detail-grid--single`, task-detail.css): one column on the sheet's property column and in the drawer, the label left of the value (#1130)

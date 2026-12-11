@@ -2,9 +2,11 @@
 @component BoardColumnHeader
 @kind component
 @category display
-@description Header component for kanban board columns
-@usage Used at the top of each BoardColumn to display status title and visual indicators
-@avoid Not a page header (PageHeader) and not the header of an expanded stack (TaskStackHeader).
+@description The header of a kanban column: the status title with its visual state, and the round add button where a column has one.
+@usage Used at the top of each `BoardColumn` to show the status title and its indicators
+@avoid
+- Not a page header (`PageHeader`)
+- Not the header of an expanded stack (`TaskStackHeader`)
 @responsibility
 - Displays column title with appropriate styling
 - Shows the title as plain text in every column, Erledigt included (#273: its check icon is gone; the done cards keep their corner check)

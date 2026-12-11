@@ -2,23 +2,19 @@
 @component TaskCardContextMenu
 @kind component
 @category overlay
-@description Wraps TaskCard with a context menu for quick task actions.
-  On desktop: right-click opens the menu via the native contextmenu event.
-  On touch (phone width, tablets): the card's corner menu button (#296, rendered by TaskCard from the opener this
-  component provides) opens it anchored at the button; a press-and-hold opens nothing, it belongs to the drag, and
-  the touch contextmenu event (Android fires one after a hold) is swallowed.
-  Keyboard: the ContextMenu key or Shift+F10 on the focused card (its `.task-wrapper`, or `.not-planned__card` under
-  "Alle Aufgaben", a parent of this component) opens the menu at the card; on close focus returns to the card (kd#23), or to the button when it opened the menu.
-  An item that takes the card out of its list ("Für heute einplanen", "Nicht für heute planen", #1129: the arrows that
-  did it by keyboard are gone) hands a keyboard user's focus to the next card, else the one before it; the last card of
-  "Alle Aufgaben" hands it to "Aufgabe erstellen" (#658).
-  If a drag starts while the menu is open it is closed immediately.
-@usage Used in BoardColumn to provide the right-click / corner-button menu on task cards, and around the cards under "Alle Aufgaben" (BoardNotPlannedItem, #1129) without the corner button (`cornerButton` false: the pick arrow holds that corner)
-@avoid Only wraps TaskCard for the right-click / corner-button menu; not for stack headers or other rows.
+@description Wraps TaskCard with the context menu for quick task actions: right-click on desktop, the corner button on touch and phone width, and the ContextMenu key or Shift+F10 on the keyboard.
+@usage
+- Used in `BoardColumn` for the right-click and corner-button menu on task cards
+- Around the cards under "Alle Aufgaben" (`BoardNotPlannedItem`) with `cornerButton` false, since the pick arrow holds that corner
+@avoid
+- Only wraps TaskCard for the right-click and corner-button menu
+- Not for stack headers or other rows
 @responsibility
 - Provides context menu with task actions (status, timebox, delete, etc.)
 - Handles custom timebox modal
 - Delegates task operations to composables
+- Touch: a press-and-hold opens nothing (it belongs to the drag); a drag that starts while the menu is open closes it at once
+- Keyboard: focus returns to the card, or to the corner button when it opened the menu; an item that takes the card out of its list hands focus to the next card, else the one before it, and the last card of "Alle Aufgaben" hands it to "Aufgabe erstellen"
 -->
 <template>
   <UContextMenu

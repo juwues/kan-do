@@ -1,7 +1,8 @@
 <!--
 @component UiCatalogDocText
-@description The text of a doc-block tag on `/ui` (#1188): `@usage` or `@avoid` as paragraphs and bullet lists, text between backticks as inline code.
-@usage <UiCatalogDocText :text="row.usage" /> in the Usage part of `ComponentCard.vue`
+@description The text of a doc-block tag on `/ui`: `@usage` or `@avoid` as paragraphs and bullet lists, text between backticks as inline code.
+@usage
+- `<UiCatalogDocText :text="row.usage" />` in the Usage part of `ComponentCard.vue`
 @responsibility
 - Render the format of `scripts/doc-text.mjs` (`docTextBlocks`, `codeRuns`), the one the rule `.claude/rules/ui-patterns.md` "Doc block" documents; never parse it a second way
 - Inline code is monospace on the canvas fill (`--fill-on-canvas`, one step darker than the paper it sits on), so code reads as code and prose stays sans; it breaks at a space first and inside a word only when a line cannot hold it (`wrap-anywhere`), so a long tag never widens the page

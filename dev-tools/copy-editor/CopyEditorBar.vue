@@ -1,8 +1,7 @@
 <!--
 @component CopyEditorBar
-@description The mode bar of the live copy editor (#59, dev only): status line, Copy (⌥K), the Publish entry with the
-number of collected edits, and Leave (Esc). Bottom centre on desktop; wraps at 390px.
-@usage Rendered by CopyEditorHost while text selection mode is on.
+@description The mode bar of the live copy editor (dev only): the mode status, Copy (⌥K), Publish with the number of collected edits, and Leave (Esc).
+@usage Rendered by `CopyEditorHost` while text selection mode is on.
 @responsibility Show the mode and its three actions. No state of its own: the host passes the handlers.
 -->
 <template>

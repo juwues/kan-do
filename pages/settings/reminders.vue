@@ -1,7 +1,9 @@
 <!--
 @component RemindersSettingsPage
-@description "Erinnerungen-Einstellungen" (/settings/reminders, #552, epic #481 slice 3): what the setup asked, changeable any time: the answer per list (Listen), how the date decides the day (Heute) and the permission (Zugriff). Not connected yet (the sources tab's "Verbinden"): the same three-step setup as the welcome flow, in place.
-@usage The "…" menu of the Erinnerungen row (sources tab), its "Verbindung reparieren", and "Verbinden" on the not-yet-connected row
+@description Reminders settings (`/settings/reminders`, Mac app only): the answer per list ("Listen"), how the date decides the day ("Heute") and the permission ("Zugriff"). Not connected yet, it runs the same three-step setup as the welcome flow.
+@usage
+- The "…" menu of the Erinnerungen row on the sources tab, and its "Verbindung reparieren"
+- "Verbinden" on the not-yet-connected row
 @responsibility
 - Mac app only: on the web the route redirects to the sources tab (`/settings?tab=sources`); the sub-page layout leads back to that tab
 - Connected: one `PageSheet` with three sections (hairlines, `SectionHeader` h2): Listen (`RemindersListChoices`, the live lists of Reminders with the role from `remindersConfig`), Heute (`RemindersTodayRules`) and Zugriff (the permission as macOS holds it now, "Systemeinstellungen öffnen", "Trennen")

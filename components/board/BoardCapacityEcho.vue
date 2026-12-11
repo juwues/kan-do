@@ -2,9 +2,13 @@
 @component BoardCapacityEcho
 @kind component
 @category display
-@description The echo of Offen's "Kapazität" line on the place "Alle" (#354, #334 D6): the same wavy line and label with one muted sentence, shown while the real line (BoardCapacityDivider) is out of view: at the foot of Offen when the line lies below the window, at its top (under the app bar, caret turned up, #573 case 2) when it lies above. A click shows the real line.
-@usage Inside BoardCapacityDock only (desktop; `placement` bottom = the foot of Offen, top = under the app bar): shown while the day is full and the real line is outside the window on that side.
-@avoid Not the line itself (BoardCapacityDivider, in the Offen list) and not an alert or a limit: it informs, nothing is blocked, no numbers of time and no room-left counter. Never on Heute, never over "Alle Aufgaben" and not on a phone (#566).
+@description The echo of Offen's "Kapazität" line on "Alle": the same wavy line and label with one muted sentence, shown while the real line is out of view. A click brings the real line into view.
+@usage
+- Inside `BoardCapacityDock` only (desktop): `placement` "bottom" is the foot of Offen, "top" is under the app bar
+- Shown while the day is full and the real line is outside the window on that side
+@avoid
+- Not the line itself (`BoardCapacityDivider`, in the Offen list) and not an alert or a limit: it informs, nothing is blocked, no numbers of time and no room-left counter
+- Never on "Heute", never over "Alle Aufgaben" and not on a phone
 @responsibility
 - Reads the Offen column's own line (`useOpenCapacityLine`), so it follows the topic focus, the sorting and the stacks; it never calculates
 - Sentence: "Damit ist dein Tag vermutlich voll." while nothing lies under the line, else how many tasks do

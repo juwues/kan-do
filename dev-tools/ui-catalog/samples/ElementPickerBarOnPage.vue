@@ -1,7 +1,9 @@
 <!--
 @component UiCatalogElementPickerBarOnPage
-@description Stand-in of ElementPickerBar on `/ui` (#1165): the picker's hint bar and outline over the skeleton page of a window stage, from a picker fixture, with the first skeleton card as the candidate (or none).
-@usage Named as `sample: 'ElementPickerBarOnPage'` by the ElementPickerBar entry; the examples' `candidate` prop picks the state
+@description Stand-in of ElementPickerBar on `/ui`: the picker's hint bar and outline over the skeleton page of a window stage, with the first skeleton card as the candidate (or none).
+@usage
+- Named as `sample: 'ElementPickerBarOnPage'` by the ElementPickerBar entry
+- The examples' `candidate` prop picks the state
 @responsibility
 - Provide the picker fixture (`elementPickerFixture.ts`) to the real ElementPickerBar below it: the app's picker is never read, no listener reaches the page
 - The candidate's box is the skeleton card of its own stage (`data-kd-stage-candidate`) in the stage's coordinates, read on every frame the bar polls, so the outline follows a resized stage and the 390 px choice

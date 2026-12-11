@@ -2,9 +2,14 @@
 @component NotionSubItemsQuestion
 @kind component
 @category feedback
-@description The question in the "Teilaufgaben" tab of a Notion parent task while the connection's sub-item choice is open (#949): whether Notion's sub-items become sub tasks, with every card that would leave the board named, then the parent's sub-items read-only with where each stands today.
-@usage <NotionSubItemsQuestion :task="task" @answered="(yes) => …" /> in TaskDetailContent's "Teilaufgaben" tab, instead of the checklist, while `useNotionSubItems().asksOn(task)` holds
-@avoid Not the checklist (SubtaskChecklist: ticks and edits rows) and never a modal: the question is asked in place (DESIGN.md "Ask in place"). Not the settings field (PropertyMapper's "Teilaufgaben"), which changes the answer later.
+@description The question in the "Teilaufgaben" tab of a Notion parent task while the sub-item choice is open: whether Notion sub-items become sub tasks, naming every card that would leave the board.
+@usage
+- `<NotionSubItemsQuestion :task="task" @answered="(yes) => …" />` in the "Teilaufgaben" tab of TaskDetailContent
+- Shown instead of the checklist while `useNotionSubItems().asksOn(task)` holds
+@avoid
+- Not the checklist (SubtaskChecklist: ticks and edits rows)
+- Never a modal: the question is asked in place (DESIGN.md "Ask in place")
+- Not the settings field (PropertyMapper "Teilaufgaben"), which changes the answer later
 @responsibility
 - Question block at the top of the tab (muted background, rounded, as the carry-over and all-done questions): title, text (what changes, for every task of the database), the cards that leave (one row each: title and column, also cards of other parents; only when there is one), the Jetzt line when a Jetzt card leaves, the Notion line, then the two answers ("Als Teilaufgaben zeigen" primary first; they wrap at 390)
 - The list of leaving cards follows the board live (a moved card or a new day updates it before the answer)

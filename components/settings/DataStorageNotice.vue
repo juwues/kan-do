@@ -2,13 +2,13 @@
 @component DataStorageNotice
 @kind component
 @category feedback
-@description Persistent single-line notice for the desktop data file (#222, ADR 008; #224, ADR 011). Shown
-for every state other than `ok`, for cloud-sync conflict copies and, last, for a data file iCloud has not
-uploaded (#271); it disappears on its own when the state is healthy again. Not a toast: it stays until the problem is gone,
-except the cloud notice, which "Ausblenden" hides for the rest of the app session (#289, memory only). Also hosts the conflict modal and opens it
-once when a conflict appears.
-@usage <DataStorageNotice /> above the board in pages/tasks.vue, <DataStorageNotice :show-details="false" /> on /settings/data
-@avoid A persistent notice for the data file; transient results use a toast, a source's sync problem uses the sync popover.
+@description Persistent notice for the desktop data file, shown for every state other than `ok` and for sync conflict copies. It stays until the problem is gone and disappears on its own when the state is healthy; only the cloud notice can be hidden, for the app session.
+@usage
+- `<DataStorageNotice />` above the board in `pages/tasks.vue`
+- `<DataStorageNotice :show-details="false" />` on `/settings/data`
+@avoid
+- Not for transient results: those use a toast
+- Not for a source's sync problem: that uses the sync popover
 @responsibility
 - Warning colour for read-only, missing-file, conflict and conflict copies (needs attention); neutral colour
   for a late iCloud upload in any state (uploading, pending, error: one copy, the data is safe locally); error colour for write-failed and an unavailable folder
@@ -16,6 +16,7 @@ once when a conflict appears.
 - The cloud notice is held back (or kept) while a board drag runs, so it never shifts the board under a dragged card
 - "Details" link to /settings/data (hidden on that page); "Ausblenden" on the cloud notice only; "Lösen" for a conflict; "Erneut versuchen" for an
   unavailable folder
+- Hosts `DataConflictModal` and opens it once when a conflict appears
 -->
 <template>
   <UAlert

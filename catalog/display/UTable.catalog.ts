@@ -5,9 +5,15 @@ export default {
   source: 'nuxt-ui',
   kind: 'compound',
   category: 'display',
-  description: 'A data table with sortable columns, an empty text and a loading state, built on TanStack Table.',
-  usage: 'Tabular records with several comparable columns (the completed-tasks table of the Statistik page, TasksTable). Pass `data` and `columns`.',
-  avoid: 'Not for a list of one-line rows with actions (ListRow) and not for layout.',
+  description: 'A data table for records with several comparable columns.',
+  usage: [
+    '- Tabular records with several comparable columns (the completed-tasks table of the Statistik page, TasksTable)',
+    '- Pass `data` and `columns`',
+  ].join('\n'),
+  avoid: [
+    '- Not for a list of one-line rows with actions (ListRow)',
+    '- Not for layout',
+  ].join('\n'),
   alternatives: ['TasksTable', 'ListRow'],
   theme: 'table',
   variants: [

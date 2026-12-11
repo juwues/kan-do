@@ -2,9 +2,14 @@
 @component ListRow
 @kind compound
 @category display
-@description One hairline-divided list row (#76, kd#180): content on the left, trailing actions on the right (the slot's own flex children), no card. One density (cozy, 44 px at least) and one hover (a muted tint). The static row holds whatever the slot gives it; the `action` row is one full-width button (open, expand) with the focus ring and a 44 px target.
-@usage <ul class="divide-y divide-default"><ListRow>…the row's own flex children, trailing buttons last…</ListRow></ul> inside a PageSheet; `action` with `@click` for a row that opens something; `to="/settings/github"` for a row that is a link to a page (the settings sub-pages, kd#179); `#after` holds what unfolds below an action row.
-@avoid Not a card (TaskCard, UCard) and not a table row (UTable); a row that is only text with no trailing part is a plain `<li>`.
+@description One hairline-divided list row: content on the left, trailing actions on the right, no card. A row that opens something is one full-width button.
+@usage
+- `<ul class="divide-y divide-default"><ListRow>…the row's own flex children, trailing buttons last…</ListRow></ul>` inside a PageSheet
+- `action` with `@click` for a row that opens something; `to="/settings/github"` for a row that is a link to a page
+- `#after` holds what unfolds below an action row
+@avoid
+- Not a card (`TaskCard`, `UCard`) and not a table row (`UTable`)
+- A row that is only text with no trailing part is a plain `<li>`
 @responsibility
 - Render the `<li>`; the surrounding `<ul class="divide-y divide-default">` draws the hairlines
 - `to`: the row is one `NuxtLink` (it wins over `action`: no button, `expanded`, `label`, `#after` or `focus()`; `min-h-11 py-2`, focus ring), laid out `-mx-2 px-2` so its icon lines up with the rows of the list above (#683) and the tint has room around the text, `@click` is re-emitted so a host (a dialog) can close itself while the link navigates; `buttonTestid` names the link

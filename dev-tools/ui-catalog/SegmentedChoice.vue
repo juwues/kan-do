@@ -1,7 +1,8 @@
 <!--
 @component UiCatalogSegmentedChoice
-@description One labelled group of toggle buttons for the `/ui` Components part (#66): the variant, state, viewport and language switchers.
-@usage <UiCatalogSegmentedChoice v-model="state" label="State" :options="[{ value: '', label: 'All' }, { value: 'disabled', label: 'disabled' }]" />
+@description One labelled group of toggle buttons on the `/ui` Components part: the variant, state, viewport and language switchers.
+@usage
+- `<UiCatalogSegmentedChoice v-model="state" label="State" :options="[{ value: '', label: 'All' }, { value: 'disabled', label: 'disabled' }]" />`
 @responsibility
 - A fieldset with a legend; each option is a native button with `aria-pressed`, so it works from the keyboard and reads right in a screen reader
 - Single choice; the options decide what an empty value means (the callers use `''` for "All")

@@ -2,9 +2,14 @@
 @component TaskPropertySelect
 @kind component
 @category input
-@description Select for a property row's value that opens a list (status, priority, topic, activity, select fields): a soft-filled field with a chevron (#114)
-@usage Value slot of TaskPropertyRow in the detail and add views; `plain` only for a quiet footer line outside a row (AddTargetSwitch)
-@avoid Only a value picker inside a TaskPropertyRow; topic and activity use TopicPropertyPicker; a free value (timebox, text) is an InlineEditable, not a select.
+@description The select for a property row value: a list opened from a soft-filled field with a chevron, for status, priority, topic, activity and select fields.
+@usage
+- Value slot of `TaskPropertyRow` in the detail and add views
+- `plain` only for a quiet footer line outside a row (`AddTargetSwitch`)
+@avoid
+- Only a value picker inside a TaskPropertyRow
+- Topic and activity use TopicPropertyPicker
+- A free value (timebox, text) is an InlineEditable, not a select
 @responsibility
 - Soft select trigger (USelectMenu `soft` variant from app.config.ts: muted fill, chevron, 36px, 44px on a phone), named "<label>: <value>"; `plain` keeps the old text trigger (`property` variant: body text, dotted rule on hover)
 - Optional `value-leading` slot: a value icon (the topic mark) sits inside the select, before the value

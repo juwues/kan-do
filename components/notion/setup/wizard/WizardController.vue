@@ -3,8 +3,12 @@
 @kind compound
 @category input
 @description Controller component for the Notion setup wizard
-@usage Hosted by NotionSetupFlow (the welcome page and the stage of /settings/notion, #652); never in a dialog
-@avoid Only drives the Notion setup steps; other flows (LocalSetupFlow) have their own sequence.
+@usage
+- Hosted by `NotionSetupFlow`: on the welcome page and on the stage of `/settings/notion`
+- Never in a dialog
+@avoid
+- Only drives the Notion setup steps
+- Not for other flows: `LocalSetupFlow` has its own sequence
 @responsibility
 - Manages navigation between wizard steps
 - Handles database selection and property mapping

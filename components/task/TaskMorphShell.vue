@@ -2,9 +2,13 @@
 @component TaskMorphShell
 @kind block
 @category overlay
-@description The desktop shell of the task sheet (#468, #870): a sheet of one fixed, card-shaped frame that grows out of the card the user opened, the card's face scaling along with it, and folds back into it on close
-@usage Rendered by TaskSheet on the detail route (/tasks/:id, /statistics/:id) at 768 px and up, with the route's task id as `originId`. The add route and the phone drawer stay on ResponsiveOverlay.
-@avoid Not a generic dialog; other overlays use ResponsiveOverlay or AppDialog. It hosts the task detail only: the layout inside is TaskDetailContent's.
+@description The desktop shell of the task sheet: a fixed, card-shaped frame that grows out of the card opened, carries that card face along, and folds back into it on close.
+@usage
+- Rendered by `TaskSheet` on the detail route (`/tasks/:id`, `/statistics/:id`) at 768 px and up, with the task id of the route as `originId`
+- The add route and the phone drawer stay on `ResponsiveOverlay`
+@avoid
+- Not a generic dialog: other overlays use ResponsiveOverlay or AppDialog
+- Not the layout inside it (TaskDetailContent)
 @responsibility
 - Dialog behaviour from reka's DialogRoot/DialogContent: focus trap and return, Escape, an outside press; the dismiss hooks come in through `contentProps` (TaskSheet owns them) and every close is requested through `update:open`
 - Placement (`utils/sheetPlacement.ts`): 720 px wide (the window minus 32 px when narrower), centred on the origin card's centre, 16 px from the left, right and bottom window edge and below the app bar (#518: its top is at least the bottom of `[data-app-nav]`, 56 px, measured at each placement, so the centred group of wordmark, pill and ⋯ stays whole above the sheet at every card; no bar on the page, 16 px); one fixed frame (#870, user, 2026-11-26: only a fixed frame gives a controlled height; it brings back the frame of #705 in the card's shape and reverses the content height and the guided growth of #846): its height follows the width and the window, never the content (`sheetHeight`: the card's own ratio `--task-card-height` / `--task-card-width` of the width (#1016), 388 px at 720, at most the window height minus that top minus 16 px), so every task and every tab opens the same shape; the open tab scrolls inside (TaskDetailContent), and a long note, many extra properties or an open topic editor never change the sheet's size or place. Placement is on whole pixels. The shell keeps it inside the window when the window shrinks

@@ -2,8 +2,8 @@
 @component TaskTimeboxNudge
 @kind component
 @category action
-@description In-card micro dialog (#389) that offers a timebox when a card without one lands in Jetzt
-@usage Inside TaskCard (the Jetzt card only); the board store's `timeboxNudgeTaskId` decides which card shows it
+@description The in-card question that offers a timebox when a card without one moves into "Jetzt": one-click presets or a minutes field, dismissed after a short countdown.
+@usage Inside `TaskCard`, on the Jetzt card only; the board store's `timeboxNudgeTaskId` decides which card shows it
 @avoid Only the micro dialog of the Jetzt card without a timebox; other prompts are not cards.
 @responsibility
 - Non-modal layer over the card face: no focus move, no trap; only its controls take pointer events, so the

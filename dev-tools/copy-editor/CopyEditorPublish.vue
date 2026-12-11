@@ -1,11 +1,8 @@
 <!--
 @component CopyEditorPublish
-@description The Publish review of the live copy editor (#59, dev only): every collected edit with before and after
-in both languages, the agent drafts marked, then two explicit steps: translate the agent languages, publish. Publish
-(#340) lands the change on main with its tests; the running stage is shown while it works (minutes). Loading (translation or
-publish running, with the stage), error (kept edits, step named), done on main (commit) and done on a `copy/...` PR (the
-failed step named) states are shown here.
-@usage Right pane of CopyEditorDialog in its "publish" view.
+@description The Publish review of the live copy editor: each collected edit with its before and after in both languages, agent drafts marked, then two explicit steps: translate the agent languages, then publish. Publish lands the change on main with its tests.
+@usage
+- Right pane of `CopyEditorDialog` in its "publish" view
 @responsibility Present edits and drive `publish.ts`. Never pushes before the drafts have been shown.
 -->
 <template>

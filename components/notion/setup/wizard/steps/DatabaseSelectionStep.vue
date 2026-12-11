@@ -4,7 +4,8 @@
 @category input
 @description Step for selecting a Notion database during setup
 @usage Used in the Notion setup wizard
-@avoid Only a step of the Notion setup wizard.
+@avoid
+- Only a step of the Notion setup wizard, on the setup page and in its dialog
 @responsibility
 - Displays available Notion databases for selection
 - Manages the selected database state

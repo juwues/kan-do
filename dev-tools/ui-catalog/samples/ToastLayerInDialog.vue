@@ -1,7 +1,9 @@
 <!--
 @component UiCatalogToastLayerInDialog
-@description The `/ui` stand-in of ToastLayer (#1164): an open AppDialog (whose body holds the real ToastLayer) with one fixture toast rendered into that layer, as the app's toaster renders a toast over an open dialog (#991).
-@usage The entry `catalog/overlay/ToastLayer.catalog.ts` names it (`sample: 'ToastLayerInDialog'`); the stage passes `open`, the entry the dialog's title, description, body and footer, and `toast` (title, description, action label, colour, icon)
+@description The `/ui` stand-in of ToastLayer: an open AppDialog, whose body holds the real ToastLayer, with one fixture toast rendered into that layer, as the app's toaster shows a toast over an open dialog.
+@usage
+- Named by the entry `catalog/overlay/ToastLayer.catalog.ts` (`sample: 'ToastLayerInDialog'`)
+- The stage passes `open`; the entry passes the dialog's title, description, body and footer, and `toast` (title, description, action label, colour, icon)
 @responsibility
 - Render the real AppDialog with the attributes and slots it is given; its ToastLayer is the place the toast lands in
 - Render the toast with a toast provider of its own (reka `ToastProvider`, Nuxt UI `UToast`), never through the app's toaster: `useToast` is the app's one list (`useState('toasts')`), so a second `UToaster` would show and remove the app's toasts, and a toast added there would reach the real toaster. The stage takes the layer off the app's layer stack as soon as it registers, so the app's toaster never moves here

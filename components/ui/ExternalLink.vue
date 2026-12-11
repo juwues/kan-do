@@ -2,17 +2,18 @@
 @component ExternalLink
 @kind primitive
 @category action
-@description Link to an external page. In the desktop app it opens in the system browser through
-tauri-plugin-opener (narrow URL permission in src-tauri/capabilities); on web it is a plain
-`<a target="_blank">`.
-@usage <ExternalLink href="https://www.notion.so/my-integrations">Manage token</ExternalLink>
-@avoid Only for pages outside the app (opens the system browser on desktop); in-app links use NuxtLink.
+@description Link to an external page. In the desktop app it opens in the system browser; on web it is a plain new-tab link.
+@usage
+- `<ExternalLink href="https://www.notion.so/my-integrations">Manage token</ExternalLink>`
+@avoid Only for pages outside the app; in-app links use `NuxtLink`.
 @responsibility
 - Keep the href real so middle-click, copy-link and screen readers behave on web
 - `standalone` (a help line that is only the link): on a phone a 44 px high row (DESIGN.md "Space, size and shape", #592). A link inside a sentence stays inline text: WCAG 2.5.8 exempts it, and padding around an inline box cannot reach 44 px under a field above it (measured, #592)
 - Hand the URL to the opener plugin on desktop instead of navigating the webview
 - Report an opener failure through useErrorHandler (context `external_link`), never swallow it
 - Open outside or inside (moved from DESIGN.md, D1 on kd#68): `ICONS.external` means "opens outside the app" and is bound to this component; opening details inside the app uses `ICONS.openDetail`. Named exceptions that carry the icon without `ExternalLink`: the feedback dialog's own buttons (`FeedbackDialog.vue`, `useFeedback` `openExternal`), toast actions and the task sheet menu's "open in source" (through `utils/openExternal.ts`)
+- `ICONS.external` (opens outside the app) is bound to this component; opening details inside the app uses `ICONS.openDetail`
+- Named exceptions carry the external icon without this component: the feedback dialog's buttons (`FeedbackDialog.vue`), toast actions and the task sheet menu's "open in source" (through `utils/openExternal.ts`)
 -->
 <template>
   <a

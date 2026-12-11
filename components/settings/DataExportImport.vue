@@ -2,12 +2,11 @@
 @component DataExportImport
 @kind block
 @category action
-@description The "Daten exportieren / importieren" section of /settings/data (#224, ADR 011): a plain JSON file,
-independent of the data folder and without any credentials. Export writes through the native save dialog
-(web, #238: a browser download); import validates the picked file first and then asks the page to confirm
-(same modal as a restore; web: file chooser).
-@usage <DataExportImport @import="onImport" />
-@avoid Only the export/import section of /settings/data.
+@description The "Daten exportieren / importieren" section of `/settings/data`: a plain JSON file, independent of the data folder and without credentials. Import validates the file before the page asks for confirmation.
+@usage
+- `<DataExportImport @import="onImport" />` on `/settings/data`
+@avoid
+- Only the export/import section of `/settings/data`
 @responsibility
 - Web: the sentence about this browser's tokens shows only while a source is connected (#763)
 - "Exportieren…": save dialog, then the current state; cancel changes nothing

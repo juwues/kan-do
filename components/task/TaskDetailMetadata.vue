@@ -2,9 +2,12 @@
 @component TaskDetailMetadata
 @kind component
 @category display
-@description The footer line of the task detail: where the task lives (source icon and name) and when it was created, the planned-days line with its dots (#1130) and the ad-hoc badge for ad-hoc work (#886)
-@usage <TaskDetailMetadata :source="'Notion'" icon="i-kdsource-notion" created-at="25.11.2026" /> as the last line of TaskDetailContent, on the sheet and in the drawer
-@avoid Only the task detail's footer line. Not a place for controls or actions (those are rows of the grid or entries of TaskSheetMenu), and never an expandable block (#846).
+@description The footer line of the task detail: where the task lives (source icon and name), when it was created, the planned-days line with its dots, and the ad-hoc badge for ad-hoc work.
+@usage
+- `<TaskDetailMetadata :source="'Notion'" icon="i-kdsource-notion" created-at="25.11.2026" />` as the last line of TaskDetailContent, on the sheet and in the drawer
+@avoid
+- Not a place for controls or actions (rows of the grid, or entries of TaskSheetMenu)
+- Never an expandable block
 @responsibility
 - One quiet line (`text-xs text-muted`) that is always there (#846, user: no expandable block, which reverses the collapsible Metadaten of #244 and #594): the source with its icon, then the creation date as a date without the time of day, then "An {n} Tagen eingeplant" with its TaskCarryOverDots from day 2 on (#1130, user: it moved here from under the title; `carry-over-line`, the same words as the card dots' name), then the ad-hoc badge when the task is ad-hoc work (#886: here and not under the title, which keeps the title block short; it wraps with the line on a narrow drawer)
 - Each fact is its own element, no separator character (#594); the line wraps on a narrow drawer

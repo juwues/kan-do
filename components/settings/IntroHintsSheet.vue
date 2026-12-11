@@ -2,9 +2,14 @@
 @component IntroHintsSheet
 @kind component
 @category display
-@description The sheet "Kurz erklärt" on the Board tab of Einstellungen (#804): the row "Hinweise zum Einstieg" that turns the intro hints off or starts them again, and below it the short help that lists the intro texts. Always readable, hints on or off.
-@usage <IntroHintsSheet /> once, in the Board tab of pages/settings/index.vue, under the "Fokus und Arbeitszeit" sheet. It reads and writes the intro hints through `useIntroHintsSwitch`; no props.
-@avoid Not a switch row (SettingSwitchRow): the row has two actions, "Ausschalten" and "Erneut zeigen", and the button names the one that applies. Not the hints themselves (IntroHintOverlay on the board). Not a general help or FAQ page.
+@description The "Kurz erklärt" sheet on the Board tab of Einstellungen: a row that turns the intro hints off or starts them again, and below it the short help that lists the intro texts. The help is readable whether the hints are on or off.
+@usage
+- `<IntroHintsSheet />` once, in the Board tab of `pages/settings/index.vue`, under the "Fokus und Arbeitszeit" sheet
+- Reads and writes the intro hints through `useIntroHintsSwitch`; no props
+@avoid
+- Not for a switch row (`SettingSwitchRow`): the row has two actions, "Ausschalten" and "Erneut zeigen"
+- Not for the hints themselves (`IntroHintOverlay` on the board)
+- Not a general help or FAQ page
 @responsibility
 - The row: label "Hinweise zum Einstieg" and one help line on the left, the button on the right ("Ausschalten" while the hints run, "Erneut zeigen" otherwise, also for an install from before the hints, which has no record); phone: the button full width under the text, 44 px high. The button is described by the label and the help line (`aria-describedby`). Pattern: aligned with the Fokus switch row (label, help, control on the right; a button, since it has two actions)
 - "Ausschalten" confirms with the toast of `useIntroHintsSwitch` (the same path as the link on a hint); "Erneut zeigen" starts all hints again from the first, with no toast: the hint itself is the confirmation

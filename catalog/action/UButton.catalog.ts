@@ -12,7 +12,7 @@ export default {
   source: 'nuxt-ui',
   kind: 'primitive',
   category: 'action',
-  description: 'The one button of the app: solid, soft, ghost and link looks in the semantic colour roles, at one height (36 px, 48 px on a phone).',
+  description: 'The one button of the app, for every action that is not a navigation.',
   usage: [
     '- Every action that is not a navigation; a text-style action inside a quiet surface is `ghost` neutral, a button that reads as a link `link`',
     '- Back and forward steps are a ghost neutral square button with `ICONS.back` / `ICONS.forward` and an `aria-label` (never a raw `<button>`)',

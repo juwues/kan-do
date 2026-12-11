@@ -6,9 +6,15 @@ export default {
   source: 'nuxt-ui',
   kind: 'primitive',
   category: 'input',
-  description: 'An on/off switch with an optional label and description; the app theme gives the off state a border and a muted thumb so it reads as off.',
-  usage: 'A setting that takes effect at once (stack cards, a recap preference). `color="neutral"`, the default size; label it with `label` or `aria-label`.',
-  avoid: 'Not for a choice confirmed by a save button (UCheckbox) and not for exclusive options (URadioGroup).',
+  description: 'An on/off switch for a setting that takes effect at once.',
+  usage: [
+    '- A setting that takes effect at once (stack cards, a recap preference)',
+    '- `color="neutral"`, the default size; label it with `label` or `aria-label`',
+  ].join('\n'),
+  avoid: [
+    '- Not for a choice confirmed by a save button (UCheckbox)',
+    '- Not for exclusive options (URadioGroup)',
+  ].join('\n'),
   alternatives: ['UCheckbox', 'URadioGroup'],
   theme: 'switch',
   matrix: {

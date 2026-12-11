@@ -1,10 +1,9 @@
 <!--
 @component CopyEditorEditor
-@description The editor pane of the live copy editor (#59, dev only): the designer writes one language (DE or EN),
-the other is translated by the agent at Publish or written by hand. Shows what blocks a save (decided terms,
-placeholder mismatch) and what only warns (proposed terms).
-@usage Right pane of CopyEditorDialog for one i18n key.
+@description The editor pane of the live copy editor (dev only): one language written by the designer, the other translated at Publish or written by hand.
+@usage Right pane of `CopyEditorDialog` for one i18n key.
 @responsibility Local form state for one key; saving and reverting go through `edits.ts`. No network.
+- Blocks a save on decided terms and a placeholder mismatch; only warns on proposed terms
 -->
 <template>
   <form class="flex flex-col gap-3 p-4" data-testid="copy-editor-form" @submit.prevent="save">

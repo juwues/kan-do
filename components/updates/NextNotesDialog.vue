@@ -2,10 +2,11 @@
 @component NextNotesDialog
 @kind block
 @category overlay
-@description "Neu in diesem Build" in Kan-do Next (#1037): the sprint PRs a test build contains, the ones not shown before
-first. Aligned with WhatsNewDialog (one calm dialog, sections with a sub heading, a single "Schließen").
-@usage <NextNotesDialog /> once in AppShell, Kan-do Next only; open it with useNextNotes() (the start toast's button, the palette row)
-@avoid Only the Kan-do Next test build; the production app's release highlights are WhatsNewDialog.
+@description The "Neu in diesem Build" dialog of Kan-do Next: the sprint PRs in a test build, with the ones not shown before listed first.
+@usage
+- `<NextNotesDialog />` once in `AppShell`, Kan-do Next only
+- Open it with `useNextNotes()` (the start toast's button, the palette row)
+@avoid Only the Kan-do Next test build; the production app's release highlights are `WhatsNewDialog`.
 @responsibility
 - Description: build number and build date; sections "Neu seit dem letzten Mal" and "Außerdem in diesem Build", each newest first, a section without entries is left out
 - An entry: the PR number (muted), its title (bold) and at most three try steps as a list; the notes stay as the PRs wrote them (English), only the frame is translated

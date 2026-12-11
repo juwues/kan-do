@@ -2,10 +2,15 @@
 @component NewDayRecap
 @kind block
 @category overlay
-@description "Tagesrückblick" (#385, #451, #44, #245, #428): the recap on the first start of a new day, shown as a stage on the welcome photo, behind the app bar, instead of a dialog over the board. The headline and the summary lie on the photo; the two decks (still open, done: Offen → Erledigt like the board) and the controls sit together in one paper sheet under them (#707, reverses #428), the controls at its foot: "Neuen Tag planen" (primary: the fresh start, which takes yesterday's unfinished cards off the board and archives the done ones, and the way to "Alle") and "Überspringen und Board anzeigen" (leads to the board and keeps it as it is, archives nothing).
-@usage Mounted once in pages/tasks.vue next to DayCloseStage; opened by useNewDayRecap().check() on mount.
-One shell with the day close (#612): the title and the sheet centred vertically under the app bar (#1044; #612 anchored the title at the top), one 44 rem column with both decks side by side from 768px (one deck with a switcher below), the title above one sheet whose scroller holds the decks and whose footer holds the controls. The page itself never scrolls; only the sheet's scroll area may, on short windows (the sheet shrinks, the title stays); under about 30 rem of height the stage's column scrolls instead (title, content, buttons one after the other), and a card dragged out of a deck is not cut by the sheet (the scroller reaches to the stage's edges).
-@avoid Only the first start of a new day; closing the day is DayCloseStage.
+@description The new-day recap ("Tagesrückblick"), shown on the first start of a day as a stage on the welcome photo: yesterday's open and done tasks, and the choice to start the day fresh or skip to the board.
+@usage
+- Mounted once in `pages/tasks.vue` next to `DayCloseStage`; opened by `useNewDayRecap().check()` on mount
+- One shell with the day close: title and sheet centred under the app bar; one 44 rem column, both decks side by side from 768px (one deck with a switcher below)
+- The page never scrolls; only the sheet's scroll area may, on short windows. Under about 30 rem of height the stage's column scrolls instead
+- A card dragged out of a deck is not cut by the sheet (the scroller reaches the stage's edges)
+@avoid
+- Only the first start of a new day
+- Not for closing the day: that is `DayCloseStage`
 @responsibility
 - Shell only: headline (the page title, SectionHeader `display`) and summary on the photo, then one paper sheet (`.recap-stage__sheet`) with the decks (body) and the controls (foot) (#707; #428 had the decks on the photo, reversed by user decision of 2026-11-21). The title and summary lie on the photo, so DESIGN.md "The Bright Ground Rule" applies: its tokens must hold AA there (rendered scan)
 - Not modal (#245), teleported to `#recap-stage-host` (app.vue) so the inert board does not take it along and the bar stays above it: a `role="region"` named by the headline, no scrim, no focus trap. The app bar stays usable and sits above the stage (`--z-bar`); the board is `inert` behind it (`pages/tasks.vue`). Going to settings and coming back finds the same recap, because the state lives in `useNewDayRecap`. A `/ui` fixture (`inPlace`, #1164) renders it where it is mounted, on its overlay stage, and leaves <html> unmarked

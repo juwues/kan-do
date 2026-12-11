@@ -2,9 +2,14 @@
 @component SubtaskRow
 @kind component
 @category input
-@description One row of a task's checklist of sub tasks (#940): tick, rename in place, delete, and move by its handle.
-@usage <SubtaskRow :row="row" :index="index" @toggle="…" @rename="…" @remove="…" @step="…" /> inside SubtaskChecklist's list and its DragDropProvider
-@avoid Only a row of SubtaskChecklist. Not a task (TaskCard), not a settings list row (ListRow), not the next step on the card (TaskCardNextStep).
+@description One row of a task checklist of sub tasks: tick, rename in place, delete, and move by its handle.
+@usage
+- `<SubtaskRow :row="row" :index="index" @toggle="…" @rename="…" @remove="…" @step="…" />` inside the list of SubtaskChecklist and its `DragDropProvider`
+@avoid
+- Only a row of SubtaskChecklist
+- Not a task (TaskCard)
+- Not a settings list row (ListRow)
+- Not the next step on the card (TaskCardNextStep)
 @responsibility
 - Order in the row and in the tab order: handle, checkbox, title, delete button
 - The checkbox is named by the row's title; a ticked row stays where it is, its title struck and muted

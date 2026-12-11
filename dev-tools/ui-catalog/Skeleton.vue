@@ -1,7 +1,9 @@
 <!--
 @component UiCatalogSkeleton
-@description Stand-ins for what sits under an overlay on a `/ui` stage (#1154): a task card, a sheet or column header, a trigger button, a list row, or a whole board page (desktop or phone). Muted bars and white cards only, no text, hidden from assistive tech.
-@usage <UiCatalogSkeleton kind="card" /> as the ground of a menu stage (the default slot of the menu, so it anchors there); <UiCatalogSkeleton kind="page" :desktop="false" /> under a window stage's scrim
+@description Stand-ins for what sits under an overlay on a `/ui` stage: a task card, a sheet or column header, a trigger button, a list row, or a whole board page (desktop or phone). Muted bars and white cards only, no text, hidden from assistive tech.
+@usage
+- `<UiCatalogSkeleton kind="card" />` as the ground of a menu stage (the default slot of the menu, so it anchors there)
+- `<UiCatalogSkeleton kind="page" :desktop="false" />` under a window stage's scrim
 @responsibility
 - Show the shape of the ground, never its content: the overlay is the one real thing on its stage (D1 "1B": the user chose a skeleton under menus over a real card)
 - A page's first card is `data-kd-stage-candidate`: the element the element picker's sample outlines (#1165); `bare` leaves the header's room empty for an app bar that brings its own

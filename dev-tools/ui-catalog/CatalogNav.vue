@@ -1,7 +1,8 @@
 <!--
 @component UiCatalogNav
-@description The navigation of `/ui` (#1150, kd#127): the whole catalog as one tree, Overview, Tokens ▸ sections, Kit ▸ category ▸ components, Feature parts ▸ area ▸ components, then "Everything on one page".
-@usage <UiCatalogNav :manifest="manifest" :view="view" :collapsed="collapsed" /> in the sidebar of `pages/ui.vue` and in its phone drawer
+@description The navigation of `/ui`: the whole catalog as one tree (Overview, Tokens by section, Kit by category, Feature parts by area), then "Everything on one page".
+@usage
+- `<UiCatalogNav :manifest="manifest" :view="view" :collapsed="collapsed" />` in the sidebar of `pages/ui.vue` and in its phone drawer
 @responsibility
 - List what the page holds from the manifest and the token sections (`navTree` in catalogNav.ts), never a typed list of components
 - The branch of the current page is open on load; the current page carries the fill and `aria-current="page"`, the group and tier that hold it a stronger title and a screen-reader note (a disclosure button cannot carry `aria-current`); in the icon rail the tier that holds it carries the fill; a "Results: …" place on top while the full search results show (#1153), then the only current one

@@ -9,9 +9,15 @@ export default {
   source: 'nuxt-ui',
   kind: 'compound',
   category: 'input',
-  description: 'A month calendar to pick a date or a range, in the semantic colours and sizes.',
-  usage: 'Only inside DatePickerField\'s popover (a single date or a range, `md`). Dates are `@internationalized/date` values, never strings.',
-  avoid: 'Not a standalone page element and not for a date typed as text (UInput); a new date field is a DatePickerField.',
+  description: 'A month calendar to pick a date or a range.',
+  usage: [
+    '- Only inside DatePickerField\'s popover (a single date or a range, `md`)',
+    '- Dates are `@internationalized/date` values, never strings',
+  ].join('\n'),
+  avoid: [
+    '- Not a standalone page element: a new date field is a DatePickerField',
+    '- Not for a date typed as text (UInput)',
+  ].join('\n'),
   alternatives: ['DatePickerField'],
   theme: 'calendar',
   variants: [

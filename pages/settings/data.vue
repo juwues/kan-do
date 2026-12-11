@@ -1,9 +1,9 @@
 <!--
 @component DataSettingsPage
-@description Sub-page /settings/data (web: only the export/import section, #238), listed as "Backup und App-Reset": its backups, cloud conflict copies,
-the portable JSON export/import (#224, ADR 011) and the app reset. The data folder, last-saved time and every storage problem moved to the Lokal row on
-/settings?tab=sources (#438); on desktop this page opens with one line pointing there.
-@usage The "System" list, the sync conflict notice's "Details" link, command palette "Daten exportieren/importieren" and "App zurücksetzen"
+@description Sub-page `/settings/data` ("Backup und App-Reset"): backups, cloud conflict copies, the JSON export and import, and the app reset. The data folder and storage problems live in the Lokal row on the Speicherorte tab; on the web only export and import show.
+@usage
+- Reached from the "System" list and the sync conflict notice's "Details" link
+- Command palette "Daten exportieren/importieren" and "App zurücksetzen"
 @responsibility
 - Desktop: the persistent storage notice (it hosts the conflict modal that restore and import depend on), then one muted line with a link to Speicherorte › Lokal for the folder and its status
 - Backups and conflict copies (hidden while the folder is unreachable), export/import

@@ -1,8 +1,9 @@
 <!--
 @component GithubSettingsPage
-@description Desktop-only sub-page /settings/github: paste, test and remove the optional `updates` token that lives in the
-macOS Keychain (#223, ADR 007); a `feedback` token stored earlier shows too, so it can be tested or removed (#280).
-@usage Command palette "GitHub-Zugriff", or a deep link from the update (#225) and feedback (#227) notices
+@description Desktop-only sub-page `/settings/github`: paste, test and remove the optional `updates` token, which lives in the macOS Keychain. A `feedback` token stored earlier shows too, so it can be tested or removed.
+@usage
+- Command palette "GitHub-Zugriff"
+- Deep link from the update and feedback notices
 @responsibility
 - Same sub-page pattern as /settings/data: PageHeader with back link, one flat column, no cards
 - Load the status of both entries when the page opens (lazy Keychain read), then check saved tokens once

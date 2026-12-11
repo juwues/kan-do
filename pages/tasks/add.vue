@@ -1,7 +1,8 @@
 <!--
 @component TaskAddPage
-@description Seite zum Erstellen einer neuen Aufgabe im Modal unter /tasks/add
-@usage Unterseite der TasksPage, wird in einem Modal angezeigt
+@description Creates a new task in the modal at `/tasks/add`.
+@usage
+- Child page of `TasksPage`, shown in a modal
 @responsibility
 - Renders the form and creates the task through `useTaskSync().createTask` in the chosen source (#321): the default
   source for the ad-hoc add, the footer switch's target otherwise

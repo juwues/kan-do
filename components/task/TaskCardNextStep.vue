@@ -2,9 +2,14 @@
 @component TaskCardNextStep
 @kind component
 @category action
-@description The sub task line of a board card (#940): the next open sub task with a round button that ticks it off right there, or a double check once every one is ticked, and the count of done sub tasks.
-@usage <TaskCardNextStep :next="{ id, title } | null" :done="2" :total="5" @tick="(id) => …" /> in TaskCard, under the title, for a card outside Erledigt whose task has sub tasks
-@avoid Not the checklist (SubtaskChecklist in the task sheet) and not a card of its own: a sub task is never a card. Not a progress display (TaskProgressChip is the timebox).
+@description The sub-task line of a board card: the next open sub task with a round button that ticks it off right there, the count of done sub tasks, or a double check once all are ticked.
+@usage
+- `<TaskCardNextStep :next="{ id, title } | null" :done="2" :total="5" @tick="(id) => …" />` in TaskCard, under the title
+- For a card outside Erledigt whose task has sub tasks
+@avoid
+- Not the checklist (SubtaskChecklist in the task sheet)
+- Never a card of its own: a sub task is never a card
+- Not a progress display (TaskProgressChip is the timebox)
 @responsibility
 - One line: round tick button, the sub task's title (one line, cut with an ellipsis), the count "2/5" in muted numerals at the end
 - The tick button is the round 28 px button with a 44 px hit area (`data-round="sm"`, the card menu button's look and target); it is named "„{title}“ abhaken"

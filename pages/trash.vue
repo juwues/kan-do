@@ -1,7 +1,9 @@
 <!--
 @page TrashPage
-@description The full trash (#422): every deleted task as the board's own card, grouped Heute / Gestern / Früher, with "Wiederherstellen" and remove-forever per entry and "Papierkorb leeren" on top
-@usage Route /trash, reached from the "Papierkorb" row in the Mehr panel (sub-page layout; leave it with the browser back or the app bar, no back arrow since #470)
+@description The full trash: every deleted task as the board's own card, grouped Heute / Gestern / Früher, with "Wiederherstellen" and remove-forever per entry and "Papierkorb leeren" on top.
+@usage
+- Route `/trash`, reached from the "Papierkorb" row in the Mehr panel (sub-page layout)
+- Left with the browser back or the app bar; no back arrow
 @responsibility
 - One entry per row (card, then meta and actions beside it or below at 390px), full width at 390
 - One 672 px column centred on the app bar's axis (`pageWidth: 'narrow'`, the sub-page layout owns it, #673)

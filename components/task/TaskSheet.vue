@@ -2,9 +2,13 @@
 @component TaskSheet
 @kind block
 @category overlay
-@description Sheet that hosts the nested task routes (/tasks/:id, /tasks/add, /statistics/:id): a card-sized morph sheet for the detail route on desktop, else a slideover or a drawer
-@usage Mounted by TaskSheetHost (pages/tasks.vue and pages/statistics.vue). `open` is driven by the route; closing animates first, then `after-leave` fires so the host can return to its page (/tasks or /statistics).
-@avoid Only hosts the nested task routes; other overlays use ResponsiveOverlay directly.
+@description The sheet that hosts the nested task routes (`/tasks/:id`, `/tasks/add`, `/statistics/:id`): a card-sized morph sheet for the detail route on desktop, else a slideover or a drawer.
+@usage
+- Mounted by `TaskSheetHost` (`pages/tasks.vue` and `pages/statistics.vue`)
+- `open` is driven by the route; closing animates first, then `after-leave` fires so the host can return to its page
+@avoid
+- Only hosts the nested task routes
+- Other overlays use ResponsiveOverlay directly
 @responsibility
 - Detail route at >=768px (#468): TaskMorphShell, a sheet that grows out of the card that opened it and folds back into it; the choice is frozen while the sheet is open (#199)
 - Add route at >=768px: a ResponsiveOverlay slideover (side right); below 768px both routes are a bottom drawer; ResponsiveOverlay owns its breakpoint, frozen variant and the open/close echo guard

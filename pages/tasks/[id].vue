@@ -1,7 +1,8 @@
 <!--
 @component TaskDetailPage
-@description Detail route /tasks/:id, shown in the task sheet of the board (TaskSheetHost)
-@usage Child page of TasksPage; the body is the shared TaskSheetDetail
+@description Detail route `/tasks/:id`, shown in the task sheet of the board (`TaskSheetHost`).
+@usage
+- Child page of `TasksPage`; the body is the shared `TaskSheetDetail`
 @responsibility
 - Opens the sheet on the board for one task; the same body serves /statistics/:id
 -->

@@ -2,9 +2,13 @@
 @component SyncWarningModal
 @kind block
 @category overlay
-@description The question a source's sync raises when it returns nothing (or far less than the board holds): one calm lead sentence, "nothing has been changed yet" and "Was trifft zu?" with two answers; the footer follows the answer (apply the sync, or keep the board). Names the source (#318, #369)
-@usage Mounted once in pages/tasks.vue, opened by useSyncValidation; `action` carries the answer, closing the dialog counts as "keep the board"
-@avoid Only for a suspiciously empty or small sync result; a broken source is repaired through the sync popover, never a dialog.
+@description The question a sync raises when a source returns nothing, or far less than the board holds: "Was trifft zu?" with two answers, after the note that nothing has been changed yet. Names the source.
+@usage
+- Mounted once in `pages/tasks.vue`, opened by `useSyncValidation`
+- `action` carries the answer; closing the dialog counts as "keep the board"
+@avoid
+- Not for a broken source: repair it through the sync popover, never a dialog
+- Only for a suspiciously empty or small sync result
 @responsibility
 - Say in one sentence (the dialog's description) what the app suspects, that nothing was changed yet, and let the user answer what happened; no answer is preselected and the footer button stays disabled until there is one (nothing destructive is the default)
 - Emit `action` once per warning: 'confirm' for "Ja, das habe ich so gemacht" (the caller applies the fetched tasks), 'cancel' for "Nein oder nicht sicher" and for every close (Esc, the X, a click outside); the caller applies or drops the fetched tasks

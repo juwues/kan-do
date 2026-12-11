@@ -2,9 +2,13 @@
 @component BackButton
 @kind component
 @category navigation
-@description The one control to step back inside a flow or to the parent of a deeper route (#236): a ghost button with a left arrow and "Zurück zu <where>"
-@usage <BackButton :label="t('onboarding.flow.backToChoice')" @click="emit('back')" /> for a step inside a flow; <BackButton :label="t('common.backToSettings')" to="/settings?tab=manage" /> for a deeper route (the sub-page layout renders it on every `/settings/*` page)
-@avoid Not for leaving a page through the app bar (Heute, Statistik, ⋯): the bar stays the way between pages, /settings, /trash and /statistics have no back control. Not a "close" (a dialog has its X) and not a step arrow in a deck or a column (`ICONS.back` caret).
+@description The one control to step back inside a flow or to the parent of a deeper route: a ghost button with a left arrow and "Zurück zu <where>".
+@usage
+- `<BackButton :label="t('onboarding.flow.backToChoice')" @click="emit('back')" />` for a step inside a flow
+- `<BackButton :label="t('common.backToSettings')" to="/settings?tab=manage" />` for a deeper route (the sub-page layout renders it on every `/settings/*` page)
+@avoid
+- Not for leaving a page through the app bar (Heute, Statistik, ⋯): the bar stays the way between pages; `/settings`, `/trash` and `/statistics` have no back control
+- Not a "close" (a dialog has its X) and not a step arrow in a deck or a column (`ICONS.back` caret)
 @responsibility
 - A `UButton` ghost, neutral, `ICONS.stepBack` arrow before the label, left-aligned (`self-start`), at least 44 px high (touch target), pulled 8 px left so the label lines up with the content edge
 - Without `to` it emits `click` (the host moves the step); with `to` it is a link to that route

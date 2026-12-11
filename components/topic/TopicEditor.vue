@@ -2,13 +2,9 @@
 @component TopicEditor
 @kind component
 @category input
-@description The one editor every entry point opens (#430, #431): Name, Farbe (nine hues plus none, radio swatches) and
-Symbol (a button showing the current mark; it opens a grid of 24 glyphs plus none below itself, in the editor's own flow). An activity has the Name only. A name a
-source owns (Notion schema or any non-Local task) is disabled with the reason; Farbe and Symbol stay editable and say they
-apply only in kan-do. A new name that already exists merges into it and the target's style stays. Saving is local and
-immediate: no loading or error state.
-@usage Hosted by TopicEditorHost (settings list row, task-sheet picker edit mode)
-@avoid The one topic editor, hosted by TopicEditorHost; never a second editor for the same job.
+@description The one editor every entry point opens to change a topic's name, colour and symbol; an activity has the name only. Saving is local and immediate.
+@usage Hosted by `TopicEditorHost` (settings list row, task-sheet picker edit mode)
+@avoid The one topic editor, hosted by `TopicEditorHost`; never a second editor for the same job.
 @responsibility
 - Save through `useTopicManagement().rename` (every store, one pass) and `useTopicStylesStore().setStyle`
 - Name is trimmed; an empty name or nothing changed cannot be saved; the editor closes after saving
@@ -16,6 +12,8 @@ immediate: no loading or error state.
 - Focus starts in the Name (the first colour when the name is gated); Escape closes the editor only (the task sheet vetoes its own dismissal, `data-topic-editor`)
 - Hue and symbol groups are `SwatchRadioGroup` (`role="radiogroup"`, arrow keys); the symbol grid closes on pick or Escape, keeps the editor open and hands focus back to its button
 - The symbol grid is inline, never a popover (kd#135, agent-decided): a popover sat over the count line and the actions of its own form (below the button at 1280, flipped over Name and Farbe at 390), and no side is free of the form once the sheet is short or scrolled. In the flow it pushes them down, and opening it scrolls the actions back into view where the scroll region has the room. Seven capped columns in a white well under the button: four rows instead of five, one compact block in every host, and the glyphs keep the contrast they have on a card (yellow 3.4:1; 2.9:1 on the muted panel). Rejected: `side: 'top'` (covers Name and Farbe, flips back over the actions when there is no room above), a side placement (no room at 390, covers Speichern at 1280), a grid that is always open (25 glyphs at rest in a form mostly opened to rename), `UCollapsible` (its height animation runs while the focus and the scroll have to land)
+- A name a source owns (Notion schema or any non-Local task) is disabled with the reason; colour and symbol stay editable and apply only in kan-do
+- A new name that matches an existing topic merges into it and keeps the target's style
 @accessibility The gate hint is `aria-describedby` of the disabled Name, the merge note is `role="status"`; the symbol button is a disclosure (`aria-expanded`, `aria-controls`)
 -->
 <template>

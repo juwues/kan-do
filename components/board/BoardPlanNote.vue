@@ -2,9 +2,14 @@
 @component BoardPlanNote
 @kind component
 @category feedback
-@description The one-time note of the place "Alle" (#711, #741), and the intro hint "Planen" (#803): after the user chose "Neuen Tag planen" (and, for a user of the intro hints, on the first visit to "Alle" with tasks to pick) it says what this step is for (pick what is on for today) and when to go to "Heute" (when they want to start). It stands where the picked tasks land: in the empty "Für heute" column on desktop, as one line under the headline "Alle Aufgaben" on a phone. It has no button that moves on.
-@usage <BoardPlanNote face="column" /> in the Offen column's list (Board.vue fills BoardColumn's `list-start` slot, desktop), <BoardPlanNote face="line" /> first in the body of BoardNotPlanned (phone). Each face renders only at its width. Whether the note is due: without a hints record (every install from before #800) `useNewDay` (`planNoteShown`, `answerPlanNote`), with one `useIntroHints().planDue`; both end in the persisted flag `dayRecap.planNoteSeen`.
-@avoid Not a notice about the board's state (NewDayNote), not a toast, not a tour step or a tip anchored at another element: it stands where the step happens and goes once. Never for "Alle" opened any other way (pill, deep link, "Überspringen und Board anzeigen"). Not the empty state of a column (EmptyNote, the Offen column's own hints on "Heute").
+@description The one-time planning note of "Alle", also shown as an intro hint: after "Neuen Tag planen" it says what picking today's tasks is for and when to go to "Heute".
+@usage
+- `<BoardPlanNote face="column" />` in the list of the "Offen" column (`Board.vue` fills `BoardColumn`'s `list-start` slot, desktop); `<BoardPlanNote face="line" />` first in the body of `BoardNotPlanned` (phone)
+- Each face renders only at its width. Due: without a hints record (installs before the intro hints) `useNewDay` (`planNoteShown`, `answerPlanNote`), otherwise `useIntroHints().planDue`; both end in the persisted flag `dayRecap.planNoteSeen`
+@avoid
+- Not a notice about the board's state (`NewDayNote`), not a toast, not a tour step or a tip anchored at another element: it stands where the step happens and goes once
+- Never for "Alle" opened any other way (pill, deep link, "Überspringen und Board anzeigen")
+- Not the empty state of a column (`EmptyNote`, the "Offen" column's own hints on "Heute")
 @responsibility
 - Shown while the note is due, the place "Alle" shows and nothing is planned for today yet (no Offen, Jetzt or Wartet card): it gives way to the first planned card and is back if that card is taken off again. The column face also steps aside while a card is dragged (the column shows its drop slot)
 - `column` (desktop): plain text on the canvas, no box and no button (#741: one highlighted area on the page, the block): the arrow the sentence speaks of (the glyph of a card's "Für heute einplanen"), the title and one muted sentence, centred in a reading measure of 18 rem

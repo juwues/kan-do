@@ -2,10 +2,13 @@
 @component DayCloseStage
 @kind block
 @category overlay
-@description The day close as a key moment (#98, #237, #480): a full-size stage on the recap's photo, like the new-day recap, with the title on the photo and one calm sheet under it: the progress text, how the done tasks compare with their timebox, the spread of the topics, one line saying what closing does, and the two buttons. The user chooses nothing: closing archives the done tasks and takes every unfinished task off today's board for "Alle", where it is re-planned the next day; nothing is deleted.
-@usage Mounted once in pages/tasks.vue (lazy, like the recap); opened through useDayClose().open() (Mehr panel row, the Erledigt CTA, the native menu, the command palette).
-One shell with the recap (#612): the title and the sheet centred vertically under the app bar (#1044; #612 anchored the title at the top), one 44 rem column, the title above one paper sheet (#707, reverses the footer sheet of #612): the content scrolls inside it and the footer holds both buttons under a hairline, so they stay visible on a phone; the page itself never scrolls, only the sheet's scroll area on short windows (the sheet shrinks, the title stays); under about 30 rem of height the stage's column scrolls instead (title, content, buttons one after the other).
-@avoid Not for a plain confirmation (UModal) and not the first start of a new day (NewDayRecap); no lists of tasks and no per-task choice here.
+@description The day close as a full-size stage on the recap's photo: the progress, the charts and two buttons. Closing archives the done tasks and moves every unfinished one to "Alle"; the user chooses nothing and nothing is deleted.
+@usage
+- Mounted once in `pages/tasks.vue` (lazy, like the recap); opened through `useDayClose().open()` (Mehr panel row, the "Erledigt" CTA, the native menu, the command palette)
+- Shares its shell with `NewDayRecap`: the footer holds both buttons so they stay visible on a phone; the page never scrolls, only the sheet does on short windows
+@avoid
+- Not for a plain confirmation (`UModal`) and not the first start of a new day (`NewDayRecap`)
+- No lists of tasks and no per-task choice here
 @responsibility
 - Shell only: title (the page title, SectionHeader `display`), the date as subline (both on the photo), then one sheet (`.recap-stage__sheet`) holding DayCloseSummary, DayCloseTimebox, DayCloseTopics and its footer (the consequence line and the buttons: way out soft, main solid without an arrow, main on top on a phone); the stage reuses the recap's photo, CSS and closing curtain (assets/css/recap-stage.css)
 - Enter (#580): the opposite curtain. The photo comes down over the board (`--duration-stage`, 1.3 s) and the column fades in over `--duration-slow` as it lands (`recap-stage--curtain-down`, transitions on `data-entered`, set two frames after the mount); the column takes no pointer until it has faded in (`data-landed`), so the invisible buttons cannot be hit; a leave mid-drop retargets from where the photo is; reduced motion: instant. The leave is the recap's: the photo up over `--duration-curtain`

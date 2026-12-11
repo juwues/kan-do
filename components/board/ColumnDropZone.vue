@@ -2,26 +2,15 @@
 @component ColumnDropZone
 @kind primitive
 @category layout
-@description Invisible droppable sentinel for each board column.
-Ensures @dnd-kit/vue can accept drops even when a column has no sortable items.
-Uses useDroppable with data.taskStatus so useBoardDndKit.onDragEnd can identify
-the target column for cross-column transfers.
-
-Ghost placeholder visibility:
-- Empty columns: isDropTarget becomes true when ColumnDropZone wins collision
-  (collisionPriority: 0 guarantees sortables always win on non-empty columns)
-- Non-empty columns: dnd-kit's sortable handles insertion preview via .kando-dnd-dragged
-  moving physically to the destination — no ghost needed here
-- A column whose only card (or stack) is the one being dragged counts as empty once dnd-kit moved that
-  node into another column (#372): it is judged by its list's DOM, not by the store, which still holds
-  the task. The ghost shows there; the node stays in the other column, its slot made transparent by the
-  same `.board[data-drop-ghost]` rule (#285) as for any empty target (taken out of the layout when other
-  cards remain there, so they leave no gap, #393). The DOM answer is re-read whenever
-  the list's children change during a drag (dnd-kit moves the node after the zone became the target)
-- A refused drop (the WIP limit for a card from Erledigt, or any stack into Jetzt, #150) shows no ghost: the slot would promise a landing. A single card from Offen or Wartet over a full Jetzt is not refused (#162): it swaps with the running card, which shows the swap state itself, so the zone shows no ghost there either
-Its box is whatever the list leaves over, so it changes size whenever the list's size does (the board's glide, #610, holds the list at its old size while the cards move); it is invisible, so the motion guard's sampler skips it (`data-frame-ignore`).
-@usage Rendered once per BoardColumn so an empty column still accepts a drop
-@avoid Invisible; never a visible drop target and never outside a board column (the sortable cards are the visible targets).
+@description Invisible drop target in each board column, so a column with no sortable card still accepts a drop and reports which column it is.
+@usage
+- Rendered once per `BoardColumn`, so an empty column still accepts a drop; `useBoardDndKit.onDragEnd` reads its `data.taskStatus` for cross-column moves
+@avoid
+- Invisible; never a visible drop target and never outside a board column (the sortable cards are the visible targets)
+@responsibility
+- Ghost placeholder: an empty column shows it when this zone wins the collision (`collisionPriority` 0, so sortables win on non-empty columns); non-empty columns get their preview from the sortable
+- A column whose only card (or stack) dnd-kit moved into another column counts as empty: it is judged by its list's DOM, not the store, and re-read whenever the list's children change during a drag
+- A refused drop (the WIP limit for a card from "Erledigt", or any stack into "Jetzt") shows no ghost; a single card from "Offen" or "Wartet" over a full "Jetzt" is not refused but swaps with the running card, which shows the swap itself
 -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'

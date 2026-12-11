@@ -1,7 +1,9 @@
 <!--
 @page OverlayPage
-@description The floating Now window's own route (#383, ADR 020): the pill, fed by Rust
-@usage Opened only by the second Tauri window (`src-tauri/src/overlay.rs`) at `/overlay`; outside the desktop app it sends the visitor to the board
+@description The floating Now window's own route: the pill, fed by Rust (ADR 020).
+@usage
+- Opened only by the second Tauri window (`src-tauri/src/overlay.rs`) at `/overlay`
+- Outside the desktop app it sends the visitor to the board
 @responsibility
 - Asks Rust for the current snapshot once mounted (`overlay_ready`, which also lets Rust show the window) and follows `overlay://state`
 - Takes the UI language from the snapshot, so a language change in the main window reaches the pill

@@ -2,11 +2,13 @@
 @component RecapDeck
 @kind component
 @category display
-@description One group of the new-day recap (#385, #451): the finished or still-open tasks as a swipe deck. The front card
-shows with up to two layers peeking behind it; swiping, tapping, ←/→ or the chevrons send it to the back. The deck never
-changes size, so nothing on the page moves while it is looked at.
-@usage Rendered by NewDayRecap, kind `undone` (left) and kind `done` (right). The parent skips the `undone` group when it is empty; the `done` group is always rendered and copes with an empty list itself (counter "0 / 0", no card, chevrons and keys inert, not a tab stop), as it does with a single card.
-@avoid Only inside NewDayRecap; a plain list of tasks uses DayCloseTaskRow rows.
+@description One deck of the new-day recap: the finished or still-open tasks as a swipe deck. Swiping, tapping, ←/→ or the chevrons send the front card to the back; the deck never changes size.
+@usage
+- Rendered by `NewDayRecap` as kind `undone` (left) and kind `done` (right)
+- The parent skips `undone` when it is empty; `done` is always rendered and copes with an empty list itself (counter "0 / 0", chevrons and keys inert, not a tab stop)
+@avoid
+- Only inside `NewDayRecap`
+- Not for a plain list of tasks (`DayCloseTaskRow` rows)
 @responsibility
 - `hideHeading`: the heading row turns visually hidden (still the section's name) when the phone switcher already says which deck it is (#44)
 - Layout: heading row (`min-h-10`, `h3` of the `sub` role centred above the cards, #242, #428: the page headline is the `h2`), the deck (card height + 1.25rem, whatever the card content or n), the bar (chevron, counter "1 / n", chevron)

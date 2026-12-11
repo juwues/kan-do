@@ -2,9 +2,12 @@
 @component NowGlyph
 @kind primitive
 @category display
-@description The floating Now window's three glyphs (pause, play, done) drawn in the SF Symbols style (pause.fill, play.fill, checkmark in a semibold stroke), so the pill's buttons share one weight and optical size (#565)
-@usage Only inside NowWindow's pause and done buttons; the glyph takes the button's text colour and is decorative (`aria-hidden`), the button carries the accessible name
-@avoid Anywhere else: the app's icons are Phosphor through UIcon (`ph:`); a Phosphor set has no weight that matches the system's symbols, which is why this exists
+@description The glyphs of the Now window's pause, play and done buttons, drawn in the system's symbol style so the pill's buttons share one weight.
+@usage
+- Only inside `NowWindow`'s pause and done buttons
+- Takes the button's text colour; decorative (`aria-hidden`), the button carries the accessible name
+@avoid
+- Not for other icons: the app's icons are Phosphor through `UIcon` (`ph:`), and a Phosphor set has no weight that matches the system's symbols
 @responsibility
 - Draws one of `pause`, `play`, `check` on a 20 x 20 box in `currentColor`; the size comes from the consumer (`.now-glyph`)
 - Filled glyphs (pause, play) get a rounded join the way the system draws them; the check is a 2.8 stroke with round caps, the weight that reads as one with the filled shapes at 20 px

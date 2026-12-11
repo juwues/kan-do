@@ -2,9 +2,14 @@
 @component TaskTimeTracking
 @kind component
 @category input
-@description The time row ("Zeit") of the task sheet (#1130, choice 2C): time spent and timebox as one sentence ("30 min von 1 h genutzt") with a thin line of the used share under it; both values editable in place; without a timebox it reads "0 min erfasst" and offers one.
-@usage <TaskTimeTracking :spent-seconds="liveTimeSpent(task)" :box-seconds="task.timeBoxSeconds" :suggestion="suggestedMinutes" @set-spent="…" @set-box="…" /> among TaskDetailContent's property rows; it brings its own row "Zeit"
-@avoid Only the task sheet's time row. The card shows the share as TaskProgressChip, the end of the day as DayCloseTimebox; the Jetzt card's own offer is TaskTimeboxNudge; the add form keeps its Timebox row.
+@description The time row ("Zeit") of the task sheet: time spent and timebox in one sentence, with a thin line of the used share. Both values are editable in place; without a timebox it offers one.
+@usage
+- `<TaskTimeTracking :spent-seconds="liveTimeSpent(task)" :box-seconds="task.timeBoxSeconds" :suggestion="suggestedMinutes" @set-spent="…" @set-box="…" />` among `TaskDetailContent`'s property rows
+- It brings its own row "Zeit"
+@avoid
+- Only the task sheet's time row
+- Not for the card's share (`TaskProgressChip`) or the day end (`DayCloseTimebox`)
+- Not for the Jetzt card's offer (`TaskTimeboxNudge`); the add form keeps its own Timebox row
 @responsibility
 - The sentence comes from one i18n message per case (`task.timeTracking.used` / `.tracked`) with the values as slots, so the word order is the locale's; the words are muted, the values are PropertyValueTriggers (dotted rule), named "Aufgewendete Zeit ändern" / "Timebox ändern" around their visible value
 - A value opens a MinutesField in its place (minutes; named "Aufgewendete Zeit in Minuten" / "Timebox in Minuten"): Enter or leaving the field saves, Escape cancels (and stops there, the sheet stays open); a value that is not a whole number from 0 to 9999 is not saved; an unchanged field writes nothing (a running total of 30 min 5 s stays as it is); a timebox of 0 or empty removes it. After Enter or Escape the focus returns to the value

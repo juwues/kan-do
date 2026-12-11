@@ -2,9 +2,13 @@
 @component ToastLayer
 @kind primitive
 @category overlay
-@description The anchor of a modal layer for the app's toasts (#991): while its modal is open, the one toaster renders inside it, so the keyboard and a screen reader reach a toast's action over an open dialog, sheet or drawer
-@usage Inside the content of every modal shell (TaskMorphShell, ResponsiveOverlay, AppDialog, NewCardFlow's drawer, TopicEditorHost, CommandPalette), last in its body: `<ToastLayer :open="open" />`; a shell that is mounted only while open leaves `open` out
-@avoid Not inside a non-modal popover or menu: they neither trap focus nor hide the page, and a toast inside one would close with it. Never a second toaster: the app has one (`UApp`), this only tells it where to render
+@description The anchor of a modal layer for the app's toasts: while its modal is open, the one toaster renders inside it, so a keyboard or screen reader reaches a toast's action over an open dialog, sheet or drawer.
+@usage
+- Inside the content of every modal shell (`TaskMorphShell`, `ResponsiveOverlay`, `AppDialog`, `NewCardFlow`'s drawer, `TopicEditorHost`, `CommandPalette`), last in its body: `<ToastLayer :open="open" />`
+- A shell that is mounted only while open leaves `open` out
+@avoid
+- Not inside a non-modal popover or menu: they neither trap focus nor hide the page, and a toast inside one would close with it
+- Never a second toaster: the app has one (`UApp`), this only tells it where to render
 @responsibility
 - Register its own element with `useToastLayer` while `open` is true and it is mounted; unregister as soon as `open` turns false (before the modal's leave animation ends, so the toast never fades out with it) and on unmount
 - Lift the stale `aria-hidden` from the toast region once it lands here: reka's `hideOthers` (the `aria-hidden` package) marks every <body> child when the modal mounts, the toast region included, and the mark travels with the region into the modal. Only a mark that package set (`data-aria-hidden`) is lifted; its undo leaves a node alone whose attribute is gone
