@@ -120,6 +120,41 @@ const raw = defineModel('raw')`))
   })
 })
 
+describe('componentApi: named types and odd shapes (review of #1203)', () => {
+  it('reads emits and slots declared as a local interface or type alias', () => {
+    const api = componentApi(sfc(`
+interface Emits {
+  (e: 'update:open', value: boolean): void
+  /** The picked action. */
+  (e: 'action', id: string): void
+}
+type Slots = { default(props: { item: Task }): any }
+const emit = defineEmits<Emits>()
+defineSlots<Slots>()`))
+    expect(api.emits).toEqual([
+      { name: 'update:open', payload: 'value: boolean', description: '' },
+      { name: 'action', payload: 'id: string', description: 'The picked action.' },
+    ])
+    expect(api.slots).toEqual([{ name: 'default', props: 'item: Task' }])
+    expect(api.unresolved).toBe('')
+  })
+
+  it('names an emits or slots type it cannot read', () => {
+    expect(componentApi(sfc(`import type { E } from './e'\ndefineEmits<E>()`)).unresolved).toBe('E')
+    expect(componentApi(sfc(`import type { S } from './s'\ndefineSlots<S>()`)).unresolved).toBe('S')
+    expect(componentApi(sfc(`import type { P, E } from './t'\ndefineProps<P>()\ndefineEmits<E>()`)).unresolved).toBe('P, E')
+  })
+
+  it('skips a spread in the defaults of withDefaults and in a runtime emits object', () => {
+    const api = componentApi(sfc(`
+const base = { a: 1 }
+withDefaults(defineProps<{ a?: number, b?: string }>(), { ...base, b: 'x' })
+defineEmits({ ...other, done: null })`))
+    expect(api.props.map(prop => [prop.name, prop.default])).toEqual([['a', ''], ['b', "'x'"]])
+    expect(api.emits.map(emit => emit.name)).toEqual(['done'])
+  })
+})
+
 describe('componentApi on real components', () => {
   const read = (path: string) => componentApi(readFileSync(join(__dirname, '../..', path), 'utf8'))
 

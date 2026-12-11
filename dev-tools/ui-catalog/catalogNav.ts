@@ -94,7 +94,6 @@ export const AREA_TITLES: Record<string, string> = {
 }
 export const areaTitle = (area: string) => AREA_TITLES[area] ?? area
 
-
 export interface CatalogGroup {
   /** `kit.<category>` or `parts.<area>`: also the `v` value that shows only this group. */
   id: string

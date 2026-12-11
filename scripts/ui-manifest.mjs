@@ -219,6 +219,21 @@ export function loadCatalogEntries(root = ROOT) {
 const oneLine = text => text.replace(/\s+/g, ' ').trim()
 
 /**
+ * The API of one app component (`componentApi`), or, when its file cannot be read, an empty one with `error`: one odd
+ * file must never throw out of `buildManifest`, which would leave `/ui` without any component (#1203 review).
+ * @param {string} path
+ * @param {string} source
+ * @returns {import('./component-api.mjs').ComponentApi}
+ */
+export function apiOf(path, source) {
+  try {
+    return componentApi(source)
+  } catch (error) {
+    return { props: [], emits: [], models: [], slots: [], unresolved: '', error: `${path}: ${error instanceof Error ? error.message : String(error)}` }
+  }
+}
+
+/**
  * The manifest: the doc-block rows of `components/` (sorted by path), then one row per Nuxt UI entry of `catalog/`.
  * Throws on a doc block `checkDocBlock` rejects, an `@component` that is not the file's name, or a library entry that lacks a required field.
  * @param {string} [root]
@@ -273,7 +288,7 @@ export function buildManifest(root = ROOT) {
       accessibility: tags.accessibility ? normalizeDocText(tags.accessibility) : '',
       ...declared(entryOf(name)),
       ...usage(name, path),
-      api: componentApi(source.get(path)),
+      api: apiOf(path, source.get(path)),
     }
   })
   const libraryRows = entries

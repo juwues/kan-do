@@ -6,8 +6,9 @@
  * or `defineProps<Props>()` with a local `interface`/`type Props` (members, optional, the type as source text, the JSDoc
  * above a member), the defaults of `withDefaults(…, {…})` or of a destructured `defineProps`, the runtime object form
  * (`defineProps({ a: { type: String, default: … } })`), `defineEmits` (call signatures, named tuples, a name array),
- * `defineModel` and `defineSlots`, plus every `<slot>` of the template. No type checker runs: a props type declared
- * elsewhere (imported, or an interface's `extends`) is named in `unresolved`, never guessed. Pure apart from the parser;
+ * `defineModel` and `defineSlots` (a type argument inline or a local interface or alias), plus every `<slot>` of the
+ * template. No type checker runs: a type a macro names that is declared elsewhere (imported, or an interface's `extends`)
+ * is named in `unresolved`, never guessed. `error` is set by `apiOf` (ui-manifest.mjs) when a file cannot be read at all. Pure apart from the parser;
  * covered by tests/scripts/component-api.test.ts.
  */
 import { babelParse, parse } from '@vue/compiler-sfc'
@@ -17,7 +18,7 @@ import { babelParse, parse } from '@vue/compiler-sfc'
  * @typedef {{ name: string, payload: string, description: string }} ApiEmit
  * @typedef {{ name: string, type: string, required: boolean, default: string }} ApiModel
  * @typedef {{ name: string, props: string }} ApiSlot
- * @typedef {{ props: ApiProp[], emits: ApiEmit[], models: ApiModel[], slots: ApiSlot[], unresolved: string }} ComponentApi
+ * @typedef {{ props: ApiProp[], emits: ApiEmit[], models: ApiModel[], slots: ApiSlot[], unresolved: string, error?: string }} ComponentApi
  */
 
 const oneLine = text => text.replace(/\s+/g, ' ').trim()
@@ -72,22 +73,27 @@ export function componentApi(source) {
   /** @type {ComponentApi} */
   const api = { props: [], emits: [], models: [], slots: [], unresolved: '' }
   const setup = blocks.find(block => block.setup)
+  /** Types a macro names that are declared elsewhere, in the order met: named in `unresolved`, never guessed. */
+  const unresolved = []
   if (setup) readMacros(setup, api, declaration)
   api.slots = mergeSlots(api.slots, templateSlots(descriptor.template?.ast))
+  api.unresolved = [...new Set(unresolved)].join(', ')
   return api
 
   function readMacros(block, out, find) {
     const src = node => block.text.slice(node.start, node.end)
+    let propsRead = false
     for (const node of nodes(block.ast.program)) {
       if (node.type === 'VariableDeclarator' && isCall(node.init, 'defineProps') && node.id?.type === 'ObjectPattern') {
         // reactive props destructure: `const { a = 1 } = defineProps<…>()`
         readProps(node.init, Object.fromEntries(node.id.properties.filter(p => p.value?.type === 'AssignmentPattern').map(p => [keyName(p.key), src(p.value.right)])))
       } else if (isCall(node, 'withDefaults') && isCall(node.arguments[0], 'defineProps')) {
         const defaults = node.arguments[1]?.type === 'ObjectExpression'
-          ? Object.fromEntries(node.arguments[1].properties.map(p => [keyName(p.key), p.type === 'ObjectMethod' ? src(p) : src(p.value)]))
+          // a spread (`...base`) names no prop: skipped
+          ? Object.fromEntries(node.arguments[1].properties.filter(p => p.type === 'ObjectProperty' || p.type === 'ObjectMethod').map(p => [keyName(p.key), p.type === 'ObjectMethod' ? src(p) : src(p.value)]))
           : {}
         readProps(node.arguments[0], defaults)
-      } else if (isCall(node, 'defineProps') && out.props.length === 0 && !out.unresolved) {
+      } else if (isCall(node, 'defineProps') && !propsRead) {
         readProps(node, {})
       } else if (isCall(node, 'defineEmits')) {
         readEmits(node)
@@ -95,17 +101,16 @@ export function componentApi(source) {
         readModel(node)
       } else if (isCall(node, 'defineSlots')) {
         const [type] = typeArgs(node)
-        if (type?.type === 'TSTypeLiteral') out.slots.push(...type.members.map(member => ({ name: keyName(member.key), props: slotProps(member) })).filter(slot => slot.name))
+        if (type) out.slots.push(...typeMembers(type).map(({ member, at }) => ({ name: keyName(member.key), props: slotProps(member, at) })).filter(slot => slot.name))
       }
     }
 
     function readProps(call, defaults) {
-      if (out.props.length || out.unresolved) return
+      if (propsRead) return
+      propsRead = true
       const [type] = typeArgs(call)
       if (type) {
-        const members = typeMembers(type)
-        out.unresolved = members.unresolved
-        out.props = members.list.filter(m => m.member.type === 'TSPropertySignature' || m.member.type === 'TSMethodSignature').map(({ member, at }) => ({
+        out.props = typeMembers(type).filter(m => m.member.type === 'TSPropertySignature' || m.member.type === 'TSMethodSignature').map(({ member, at }) => ({
           name: keyName(member.key),
           type: member.typeAnnotation ? at(member.typeAnnotation.typeAnnotation) : '',
           required: !member.optional,
@@ -140,37 +145,41 @@ export function componentApi(source) {
       return src(node)
     }
 
-    /** The members of a props type: a literal, or a local interface or alias (with its `extends` named as unresolved). */
+    /**
+     * The members of a macro's type argument (props, emits, slots), each with the reader of its block's source: a literal,
+     * or a local interface or alias. Anything else (an imported type, an interface's `extends`) is named in `unresolved`.
+     */
     function typeMembers(type) {
-      const at = src
-      if (type.type === 'TSTypeLiteral') return { list: type.members.map(member => ({ member, at })), unresolved: '' }
+      if (type.type === 'TSTypeLiteral') return type.members.map(member => ({ member, at: src }))
       if (type.type === 'TSTypeReference' && type.typeName?.type === 'Identifier') {
         const found = find(type.typeName.name)
-        const atFound = node => found?.block.text.slice(node.start, node.end) ?? ''
+        const at = node => found?.block.text.slice(node.start, node.end) ?? ''
         if (found?.node.type === 'TSInterfaceDeclaration') {
-          const heritage = (found.node.extends ?? []).map(item => atFound(item)).join(', ')
-          return { list: found.node.body.body.map(member => ({ member, at: atFound })), unresolved: heritage }
+          for (const item of found.node.extends ?? []) unresolved.push(at(item))
+          return found.node.body.body.map(member => ({ member, at }))
         }
         if (found?.node.type === 'TSTypeAliasDeclaration' && found.node.typeAnnotation.type === 'TSTypeLiteral') {
-          return { list: found.node.typeAnnotation.members.map(member => ({ member, at: atFound })), unresolved: '' }
+          return found.node.typeAnnotation.members.map(member => ({ member, at }))
         }
-        return { list: [], unresolved: type.typeName.name }
+        unresolved.push(type.typeName.name)
+        return []
       }
-      return { list: [], unresolved: at(type) }
+      unresolved.push(src(type))
+      return []
     }
 
     function readEmits(call) {
       const [type] = typeArgs(call)
-      if (type?.type === 'TSTypeLiteral') {
-        for (const member of type.members) {
+      if (type) {
+        for (const { member, at } of typeMembers(type)) {
           if (member.type === 'TSCallSignatureDeclaration') {
             const [event, ...rest] = paramsOf(member)
             const literal = event?.typeAnnotation?.typeAnnotation
             const name = literal?.type === 'TSLiteralType' ? String(literal.literal.value) : ''
-            if (name) out.emits.push({ name, payload: rest.map(param => src(param)).join(', '), description: jsDoc(member) })
+            if (name) out.emits.push({ name, payload: rest.map(param => at(param)).join(', '), description: jsDoc(member) })
           } else if (member.type === 'TSPropertySignature') {
             const tuple = member.typeAnnotation?.typeAnnotation
-            const payload = tuple?.type === 'TSTupleType' ? tuple.elementTypes.map(el => src(el)).join(', ') : (tuple ? src(tuple) : '')
+            const payload = tuple?.type === 'TSTupleType' ? tuple.elementTypes.map(el => at(el)).join(', ') : (tuple ? at(tuple) : '')
             out.emits.push({ name: keyName(member.key), payload, description: jsDoc(member) })
           }
         }
@@ -178,7 +187,8 @@ export function componentApi(source) {
       }
       const [names] = call.arguments
       if (names?.type === 'ArrayExpression') out.emits.push(...names.elements.filter(el => el?.type === 'StringLiteral').map(el => ({ name: el.value, payload: '', description: '' })))
-      else if (names?.type === 'ObjectExpression') out.emits.push(...names.properties.map(p => ({ name: keyName(p.key), payload: '', description: '' })))
+      // a spread names no event: skipped
+      else if (names?.type === 'ObjectExpression') out.emits.push(...names.properties.filter(p => p.type !== 'SpreadElement' && keyName(p.key)).map(p => ({ name: keyName(p.key), payload: '', description: '' })))
     }
 
     function readModel(call) {
@@ -196,13 +206,13 @@ export function componentApi(source) {
     }
 
     /** The props of a `defineSlots` member: the members of its first parameter's object type, without the braces. */
-    function slotProps(member) {
+    function slotProps(member, at) {
       const fn = member.type === 'TSMethodSignature' ? member : member.typeAnnotation?.typeAnnotation
       const [param] = fn ? paramsOf(fn) : []
       const type = param?.typeAnnotation?.typeAnnotation
       if (!type) return ''
-      if (type.type === 'TSTypeLiteral') return type.members.map(m => oneLine(src(m)).replace(/[;,]$/, '')).join(', ')
-      return src(type)
+      if (type.type === 'TSTypeLiteral') return type.members.map(m => oneLine(at(m)).replace(/[;,]$/, '')).join(', ')
+      return at(type)
     }
   }
 }

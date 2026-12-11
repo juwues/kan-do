@@ -47,7 +47,6 @@ export const CATEGORY_TITLES: Record<CatalogCategory, string> = {
   'layout': 'Layout',
 }
 
-
 /** A to Z by name: the order of every list of components on `/ui` (sidebar, tiles, prev/next, the one-page view; #1194). */
 export const byName = (a: Pick<ManifestRow, 'name'>, b: Pick<ManifestRow, 'name'>) => a.name.localeCompare(b.name)
 

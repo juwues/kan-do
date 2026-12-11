@@ -8,7 +8,7 @@
 - Parts in reading order (#1188): identity (the name as a sans heading, never monospace; the description right under it; a `dl` of Kind, Used in, Lives on and File or Library (the long path last, so a phone wraps only it), no middle-dot line; the tier is left out, the breadcrumb and group headings say it), the sheet, then Usage with Avoid, Alternatives and Behaviour as its sub-parts, then API; `@usage`/`@avoid` render through `UiCatalogDocText` (`- ` bullets, backtick code)
 - On a component's own page an "On this page" row under the details links the parts it shows (#1195; Content of #1197 too): a click scrolls the part's heading under the sticky bar and focuses it in place, never through the router (its scroll behaviour sends a hash to the top), and opens Behaviour first; the page order stays (user, D1 on #1188)
 - "Used in" is a disclosure (#1194): the consumer files (`usedIn`) open as a labelled full-width list under the details that scrolls in its own box (two columns from nine files), a file that is a component linked to its page; "Lives on" names the entry's `screen`, else for a feature part the screens its consumers lead up to (`screensOf`, at most three, nearest first); a kit component lives everywhere and gets none. A row without an entry names those screens in its no-preview note instead (said once)
-- A Nuxt UI row links "Nuxt UI" to its docs page (`nuxtUiDocsUrl`, a new tab); the API part (#1196) shows the props, v-models, events and slots `scripts/component-api.mjs` reads from an app component's SFC, as tables that scroll in their own focusable region, types and defaults as written in the source; a props type declared elsewhere is named, never guessed; a library row points to its docs. Only on a component's own page: the one-page view is the look sheet, and its ready time has a budget
+- A Nuxt UI row links "Nuxt UI" to its docs page (`nuxtUiDocsUrl`, a new tab); the API part (#1196) shows the props, v-models, events and slots `scripts/component-api.mjs` reads from an app component's SFC, as tables that scroll in their own focusable region, types and defaults as written in the source; a type a macro names that is declared elsewhere is named, never guessed, and a file that cannot be read shows the error in its API part; a library row points to its docs. Only on a component's own page: the one-page view is the look sheet, and its ready time has a budget
 - Behaviour (#1198) is a native `details`, closed on load: `@accessibility` first, then the `@responsibility` bullets as written (maintainer notes with their issue ids, hence folded); its content renders only once opened
 - The one-page view (`headingLevel` 4) keeps the plain parts: "Used in" is a count, no jump row, Behaviour or API; it is the look sheet, and every card there is mounted at once under a ready-time budget (#1183)
 - States show how the component reacts (disabled, loading, error, focus, selected, open), Content what goes into it (long German copy, an icon alone, no content, #1197), so a look check finds every focus ring in one part and the stress cases in another
@@ -213,8 +213,9 @@
         <a :href="docsUrl" target="_blank" rel="noopener" class="inline-flex min-h-6 items-center gap-1 underline underline-offset-2">Nuxt UI docs of {{ row.name }}<UIcon :name="ICONS.external" class="size-4 shrink-0 text-muted" aria-hidden="true" /><span class="sr-only"> (opens in a new tab)</span></a>.
       </p>
       <template v-else-if="api">
+        <p v-if="api.error" role="alert" class="max-w-3xl text-sm text-error">Could not read the API: {{ api.error }}</p>
         <p v-if="api.unresolved" class="max-w-3xl text-sm text-muted" data-kd-api-unresolved>
-          Props type <code :class="CODE">{{ api.unresolved }}</code> is declared elsewhere: see the file.
+          Declared elsewhere, so not listed here: <code :class="CODE">{{ api.unresolved }}</code>. See the file.
         </p>
         <p v-if="apiEmpty" class="text-sm text-muted">No props, events or slots.</p>
         <div v-for="table in apiTables" :key="table.title" class="space-y-1">
@@ -325,7 +326,7 @@ const behaviour = ref<HTMLDetailsElement | null>(null)
 const behaviourOpen = ref(false)
 
 const api = computed(() => props.row.api)
-const apiEmpty = computed(() => !api.value?.unresolved && apiTables.value.length === 0)
+const apiEmpty = computed(() => !api.value?.unresolved && !api.value?.error && apiTables.value.length === 0)
 /** The tables of the API part (#1196): only the ones with rows; types and defaults are source text, so monospace. */
 const apiTables = computed(() => {
   const value = api.value

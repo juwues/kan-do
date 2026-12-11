@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { KIT_MIN_CONSUMERS, UI_CATEGORIES, UI_KINDS, areaOf, buildManifest, catalogFiles, checkDocBlock, docTagIds, loadCatalogEntries, componentFiles, parseDocBlock, tierOf, usedValues } from '../../scripts/ui-manifest.mjs'
+import { KIT_MIN_CONSUMERS, UI_CATEGORIES, UI_KINDS, apiOf, areaOf, buildManifest, catalogFiles, checkDocBlock, docTagIds, loadCatalogEntries, componentFiles, parseDocBlock, tierOf, usedValues } from '../../scripts/ui-manifest.mjs'
 
 const block = (extra = '') => `<!--
 @component Demo
@@ -177,6 +177,12 @@ describe('the derived manifest (#117: no committed file)', () => {
     }
     const segmented = manifest.find((row: { name: string }) => row.name === 'SegmentedChoice')
     expect(segmented!.api!.props.map((prop: { name: string }) => prop.name)).toEqual(expect.arrayContaining(['options', 'label']))
+  })
+
+  it('an SFC the API reader cannot parse gives its row an api error, never an empty catalog (#1203 review)', () => {
+    const row = apiOf('components/Broken.vue', '<template><div /></template>\n<script setup lang="ts">\nconst = (\n</script>\n')
+    expect(row.error).toMatch(/.+/)
+    expect(row.props).toEqual([])
   })
 
   it('is deterministic', () => {
