@@ -8,7 +8,7 @@
 - One route, the view in the address (`?v=tokens.colors`, `?v=kit.action`, `?v=parts.board`, `?c=UButton`, `?v=all`, `?v=gaps`; dev-tools/ui-catalog/catalogNav.ts), so every view can be linked and the back button works
 - The overview says "N of M with a live sample" (every manifest row counts, #1155 D3) and the nav and tiles mark the rows without one; a link under the line opens `?v=gaps`, the tiles of only those rows (#1172)
 - Sidebar navigation from 1024 px: the whole catalog as one tree (#1150) on a panel one step darker than the page (`--fill-on-canvas`, #1187), folding to an icon rail that stays folded on every catalog page; the fold control is the sidebar icon at the left end of the top bar, where the phone's menu button sits (one place for the navigation control at every width, as in the Nuxt UI dashboard template); below 1024 px the same tree in a left drawer from the menu button, closed by a navigation
-- A search field with quick results under it (#1153); typing never changes the page, "Show all" opens the results page `?q=`
+- A search field with quick results under it (#1153); typing never changes the page, "Show all" opens the results page `?q=`, which has the quick panel's groups (Kit, Feature parts, Tokens) with the best match first, ranked like `npm run ui:find` (#1192)
 - The viewport and sample-language switches are the kit `SegmentedChoice` at the right end of the top bar and apply to every sample (#1152); the viewport is in the address (`vp=mobile`) and every catalog link keeps it
 - The top bar is white with a hairline under it (#1187, user 2026-12-11; replaces the darker bar of #1184): it sets the chrome apart from the paper below, and the `SegmentedChoice` track (`--ui-bg-muted`) and its picked chip read on it as on any white sheet
 - Replaces the hand-written `/styleguide`; chrome is English (epic decision D2), light only
@@ -93,6 +93,7 @@
           :title="`Results: ${view.query}`"
           :intro="foundIntro"
           :groups="foundGroups"
+          :link-groups="false"
           :resolved="resolved"
           :empty-text="found.total ? '' : `Nothing matches “${view.query}”.`"
         >
@@ -198,7 +199,7 @@ import UiCatalogComponentGroups from '~/dev-tools/ui-catalog/ComponentGroups.vue
 import UiCatalogComponentsPart from '~/dev-tools/ui-catalog/ComponentsPart.vue'
 import UiCatalogTokensPart from '~/dev-tools/ui-catalog/TokensPart.vue'
 import { coverage as coverageOf } from '~/dev-tools/ui-catalog/catalogModel'
-import { groupOfRow, groupsOfRows, kitGroups, neighbours, parseView, partGroups, viewQuery } from '~/dev-tools/ui-catalog/catalogNav'
+import { type CatalogGroup, groupOfRow, groupsOfRows, kitGroups, neighbours, parseView, partGroups, viewQuery } from '~/dev-tools/ui-catalog/catalogNav'
 import { installSampleScrollGuard } from '~/dev-tools/ui-catalog/sampleScrollGuard'
 import { searchCatalog } from '~/dev-tools/ui-catalog/searchModel'
 import { tokenRefs } from '~/dev-tools/ui-catalog/tokenCatalog'
@@ -245,20 +246,18 @@ const parts = computed(() => {
   return current.kind === 'parts' && current.area ? allParts.value.filter(group => group.id === `parts.${current.area}`) : allParts.value
 })
 
-/** The full results page (`?q=`, #1153): every match, the components by group in sidebar order. */
+/** The full results page (`?q=`, #1153): every match, in the quick panel's groups (Kit, Feature parts, Tokens), best first (#1192). */
 const found = computed(() => searchCatalog(view.value.kind === 'search' ? view.value.query : '', manifest, tokenRefs))
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 const foundIntro = computed(() => {
   const { rows, sections } = found.value
   const parts = [rows.length ? plural(rows.length, 'component', 'components') : '', sections.length ? plural(sections.length, 'token group', 'token groups') : ''].filter(Boolean)
-  return parts.length ? `${parts.join(' and ')} match. Refine the search in the field above.` : undefined
+  return parts.length ? `${parts.join(' and ')} match, best first. Refine the search in the field above.` : undefined
 })
-const foundGroups = computed(() => {
-  const names = new Set(found.value.rows.map(row => row.name))
-  return [...allKit.value, ...allParts.value]
-    .map(group => ({ ...group, rows: group.rows.filter(row => names.has(row.name)) }))
-    .filter(group => group.rows.length > 0)
-})
+const foundGroups = computed<CatalogGroup[]>(() => [
+  { id: 'kit', title: 'Kit', rows: found.value.tiers.kit },
+  { id: 'parts', title: 'Feature parts', rows: found.value.tiers.parts },
+].filter(group => group.rows.length > 0))
 
 const currentRow = computed(() => {
   const current = view.value
