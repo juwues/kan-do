@@ -184,10 +184,12 @@ test.describe('/ui component page: wayfinding, API and behaviour (#1194, #1195, 
     await expect(page).toHaveURL(/\/tasks/)
   })
 
-  test('the one-page view has no jump row and no API part', async ({ page }) => {
+  test('the one-page view keeps the plain parts: no jump row, API, Behaviour or Used-in disclosure (its ready time has a budget)', async ({ page }) => {
     await openCatalog(page, 'v=all')
     await expect(page.getByRole('navigation', { name: 'On this page' })).toHaveCount(0)
     await expect(page.locator('[data-kd-component-api]')).toHaveCount(0)
+    await expect(page.locator('[data-kd-component-behaviour]')).toHaveCount(0)
+    await expect(page.locator('[data-kd-consumers-toggle]')).toHaveCount(0)
   })
 })
 

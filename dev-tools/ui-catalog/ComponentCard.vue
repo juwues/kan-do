@@ -10,6 +10,7 @@
 - "Used in" is a disclosure (#1194): the consumer files (`usedIn`) open as a labelled full-width list under the details that scrolls in its own box (two columns from nine files), a file that is a component linked to its page; "Lives on" names the entry's `screen`, else for a feature part the screens its consumers lead up to (`screensOf`, at most three, nearest first); a kit component lives everywhere and gets none. A row without an entry names those screens in its no-preview note instead (said once)
 - A Nuxt UI row links "Nuxt UI" to its docs page (`nuxtUiDocsUrl`, a new tab); the API part (#1196) shows the props, v-models, events and slots `scripts/component-api.mjs` reads from an app component's SFC, as tables that scroll in their own focusable region, types and defaults as written in the source; a props type declared elsewhere is named, never guessed; a library row points to its docs. Only on a component's own page: the one-page view is the look sheet, and its ready time has a budget
 - Behaviour (#1198) is a native `details`, closed on load: `@accessibility` first, then the `@responsibility` bullets as written (maintainer notes with their issue ids, hence folded); its content renders only once opened
+- The one-page view (`headingLevel` 4) keeps the plain parts: "Used in" is a count, no jump row, Behaviour or API; it is the look sheet, and every card there is mounted at once under a ready-time budget (#1183)
 - States show how the component reacts (disabled, loading, error, focus, selected, open), Content what goes into it (long German copy, an icon alone, no content, #1197), so a look check finds every focus ring in one part and the stress cases in another
 - Every view of the component sits on one `PageSheet` (`data-kd-component-sheet`): Values, Theme matrix, Variants, States, Content, each a part under its own heading, split by a hairline (DESIGN.md "Sheets on a desk": one concern is one sheet); a part with nothing to show is left out; a render error shows inside the sheet, an entry without samples shows its note flat and no sheet
 - An overlay entry (`stage`, #1154) shows each example open on its own stage (UiCatalogOverlayStage) inside its Variants, States or Content part, never a part of its own: menu stages side by side, window stages one under the other
@@ -37,7 +38,8 @@
         <div>
           <dt class="text-xs text-muted">Used in</dt>
           <!-- a disclosure (#1194): the files open as a full-width list under the details, so the row of facts never reflows around them -->
-          <dd>
+          <dd v-if="headingLevel !== 2" class="text-default">{{ consumers }}</dd>
+          <dd v-else>
             <button
               type="button"
               class="inline-flex min-h-6 items-center gap-1 rounded-sm text-default underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
@@ -187,7 +189,7 @@
         </ul>
       </div>
       <!-- behaviour and accessibility (#1198): the doc block's notes as written, for maintainers first, so they start folded -->
-      <details v-if="hasBehaviour" :id="`component-${row.name}-behaviour`" ref="behaviour" class="group max-w-3xl scroll-mt-20 pt-2" data-kd-component-behaviour @toggle="behaviourOpen = ($event.target as HTMLDetailsElement).open">
+      <details v-if="headingLevel === 2 && hasBehaviour" :id="`component-${row.name}-behaviour`" ref="behaviour" class="group max-w-3xl scroll-mt-20 pt-2" data-kd-component-behaviour @toggle="behaviourOpen = ($event.target as HTMLDetailsElement).open">
         <summary class="inline-flex min-h-6 cursor-pointer list-none items-center gap-1 rounded-sm text-sm font-semibold text-highlighted underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
           Behaviour
           <UIcon name="i-ph-caret-down" class="size-4 shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
