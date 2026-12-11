@@ -3,7 +3,8 @@
  * it (tests/devtools/ui-catalog/searchModel.test.ts).
  *
  * Components are ranked by the scoring of `npm run ui:find` (`scripts/ui-search.mjs`, #1192): any word counts, a word
- * only has to start a word of the name, description, usage or avoid text, the best score comes first, ties by name.
+ * only has to start a word of the name, description, usage or avoid text, the best score comes first, ties by name;
+ * the words of a token name (`--ui-bg-muted`, `z-index`) are left out of that ranking.
  * A token section matches by its title or id, or when a token it lists has every word in its name (`--ui-bg-muted`
  * finds "Surfaces and colour tokens"); each section once.
  */
@@ -48,11 +49,13 @@ export interface SearchResults {
 
 /** Every match of a search text, grouped Kit / Feature parts / Tokens; `perGroup` caps the hits of each group (the quick panel shows four). */
 export function searchCatalog(text: string, rows: ManifestRow[], tokens: TokenRef[], perGroup = Number.POSITIVE_INFINITY): SearchResults {
-  // a word that is no query word (a stop word, one letter) is none for the tokens either; the words of a `--token` name
-  // find its section and are no task words, so they stay out of the component ranking
-  const words = searchWords(text).filter(word => queryWords(word).length > 0)
+  // a word that is no query word (a stop word, one letter) is none for the tokens either, except a `--token` word;
+  // the words of a token name (`--ui-bg-muted`, `ui-bg-muted`, `z-index`) find its section and are no task words,
+  // so they stay out of the component ranking
+  const isTokenWord = (word: string) => word.startsWith('--') || (word.includes('-') && tokens.some(token => token.name.toLowerCase().includes(word)))
+  const words = searchWords(text).filter(word => word.startsWith('--') || queryWords(word).length > 0)
   if (words.length === 0) return { groups: [], total: 0, rows: [], tiers: { kit: [], parts: [] }, sections: [] }
-  const matched = findEntries(rows, queryWords(words.filter(word => !word.startsWith('--')).join(' '))).map(found => found.entry)
+  const matched = findEntries(rows, queryWords(words.filter(word => !isTokenWord(word)).join(' '))).map(found => found.entry)
   const tokenSections = new Set(tokens.filter(token => words.every(word => token.name.toLowerCase().includes(word))).map(token => token.section))
   const sections = TOKEN_SECTIONS.filter(section => tokenSections.has(section.id)
     || words.every(word => section.title.toLowerCase().includes(word) || section.id.toLowerCase().includes(word)))

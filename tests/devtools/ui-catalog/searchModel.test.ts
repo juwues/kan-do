@@ -97,6 +97,10 @@ describe('searchCatalog', () => {
     const found = searchCatalog('--ui-bg-muted', chatty, tokens)
     expect(found.rows).toEqual([])
     expect(found.groups.map(group => group.id)).toEqual(['tokens'])
+    // the same name without the dashes in front, and a token word of one letter
+    expect(searchCatalog('ui-bg-muted', chatty, tokens).rows).toEqual([])
+    expect(searchCatalog('ui-bg-muted', chatty, tokens).sections.map(section => section.id)).toEqual(['colors'])
+    expect(searchCatalog('--duration-fast', chatty, tokens).sections.map(section => section.id)).toEqual(['motion'])
     // a word of a task text next to a token still ranks components
     expect(searchCatalog('muted --ui-bg', chatty, tokens).rows.map(r => r.name)).toEqual(['MutedNote', 'UiChip'])
   })
@@ -104,6 +108,7 @@ describe('searchCatalog', () => {
   it('stop words and single letters are no words for the tokens either: "a" and "the of" match nothing', () => {
     expect(searchCatalog('a', rows, tokens).total).toBe(0)
     expect(searchCatalog('the of', rows, tokens).total).toBe(0)
+    expect(searchCatalog('--x', rows, [{ name: '--space-x', section: 'zIndex' }]).sections.map(section => section.id)).toEqual(['zIndex'])
     expect(searchCatalog('z-index', rows, tokens).sections.map(section => section.id)).toEqual(['zIndex'])
   })
 
