@@ -7,7 +7,7 @@ import type { ManifestRow } from '~/dev-tools/ui-catalog/catalogModel'
 
 const row = (name: string, over: Partial<ManifestRow> = {}): ManifestRow => ({
   name, path: `components/task/${name}.vue`, source: 'app', kind: 'component', category: 'display', tier: 'feature', area: 'task',
-  description: '', usage: '', avoid: '', responsibility: [], accessibility: '', variants: [], states: [], usedBy: {}, usedIn: [], ...over,
+  description: '', usage: '', avoid: '', responsibility: [], accessibility: '', variants: [], states: [], content: [], usedBy: {}, usedIn: [], ...over,
 })
 
 const rows = [

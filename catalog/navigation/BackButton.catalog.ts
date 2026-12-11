@@ -12,6 +12,8 @@ export default {
   ],
   states: [
     { id: 'focus', state: 'focus', props: { label: { $t: 'onboarding.flow.backToChoice' } } },
-    { id: 'long-text', state: 'long-text', label: 'long German text', props: { label: { $t: 'board.dropToComplete' } } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', label: 'long German text', props: { label: { $t: 'board.dropToComplete' } } },
   ],
 } satisfies CatalogEntry

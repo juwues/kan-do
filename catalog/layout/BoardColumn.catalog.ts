@@ -13,9 +13,11 @@ export default {
     { id: 'done', label: 'Erledigt', demoTasks: 'done', props: { taskStatus: 3, isDragging: false, staticMode: true } },
   ],
   states: [
-    { id: 'empty-open', state: 'empty', label: 'Offen, empty', demoTasks: 'none', props: { taskStatus: 0, isDragging: false, staticMode: true } },
-    { id: 'empty-progress', state: 'empty', label: 'Jetzt, empty', demoTasks: 'none', props: { taskStatus: 1, isDragging: false, staticMode: true } },
-    { id: 'empty-done', state: 'empty', label: 'Erledigt, empty', demoTasks: 'none', props: { taskStatus: 3, isDragging: false, staticMode: true } },
     { id: 'muted', state: 'disabled', label: 'muted (another column holds the focus)', demoTasks: 'waiting', props: { taskStatus: 2, isDragging: false, staticMode: true, muteOthers: true } },
+  ],
+  content: [
+    { id: 'empty-open', case: 'empty', label: 'Offen, empty', demoTasks: 'none', props: { taskStatus: 0, isDragging: false, staticMode: true } },
+    { id: 'empty-progress', case: 'empty', label: 'Jetzt, empty', demoTasks: 'none', props: { taskStatus: 1, isDragging: false, staticMode: true } },
+    { id: 'empty-done', case: 'empty', label: 'Erledigt, empty', demoTasks: 'none', props: { taskStatus: 3, isDragging: false, staticMode: true } },
   ],
 } satisfies CatalogEntry

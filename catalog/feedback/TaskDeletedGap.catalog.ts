@@ -12,7 +12,9 @@ export default {
     { id: 'open', props: { gap } },
   ],
   states: [
-    { id: 'long-text', state: 'long-text', label: 'long German title', props: { gap: { ...gap, task: { ...task, title: 'Rückruf wegen der verspäteten Lieferung der Pflastersteine und der Rechnung vom Oktober' } } } },
     { id: 'focus', state: 'focus', props: { gap } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', label: 'long German title', props: { gap: { ...gap, task: { ...task, title: 'Rückruf wegen der verspäteten Lieferung der Pflastersteine und der Rechnung vom Oktober' } } } },
   ],
 } satisfies CatalogEntry

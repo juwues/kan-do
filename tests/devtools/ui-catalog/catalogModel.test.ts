@@ -14,7 +14,7 @@ const theme = {
 }
 
 const row = (name: string, category: ManifestRow['category'], kind: ManifestRow['kind']): ManifestRow => ({
-  name, path: `components/${name}.vue`, source: 'app', kind, category, tier: 'feature', area: 'app', description: '', usage: '', avoid: '', responsibility: [], accessibility: '', variants: [], states: [], usedBy: {}, usedIn: [],
+  name, path: `components/${name}.vue`, source: 'app', kind, category, tier: 'feature', area: 'app', description: '', usage: '', avoid: '', responsibility: [], accessibility: '', variants: [], states: [], content: [], usedBy: {}, usedIn: [],
 })
 
 describe('groupByCategory', () => {
@@ -108,11 +108,12 @@ describe('sampleKeys', () => {
       matrix: { axes: ['color', 'size'] },
       variants: [{ id: 'plain' }],
       states: [{ id: 'disabled', state: 'disabled' }],
+      content: [{ id: 'long', case: 'long-text' }],
     }
     const keys = sampleKeys(entry, themeAxes(theme, undefined, ['color', 'size']))
-    expect(keys).toHaveLength(2 * 3 + 2)
+    expect(keys).toHaveLength(2 * 3 + 3)
     expect(keys).toContain('UDemo:matrix:primary/sm')
-    expect(keys.slice(-2)).toEqual(['UDemo:variant:plain', 'UDemo:state:disabled'])
+    expect(keys.slice(-3)).toEqual(['UDemo:variant:plain', 'UDemo:state:disabled', 'UDemo:content:long'])
   })
 })
 
@@ -160,10 +161,11 @@ describe('coverage (#1155)', () => {
   const note = entry('Noted', { sampleNote: 'is a whole page' })
   const stage = entry('Staged', { stage: 'window', variants: [{ id: 'open' }] })
   const states = entry('Stated', { states: [{ id: 'focus', state: 'focus' }] })
-  const empty = entry('Empty')
+  const content = entry('Filled', { content: [{ id: 'long', case: 'long-text' }] })
+  const empty = entry('Empty', { content: [] })
 
-  it('an entry has a live sample when it renders a matrix, variants, states or a stage; a note, nothing or no entry is none', () => {
-    expect([matrix, stage, states].map(hasLiveSample)).toEqual([true, true, true])
+  it('an entry has a live sample when it renders a matrix, variants, states, content cases or a stage; a note, nothing or no entry is none', () => {
+    expect([matrix, stage, states, content].map(hasLiveSample)).toEqual([true, true, true, true])
     expect([note, empty, undefined].map(hasLiveSample)).toEqual([false, false, false])
   })
 

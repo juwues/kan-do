@@ -9,7 +9,8 @@ export default {
     { id: 'default', props: { icon: 'i-ph-trash-light', subline: { $t: 'trash.emptyHint' } }, slot: { $t: 'trash.empty' } },
     { id: 'no-subline', props: { icon: 'i-ph-tag-light' }, slot: { $t: 'settings.topics.emptyTopics' } },
   ],
-  states: [
-    { id: 'empty', state: 'empty', props: { icon: 'i-ph-tag-light', subline: { $t: 'settings.topics.emptyTopicsHint' } }, slot: { $t: 'settings.topics.emptyTopics' } },
+  states: [],
+  content: [
+    { id: 'empty', case: 'empty', props: { icon: 'i-ph-tag-light', subline: { $t: 'settings.topics.emptyTopicsHint' } }, slot: { $t: 'settings.topics.emptyTopics' } },
   ],
 } satisfies CatalogEntry

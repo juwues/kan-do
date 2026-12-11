@@ -6,12 +6,13 @@
 @responsibility
 - Print the texts of the manifest row (doc block, or the entry of a Nuxt UI component) and never type one of them again, flat on the paper
 - Parts in reading order (#1188): identity (the name as a sans heading, never monospace; the description right under it; a `dl` of Kind, Used in, Lives on and File or Library (the long path last, so a phone wraps only it), no middle-dot line; the tier is left out, the breadcrumb and group headings say it), the sheet, then Usage with Avoid, Alternatives and Behaviour as its sub-parts, then API; `@usage`/`@avoid` render through `UiCatalogDocText` (`- ` bullets, backtick code)
-- On a component's own page an "On this page" row under the details links the parts it shows (#1195): a click scrolls the part's heading under the sticky bar and focuses it in place, never through the router (its scroll behaviour sends a hash to the top), and opens Behaviour first; the page order stays (user, D1 on #1188)
+- On a component's own page an "On this page" row under the details links the parts it shows (#1195; Content of #1197 too): a click scrolls the part's heading under the sticky bar and focuses it in place, never through the router (its scroll behaviour sends a hash to the top), and opens Behaviour first; the page order stays (user, D1 on #1188)
 - "Used in" is a disclosure (#1194): the consumer files (`usedIn`) open as a labelled full-width list under the details that scrolls in its own box (two columns from nine files), a file that is a component linked to its page; "Lives on" names the entry's `screen`, else for a feature part the screens its consumers lead up to (`screensOf`, at most three, nearest first); a kit component lives everywhere and gets none. A row without an entry names those screens in its no-preview note instead (said once)
 - A Nuxt UI row links "Nuxt UI" to its docs page (`nuxtUiDocsUrl`, a new tab); the API part (#1196) shows the props, v-models, events and slots `scripts/component-api.mjs` reads from an app component's SFC, as tables that scroll in their own focusable region, types and defaults as written in the source; a props type declared elsewhere is named, never guessed; a library row points to its docs. Only on a component's own page: the one-page view is the look sheet, and its ready time has a budget
 - Behaviour (#1198) is a native `details`, closed on load: `@accessibility` first, then the `@responsibility` bullets as written (maintainer notes with their issue ids, hence folded); its content renders only once opened
-- Every view of the component sits on one `PageSheet` (`data-kd-component-sheet`): Values, Theme matrix, Variants, States, each a part under its own heading, split by a hairline (DESIGN.md "Sheets on a desk": one concern is one sheet); a part with nothing to show is left out; a render error shows inside the sheet, an entry without samples shows its note flat and no sheet
-- An overlay entry (`stage`, #1154) shows each example open on its own stage (UiCatalogOverlayStage) inside its Variants or States part, never a part of its own: menu stages side by side, window stages one under the other
+- States show how the component reacts (disabled, loading, error, focus, selected, open), Content what goes into it (long German copy, an icon alone, no content, #1197), so a look check finds every focus ring in one part and the stress cases in another
+- Every view of the component sits on one `PageSheet` (`data-kd-component-sheet`): Values, Theme matrix, Variants, States, Content, each a part under its own heading, split by a hairline (DESIGN.md "Sheets on a desk": one concern is one sheet); a part with nothing to show is left out; a render error shows inside the sheet, an entry without samples shows its note flat and no sheet
+- An overlay entry (`stage`, #1154) shows each example open on its own stage (UiCatalogOverlayStage) inside its Variants, States or Content part, never a part of its own: menu stages side by side, window stages one under the other
 - Accepted exception (#1151, user 2026-12-10): card-shaped samples (TaskCard, the dialogs and menus of the overlay stages, the `PageSheet` sections of /settings/data, #1162, the `GithubTokenRow` sheet and the Notion setup flow's shell, #1163; the stand-in board and footer frame of #1164) sit on this sheet, against "never a sheet on a sheet": the sheet is a catalog stage, not app UI, so a sample is judged on white, where most kit components live. Not a DESIGN.md rule; it holds for `/ui` alone
 - A library matrix shows the values the app uses first (`usedValues` of the manifest plus the theme default, compact: one grid and a strip per further axis); "Whole theme" shows every combination. `full` (the one-page view, which the fingerprint spec reads) starts on the whole theme
 - A component without samples says why (`sampleNote`) or that it has no entry
@@ -151,27 +152,14 @@
           </section>
         </section>
 
-        <section v-if="entry.variants?.length" :aria-label="`${row.name} variants`" class="space-y-4 py-6 first:pt-0 last:pb-0">
-          <component :is="`h${headingLevel + 1}`" :id="`component-${row.name}-variants`" tabindex="-1" :class="PART_HEADING">Variants</component>
+        <!-- Variants, States, Content (#1197): one template, so the three parts look alike; a part without examples is left out -->
+        <section v-for="part in exampleParts" :key="part.group" :aria-label="`${row.name} ${part.title.toLowerCase()}`" class="space-y-4 py-6 first:pt-0 last:pb-0">
+          <component :is="`h${headingLevel + 1}`" :id="`component-${row.name}-${part.title.toLowerCase()}`" tabindex="-1" :class="PART_HEADING">{{ part.title }}</component>
           <ul :style="frameStyle" :class="listClass" data-kd-sample-frame>
-            <li v-for="example in entry.variants" :key="example.id" class="max-w-full min-w-0 space-y-1">
-              <p class="text-xs text-muted">{{ example.label ?? example.id }}</p>
+            <li v-for="example in part.examples" :key="example.id" class="max-w-full min-w-0 space-y-1">
+              <p class="text-xs text-muted">{{ example.label ?? example.name }}</p>
               <UiCatalogSample
-                :component="component" :sample-key="`${row.name}:variant:${example.id}`" :props="example.props" :slot-text="example.slot" :open="example.open" :trigger="example.trigger"
-                :host="entry.host" :host-wide="entry.hostWide" :demo-tasks="example.demoTasks" :fixture="fixtureOf(example.fixture)" :scene="example.scene" :replay="example.replay" :inert-actions="entry.inertActions"
-                :stage="entry.stage" :opens="entry.opens" :theme="entry.theme" :ground="example.ground" :at="example.at" :slots="example.slots" :actions="example.actions" :scroll-end="example.scrollEnd" :viewport="viewport"
-              />
-            </li>
-          </ul>
-        </section>
-
-        <section v-if="entry.states.length" :aria-label="`${row.name} states`" class="space-y-4 py-6 first:pt-0 last:pb-0">
-          <component :is="`h${headingLevel + 1}`" :id="`component-${row.name}-states`" tabindex="-1" :class="PART_HEADING">States</component>
-          <ul :style="frameStyle" :class="listClass" data-kd-sample-frame>
-            <li v-for="example in entry.states" :key="example.id" class="max-w-full min-w-0 space-y-1">
-              <p class="text-xs text-muted">{{ example.label ?? example.state }}</p>
-              <UiCatalogSample
-                :component="component" :sample-key="`${row.name}:state:${example.id}`" :state="example.state" :props="example.props" :slot-text="example.slot" :open="example.open" :trigger="example.trigger"
+                :component="component" :sample-key="`${row.name}:${part.group}:${example.id}`" :state="example.state" :props="example.props" :slot-text="example.slot" :open="example.open" :trigger="example.trigger"
                 :host="entry.host" :host-wide="entry.hostWide" :demo-tasks="example.demoTasks" :fixture="fixtureOf(example.fixture)" :scene="example.scene" :replay="example.replay" :inert-actions="entry.inertActions"
                 :stage="entry.stage" :opens="entry.opens" :theme="entry.theme" :ground="example.ground" :at="example.at" :slots="example.slots" :actions="example.actions" :scroll-end="example.scrollEnd" :viewport="viewport"
               />
@@ -260,6 +248,7 @@ import { ICONS } from '~/lib/icons'
 import UiCatalogDocText from './DocText.vue'
 import UiCatalogSample from './CatalogSample.vue'
 import UiCatalogSegmentedChoice from './SegmentedChoice.vue'
+import type { CatalogExample } from '~/catalog/types'
 import { axesInUse, buildCompactMatrix, buildMatrix, nuxtUiDocsUrl, type ManifestRow } from './catalogModel'
 import { screensOf } from './catalogNav'
 import { useCatalog, type ResolvedEntry } from './useCatalog'
@@ -288,6 +277,20 @@ const hasThemeChoice = computed(() => Boolean(entry.value?.matrix) && usedAxes.v
 const matrix = computed(() => {
   if (!entry.value?.matrix) return []
   return values.value === 'theme' || !hasThemeChoice.value ? buildMatrix(axes.value, entry.value.matrix.props) : buildCompactMatrix(usedAxes.value, entry.value.matrix.props)
+})
+
+/** A named example as a part lists it: `name` is the label fallback (the id of a variant, the label of a state or content case); `state` only for a state, so a focus sample is focused for the fingerprint. */
+type PartExample = CatalogExample & { name: string, state?: string }
+/** The parts of named examples in sheet order (#1197): how it looks, how it reacts, what goes into it. */
+const exampleParts = computed(() => {
+  const e = entry.value
+  if (!e) return []
+  const parts: { group: 'variant' | 'state' | 'content', title: string, examples: PartExample[] }[] = [
+    { group: 'variant', title: 'Variants', examples: (e.variants ?? []).map(example => ({ ...example, name: example.id })) },
+    { group: 'state', title: 'States', examples: e.states.map(example => ({ ...example, name: example.state })) },
+    { group: 'content', title: 'Content', examples: (e.content ?? []).map(({ case: label, ...example }) => ({ ...example, name: label })) },
+  ]
+  return parts.filter(part => part.examples.length > 0)
 })
 
 const consumers = computed(() => (props.row.usedIn.length === 1 ? '1 file' : `${props.row.usedIn.length} files`))
@@ -341,8 +344,7 @@ const jumps = computed(() => {
   const sheet = entry.value && !entry.value.sampleNote && component.value && !props.resolved?.error
   return [
     sheet && matrix.value.length ? { id: id('matrix'), label: 'Theme matrix' } : null,
-    sheet && entry.value?.variants?.length ? { id: id('variants'), label: 'Variants' } : null,
-    sheet && entry.value?.states.length ? { id: id('states'), label: 'States' } : null,
+    ...(sheet ? exampleParts.value.map(part => ({ id: id(part.title.toLowerCase()), label: part.title })) : []),
     { id: id('usage'), label: 'Usage' },
     { id: id('avoid'), label: 'Avoid' },
     entry.value?.alternatives.length ? { id: id('alternatives'), label: 'Alternatives' } : null,

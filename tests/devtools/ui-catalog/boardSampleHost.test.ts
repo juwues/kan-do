@@ -6,6 +6,7 @@ import UiCatalogBoardHost from '~/dev-tools/ui-catalog/BoardSampleHost.vue'
 import UiCatalogSample from '~/dev-tools/ui-catalog/CatalogSample.vue'
 import type { CatalogFixture } from '~/dev-tools/ui-catalog/useCatalog'
 import type { CatalogEntry } from '~/catalog/types'
+import { entryExamples } from '~/dev-tools/ui-catalog/catalogModel'
 import { useDataFolder } from '~/composables/useDataFolder'
 import { conflictOpen, resetConflictFlow } from '~/composables/useDataConflictFlow'
 import { appStorage, dataState, initDataStorage, resetDataStorage } from '~/lib/dataStorage'
@@ -137,7 +138,7 @@ describe('the data-folder fixtures of /ui (#1162)', () => {
     let rendered = 0
     for (const entry of all) {
       const component = Object.entries(components).find(([path]) => path.endsWith(`/${entry.component}.vue`))![1].default
-      for (const example of [...(entry.variants ?? []), ...entry.states]) {
+      for (const example of entryExamples(entry)) {
         const fixture = Object.entries(fixtures).find(([path]) => path.endsWith(`/${example.fixture}.ts`))![1].default
         // An inline entry renders the way /ui renders it (the sample, its host, its click guard); a staged one bare below
         // its fixture (the stage's activation guard is covered by overlayStage.test.ts): its own buttons reach only the fixture.

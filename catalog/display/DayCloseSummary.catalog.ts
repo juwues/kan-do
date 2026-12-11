@@ -9,7 +9,8 @@ export default {
     { id: 'mixed', props: { doneCount: 3, openCount: 2 } },
     { id: 'all-done', props: { doneCount: 4, openCount: 0 } },
   ],
-  states: [
-    { id: 'empty', state: 'empty', props: { doneCount: 0, openCount: 0 } },
+  states: [],
+  content: [
+    { id: 'empty', case: 'empty', props: { doneCount: 0, openCount: 0 } },
   ],
 } satisfies CatalogEntry

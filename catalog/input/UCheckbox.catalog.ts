@@ -27,6 +27,8 @@ export default {
     { id: 'selected', state: 'selected', props: { modelValue: true, label: { $t: 'board.sync.stackCards' } } },
     { id: 'disabled', state: 'disabled', props: { disabled: true, label: { $t: 'board.sync.stackCards' } } },
     { id: 'focus', state: 'focus', props: { label: { $t: 'board.sync.stackCards' } } },
-    { id: 'long-text', state: 'long-text', label: 'long German label', props: { label: { $t: 'board.dropToComplete' } } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', label: 'long German label', props: { label: { $t: 'board.dropToComplete' } } },
   ],
 } satisfies CatalogEntry

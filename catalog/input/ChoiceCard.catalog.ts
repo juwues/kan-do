@@ -15,6 +15,8 @@ export default {
     { id: 'checkbox-disabled', state: 'disabled', label: 'checkbox card, disabled', props: { icon: 'i-kdsource-todoist', modelValue: false, disabled: true }, slot: { $t: 'onboarding.flow.local.todoist' } },
     { id: 'disabled', state: 'disabled', props: { icon: 'i-ph-desktop', disabled: true }, slot: { $t: 'onboarding.page.samples' } },
     { id: 'focus', state: 'focus', props: { icon: 'i-ph-desktop' }, slot: { $t: 'onboarding.page.samples' } },
-    { id: 'long-text', state: 'long-text', label: 'long German text', props: { icon: 'i-ph-desktop' }, slot: { $t: 'board.dropToComplete' } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', label: 'long German text', props: { icon: 'i-ph-desktop' }, slot: { $t: 'board.dropToComplete' } },
   ],
 } satisfies CatalogEntry

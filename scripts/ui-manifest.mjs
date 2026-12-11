@@ -12,15 +12,15 @@
  * are doc text (`scripts/doc-text.mjs`, #1188): prose, or `- ` bullets, with code between backticks; the row keeps them
  * in its canonical form (`normalizeDocText`: a paragraph or a bullet per line), every other text on one line.
  *
- * Row: `{ name, path, source, kind, category, tier, area, description, usage, avoid, responsibility, accessibility, variants, states, usedBy, usedIn }`,
+ * Row: `{ name, path, source, kind, category, tier, area, description, usage, avoid, responsibility, accessibility, variants, states, content, usedBy, usedIn }`,
  * an app row also `api` (its props, emits, v-models and slots, `scripts/component-api.mjs`, #1196). `accessibility` is the
  * `@accessibility` tag as doc text (`''` without one, and on a library row); `responsibility` its `- ` bullets (#1198).
  * A library row also has `usedValues` (the static values the app's templates pass for its matrix axes, `usedValues()`).
  * `tier` (`kit` or `feature`) and `area` are derived (`tierOf`, `areaOf`), never written in a doc block.
  * `source` is `app` (a component of this repo, text from its doc block) or `nuxt-ui` (a library component the catalog
- * (#66) shows; its row comes from `catalog/<category>/<Name>.catalog.ts`, which carries the text). `variants` and
- * `states` are the names an entry declares (`[]` for a component without an entry): the variant names of an app
- * component, the theme axes (`color`, `variant`, `size`) of a library one, and the state labels. App rows come first
+ * (#66) shows; its row comes from `catalog/<category>/<Name>.catalog.ts`, which carries the text). `variants`,
+ * `states` and `content` are the names an entry declares (`[]` for a component without an entry): the variant names of an app
+ * component, the theme axes (`color`, `variant`, `size`) of a library one, the state labels and the content cases (#1197). App rows come first
  * (sorted by path), then the library rows.
  * `usedBy` counts the files that render the component as a tag (`<Name`, `<kebab-name`, `<LazyName`) or import its file (`.../Name.vue`), split by
  * `components` / `pages` / `layouts` / `app` (app.vue); the component itself and `pages/styleguide.vue` (the dev showcase
@@ -222,7 +222,7 @@ const oneLine = text => text.replace(/\s+/g, ' ').trim()
  * The manifest: the doc-block rows of `components/` (sorted by path), then one row per Nuxt UI entry of `catalog/`.
  * Throws on a doc block `checkDocBlock` rejects, an `@component` that is not the file's name, or a library entry that lacks a required field.
  * @param {string} [root]
- * @returns {Array<{ name: string, path: string, source: string, kind: string, category: string, tier: string, area: string, description: string, usage: string, avoid: string, responsibility: string[], accessibility: string, variants: string[], states: string[], usedBy: Record<string, number>, usedIn: string[], api?: import('./component-api.mjs').ComponentApi }>}
+ * @returns {Array<{ name: string, path: string, source: string, kind: string, category: string, tier: string, area: string, description: string, usage: string, avoid: string, responsibility: string[], accessibility: string, variants: string[], states: string[], content: string[], usedBy: Record<string, number>, usedIn: string[], api?: import('./component-api.mjs').ComponentApi }>}
  */
 export function buildManifest(root = ROOT) {
   const paths = componentFiles(root)
@@ -241,12 +241,13 @@ export function buildManifest(root = ROOT) {
   }
   const entries = loadCatalogEntries(root)
   const entryOf = name => entries.find(({ entry }) => entry.component === name)?.entry
-  /** Names an entry declares: its variants (an app component's, or the theme axes of a library one) and its state labels. */
+  /** Names an entry declares: its variants (an app component's, or the theme axes of a library one), its state labels and its content cases (#1197). */
   const declared = (entry) => {
-    if (!entry) return { variants: [], states: [] }
+    if (!entry) return { variants: [], states: [], content: [] }
     return {
       variants: entry.matrix ? [...entry.matrix.axes] : (entry.variants ?? []).map(variant => variant.id),
       states: [...new Set((entry.states ?? []).map(state => state.state))],
+      content: [...new Set((entry.content ?? []).map(example => example.case))],
     }
   }
   const appRows = paths.map((path) => {

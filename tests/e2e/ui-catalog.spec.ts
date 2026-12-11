@@ -54,7 +54,32 @@ test.describe('/ui component page: UButton', () => {
     // a role no template uses is not in the first view
     await expect(card.locator('[data-kd-sample^="UButton:matrix:info/"]')).toHaveCount(0)
     await expect(card.locator('[data-kd-sample="UButton:state:disabled"] button')).toBeDisabled()
-    await expect(card.locator('[data-kd-sample="UButton:state:icon-only"] button')).toHaveAccessibleName('Schließen')
+    await expect(card.locator('[data-kd-sample="UButton:content:icon-only"] button')).toHaveAccessibleName('Schließen')
+  })
+
+  test('States holds how it reacts, Content what goes into it: long German copy and an icon alone (#1197)', async ({ page }) => {
+    await openCatalog(page, 'c=UButton')
+    const labels = (part: string) => button(page).getByRole('region', { name: `UButton ${part}` }).locator('[data-kd-sample-frame] > li > p')
+    await expect(labels('states')).toHaveText(['disabled', 'loading', 'focus'])
+    await expect(labels('content')).toHaveText(['icon-only', 'step control: back', 'step control: forward', 'block with long German label', 'long German label with icon'])
+    await expect(button(page).locator('[data-kd-sample^="UButton:state:"][data-kd-state]')).toHaveCount(3)
+    await expect(button(page).locator('[data-kd-sample^="UButton:content:"]')).toHaveCount(5)
+    await expect(button(page).locator('[data-kd-sample^="UButton:content:"][data-kd-state]')).toHaveCount(0)
+
+    // ChoiceChip shows "icon only" once, as its variant; States without the stress cases, Content with the long text
+    await openCatalog(page, 'c=ChoiceChip')
+    const chip = page.locator('#component-ChoiceChip')
+    const chipLabels = (part: string) => chip.getByRole('region', { name: `ChoiceChip ${part}` }).locator('[data-kd-sample-frame] > li > p')
+    await expect(chip.locator('[data-kd-component-sheet]').getByRole('heading', { level: 3 })).toHaveText(['Variants', 'States', 'Content'])
+    await expect(chipLabels('variants')).toHaveText(['chip', 'icon only'])
+    await expect(chipLabels('states')).toHaveText(['picked', 'current value (ring)', 'disabled', 'focus'])
+    await expect(chipLabels('content')).toHaveText(['long German text'])
+
+    // TaskCard: the long title is content, the drag preview stays a state (the look while dragged)
+    await openCatalog(page, 'c=TaskCard')
+    const card = page.locator('#component-TaskCard')
+    await expect(card.getByRole('region', { name: 'TaskCard states' }).locator('[data-kd-sample-frame] > li > p')).toHaveText(['drag preview'])
+    await expect(card.getByRole('region', { name: 'TaskCard content' }).locator('[data-kd-sample-frame] > li > p')).toHaveText(['long-text'])
   })
 
   test('"Whole theme" shows every colour of the theme in the four looks and two heights of the ladder, from the keyboard', async ({ page }) => {
@@ -101,7 +126,7 @@ test.describe('/ui component page: wayfinding, API and behaviour (#1194, #1195, 
   test('"On this page" lists the parts the page has; a link brings its heading under the bar, focuses it and keeps the address', async ({ page }) => {
     await openCatalog(page, 'c=UButton', { width: 1280, height: 900 })
     const jumps = button(page).getByRole('navigation', { name: 'On this page' })
-    await expect(jumps.getByRole('link')).toHaveText(['Theme matrix', 'States', 'Usage', 'Avoid', 'Alternatives', 'API'])
+    await expect(jumps.getByRole('link')).toHaveText(['Theme matrix', 'States', 'Content', 'Usage', 'Avoid', 'Alternatives', 'API'])
     const url = page.url()
     await jumps.getByRole('link', { name: 'Avoid' }).click()
     const avoid = button(page).getByRole('heading', { name: 'Avoid', exact: true })
@@ -254,7 +279,7 @@ test.describe('/ui language toggle and viewport switch', () => {
     await language.getByRole('radio', { name: 'de' }).focus()
     await arrowRight(page)
     await expect(sampleText(page)).toHaveText('Save')
-    await expect(button(page).locator('[data-kd-sample="UButton:state:icon-leading"]')).toContainText('Drop here to mark the task as done')
+    await expect(button(page).locator('[data-kd-sample="UButton:content:icon-leading"]')).toContainText('Drop here to mark the task as done')
     // chrome stays English and unchanged
     await expect(button(page).getByRole('heading', { name: 'Usage' })).toBeVisible()
     await expect(language.getByRole('radio', { name: 'en' })).toBeChecked()
@@ -305,7 +330,7 @@ test.describe('/ui language toggle and viewport switch', () => {
     await openCatalog(page, 'c=UButton')
     const sheet = button(page).locator('[data-kd-component-sheet]')
     await expect(sheet).toHaveCount(1)
-    await expect(sheet.getByRole('heading', { level: 3 })).toHaveText(['Theme matrix', 'States'])
+    await expect(sheet.getByRole('heading', { level: 3 })).toHaveText(['Theme matrix', 'States', 'Content'])
     expect(await button(page).locator('[data-kd-sample]').count()).toBe(await sheet.locator('[data-kd-sample]').count())
     await expect(sheet.getByText('The one button of the app')).toHaveCount(0)
     // three parts in reading order (#1188): identity (name, description, details), the sheet, then Usage with Avoid and the alternatives under it

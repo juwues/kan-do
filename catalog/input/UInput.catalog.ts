@@ -33,6 +33,8 @@ export default {
     { id: 'loading', state: 'loading', props: { loading: true, placeholder: { $t: 'task.form.titlePlaceholder' } } },
     { id: 'error', state: 'error', props: { color: 'error', highlight: true, modelValue: '' , placeholder: { $t: 'task.form.titlePlaceholder' } } },
     { id: 'focus', state: 'focus', props: { placeholder: { $t: 'task.form.titlePlaceholder' } } },
-    { id: 'long-text', state: 'long-text', label: 'long German value', props: { modelValue: { $t: 'board.dropToComplete' } } },
+  ],
+  content: [
+    { id: 'long-text', case: 'long-text', label: 'long German value', props: { modelValue: { $t: 'board.dropToComplete' } } },
   ],
 } satisfies CatalogEntry

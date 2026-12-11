@@ -12,8 +12,10 @@ export default {
     { id: 'range', props: { modelValue: { start: '2030-01-15', end: '2030-01-18' }, label: { $t: 'task.field.priority' } } },
   ],
   states: [
-    { id: 'empty', state: 'empty', props: { modelValue: null, label: { $t: 'task.field.priority' } } },
     { id: 'disabled', state: 'disabled', props: { modelValue: { start: '2030-01-15' }, disabled: true, label: { $t: 'task.field.priority' } } },
     { id: 'focus', state: 'focus', props: { modelValue: { start: '2030-01-15' }, label: { $t: 'task.field.priority' } } },
+  ],
+  content: [
+    { id: 'empty', case: 'empty', props: { modelValue: null, label: { $t: 'task.field.priority' } } },
   ],
 } satisfies CatalogEntry

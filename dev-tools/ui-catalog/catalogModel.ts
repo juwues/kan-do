@@ -25,6 +25,8 @@ export interface ManifestRow {
   accessibility: string
   variants: string[]
   states: string[]
+  /** The content cases an entry declares (#1197): `long-text`, `icon-only`, `empty`. */
+  content: string[]
   usedBy: Record<string, number>
   /** The consumer files `usedBy` counts, by path, sorted (#1194). */
   usedIn: string[]
@@ -221,7 +223,12 @@ export function buildCompactMatrix(axes: ThemeAxis[], base: CatalogProps | undef
   return [main, ...strips]
 }
 
-/** Every sample id an entry produces for a theme (matrix, variants, states), as `<component>:<group>:<id>`; the fingerprint spec and the vitest test both key on it. */
+/** Every named example of an entry, in sheet order: variants, states, content cases (#1197). A check that walks the examples walks this. */
+export function entryExamples(entry: CatalogEntry): CatalogExample[] {
+  return [...(entry.variants ?? []), ...entry.states, ...(entry.content ?? [])]
+}
+
+/** Every sample id an entry produces for a theme (matrix, variants, states, content cases), as `<component>:<group>:<id>`; the fingerprint spec and the vitest test both key on it. */
 export function sampleKeys(entry: CatalogEntry, axes: ThemeAxis[]): string[] {
   const keys: string[] = []
   if (entry.matrix) {
@@ -231,6 +238,7 @@ export function sampleKeys(entry: CatalogEntry, axes: ThemeAxis[]): string[] {
   }
   for (const variant of entry.variants ?? []) keys.push(`${entry.component}:variant:${variant.id}`)
   for (const state of entry.states) keys.push(`${entry.component}:state:${state.id}`)
+  for (const example of entry.content ?? []) keys.push(`${entry.component}:content:${example.id}`)
   return keys
 }
 
@@ -241,12 +249,12 @@ export function exampleProps(example: CatalogExample, t: (key: string) => string
 }
 
 /**
- * Whether an entry renders a live sample (#1155): a theme matrix, variants or states (an overlay entry has them: its examples are the stages, `validateEntry` rejects a stage without samples). An entry with a
+ * Whether an entry renders a live sample (#1155): a theme matrix or a named example (an overlay entry has them: its examples are the stages, `validateEntry` rejects a stage without samples). An entry with a
  * `sampleNote`, an entry without samples and a component without an entry have none. The tile, the nav and the coverage line share this.
  */
 export function hasLiveSample(entry: CatalogEntry | undefined): boolean {
   if (!entry || entry.sampleNote) return false
-  return Boolean(entry.matrix) || (entry.variants?.length ?? 0) > 0 || entry.states.length > 0
+  return Boolean(entry.matrix) || entryExamples(entry).length > 0
 }
 
 export interface Coverage {

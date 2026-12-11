@@ -20,7 +20,8 @@ export default {
   alternatives: ['CommandPalette', 'UCommandPalette'],
   theme: 'kbd',
   matrix: { axes: ['variant', 'size'], props: { value: 'enter' } },
-  states: [
-    { id: 'combo', state: 'long-text', props: { value: 'meta' }, slot: 'K' },
+  states: [],
+  content: [
+    { id: 'combo', case: 'long-text', props: { value: 'meta' }, slot: 'K' },
   ],
 } satisfies CatalogEntry
