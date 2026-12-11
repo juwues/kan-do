@@ -12,7 +12,9 @@
  * are doc text (`scripts/doc-text.mjs`, #1188): prose, or `- ` bullets, with code between backticks; the row keeps them
  * in its canonical form (`normalizeDocText`: a paragraph or a bullet per line), every other text on one line.
  *
- * Row: `{ name, path, source, kind, category, tier, area, description, usage, avoid, responsibility, variants, states, usedBy }`.
+ * Row: `{ name, path, source, kind, category, tier, area, description, usage, avoid, responsibility, accessibility, variants, states, usedBy, usedIn }`,
+ * an app row also `api` (its props, emits, v-models and slots, `scripts/component-api.mjs`, #1196). `accessibility` is the
+ * `@accessibility` tag as doc text (`''` without one, and on a library row); `responsibility` its `- ` bullets (#1198).
  * A library row also has `usedValues` (the static values the app's templates pass for its matrix axes, `usedValues()`).
  * `tier` (`kit` or `feature`) and `area` are derived (`tierOf`, `areaOf`), never written in a doc block.
  * `source` is `app` (a component of this repo, text from its doc block) or `nuxt-ui` (a library component the catalog
@@ -22,7 +24,8 @@
  * (sorted by path), then the library rows.
  * `usedBy` counts the files that render the component as a tag (`<Name`, `<kebab-name`, `<LazyName`) or import its file (`.../Name.vue`), split by
  * `components` / `pages` / `layouts` / `app` (app.vue); the component itself and `pages/styleguide.vue` (the dev showcase
- * #65 removes: it is no real use) are not counted. A component mounted by `<component :is>` is not seen.
+ * #65 removes: it is no real use) are not counted. A component mounted by `<component :is>` is not seen. `usedIn` lists
+ * the same files by path, sorted (#1194: `/ui` lists them and walks them up to the screens a part lives on).
  *
  * `checkDocBlock` is pure: the missing or unknown tags of one doc block and the issue or PR ids in `@description`, `@usage`
  * and `@avoid` (`docTagIds`, #1189), used by `tests/config/component-conventions.test.ts`.
@@ -31,6 +34,7 @@ import { readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { componentApi } from './component-api.mjs'
 import { normalizeDocText } from './doc-text.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -153,13 +157,16 @@ export function componentFiles(root = ROOT) {
 const kebab = name => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-function usedBy(name, path, sources) {
+/** The files that render a component (the rule of `usedBy` in the header), sorted by path. */
+function consumerFiles(name, path, sources) {
   const pattern = new RegExp(`<(?:Lazy)?(?:${escapeRegExp(name)}|${escapeRegExp(kebab(name))})(?![A-Za-z0-9-])|/${escapeRegExp(basename(path))}['"]`)
+  return sources.filter(([file, source]) => file !== path && !USAGE_EXCLUDED.has(file) && pattern.test(source)).map(([file]) => file).sort()
+}
+
+/** The consumer files counted by `components` / `pages` / `layouts` / `app`. */
+function countByFolder(files) {
   const counts = { components: 0, pages: 0, layouts: 0, app: 0 }
-  for (const [file, source] of sources) {
-    if (file === path || USAGE_EXCLUDED.has(file) || !pattern.test(source)) continue
-    counts[file === 'app.vue' ? 'app' : file.split('/')[0]] += 1
-  }
+  for (const file of files) counts[file === 'app.vue' ? 'app' : file.split('/')[0]] += 1
   return counts
 }
 
@@ -215,7 +222,7 @@ const oneLine = text => text.replace(/\s+/g, ' ').trim()
  * The manifest: the doc-block rows of `components/` (sorted by path), then one row per Nuxt UI entry of `catalog/`.
  * Throws on a doc block `checkDocBlock` rejects, an `@component` that is not the file's name, or a library entry that lacks a required field.
  * @param {string} [root]
- * @returns {Array<{ name: string, path: string, source: string, kind: string, category: string, tier: string, area: string, description: string, usage: string, avoid: string, responsibility: string[], variants: string[], states: string[], usedBy: Record<string, number> }>}
+ * @returns {Array<{ name: string, path: string, source: string, kind: string, category: string, tier: string, area: string, description: string, usage: string, avoid: string, responsibility: string[], accessibility: string, variants: string[], states: string[], usedBy: Record<string, number>, usedIn: string[], api?: import('./component-api.mjs').ComponentApi }>}
  */
 export function buildManifest(root = ROOT) {
   const paths = componentFiles(root)
@@ -228,6 +235,10 @@ export function buildManifest(root = ROOT) {
   // A tag written in a comment (a doc block's `@usage <TaskCard ...>`) is no use.
   const rendered = sources.map(([file, text]) => [file, text.replace(/<!--[\s\S]*?-->/g, '')])
   const source = new Map(sources)
+  const usage = (name, path) => {
+    const usedIn = consumerFiles(name, path, rendered)
+    return { usedBy: countByFolder(usedIn), usedIn }
+  }
   const entries = loadCatalogEntries(root)
   const entryOf = name => entries.find(({ entry }) => entry.component === name)?.entry
   /** Names an entry declares: its variants (an app component's, or the theme axes of a library one) and its state labels. */
@@ -258,8 +269,10 @@ export function buildManifest(root = ROOT) {
         .map(oneLine)
         .filter(Boolean)
         .map(item => item.replace(/^- /, '')),
+      accessibility: tags.accessibility ? normalizeDocText(tags.accessibility) : '',
       ...declared(entryOf(name)),
-      usedBy: usedBy(name, path, rendered),
+      ...usage(name, path),
+      api: componentApi(source.get(path)),
     }
   })
   const libraryRows = entries
@@ -281,8 +294,9 @@ export function buildManifest(root = ROOT) {
         usage: normalizeDocText(entry.usage),
         avoid: normalizeDocText(entry.avoid),
         responsibility: [],
+        accessibility: '',
         ...declared(entry),
-        usedBy: usedBy(entry.component, path, rendered),
+        ...usage(entry.component, path),
         usedValues: usedValues(entry.component, rendered, entry.matrix?.axes ?? []),
       }
     })

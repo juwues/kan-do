@@ -14,11 +14,11 @@ const theme = {
 }
 
 const row = (name: string, category: ManifestRow['category'], kind: ManifestRow['kind']): ManifestRow => ({
-  name, path: `components/${name}.vue`, source: 'app', kind, category, tier: 'feature', area: 'app', description: '', usage: '', avoid: '', responsibility: [], variants: [], states: [], usedBy: {},
+  name, path: `components/${name}.vue`, source: 'app', kind, category, tier: 'feature', area: 'app', description: '', usage: '', avoid: '', responsibility: [], accessibility: '', variants: [], states: [], usedBy: {}, usedIn: [],
 })
 
 describe('groupByCategory', () => {
-  it('orders the sections as the issue lists them, leaves empty ones out and puts blocks last', () => {
+  it('orders the sections as the issue lists them, leaves empty ones out and lists a section A to Z (#1194)', () => {
     const sections = groupByCategory([
       row('Zeta', 'layout', 'component'),
       row('Block', 'action', 'block'),
@@ -27,7 +27,7 @@ describe('groupByCategory', () => {
       row('Field', 'input', 'primitive'),
     ])
     expect(sections.map(s => s.title)).toEqual(['Input', 'Action', 'Layout'])
-    expect(sections[1]!.rows.map(r => r.name)).toEqual(['Beta', 'Alpha', 'Block'])
+    expect(sections[1]!.rows.map(r => r.name)).toEqual(['Alpha', 'Beta', 'Block'])
   })
 })
 

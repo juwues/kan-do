@@ -5,7 +5,7 @@
 - `<UiCatalogNav :manifest="manifest" :view="view" :collapsed="collapsed" />` in the sidebar of `pages/ui.vue` and in its phone drawer
 @responsibility
 - List what the page holds from the manifest and the token sections (`navTree` in catalogNav.ts), never a typed list of components
-- The branch of the current page is open on load; the current page carries the fill and `aria-current="page"`, the group and tier that hold it a stronger title and a screen-reader note (a disclosure button cannot carry `aria-current`); in the icon rail the tier that holds it carries the fill; a "Results: …" place on top while the full search results show (#1153), then the only current one
+- The branch of the current page is open on load and its row is scrolled into view inside the tree's own box (on load, when the drawer opens, after every view change; a row in view stays put, one out of view comes in to the nearest edge plus one row; the window never moves, #1194); the current page carries the fill and `aria-current="page"`, the group and tier that hold it a stronger title and a screen-reader note (a disclosure button cannot carry `aria-current`); in the icon rail the tier that holds it carries the fill; a "Results: …" place on top while the full search results show (#1153), then the only current one
 - The current page's fill is the solid neutral marker (`bg-inverted`), never green (The One Lamp Rule) and never the faint light fill of the library, which reads as nothing on the paper (#1150)
 - A tier or group row is a disclosure button (a link with a folding chevron inside fails axe `aria-allowed-attr`); its view is one step away (breadcrumb, overview headings, "All token groups"); collapsed to an icon rail, a tier opens its groups as a popover of links, a link shows its name as a tooltip and carries it as its `aria-label` (an icon alone has no name, #1187)
 - Icons are in the label's ink (`text-muted`), never Nuxt UI's dimmed tone: folded to the rail they are all that names a place, and the dimmed grey read as nothing on the sidebar's ground (#1187); component rows are names in sans, not code (#1188)
@@ -16,7 +16,7 @@
 - Chrome of the dev tool: English, light only
 -->
 <template>
-  <nav aria-label="Catalog">
+  <nav ref="root" aria-label="Catalog">
     <UNavigationMenu
       :key="openKey"
       orientation="vertical"
@@ -42,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import type { NavigationMenuItem } from '@nuxt/ui'
 import { NAV_HOLDS_CURRENT, groupOfRow, navTree, type CatalogView } from './catalogNav'
 import type { ManifestRow } from './catalogModel'
@@ -80,6 +80,38 @@ function dress(item: NavigationMenuItem, top = false): NavigationMenuItem {
 }
 
 const items = computed(() => navTree(props.manifest, props.view, new Set(props.missing)).map(list => list.map(item => dress(item, true))))
+
+const root = ref<HTMLElement | null>(null)
+
+/** The nearest ancestor that scrolls (the sidebar's own box, the drawer's body), never the window. */
+function scrollBox(element: HTMLElement): HTMLElement | null {
+  for (let box = element.parentElement; box && box !== document.body; box = box.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight) return box
+  }
+  return null
+}
+
+/**
+ * Keeps the current page's row in view (#1194): on load, in the drawer when it opens, and after every view change, the
+ * box the tree scrolls in moves just enough to show the row (nearest edge); a row already in view moves nothing. Only that
+ * box scrolls: the window stays where the page put it (`pages/ui.vue` sends a new view to its top).
+ */
+async function revealCurrent() {
+  if (!import.meta.client) return
+  await nextTick()
+  const row = root.value?.querySelector<HTMLElement>('[aria-current="page"]')
+  const box = row && scrollBox(row)
+  if (!row || !box) return
+  const [rowRect, boxRect] = [row.getBoundingClientRect(), box.getBoundingClientRect()]
+  // a row in view stays put (a click on a row never moves the tree under the pointer)
+  if (rowRect.top >= boxRect.top && rowRect.bottom <= boxRect.bottom) return
+  // one row of room past the edge, so the row never sits flush against it and its neighbour shows which way the list goes
+  const margin = row.offsetHeight
+  if (rowRect.top < boxRect.top + margin) box.scrollTop -= boxRect.top + margin - rowRect.top
+  else if (rowRect.bottom > boxRect.bottom - margin) box.scrollTop += rowRect.bottom - (boxRect.bottom - margin)
+}
+onMounted(revealCurrent)
+watch(() => JSON.stringify(props.view), revealCurrent, { flush: 'post' })
 
 /** Re-mount when the page moves to another group or tier, so the branch of the new page opens by itself; inside one group the folds stay as the user left them. */
 const openKey = computed(() => {

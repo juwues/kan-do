@@ -284,6 +284,46 @@ test.describe('/ui catalog shell', () => {
     await expect(nav.getByRole('button', { name: /^Statistics/ })).toBeVisible()
   })
 
+  test('the sidebar keeps the current row in view inside its own box, never by moving the window; groups list A to Z (#1194)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    // the last row of the largest group (Board, A to Z): far below the sidebar's fold without the scroll
+    await page.goto('/ui?c=TaskDraftCard')
+    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    const nav = page.getByRole('complementary').getByRole('navigation', { name: 'Catalog' })
+    const inView = (name: string) => nav.evaluate((box, label) => {
+      const row = [...box.querySelectorAll('a')].find(link => link.textContent?.trim().startsWith(label))
+      if (!row) return 'missing'
+      const [r, b] = [row.getBoundingClientRect(), box.getBoundingClientRect()]
+      return r.top >= b.top && r.bottom <= b.bottom ? 'in view' : `out of view (${Math.round(r.top)} in ${Math.round(b.top)}-${Math.round(b.bottom)})`
+    }, name)
+    await expect.poll(() => inView('TaskDraftCard')).toBe('in view')
+    expect(await nav.evaluate(box => box.scrollTop)).toBeGreaterThan(0)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    // only the branch of the page is open: its component rows are the Board group's, A to Z
+    const names = (await nav.locator('a[href*="c="]').allTextContents()).map(name => name.replace(', no live sample', '').trim())
+    expect(names.length).toBeGreaterThan(20)
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
+
+    // a step to a neighbour keeps the new row in view; a row already in view does not move the tree
+    await page.getByRole('navigation', { name: 'Neighbours' }).getByRole('link').first().click()
+    await expect(page).not.toHaveURL(/c=TaskDraftCard/)
+    const current = (await nav.locator('[aria-current="page"]').textContent())!.trim()
+    await expect.poll(() => inView(current)).toBe('in view')
+    const before = await nav.evaluate(box => box.scrollTop)
+    await nav.getByRole('link', { name: 'TaskDraftCard', exact: true }).click()
+    await expect(page).toHaveURL(/c=TaskDraftCard/)
+    await expect(nav.getByRole('link', { name: 'TaskDraftCard', exact: true })).toHaveAttribute('aria-current', 'page')
+    expect(await nav.evaluate(box => box.scrollTop)).toBe(before)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+
+    // the phone drawer opens with the current row in view
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByRole('button', { name: 'Open navigation' }).click()
+    const row = page.getByRole('dialog', { name: 'UI catalog' }).getByRole('link', { name: 'TaskDraftCard', exact: true })
+    await expect(row).toHaveAttribute('aria-current', 'page')
+    await expect(row).toBeInViewport()
+  })
+
   test('a tile opens the page of its component; the breadcrumb and the back button lead back (kd#127)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/ui?v=kit.action')
