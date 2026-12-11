@@ -4,6 +4,7 @@
 @usage
 - Right pane of `CopyEditorDialog` in its "publish" view
 @responsibility Present edits and drive `publish.ts`. Never pushes before the drafts have been shown.
+- Shows the running stage while it works (minutes) and the states: loading (translation or publish running), error (edits kept, the step named), done on main (the commit), done on a `copy/...` PR (the failed step named)
 -->
 <template>
   <div class="flex flex-col gap-3 p-4" data-testid="copy-editor-publish-view">

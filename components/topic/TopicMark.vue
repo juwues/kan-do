@@ -13,6 +13,7 @@
 - Or show an explicit `hue` / `symbol` (the editor previews an unsaved choice)
 - Colour comes from the `--topic-<hue>` tokens (assets/css/main.css) through one custom property, never a palette class
 - Decorative (`aria-hidden`) and never a pointer target, since the card is a drag item
+- A 12 px hue dot, or the Phosphor fill glyph (16 px) in the hue when a symbol is set (muted grey without a hue); a topic with neither renders nothing, so no gap appears
 -->
 <template>
   <span

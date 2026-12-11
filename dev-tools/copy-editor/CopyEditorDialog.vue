@@ -3,6 +3,7 @@
 @description The two-pane dialog of the live copy editor (dev only): a search over every i18n key in both languages on the left, the editor or the Publish review on the right.
 @usage Rendered by `CopyEditorHost`; open state, view and selection live in `edits.ts`.
 @responsibility Layout, key search and the choice between keys that share a text. Editing and publishing are the panes' job.
+- Aligned with `CommandPalette` (a search-first list); the search also finds copy that is not on screen; at 390px the panes stack, the editor below the list
 -->
 <template>
   <UModal

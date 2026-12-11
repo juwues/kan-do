@@ -70,6 +70,11 @@ describe('docTagIds', () => {
     expect(docTagIds({ description: 'A (#1)', usage: '- `x` kd#22', avoid: 'Not for y', responsibility: '- #3' })).toEqual({ description: ['#1'], usage: ['kd#22'] })
     expect(docTagIds({ description: 'A plain line' })).toEqual({})
   })
+
+  it('finds an id glued to PR, followed by a hyphen, or opening a range', () => {
+    expect(docTagIds({ usage: 'see PR#9, #12-follow-up and #1131-#1133' })).toEqual({ usage: ['PR#9', '#12', '#1131', '#1133'] })
+    expect(docTagIds({ usage: 'an entity &#123; and a#1 stay' })).toEqual({})
+  })
 })
 
 describe('tier and area (derived, never tagged)', () => {

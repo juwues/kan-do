@@ -112,7 +112,7 @@ export function checkDocBlock(source) {
 
 /** The text tags that stay free of issue and PR ids (#1189); `@responsibility` may keep them, there an id points to the spec behind an invariant. */
 export const ID_FREE_TAGS = ['description', 'usage', 'avoid']
-const ISSUE_ID = /(?<![\w#])(?:kd)?#\d+(?![\w-])/g
+const ISSUE_ID = /(?<![\w#&])(?:kd|PR)?#\d+(?!\w)/g
 
 /**
  * The issue or PR ids (`#123`, `kd#45`) in the id-free tags of a doc block or a catalog entry, per tag; a tag without

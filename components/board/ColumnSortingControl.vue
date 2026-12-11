@@ -12,6 +12,7 @@
 @responsibility
 - List the sort options for the column's status, mark the active one
 - Emit `change` (field, direction) and `open-change` so the header can keep the control visible while the menu is open
+- A smaller button than the ladder's (#1099): 28 px high on desktop with the same 14 px label, 44 px on a phone; the theme's `data-compact` look (`app.config.ts`), listed in `button-ladder.test.ts`, not its `xs`
 -->
 <template>
   <div

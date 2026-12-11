@@ -4,7 +4,7 @@
 @category input
 @description Guided in-card adding of a task: the add slot's box becomes a card that takes the title, stores the task once the title is confirmed, then asks topic, activity, timebox and note in turn.
 @usage
-- Mounted by `AddTaskSlot` in place of the sheet (on "Offen"; on "Alle" the slot at the top of `BoardNotPlanned`; the "Für heute" slot plans the task); emits `saved` with the new task's id, or `cancel`
+- Mounted by `AddTaskSlot` in place of the sheet (on "Offen"; on "Alle" the slot at the top of `BoardNotPlanned`, which makes the task not planned; the "Für heute" slot sets `planned`); emits `saved` with the new task's id, or `cancel`
 - Each answer edits the stored task; no sheet, no route change
 @avoid
 - Only in-card adding to "Offen" or "Alle Aufgaben"; add-and-start in "Jetzt", editing and source fields use the sheet's `TaskForm`

@@ -5,7 +5,7 @@
 @description The day close as a full-size stage on the recap's photo: the progress, the charts and two buttons. Closing archives the done tasks and moves every unfinished one to "Alle"; the user chooses nothing and nothing is deleted.
 @usage
 - Mounted once in `pages/tasks.vue` (lazy, like the recap); opened through `useDayClose().open()` (Mehr panel row, the "Erledigt" CTA, the native menu, the command palette)
-- Shares its shell with `NewDayRecap`: the footer holds both buttons so they stay visible on a phone; the page never scrolls, only the sheet does on short windows
+- Shares its shell with `NewDayRecap` (layout in `@responsibility`)
 @avoid
 - Not for a plain confirmation (`UModal`) and not the first start of a new day (`NewDayRecap`)
 - No lists of tasks and no per-task choice here
@@ -18,6 +18,7 @@
 - "Tag abschließen" (the primary, the one action with an effect: useDayCloseAction.finishDay) archives the done tasks and takes every unfinished task off the board; the curtain then plays and the sheet keeps the day it showed (useDayClose.freeze). Disabled while the data file blocks writes (ADR 011)
 - Focus starts on "Abbrechen, nichts ändert sich", the safe exit, so a key still held from the trigger cannot close the day; after the curtain focus returns to the trigger, or to the board when it is gone
 - The date is read when the stage opens (stable across midnight); the app bar's veil steps back while the stage exists (`data-recap-stage` on <html>)
+- One shell with the recap (#612): the title and the sheet centred vertically under the app bar (#1044), one 44 rem column, the title above one paper sheet (#707): the content scrolls inside it and the footer holds both buttons under a hairline, so they stay visible on a phone; the page itself never scrolls, only the sheet's scroll area on short windows; under about 30 rem of height the stage's column scrolls instead (title, content, buttons one after the other)
 -->
 <template>
   <!-- Outside the inert board (<main> in pages/tasks.vue), in app.vue's host: the same stacking context as the app bar, so the bar paints above the photo (#262) -->

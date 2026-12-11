@@ -17,6 +17,7 @@
 - Browser bar tint (#554): while the drawer variant is open it sets `<meta name="theme-color">` to the sheet white so the phone's browser bars blend into the drawer; closing or unmounting restores the page's own `theme-color` (the static manifest tag, #734; removes the meta when there was none), so the browser samples the page again. The modal and slideover never set it
 - Toasts (#991): every variant's body ends with a `ToastLayer`, so the app's toaster renders inside the open overlay (focus trap, not aria-hidden)
 - Focus handling (Escape guards, focus return) is the host's, handed in as `contentProps`
+- The modal or slideover from 768 px up, the drawer below
 -->
 <template>
   <UModal

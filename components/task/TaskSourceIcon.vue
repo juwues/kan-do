@@ -11,6 +11,7 @@
 - Maps a source to its bundled icon (`ph` and the `kdsource` marks, no remote fetch, ADR 012; the monochrome Notion and Todoist marks (#904), muted text colour, no brand colour)
 - Names the source for assistive tech ("Lokal", "Notion", "Erinnerungen") and for hover; shows no visible text
 - Is not focusable and not interactive, so it adds no tab stop and is no drag handle
+- 16 px, in the muted text colour
 -->
 <template>
   <UIcon

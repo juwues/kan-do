@@ -22,6 +22,7 @@
 - Empty: one muted note. Nothing held here: "Keine weiteren Aufgaben vorhanden." and the soft button "Aufgabe erstellen" (#367, the user's wording), which opens the card (#567); a task made while "Alle" shows is not planned, so it lands here; a focus without a match: "Keine Aufgaben gefunden."; a board without any task stays blank
 - Many items: the side grows with its cards and the page is the only scroll area on desktop (#609; the capacity echo stays at Offen's foot); on a phone the swipe page scrolls like every column page
 - Out of view (`active` false) the side is `inert`; Board.vue's CSS takes it out of layout or view once the move is over
+- Desktop: two column tracks wide, the cards in two columns one `--task-list-gap` apart and centred in it (#373, #469); phone: a swipe page of its own left of Offen
 -->
 <template>
   <section

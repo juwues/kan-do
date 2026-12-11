@@ -11,6 +11,8 @@
 - Ghost placeholder: an empty column shows it when this zone wins the collision (`collisionPriority` 0, so sortables win on non-empty columns); non-empty columns get their preview from the sortable
 - A column whose only card (or stack) dnd-kit moved into another column counts as empty: it is judged by its list's DOM, not the store, and re-read whenever the list's children change during a drag
 - A refused drop (the WIP limit for a card from "Erledigt", or any stack into "Jetzt") shows no ghost; a single card from "Offen" or "Wartet" over a full "Jetzt" is not refused but swaps with the running card, which shows the swap itself
+- The node dnd-kit moved stays in the other column with its slot made transparent by the same `.board[data-drop-ghost]` rule as any empty target (#285), taken out of the layout when other cards remain there so they leave no gap (#393)
+- Its box is whatever the list leaves over, so its size follows the list's (the board's glide holds the list at its old size while the cards move, #610); it is invisible, so the motion guard's sampler skips it (`data-frame-ignore`)
 -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'

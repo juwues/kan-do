@@ -27,6 +27,9 @@
 - Known trade-off: the Board tab holds Fokus and Arbeitszeit in one sheet and the hints in a second, a sheet per concern (#333)
 - No visible page header (#670): the app bar's third segment reads "Einstellungen"; the layout keeps the title as an sr-only h1
 - Same sub-page pattern as /settings/updates: one flat column, no cards
+- The tab strip is `UTabs` `variant="link"` (an underline, lighter than the app bar's toggle, #308; rule candidate #318) at `size="xl"` (#333: 16 px labels, 44 px high at every width, a 2 px indicator), so it reads as the page's navigation; the other tab strips keep `md`
+- Tabs: Board (the Fokus option and the working hours of the capacity divider, #306), Speicherorte (the former "Aufgaben-Quellen" page, #324: repair, configure, connect, disconnect) and System (hairline rows to Themen und Aktivitäten, Backup und App-Reset, on desktop Updates and GitHub-Zugriff; below them a "Rechtliches" sheet with `LegalLinks` and the no-affiliation line for Notion and Todoist, #745); a missing or unknown `?tab` is board
+- `/settings/sources` redirects here
 -->
 <template>
   <div>

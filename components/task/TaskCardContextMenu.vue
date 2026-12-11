@@ -15,6 +15,7 @@
 - Delegates task operations to composables
 - Touch: a press-and-hold opens nothing (it belongs to the drag); a drag that starts while the menu is open closes it at once
 - Keyboard: focus returns to the card, or to the corner button when it opened the menu; an item that takes the card out of its list hands focus to the next card, else the one before it, and the last card of "Alle Aufgaben" hands it to "Aufgabe erstellen"
+- Opened by the ContextMenu key or Shift+F10 on the focused card (its `.task-wrapper`, or `.not-planned__card` under "Alle Aufgaben", a parent of this component), at the card; the touch `contextmenu` event (Android fires one after a hold) is swallowed
 -->
 <template>
   <UContextMenu

@@ -12,8 +12,7 @@
 - Hand the URL to the opener plugin on desktop instead of navigating the webview
 - Report an opener failure through useErrorHandler (context `external_link`), never swallow it
 - Open outside or inside (moved from DESIGN.md, D1 on kd#68): `ICONS.external` means "opens outside the app" and is bound to this component; opening details inside the app uses `ICONS.openDetail`. Named exceptions that carry the icon without `ExternalLink`: the feedback dialog's own buttons (`FeedbackDialog.vue`, `useFeedback` `openExternal`), toast actions and the task sheet menu's "open in source" (through `utils/openExternal.ts`)
-- `ICONS.external` (opens outside the app) is bound to this component; opening details inside the app uses `ICONS.openDetail`
-- Named exceptions carry the external icon without this component: the feedback dialog's buttons (`FeedbackDialog.vue`), toast actions and the task sheet menu's "open in source" (through `utils/openExternal.ts`)
+- On the web a plain `<a target="_blank">`; on desktop the URL goes through `tauri-plugin-opener` (narrow URL permission in `src-tauri/capabilities`)
 -->
 <template>
   <a

@@ -11,6 +11,7 @@
 - Colour a cell by its share of the busiest cell (five ramp steps); weekends and days off are empty cells like any other, never marked
 - `role="img"` with an `aria-label` that names the peak window and the longest weekday; the sentence and rows beside it carry the same numbers as text
 - Cells shrink to squares at 390px; weekday and hour labels stay
+- 7 weekday rows by 16 hour columns, hour labels every third column; a cell without time is `bg-muted`
 -->
 <template>
   <div role="img" :aria-label="label" data-testid="stats-rhythm-grid">

@@ -20,6 +20,7 @@
   included) and focus moves to the next card, or the list when it was the last, if it was in or lost with the gap
 - `prefers-reduced-motion`: everything is instant (the global rule, `main.css`); the drain line is a named progress exception of it (`data-motion-progress`) and stays static here, since the window itself is a JS timer
 - Contrast: "Im Papierkorb" and the button text are `error-700` on the 12% wash (earlier figures were measured on 6%; re-measure with the rendered Impeccable scan `npm run design:detect`); the `error-500` drain line is a graphic and needs 3:1
+- A `BoardColumnNotice` with `tone="trash"` (#293): the yesterday note's strip and button shape, but the content stays centred (not label left, action right) because the drain line and the fading card picture are centred on the box
 -->
 <template>
   <div

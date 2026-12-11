@@ -9,6 +9,7 @@
 - Open one editor at a time (a rename re-keys it by the new name); Escape and Abbrechen close it and return focus to its row
 - Web and desktop; same sub-page pattern as /settings/updates: one flat column, no cards
 - Empty list: the page empty state (EmptyState, kd#106): the tag icon, "Noch keine Themen." and a subline that says where topics come from; the intro line about renaming shows only with rows
+- Topics and activities in two `UTabs` (`variant="link"`, the light underline of an in-page view switch, #318, #368); a row shows the mark, the name, the task count and "aus Notion" or "ungenutzt"; the editor is an inline panel under the row from 768px, a bottom drawer at 390px
 -->
 <template>
   <div>
