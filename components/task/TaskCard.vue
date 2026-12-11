@@ -5,7 +5,7 @@
 @description The board card of one task: the topic, the title, and a footer with source, timebox, carry-over dots and priority. A click or Enter opens the task sheet.
 @usage
 - `<TaskCard :task="task" @open="open" />`
-- `BoardColumn` renders one for every task; `preview` and `readonly` show it as a picture (the deleted-task gap, the trash), `draft` as a draft, `muted` as a quiet card, `corner-room` leaves the corner for a host's own button and `status-badge` names the status for a card outside its column
+- `BoardColumn` renders one for every task; `preview` and `readonly` show it as a picture (the deleted-task gap, the trash), `muted` as a quiet card, `corner-room` leaves the corner for a host's own button and `status-badge` names the status for a card outside its column
 @avoid
 - Not a static read-only copy: the trash lists `TrashEntryRow`, day close and recap have their own rows
 - Not a draft (`TaskDraftCard`)
