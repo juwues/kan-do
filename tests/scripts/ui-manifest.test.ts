@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { KIT_MIN_CONSUMERS, UI_CATEGORIES, UI_KINDS, areaOf, buildManifest, catalogFiles, checkDocBlock, docTagIds, loadCatalogEntries, componentFiles, parseDocBlock, tierOf, usedValues } from '../../scripts/ui-manifest.mjs'
+import { KIT_MIN_CONSUMERS, UI_CATEGORIES, UI_KINDS, apiOf, areaOf, buildManifest, catalogFiles, checkDocBlock, docTagIds, loadCatalogEntries, componentFiles, parseDocBlock, tierOf, usedValues } from '../../scripts/ui-manifest.mjs'
 
 const block = (extra = '') => `<!--
 @component Demo
@@ -152,6 +152,37 @@ describe('the derived manifest (#117: no committed file)', () => {
       expect(UI_CATEGORIES, entry.name).toContain(entry.category)
       if (!sampleNote.has(entry.name)) expect(entry.variants.length, entry.name).toBeGreaterThan(0)
     }
+  })
+
+  it('lists the consumer files by path, the same files usedBy counts (#1194)', () => {
+    for (const row of manifest) {
+      const total = Object.values(row.usedBy as Record<string, number>).reduce((sum, n) => sum + n, 0)
+      expect(row.usedIn, row.name).toHaveLength(total)
+      expect([...row.usedIn].sort(), row.name).toEqual(row.usedIn)
+      expect(row.usedIn, row.name).not.toContain(row.path)
+    }
+    expect(manifest.find((row: { name: string }) => row.name === 'TopicEditor')!.usedIn).toContain('components/topic/TopicEditorHost.vue')
+  })
+
+  it('carries @accessibility as doc text, empty without the tag and on library rows (#1198)', () => {
+    expect(manifest.find((row: { name: string }) => row.name === 'TopicEditor')!.accessibility).toContain('aria-describedby')
+    expect(manifest.find((row: { name: string }) => row.name === 'SegmentedChoice')!.accessibility).toBe('')
+    expect(manifest.filter((row: { source: string }) => row.source === 'nuxt-ui').every((row: { accessibility: string }) => row.accessibility === '')).toBe(true)
+  })
+
+  it('carries the API of every app row and none on library rows (#1196)', () => {
+    for (const row of manifest) {
+      if (row.source === 'app') expect(row.api, row.name).toEqual(expect.objectContaining({ props: expect.any(Array), emits: expect.any(Array), models: expect.any(Array), slots: expect.any(Array) }))
+      else expect(row.api, row.name).toBeUndefined()
+    }
+    const segmented = manifest.find((row: { name: string }) => row.name === 'SegmentedChoice')
+    expect(segmented!.api!.props.map((prop: { name: string }) => prop.name)).toEqual(expect.arrayContaining(['options', 'label']))
+  })
+
+  it('an SFC the API reader cannot parse gives its row an api error, never an empty catalog (#1203 review)', () => {
+    const row = apiOf('components/Broken.vue', '<template><div /></template>\n<script setup lang="ts">\nconst = (\n</script>\n')
+    expect(row.error).toMatch(/.+/)
+    expect(row.props).toEqual([])
   })
 
   it('is deterministic', () => {

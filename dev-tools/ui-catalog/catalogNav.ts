@@ -9,7 +9,7 @@
  */
 import type { NavigationMenuItem } from '@nuxt/ui'
 import type { CatalogCategory, CatalogEntry, CatalogExample } from '~/catalog/types'
-import { CATEGORY_TITLES, type ManifestRow, type ThemeAxis } from './catalogModel'
+import { CATEGORY_TITLES, byName, type ManifestRow, type ThemeAxis } from './catalogModel'
 
 export type CatalogView
   = | { kind: 'overview' }
@@ -94,9 +94,6 @@ export const AREA_TITLES: Record<string, string> = {
 }
 export const areaTitle = (area: string) => AREA_TITLES[area] ?? area
 
-const KIND_ORDER: ManifestRow['kind'][] = ['primitive', 'component', 'compound', 'block']
-const byKindThenName = (a: ManifestRow, b: ManifestRow) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.name.localeCompare(b.name)
-
 export interface CatalogGroup {
   /** `kit.<category>` or `parts.<area>`: also the `v` value that shows only this group. */
   id: string
@@ -104,18 +101,18 @@ export interface CatalogGroup {
   rows: ManifestRow[]
 }
 
-/** The kit by category, in the order of `CATEGORY_TITLES`; library and app components together, smallest kind first. */
+/** The kit by category, in the order of `CATEGORY_TITLES`; library and app components together, A to Z (#1194). */
 export function kitGroups(rows: ManifestRow[]): CatalogGroup[] {
   return (Object.keys(CATEGORY_TITLES) as CatalogCategory[])
     .map(category => ({
       id: `kit.${category}`,
       title: CATEGORY_TITLES[category],
-      rows: rows.filter(row => row.tier === 'kit' && row.category === category).sort(byKindThenName),
+      rows: rows.filter(row => row.tier === 'kit' && row.category === category).sort(byName),
     }))
     .filter(group => group.rows.length > 0)
 }
 
-/** The feature parts by area: the areas `AREA_TITLES` names first, in that order, then any other by name. */
+/** The feature parts by area: the areas `AREA_TITLES` names first, in that order, then any other by name; each area A to Z (#1194). */
 export function partGroups(rows: ManifestRow[]): CatalogGroup[] {
   const parts = rows.filter(row => row.tier === 'feature')
   const known = Object.keys(AREA_TITLES)
@@ -123,7 +120,7 @@ export function partGroups(rows: ManifestRow[]): CatalogGroup[] {
     const [ia, ib] = [known.indexOf(a), known.indexOf(b)]
     return (ia < 0 ? known.length : ia) - (ib < 0 ? known.length : ib) || a.localeCompare(b)
   })
-  return areas.map(area => ({ id: `parts.${area}`, title: areaTitle(area), rows: parts.filter(row => row.area === area).sort(byKindThenName) }))
+  return areas.map(area => ({ id: `parts.${area}`, title: areaTitle(area), rows: parts.filter(row => row.area === area).sort(byName) }))
 }
 
 /** Lowercased words of a search text, as typed (the token match; components use `queryWords` of scripts/ui-search.mjs). */
@@ -147,6 +144,54 @@ export function neighbours(row: ManifestRow, rows: ManifestRow[]): { previous?: 
   const index = group?.rows.findIndex(candidate => candidate.name === row.name) ?? -1
   if (!group || index < 0) return {}
   return { previous: group.rows[index - 1], next: group.rows[index + 1] }
+}
+
+/** A screen a component lives on: a route, linked when it is a static one. */
+export interface Screen {
+  label: string
+  /** The route to open; absent for a dynamic route (`/tasks/[id]`) and for the app shell. */
+  to?: string
+}
+
+/** The label of a component rendered by `app.vue` or a layout: it is on every screen. */
+export const EVERY_SCREEN = 'Every screen (app shell)'
+
+/** The route of a page file: `pages/settings/index.vue` → `/settings`, `pages/tasks/[id].vue` → `/tasks/[id]`. */
+export function routeOfPage(file: string): string {
+  const path = file.replace(/^pages\//, '').replace(/\.vue$/, '').replace(/(^|\/)index$/, '')
+  return `/${path}`
+}
+
+/** Pages that are no screen of the app: the catalog itself. */
+const NOT_A_SCREEN = new Set(['pages/ui.vue'])
+
+/**
+ * The screens a component lives on (#1194): its consumer files (`usedIn`) walked up through the components that render
+ * them to the pages, nearest first (fewest steps, then A to Z); `app.vue` or a layout means every screen. Each component
+ * is visited once, so a cycle ends. `[]` when no page renders it (a dev page only, or `<component :is>`).
+ */
+export function screensOf(row: ManifestRow, rows: ManifestRow[]): Screen[] {
+  const byPath = new Map(rows.map(candidate => [candidate.path, candidate]))
+  const seen = new Set([row.path])
+  const found = new Map<string, Screen>()
+  let level = [...row.usedIn]
+  while (level.length) {
+    const next: string[] = []
+    const screens: Screen[] = []
+    for (const file of level) {
+      if (seen.has(file)) continue
+      seen.add(file)
+      if (file === 'app.vue' || file.startsWith('layouts/')) screens.push({ label: EVERY_SCREEN })
+      else if (file.startsWith('pages/')) {
+        if (NOT_A_SCREEN.has(file)) continue
+        const route = routeOfPage(file)
+        screens.push(route.includes('[') ? { label: route } : { label: route, to: route })
+      } else next.push(...(byPath.get(file)?.usedIn ?? []))
+    }
+    for (const screen of screens.sort((a, b) => a.label.localeCompare(b.label))) if (!found.has(screen.label)) found.set(screen.label, screen)
+    level = next
+  }
+  return [...found.values()]
 }
 
 export interface TilePreview {

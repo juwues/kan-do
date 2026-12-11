@@ -4,6 +4,7 @@
  * touches the DOM or Nuxt, so vitest covers it directly (tests/dev-tools/ui-catalog-model.test.ts).
  */
 import type { CatalogCategory, CatalogEntry, CatalogExample, CatalogProps, CatalogValue, I18nRef } from '~/catalog/types'
+import type { ComponentApi } from '../../scripts/component-api.mjs'
 
 /** One row of the manifest (`buildManifest()` in scripts/ui-manifest.mjs). */
 export interface ManifestRow {
@@ -20,11 +21,17 @@ export interface ManifestRow {
   usage: string
   avoid: string
   responsibility: string[]
+  /** The `@accessibility` tag as doc text, `''` without one (#1198). */
+  accessibility: string
   variants: string[]
   states: string[]
   /** The content cases an entry declares (#1197): `long-text`, `icon-only`, `empty`. */
   content: string[]
   usedBy: Record<string, number>
+  /** The consumer files `usedBy` counts, by path, sorted (#1194). */
+  usedIn: string[]
+  /** App rows only: props, emits, v-models and slots read from the SFC (`scripts/component-api.mjs`, #1196). */
+  api?: ComponentApi
   /** Library rows only: the static prop values the app's templates pass (`size: ['lg', 'sm']`). */
   usedValues?: Record<string, string[]>
 }
@@ -40,8 +47,8 @@ export const CATEGORY_TITLES: Record<CatalogCategory, string> = {
   'layout': 'Layout',
 }
 
-/** Within a section blocks come last, under the components that contain them. */
-const KIND_ORDER: ManifestRow['kind'][] = ['primitive', 'component', 'compound', 'block']
+/** A to Z by name: the order of every list of components on `/ui` (sidebar, tiles, prev/next, the one-page view; #1194). */
+export const byName = (a: Pick<ManifestRow, 'name'>, b: Pick<ManifestRow, 'name'>) => a.name.localeCompare(b.name)
 
 export interface CategorySection {
   category: CatalogCategory
@@ -49,7 +56,7 @@ export interface CategorySection {
   rows: ManifestRow[]
 }
 
-/** The manifest grouped into sections in the order of `CATEGORY_TITLES`; empty sections are left out; rows sort by kind (blocks last), then name. */
+/** The manifest grouped into sections in the order of `CATEGORY_TITLES`; empty sections are left out; rows sort A to Z (#1194: a kind order read as random). */
 export function groupByCategory(rows: ManifestRow[]): CategorySection[] {
   return (Object.keys(CATEGORY_TITLES) as CatalogCategory[])
     .map(category => ({
@@ -57,9 +64,15 @@ export function groupByCategory(rows: ManifestRow[]): CategorySection[] {
       title: CATEGORY_TITLES[category],
       rows: rows
         .filter(row => row.category === category)
-        .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.name.localeCompare(b.name)),
+        .sort(byName),
     }))
     .filter(section => section.rows.length > 0)
+}
+
+/** The docs page of a Nuxt UI component (#1196): `UDropdownMenu` → `https://ui.nuxt.com/docs/components/dropdown-menu`. */
+export function nuxtUiDocsUrl(name: string): string {
+  const slug = name.replace(/^U(?=[A-Z])/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+  return `https://ui.nuxt.com/docs/components/${slug}`
 }
 
 export const isI18nRef = (value: unknown): value is I18nRef =>

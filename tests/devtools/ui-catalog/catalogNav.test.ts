@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { NavigationMenuItem } from '@nuxt/ui'
 import {
-  AREA_TITLES, NAV_HOLDS_CURRENT, TOKEN_SECTIONS, areaTitle, groupOfRow, groupsOfRows, kitGroups, navTree, neighbours, parseView, partGroups, searchWords, tilePreview, viewQuery,
+  AREA_TITLES, EVERY_SCREEN, NAV_HOLDS_CURRENT, TOKEN_SECTIONS, areaTitle, groupOfRow, groupsOfRows, kitGroups, navTree, neighbours, parseView, partGroups, routeOfPage, screensOf, searchWords, tilePreview, viewQuery,
 } from '~/dev-tools/ui-catalog/catalogNav'
 import { buildManifest } from '../../../scripts/ui-manifest.mjs'
 import type { ManifestRow, ThemeAxis } from '~/dev-tools/ui-catalog/catalogModel'
@@ -12,7 +12,7 @@ import type { CatalogEntry } from '~/catalog/types'
 
 const row = (name: string, over: Partial<ManifestRow> = {}): ManifestRow => ({
   name, path: `components/task/${name}.vue`, source: 'app', kind: 'component', category: 'display', tier: 'feature', area: 'task',
-  description: '', usage: '', avoid: '', responsibility: [], variants: [], states: [], content: [], usedBy: {}, ...over,
+  description: '', usage: '', avoid: '', responsibility: [], accessibility: '', variants: [], states: [], content: [], usedBy: {}, usedIn: [], ...over,
 })
 
 const rows = [
@@ -24,6 +24,50 @@ const rows = [
   row('TaskForm', { area: 'task', kind: 'block', category: 'input', usage: 'The add form of the task sheet' }),
   row('Gadget', { area: 'gadgets' }),
 ]
+
+describe('screensOf (#1194: where a part can be seen)', () => {
+  const at = (name: string, usedIn: string[]) => row(name, { path: `components/board/${name}.vue`, usedIn })
+
+  it('maps a page file to its route', () => {
+    expect(routeOfPage('pages/tasks.vue')).toBe('/tasks')
+    expect(routeOfPage('pages/settings/index.vue')).toBe('/settings')
+    expect(routeOfPage('pages/index.vue')).toBe('/')
+    expect(routeOfPage('pages/tasks/[id].vue')).toBe('/tasks/[id]')
+  })
+
+  it('a direct page consumer is the screen, linked', () => {
+    const leaf = at('Leaf', ['pages/trash.vue'])
+    expect(screensOf(leaf, [leaf])).toEqual([{ label: '/trash', to: '/trash' }])
+  })
+
+  it('walks up through components, nearest screen first, then A to Z', () => {
+    const top = at('Top', ['pages/tasks.vue'])
+    const mid = at('Mid', ['components/board/Top.vue', 'pages/statistics.vue'])
+    const leaf = at('Leaf', ['components/board/Mid.vue'])
+    expect(screensOf(leaf, [top, mid, leaf]).map(screen => screen.label)).toEqual(['/statistics', '/tasks'])
+  })
+
+  it('ends on a cycle and counts each screen once', () => {
+    const a = at('A', ['components/board/B.vue', 'pages/tasks.vue'])
+    const b = at('B', ['components/board/A.vue', 'pages/tasks.vue'])
+    expect(screensOf(a, [a, b])).toEqual([{ label: '/tasks', to: '/tasks' }])
+  })
+
+  it('app.vue or a layout is every screen; a dynamic route is named, not linked; the catalog page is no screen', () => {
+    expect(screensOf(at('Shell', ['app.vue', 'layouts/sub-page.vue']), [])).toEqual([{ label: EVERY_SCREEN }])
+    expect(screensOf(at('Sheet', ['pages/tasks/[id].vue']), [])).toEqual([{ label: '/tasks/[id]' }])
+    expect(screensOf(at('Kit', ['pages/ui.vue']), [])).toEqual([])
+    expect(screensOf(at('Lonely', []), [])).toEqual([])
+  })
+
+  it('finds a screen for most feature parts of the real manifest', () => {
+    const manifest = buildManifest() as ManifestRow[]
+    const parts = manifest.filter(candidate => candidate.tier === 'feature')
+    const lost = parts.filter(part => screensOf(part, manifest).length === 0).map(part => part.name)
+    expect(lost.length, lost.join(', ')).toBeLessThan(parts.length / 10)
+    expect(screensOf(manifest.find(candidate => candidate.name === 'BoardNotPlanned')!, manifest).map(screen => screen.label)).toContain('/tasks')
+  })
+})
 
 describe('parseView and viewQuery', () => {
   it('reads the view from the address and falls back to the overview', () => {
@@ -87,11 +131,11 @@ describe('the search view (#1153)', () => {
 })
 
 describe('groups', () => {
-  it('the kit is grouped by category in page order, smallest kind first; feature parts stay out', () => {
+  it('the kit is grouped by category in page order, A to Z inside a group whatever the kind (#1194); feature parts stay out', () => {
     const groups = kitGroups(rows)
     expect(groups.map(group => [group.id, group.title, group.rows.map(r => r.name)])).toEqual([
       ['kit.action', 'Action', ['UButton']],
-      ['kit.display', 'Display', ['TopicMark', 'ListRow']],
+      ['kit.display', 'Display', ['ListRow', 'TopicMark']],
     ])
   })
 
@@ -141,7 +185,7 @@ describe('navTree (#1150)', () => {
     expect(['Tokens', 'Kit', 'Feature parts', 'Display'].map(label => find(lists, label).type)).toEqual(['trigger', 'trigger', 'trigger', 'trigger'])
     expect(find(lists, 'Kit').children!.map(item => [item.label, item.badge, item.children!.map((child: NavigationMenuItem) => child.label)])).toEqual([
       ['Action', 1, ['UButton']],
-      ['Display', 2, ['TopicMark', 'ListRow']],
+      ['Display', 2, ['ListRow', 'TopicMark']],
     ])
     expect(find(lists, 'UButton').to).toEqual({ path: '/ui', query: { c: 'UButton' } })
     expect(find(lists, 'Display').to).toEqual({ path: '/ui', query: { v: 'kit.display' } })

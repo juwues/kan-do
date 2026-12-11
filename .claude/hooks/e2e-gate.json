@@ -225,6 +225,7 @@
       "paths": [
         "pages/ui.vue",
         "scripts/ui-manifest.mjs",
+        "scripts/component-api.mjs",
         "scripts/ui-find.mjs",
         "scripts/ui-search.mjs",
         "scripts/doc-text.mjs",

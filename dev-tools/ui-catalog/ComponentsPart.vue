@@ -4,7 +4,7 @@
 @usage
 - `<UiCatalogComponentsPart :manifest="manifest" :resolved="resolved" :viewport="viewport" />` for `/ui?v=all`
 @responsibility
-- Sections by category (display titles Input, Action, Navigation, Feedback, Overlay, Display, Layout; blocks last), each component as a full block: its texts flat, its samples on one white sheet (#1151)
+- Sections by category (display titles Input, Action, Navigation, Feedback, Overlay, Display, Layout; each A to Z, #1194), each component as a full block: its texts flat, its samples on one white sheet (#1151)
 - Everything is on the page at once: the style fingerprint (tests/e2e/ui-catalog.spec.ts) reads this view, and it is the view to search with the browser's find
 - Imported only from `pages/ui.vue`, so a build that drops the page drops this part and `catalog/` with it (tests/config/ui-catalog-build-output.test.ts)
 -->

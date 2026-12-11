@@ -106,7 +106,9 @@ test.describe('/ui component page: UButton', () => {
     // the details are labelled (#1188): a term for each value, no middle-dot line, no tier (the breadcrumb says it)
     const details = button(page).getByRole('definition').locator('xpath=ancestor::dl')
     await expect(details.getByRole('term')).toHaveText(['Kind', 'Used in', 'Library'])
-    await expect(details.getByRole('definition')).toHaveText(['primitive', /^\d+ files?$/, 'Nuxt UI'])
+    await expect(details.getByRole('definition')).toHaveText(['primitive', /^\s*\d+ files?\s*$/, /^\s*Nuxt UI/])
+    // the library links its docs page (#1196)
+    await expect(details.getByRole('link', { name: /^Nuxt UI docs of UButton/ })).toHaveAttribute('href', 'https://ui.nuxt.com/docs/components/button')
     await expect(details).not.toContainText('·')
     await expect(button(page).getByRole('heading', { level: 4, name: 'Alternatives' })).toBeVisible()
     await button(page).getByRole('link', { name: 'ExternalLink' }).click()
@@ -117,6 +119,77 @@ test.describe('/ui component page: UButton', () => {
     await expect(link).toContainText('Only for pages outside the app')
     await expect(link.getByRole('heading', { name: 'Alternatives' })).toHaveCount(0) // ExternalLink names none
     await expect(page.getByRole('navigation', { name: 'Neighbours' }).getByRole('link')).not.toHaveCount(0)
+  })
+})
+
+test.describe('/ui component page: wayfinding, API and behaviour (#1194, #1195, #1196, #1198)', () => {
+  test('"On this page" lists the parts the page has; a link brings its heading under the bar, focuses it and keeps the address', async ({ page }) => {
+    await openCatalog(page, 'c=UButton', { width: 1280, height: 900 })
+    const jumps = button(page).getByRole('navigation', { name: 'On this page' })
+    await expect(jumps.getByRole('link')).toHaveText(['Theme matrix', 'States', 'Content', 'Usage', 'Avoid', 'Alternatives', 'API'])
+    const url = page.url()
+    await jumps.getByRole('link', { name: 'Avoid' }).click()
+    const avoid = button(page).getByRole('heading', { name: 'Avoid', exact: true })
+    await expect(avoid).toBeFocused()
+    await expect(avoid).toBeInViewport()
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    expect(page.url()).toBe(url)
+    // a library row's API is its docs page
+    await jumps.getByRole('link', { name: 'API' }).click()
+    await expect(button(page).getByRole('heading', { name: 'API', exact: true })).toBeFocused()
+    await expect(button(page).locator('[data-kd-component-api]').getByRole('link', { name: /Nuxt UI docs of UButton/ })).toHaveAttribute('href', 'https://ui.nuxt.com/docs/components/button')
+  })
+
+  test('an app component shows its generated API and a folded Behaviour; the jump opens it (#1196, #1198)', async ({ page }) => {
+    await openCatalog(page, 'c=SegmentedChoice')
+    const card = page.locator('#component-SegmentedChoice')
+    const api = card.locator('[data-kd-component-api]')
+    const props = api.getByRole('region', { name: 'SegmentedChoice Props' })
+    await expect(props.getByRole('rowheader', { name: /^label\s*required$/ })).toBeVisible()
+    await expect(props.getByRole('row', { name: /^label/ })).toContainText('Names the group for screen readers')
+    await expect(api.getByRole('region', { name: 'SegmentedChoice v-model' })).toBeVisible()
+    const behaviour = card.locator('[data-kd-component-behaviour]')
+    await expect(behaviour).not.toHaveAttribute('open', '')
+    await expect(behaviour.getByRole('listitem')).toHaveCount(0)
+    await card.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Behaviour' }).click()
+    await expect(behaviour).toHaveAttribute('open', '')
+    await expect(behaviour.locator('code', { hasText: 'radiogroup' }).first()).toBeVisible()
+    // @accessibility comes first where a block has it
+    await openCatalog(page, 'c=TopicEditor')
+    const topic = page.locator('#component-TopicEditor [data-kd-component-behaviour]')
+    await topic.locator('summary').click()
+    await expect(topic).toContainText('Accessibility')
+    await expect(topic).toContainText('aria-describedby')
+  })
+
+  test('"Used in" opens the consumer files, a component file links to its page (#1194)', async ({ page }) => {
+    await openCatalog(page, 'c=TopicEditor')
+    const card = page.locator('#component-TopicEditor')
+    const toggle = card.getByRole('button', { name: /^\d+ files?$/ })
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(card.locator('[data-kd-consumers]')).toHaveCount(0)
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const files = card.getByRole('list', { name: 'Files that use TopicEditor' })
+    await files.getByRole('link', { name: 'components/topic/TopicEditorHost.vue' }).click()
+    await expect(page).toHaveURL(/c=TopicEditorHost/)
+  })
+
+  test('a feature part without an entry links the screen it lives on; one with an entry names it under Lives on (#1194)', async ({ page }) => {
+    await openCatalog(page, 'c=BoardNotPlanned')
+    const note = page.locator('#component-BoardNotPlanned').getByTestId('catalog-no-entry')
+    await expect(note).toContainText('No isolated preview: see it on /tasks')
+    await expect(page.locator('#component-BoardNotPlanned [data-kd-lives-on]')).toHaveCount(0)
+    await note.getByRole('link', { name: '/tasks' }).click()
+    await expect(page).toHaveURL(/\/tasks/)
+  })
+
+  test('the one-page view keeps the plain parts: no jump row, API, Behaviour or Used-in disclosure (its ready time has a budget)', async ({ page }) => {
+    await openCatalog(page, 'v=all')
+    await expect(page.getByRole('navigation', { name: 'On this page' })).toHaveCount(0)
+    await expect(page.locator('[data-kd-component-api]')).toHaveCount(0)
+    await expect(page.locator('[data-kd-component-behaviour]')).toHaveCount(0)
+    await expect(page.locator('[data-kd-consumers-toggle]')).toHaveCount(0)
   })
 })
 
