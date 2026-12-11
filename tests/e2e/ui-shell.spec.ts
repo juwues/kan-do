@@ -411,6 +411,30 @@ test.describe('/ui catalog shell', () => {
     await expect(page).toHaveURL(/c=UButton/)
     await expect(page.locator('#component-UButton')).toBeVisible()
 
+    // the page has the quick panel's groups, best first; no category headings (#1192)
+    await page.goto('/ui?q=menu')
+    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expect(page.getByRole('main').getByRole('heading', { level: 3 }).first()).toHaveText(/^Kit/)
+
+    // a task phrase finds components by their texts; the page lists them in the order of the panel
+    await search.fill('confirm a destructive action')
+    const panel = page.getByRole('listbox', { name: 'Search results' })
+    const kitHits = panel.getByRole('group', { name: 'Kit' }).getByRole('option')
+    await expect(kitHits.first()).toBeVisible()
+    const quickOrder = (await kitHits.locator('span:first-child').allTextContents()).map(name => name.trim())
+    expect(quickOrder.length).toBeGreaterThan(0)
+    await page.goto('/ui?q=confirm a destructive action')
+    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    const kitSection = page.getByRole('region', { name: /^Kit/ })
+    await expect(kitSection.locator('[data-kd-tile]').first()).toBeVisible()
+    const pageOrder = await kitSection.locator('[data-kd-tile]').evaluateAll(tiles => tiles.map(tile => tile.getAttribute('data-kd-tile')))
+    expect(pageOrder.slice(0, quickOrder.length)).toEqual(quickOrder)
+
+    // "button" leads with UButton
+    await page.goto('/ui?q=button')
+    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expect(page.getByRole('region', { name: /^Kit/ }).locator('[data-kd-tile]').first()).toHaveAttribute('data-kd-tile', 'UButton')
+
     // a token name finds the section that lists it
     await search.fill('--ui-bg-muted')
     await expect(page.getByRole('listbox', { name: 'Search results' }).getByRole('group', { name: 'Tokens' }).getByRole('option', { name: /Surfaces and colour tokens/ })).toBeVisible()
