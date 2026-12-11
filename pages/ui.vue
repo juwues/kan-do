@@ -5,10 +5,10 @@
 @responsibility
 - One route, the view in the address (`?v=tokens.colors`, `?v=kit.action`, `?v=parts.board`, `?c=UButton`, `?v=all`, `?v=gaps`; dev-tools/ui-catalog/catalogNav.ts), so every view can be linked and the back button works
 - The overview says "N of M with a live sample" (every manifest row counts, #1155 D3) and the nav and tiles mark the rows without one; a link under the line opens `?v=gaps`, the tiles of only those rows (#1172)
-- Sidebar navigation from 1024 px: the whole catalog as one tree (#1150), folding to an icon rail that stays folded on every catalog page; below 1024 px the same tree in a left drawer from the menu button, closed by a navigation
+- Sidebar navigation from 1024 px: the whole catalog as one tree (#1150) on a panel one step darker than the page (`--fill-on-canvas`, #1187), folding to an icon rail that stays folded on every catalog page; the fold control is the sidebar icon at the left end of the top bar, where the phone's menu button sits (one place for the navigation control at every width, as in the Nuxt UI dashboard template); below 1024 px the same tree in a left drawer from the menu button, closed by a navigation
 - A search field with quick results under it (#1153); typing never changes the page, "Show all" opens the results page `?q=`
 - The viewport and sample-language switches are the kit `SegmentedChoice` at the right end of the top bar and apply to every sample (#1152); the viewport is in the address (`vp=mobile`) and every catalog link keeps it
-- The top bar is one step darker than the page (`--ui-color-neutral-300`, #1184): the `SegmentedChoice` track (`--ui-bg-muted`) is 1.47:1 against it (1.04:1 on the page ground), the bar's text 5.2:1 or more; a tool-page choice, not an app token
+- The top bar is white with a hairline under it (#1187, user 2026-12-11; replaces the darker bar of #1184): it sets the chrome apart from the paper below, and the `SegmentedChoice` track (`--ui-bg-muted`) and its picked chip read on it as on any white sheet
 - Replaces the hand-written `/styleguide`; chrome is English (epic decision D2), light only
 - Mounts the parts from `dev-tools/ui-catalog/`: nothing of the catalog sits in a folder shipped code imports from
 - `data-kd-ui-catalog` marks the page; the build-output test (tests/config/ui-catalog-build-output.test.ts) searches a production build for it
@@ -19,9 +19,22 @@
 -->
 <template>
   <div data-kd-ui-catalog class="px-safe min-h-dvh bg-page" :data-kd-catalog-ready="ready || undefined">
-    <!-- a step darker than the page (neutral 300): the SegmentedChoice track (`--ui-bg-muted`) and its picked chip read against it (#1184) -->
-    <header class="pt-safe sticky top-0 z-20 border-b border-accented bg-(--ui-color-neutral-300)">
+    <!-- white over the paper (#1187): one clean bar over the content; the SegmentedChoice track (`--ui-bg-muted`) reads on it as on any sheet -->
+    <header class="pt-safe sticky top-0 z-20 border-b border-default bg-default">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 lg:h-14 lg:flex-nowrap lg:px-6">
+        <!-- the sidebar toggle sits where the phone's menu button sits: one place for the navigation control at every width (#1187) -->
+        <UButton
+          class="max-lg:hidden"
+          color="neutral"
+          variant="ghost"
+          icon="i-ph-sidebar-simple"
+          square
+          :aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+          :aria-expanded="!collapsed"
+          aria-controls="ui-catalog-sidebar"
+          data-kd-sidebar-toggle
+          @click="collapsed = !collapsed"
+        />
         <UButton
           ref="menuButton"
           class="lg:hidden"
@@ -60,28 +73,17 @@
       </div>
     </header>
 
-    <div class="flex items-start gap-8 px-4 lg:px-6">
+    <div class="flex items-start">
+      <!-- a panel one step darker than the page (the canvas fill), flush to the edge from under the bar to the bottom of the window (#1187) -->
       <aside
-        class="sticky top-14 hidden max-h-[calc(100dvh-3.5rem)] shrink-0 flex-col py-4  lg:flex"
-        :class="collapsed ? 'w-12' : 'w-64'"
+        id="ui-catalog-sidebar"
+        class="sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 flex-col border-r border-default bg-(--fill-on-canvas) py-4 lg:flex"
+        :class="collapsed ? 'w-16 px-2' : 'w-72 px-4'"
         aria-label="Catalog sidebar"
       >
         <UiCatalogNav class="min-h-0 flex-1 overflow-y-auto" :manifest="manifest" :view="view" :collapsed="collapsed" :missing="coverage.missing" />
-        <div class="mt-2 border-t border-default pt-2">
-          <UButton
-            color="neutral"
-            variant="ghost"
-            :icon="collapsed ? 'i-ph-caret-double-right' : 'i-ph-caret-double-left'"
-            :square="collapsed"
-            :aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
-            :aria-expanded="!collapsed"
-            @click="collapsed = !collapsed"
-          >
-            <span v-if="!collapsed">Collapse</span>
-          </UButton>
-        </div>
       </aside>
-      <main class="min-w-0 flex-1 py-6 pb-24">
+      <main class="min-w-0 flex-1 px-4 py-6 pb-24 lg:px-8">
         <h1 class="sr-only">UI catalog</h1>
         <p v-if="!ready" class="text-sm text-muted" role="status">Loading entries…</p>
         <UiCatalogComponentGroups

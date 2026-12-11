@@ -6,7 +6,8 @@
 - List what the page holds from the manifest and the token sections (`navTree` in catalogNav.ts), never a typed list of components
 - The branch of the current page is open on load; the current page carries the fill and `aria-current="page"`, the group and tier that hold it a stronger title and a screen-reader note (a disclosure button cannot carry `aria-current`); in the icon rail the tier that holds it carries the fill; a "Results: …" place on top while the full search results show (#1153), then the only current one
 - The current page's fill is the solid neutral marker (`bg-inverted`), never green (The One Lamp Rule) and never the faint light fill of the library, which reads as nothing on the paper (#1150)
-- A tier or group row is a disclosure button (a link with a folding chevron inside fails axe `aria-allowed-attr`); its view is one step away (breadcrumb, overview headings, "All token groups"); collapsed to an icon rail, a tier opens its groups as a popover of links and a link shows its name as a tooltip
+- A tier or group row is a disclosure button (a link with a folding chevron inside fails axe `aria-allowed-attr`); its view is one step away (breadcrumb, overview headings, "All token groups"); collapsed to an icon rail, a tier opens its groups as a popover of links, a link shows its name as a tooltip and carries it as its `aria-label` (an icon alone has no name, #1187)
+- Icons are in the label's ink (`text-muted`), never Nuxt UI's dimmed tone: folded to the rail they are all that names a place, and the dimmed grey read as nothing on the sidebar's ground (#1187); component rows are names in sans, not code (#1188)
 - Rows are 32 px on a desktop and 44 px below 1024 px, where the tree is the phone drawer (DESIGN.md touch floor)
 - A component without a live sample (`missing`, from the coverage of the overview, #1155) carries a dashed circle after its name and ", no live sample" for a screen reader, so the gap is not colour alone
 - Links are plain router links to `/ui?…`, so every view has an address and the back button works; each is at least 24 px high
@@ -24,7 +25,7 @@
       :items="items"
       tooltip
       popover
-      :ui="{ link: 'min-h-8 max-lg:min-h-11', childLink: 'min-h-8 max-lg:min-h-11', separator: 'my-2' }"
+      :ui="{ link: 'min-h-8 max-lg:min-h-11', childLink: 'min-h-8 max-lg:min-h-11', linkLeadingIcon: 'text-muted', separator: 'my-2' }"
     >
       <template #item-label="{ item }">
         <!-- the name truncates, the marker stays: a long name must not push it out of the row, and the markers line up in one column -->
@@ -64,13 +65,14 @@ const holds = (item: NavigationMenuItem) => typeof item.class === 'string' && it
 
 function dress(item: NavigationMenuItem, top = false): NavigationMenuItem {
   const children = item.children?.map(child => dress(child))
-  const mono = item.to && typeof item.to === 'object' && 'query' in item.to && (item.to.query as Record<string, string>).c ? 'font-mono' : ''
   // the icon rail shows only the four tiers: the one that holds the page carries the fill there, or the rail says nowhere where one is
   const page = item['aria-current'] === 'page' || (props.collapsed && top && holds(item))
   return {
     ...item,
-    class: [item.class, mono, page ? PAGE_CLASS : ''].filter(Boolean).join(' ') || undefined,
+    class: [item.class, page ? PAGE_CLASS : ''].filter(Boolean).join(' ') || undefined,
     ...(page ? { ui: PAGE_UI } : {}),
+    // folded, a place is an icon alone: its name (and where the page is) goes on the link itself, the tooltip only shows it on hover (#1187)
+    ...(props.collapsed && top ? { 'aria-label': `${item.label}${holds(item) ? ', holds the current page' : ''}` } : {}),
     ...(item.badge !== undefined ? { badge: { label: String(item.badge), color: 'neutral' as const, variant: page ? 'solid' as const : 'soft' as const } } : {}),
     ...(children ? { children } : {}),
   }
