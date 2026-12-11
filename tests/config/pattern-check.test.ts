@@ -24,7 +24,7 @@ describe('Pattern check rule (#586)', () => {
     for (const word of ['reuse', 'align', 'diverge', 'new', '→ reused', '→ aligned with', '→ diverged from', 'Pattern: none (', 'never ask']) {
       expect(rule, word).toContain(word)
     }
-    expect(rule.split('\n').length).toBeLessThan(45)
+    expect(rule.split('\n').length, 'ui-patterns.md is capped at 44 lines (it loads with every UI file): put new doc-block or catalog text in .claude/rules/ui-catalog.md, or shorten a line').toBeLessThan(45)
   })
 
   it('searches the manifest with ui:find first, then /ui, then the old searches (#79)', () => {
