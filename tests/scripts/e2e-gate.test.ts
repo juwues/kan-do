@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import GateProgressReporter from '../../scripts/e2e-gate-reporter.mjs'
 import {
   bodySpecNames, changedTextStrings, isStyleOnlyVue, listSpecs, localeStrings, parseProgress, parsePr, readE2eSources, resumeArgs, selectE2e, specsImportingHelpers,
-  specsMentioning, testIdStrings, vueStyleJudge,
+  specsMentioning, testIdStrings, vueChangeKind, vueStyleJudge,
 } from '../../scripts/e2e-gate.mjs'
 import {
   dirtyOutside, e2eArgs, e2eRefusal, findFreePort, loadRefusal, parseSummary, satisfyingStamps, stampKey, stampPath,
@@ -26,7 +26,7 @@ const matchesGlob = (file: string, glob: string) => {
   return file.startsWith(prefix) && pathMatchesGlob(file, glob)
 }
 
-interface Config { smoke: string[], design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] }, sprint?: { specs: string[] }, map: { area?: string, paths: string[], specs: string[], risk?: boolean, style?: boolean }[] }
+interface Config { smoke: string[], docBlock?: { specs: string[] }, design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] }, sprint?: { specs: string[] }, map: { area?: string, paths: string[], specs: string[], risk?: boolean, style?: boolean }[] }
 const config = JSON.parse(readFileSync(resolve(root, '.claude/hooks/e2e-gate.json'), 'utf8')) as Config
 const existingSpecs = listSpecs(root)
 /** One file per glob of the former `full` list (#446): none of them selects the whole suite any more. */
@@ -673,6 +673,145 @@ describe('isStyleOnlyVue', () => {
   })
 })
 
+describe('vueChangeKind (the leading doc block, #1207)', () => {
+  const doc = (usage: string) => `<!--\n@component Demo\n@usage\n- ${usage}\n-->\n\n`
+  const file = (usage: string, template = '  <div class="a">x</div>', script = 'const n = 1', style = '.a { color: red; }') => doc(usage) + sfc(template, script, style)
+  const base = file('one')
+
+  it('calls a change inside the leading doc block "doc", also when the block is added or removed', () => {
+    expect(vueChangeKind(base, file('two'))).toBe('doc')
+    expect(vueChangeKind(base, sfc('  <div class="a">x</div>', 'const n = 1', '.a { color: red; }'))).toBe('doc')
+    expect(vueChangeKind(sfc('  <div class="a">x</div>', 'const n = 1', '.a { color: red; }'), base)).toBe('doc')
+  })
+
+  it('keeps a style change "style", with or without a doc change next to it, and identical files "style" as before', () => {
+    expect(vueChangeKind(base, file('one', undefined, undefined, '.a { color: blue; }'))).toBe('style')
+    expect(vueChangeKind(base, file('two', undefined, undefined, '.a { color: blue; }'))).toBe('style')
+    expect(vueChangeKind(base, base)).toBe('style')
+    expect(vueChangeKind('', '')).toBe('style')
+  })
+
+  it('calls any <script> or <template> change "code", a comment there included, also next to a doc change', () => {
+    expect(vueChangeKind(base, file('one', undefined, 'const n = 2'))).toBe('code')
+    expect(vueChangeKind(base, file('two', '  <div class="a b">x</div>'))).toBe('code')
+    expect(vueChangeKind(base, file('one', '  <!-- note -->\n  <div class="a">x</div>'))).toBe('code')
+    expect(vueChangeKind(base, file('one', undefined, '// note\nconst n = 1'))).toBe('code')
+    expect(vueChangeKind('', base)).toBe('code')
+  })
+
+  it('treats only the first comment of the file as the doc block', () => {
+    const second = (text: string) => `${doc('one')}<!-- second -->\n${sfc(text, 'const n = 1', '')}`
+    expect(vueChangeKind(second('a'), second('b'))).toBe('code')
+    expect(vueChangeKind(base, base.replace('<template>', '<!-- second -->\n<template>'))).toBe('code')
+  })
+
+  it('never says "doc" for a block it cannot bound: unterminated, text after the closing line, an inline tag', () => {
+    const open = (text: string) => `<!--\n@usage\n- ${text}\n` + sfc('  <div>x</div>', 'const n = 1', '')
+    expect(vueChangeKind(open('a'), open('b'))).toBe('code')
+    const tail = (text: string) => `<!--\n@usage\n- ${text}\n--> <template><b>${text}</b></template>\n`
+    expect(vueChangeKind(tail('a'), tail('b'))).toBe('code')
+    const inline = (text: string) => `<!-- ${text} --><template><div>x</div></template>\n<style>.a{}</style>\n`
+    expect(vueChangeKind(inline('a'), inline('b'))).toBe('code')
+    const tag = (text: string) => `<!--\n- ${text}\n-->\n<template><style>.a{}</style></template>\n`
+    expect(vueChangeKind(tag('a'), tag('b'))).toBe('code')
+  })
+
+  it('ends the block at the first closing line, so text after it counts as code', () => {
+    const early = (text: string) => `<!--\n@usage\n- x --> ${text}\n-->\n` + sfc('  <div>x</div>', 'const n = 1', '')
+    expect(vueChangeKind(early('a'), early('b'))).toBe('code')
+  })
+})
+
+describe('selectE2e with doc-block-only .vue files (#1207)', () => {
+  const docVue = (...files: string[]) => (file: string) => ({ styleOnly: false, docOnly: files.includes(file), failed: false })
+  const gate = (files: string[], files_?: string[], extra: Partial<Parameters<typeof selectE2e>[0]> = {}) =>
+    selectE2e({ files, config, existingSpecs, isStyleOnlyVueFile: docVue(...(files_ ?? files)), specsImportingHelper: helpers => specsImportingHelpers(helpers, e2eSources), ...extra })
+  const docSpecs = ['ui-catalog', 'ui-shell']
+
+  it('names only existing specs under docBlock', () => {
+    expect(config.docBlock?.specs).toEqual(docSpecs)
+    for (const name of config.docBlock!.specs) expect(existingSpecs).toContain(name)
+  })
+
+  it('runs only the doc-block specs for a PR of doc-block-only components, not the design scan, screenshots or geometry', () => {
+    const files = ['components/board/TaskCard.vue', 'components/task/TaskStack.vue', 'components/ui/Foo.vue']
+    const result = gate(files)
+    expect(result).toMatchObject({ tier: 'targeted', specs: docSpecs, reason: 'style-only + doc block' })
+    expect(result.specs).not.toContain('design-detect')
+    expect(result.specs).not.toContain('visual-regression')
+  })
+
+  it('adds docs, touched specs and the E2E-specs line to the doc-block specs', () => {
+    const result = gate(['components/board/TaskCard.vue', 'docs/a.md', 'tests/e2e/day-close.spec.ts'], undefined, { body: 'E2E-specs: task-detail' })
+    expect(result.specs).toEqual(['day-close', 'task-detail', ...docSpecs].toSorted())
+  })
+
+  it('keeps the doc-block specs next to a style change in another file, which still runs the design scan and screenshots', () => {
+    const result = selectE2e({
+      files: ['components/board/TaskCard.vue', 'components/task/TaskStack.vue'], config, existingSpecs,
+      isStyleOnlyVueFile: file => ({ styleOnly: file === 'components/task/TaskStack.vue', docOnly: file === 'components/board/TaskCard.vue', failed: false }),
+    })
+    expect(result.tier).toBe('targeted')
+    expect(result.specs).toEqual(expect.arrayContaining([...docSpecs, ...config.design!.specs, ...VISUAL]))
+    expect(result.specs.length).toBeLessThan(existingSpecs.length / 4)
+  })
+
+  it('does not let doc-block files pull the component map rules into a PR that also changes code', () => {
+    const withCode = gate(['store/tasks.ts', 'components/board/TaskCard.vue'], ['components/board/TaskCard.vue'])
+    const codeOnly = gate(['store/tasks.ts'], [])
+    expect(withCode.specs).toEqual([...new Set([...codeOnly.specs, ...docSpecs])].toSorted())
+    const sweep = gate(['components/board/TaskCard.vue', 'components/task/TaskStack.vue', 'components/board/ColumnDropZone.vue', 'catalog/board/Foo.catalog.ts'], ['components/board/TaskCard.vue', 'components/task/TaskStack.vue', 'components/board/ColumnDropZone.vue'])
+    expect(sweep.tier).toBe('targeted')
+    expect(sweep.specs.toSorted()).toEqual([...new Set([...config.smoke, ...docSpecs, 'a11y'])].toSorted())
+    expect(sweep.unmapped).toEqual([])
+  })
+
+  it('treats a changed .vue that is not doc-only as before, and ignores the verdict when the config has no docBlock', () => {
+    const files = ['components/board/ColumnDropZone.vue']
+    expect(gate(files, []).specs.length).toBeGreaterThan(10)
+    const bare = { ...config, docBlock: undefined }
+    expect(selectE2e({ files, config: bare, existingSpecs, isStyleOnlyVueFile: docVue(...files) }).specs.length).toBeGreaterThan(10)
+  })
+
+  it('still skips a docs-only PR and lets E2E_GATE=full and a truncated list win', () => {
+    expect(gate(['docs/a.md'], []).tier).toBe('skip')
+    expect(gate(['components/board/TaskCard.vue'], undefined, { env: { E2E_GATE: 'full' } }).tier).toBe('full')
+    expect(gate(Array.from({ length: 100 }, (_, i) => `components/c${i}.vue`)).tier).toBe('full')
+  })
+
+  it('counts a doc-block-only file as style-only in the sprint tier', () => {
+    const result = gate(['components/board/TaskCard.vue'], undefined, { base: 'next' })
+    expect(result.tier).toBe('style')
+    expect(gate(['components/board/TaskCard.vue'], undefined, { base: 'next', body: 'E2E-specs: smoke' })).toMatchObject({ tier: 'sprint', specs: ['smoke'] })
+  })
+
+  it('judges real git history: a doc-block sweep with a catalog label change selects a handful of specs, not the suite (#1206)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kando-gate-doc-'))
+    const git = (...args: string[]) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8' }).trim()
+    const block = (usage: string) => `<!--\n@component Demo\n@usage\n- ${usage}\n-->\n\n`
+    const body = sfc('  <div>x</div>', 'const n = 1', '.a { color: red; }')
+    const names = Array.from({ length: 40 }, (_, i) => `components/ui/Demo${i}.vue`)
+    mkdirSync(join(dir, 'components/ui'), { recursive: true })
+    mkdirSync(join(dir, 'catalog/action'), { recursive: true })
+    for (const name of names) writeFileSync(join(dir, name), block('one') + body)
+    writeFileSync(join(dir, 'catalog/action/Demo.catalog.ts'), "export default { case: 'a' }\n")
+    git('init', '-q', '-b', 'main')
+    git('add', '-A')
+    git('commit', '-q', '-m', 'base')
+    git('checkout', '-q', '-b', 'pr')
+    for (const name of names) writeFileSync(join(dir, name), block('two') + body)
+    writeFileSync(join(dir, 'catalog/action/Demo.catalog.ts'), "export default { case: 'b' }\n")
+    git('add', '-A')
+    git('commit', '-q', '-m', 'doc sweep')
+    const files = [...names, 'catalog/action/Demo.catalog.ts']
+    const real = selectE2e({ files, config, existingSpecs, isStyleOnlyVueFile: vueStyleJudge('main', git('rev-parse', 'HEAD'), dir) })
+    rmSync(dir, { recursive: true, force: true })
+    expect(real.tier).toBe('targeted')
+    expect(real.specs.toSorted()).toEqual([...new Set([...config.smoke, ...docSpecs, 'a11y'])].toSorted())
+    expect(real.specs.length).toBeLessThan(existingSpecs.length / 4)
+  })
+})
+
 describe('vueStyleJudge (diff against the merge base)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'kando-gate-'))
   const git = (...args: string[]) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8' }).trim()
@@ -706,12 +845,12 @@ describe('vueStyleJudge (diff against the merge base)', () => {
   })
 
   it('answers "not style-only" and failed when git cannot tell', () => {
-    expect(vueStyleJudge('no-such-branch', 'HEAD', root)('components/Board.vue')).toEqual({ styleOnly: false, failed: true })
-    expect(vueStyleJudge('HEAD', '0123456789012345678901234567890123456789', root)('components/Board.vue')).toEqual({ styleOnly: false, failed: true })
+    expect(vueStyleJudge('no-such-branch', 'HEAD', root)('components/Board.vue')).toEqual({ styleOnly: false, docOnly: false, failed: true })
+    expect(vueStyleJudge('HEAD', '0123456789012345678901234567890123456789', root)('components/Board.vue')).toEqual({ styleOnly: false, docOnly: false, failed: true })
   })
 
   it('does not call an absent file a failure', () => {
-    expect(vueStyleJudge('HEAD', 'HEAD', root)('components/NoSuchFile.vue')).toEqual({ styleOnly: true, failed: false })
+    expect(vueStyleJudge('HEAD', 'HEAD', root)('components/NoSuchFile.vue')).toEqual({ styleOnly: true, docOnly: false, failed: false })
   })
 })
 

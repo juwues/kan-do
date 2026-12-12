@@ -5,7 +5,7 @@
  * `selectE2e` is pure: given the PR's files and body it returns which specs the hook runs.
  * Rules in order: every file docs-only (docs, `.claude/**`, the Impeccable sidecar `.impeccable/design.json`, #494), a unit-test file below `tests/` (not `tests/e2e/`, not `tests/fixtures/notion/`, #902) or a file of the AI eval bench `ai/**` (not `ai/prompts/subtask-split.json`, which the app build compiles, #1113) -> `skip`; a forced `full` (env `E2E_GATE=full`, an unresolved or
  * truncated file list) -> `full`; every file style-only (#375: `.css`, a `.vue` whose changed lines all lie in
- * `<style>` blocks or comments, docs, `tests/e2e/snapshots/**`) -> `style` = no E2E, or only the changed specs
+ * `<style>` blocks, docs, `tests/e2e/snapshots/**`) -> `style` = no E2E, or only the changed specs
  * when the PR also touches `tests/e2e/*.spec.ts`; otherwise `targeted` = the smoke set + the `map` specs of every
  * changed file + the specs that import a changed `tests/e2e/helpers/*.ts` file (directly or through another
  * helper) + every changed spec that still exists + the specs that name a changed label or `data-testid` (#525, see
@@ -15,6 +15,12 @@
  * own files (`.claude/hooks/e2e-*`, this script) are never docs-only: they run the smoke set plus their `map` rule,
  * and a PR that changes them merges with `E2E_GATE=full`. A changed file that no rule maps, and a changed helper
  * that no spec imports, is reported as `unmapped` (unit-test files and their helpers and fixtures are exempt).
+ *
+ * Doc-block-only `.vue` files (#1207): a component whose only change lies in its leading doc block (the first
+ * `<!-- @component … -->` comment, `vueChangeKind` = `doc`) moves no pixel and no behaviour; only the manifest and the
+ * `/ui` page render that text. Such a file never selects the component map rules, the design scan, the screenshots or
+ * the geometry rules: it selects `docBlock.specs` of the rules, also in a PR that changes code elsewhere. A comment in
+ * `<script>` or `<template>` is still code (accepted false negative, no JS parsing).
  *
  * Style-only PRs: a stylesheet or `<style>` change on a `visual.paths` path runs `visual.specs` (screenshots, #684); a
  * changed baseline (`tests/e2e/snapshots/<name>.spec.ts/*`) selects `<name>` in every tier; a style file that matches a
@@ -268,10 +274,59 @@ export function isStyleOnlyVue(before, after) {
 }
 
 /**
+ * Number of lines of the file's leading doc block (#1207): the first comment of the file (`<!-- @component … -->`,
+ * after blank lines), from the line that starts `<!--` to the first line holding `-->`. `0` when there is none, when
+ * it is not terminated, or when text follows the closing `-->` or precedes the opening `<!--` on those lines: such a
+ * block cannot be told from markup line by line, so it counts as code.
+ * @param {string[]} lines
+ * @returns {number} the index of the first line after the block and the blank lines that follow it (0 = no block)
+ */
+function docBlockEnd(lines) {
+  let start = 0
+  while (start < lines.length && lines[start].trim() === '') start++
+  if (start >= lines.length || !/^<!--/.test(lines[start])) return 0
+  for (let end = start; end < lines.length; end++) {
+    const close = lines[end].indexOf('-->')
+    if (close === -1) continue
+    if (lines[end].slice(close + 3).trim() !== '') return 0
+    let after = end + 1
+    while (after < lines.length && lines[after].trim() === '') after++
+    return after
+  }
+  return 0
+}
+
+/**
+ * What a change of a `.vue` file touches (#1207). `doc`: only the leading doc block differs (the text the manifest
+ * and `/ui` render, no pixel and no behaviour); `style`: only `<style>` blocks differ, the doc block alongside
+ * or not, and identical files; `code`: anything else, and every file whose lines cannot be tracked (`vueCodeLines`).
+ * @param {string} before
+ * @param {string} after
+ * @returns {'doc' | 'style' | 'code'}
+ */
+export function vueChangeKind(before, after) {
+  if (before === after) return 'style'
+  const a = vueCodeLines(before)
+  const b = vueCodeLines(after)
+  if (!a || !b) return 'code'
+  const rest = lines => lines.slice(docBlockEnd(lines))
+  const aRest = rest(a)
+  const bRest = rest(b)
+  if (aRest.length !== bRest.length || aRest.some((line, i) => line !== bRest[i])) return 'code'
+  // the same code outside the doc block: a different `<style>` content wins over a doc change
+  const rawA = before.split('\n')
+  const rawB = after.split('\n')
+  const styleA = rawA.slice(docBlockEnd(rawA))
+  const styleB = rawB.slice(docBlockEnd(rawB))
+  const styleSame = styleA.length === styleB.length && styleA.every((line, i) => line === styleB[i])
+  return styleSame ? 'doc' : 'style'
+}
+
+/**
  * @param {{
  *   files: string[] | null | undefined,
  *   body?: string,
- *   config: { smoke: string[], map: { paths: string[], specs: string[], risk?: boolean, style?: boolean }[], design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] }, sprint?: { specs: string[] } },
+ *   config: { smoke: string[], docBlock?: { specs: string[] }, map: { paths: string[], specs: string[], risk?: boolean, style?: boolean }[], design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] }, sprint?: { specs: string[] } },
  *   existingSpecs: string[],
  *   filesComplete?: boolean,
  *   env?: Record<string, string | undefined>,
@@ -279,9 +334,9 @@ export function isStyleOnlyVue(before, after) {
  *   specsImportingHelper?: (helpers: string[]) => string[],
  *   changedStrings?: (files: string[]) => { strings: string[], failed: string[] },
  *   specsMentioning?: (strings: string[]) => string[],
- *   isStyleOnlyVueFile?: (file: string) => { styleOnly: boolean, failed: boolean },
+ *   isStyleOnlyVueFile?: (file: string) => { styleOnly: boolean, docOnly?: boolean, failed: boolean },
  * }} input `files` null/empty = the list could not be resolved, `filesComplete` = the caller paged it fully (100+ files are no truncation guess then); `isStyleOnlyVueFile` judges a changed `.vue`
- *   file from the diff against the merge base (default: never style-only); a file whose judgement `failed`
+ *   file from the diff against the merge base (default: never style-only; `docOnly` = only its leading doc block changed, #1207); a file whose judgement `failed`
  *   (git could not read a side, #380) is named in the `reason` of a non-style decision; `changedStrings` reads the
  *   labels and test ids the diff changed (#525, default none) and `specsMentioning` finds the specs that name one
  *   `base` is the PR's base branch (`baseRefName`, default `main`); the integration branch selects the sprint tier (#955)
@@ -323,26 +378,38 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
   // Style-only (#375): a changed spec still runs, a PR that edits one tests it.
   const rest = files.filter(file => specName(file) === null)
   const isStyleVue = (file) => {
-    const verdict = isStyleOnlyVueFile(file)
+    const verdict = judge(file)
     if (verdict.failed && !failed.includes(file)) failed.push(file)
     return verdict.styleOnly
   }
-  const isStyleFile = file => STYLE_ONLY.test(file) || (file.endsWith('.vue') && isStyleVue(file))
+  // A `.vue` file whose only change is its leading doc block (#1207): no pixel, no behaviour, only the text the manifest and `/ui` render.
+  const docFiles = new Set()
+  const verdicts = new Map()
+  const judge = (file) => {
+    if (!verdicts.has(file)) verdicts.set(file, isStyleOnlyVueFile(file))
+    return verdicts.get(file)
+  }
+  if (config.docBlock) {
+    for (const file of files) if (file.endsWith('.vue') && judge(file).docOnly === true) docFiles.add(file)
+  }
+  const docSpecs = docFiles.size > 0 ? config.docBlock.specs : []
+  const isDocFile = file => docFiles.has(file)
+  const isStyleFile = file => STYLE_ONLY.test(file) || (file.endsWith('.vue') && !isDocFile(file) && isStyleVue(file))
   // Sprint tier (#955): a PR into the integration branch runs the sprint smoke, its touched specs and the E2E-specs line.
   if (base === INTEGRATION_BRANCH && config.sprint) {
     const named = bodySpecNames(body)
     const unknown = [...new Set(named.filter(name => !exists.has(name)))]
-    const styleOnly = rest.every(file => isDocsOnly(file) || isStyleFile(file))
+    const styleOnly = rest.every(file => isDocsOnly(file) || isStyleFile(file) || isDocFile(file))
     // a changed baseline still selects the spec that records it, as in every tier (#684)
     const touched = [...files.map(specName), ...files.map(snapshotSpec)].filter(Boolean)
     const picked = [...new Set([...(styleOnly ? [] : config.sprint.specs), ...touched, ...named])].filter(name => exists.has(name)).sort()
     if (picked.length === 0) return result('style', 'sprint, style-only: css, <style> blocks, comments, docs, snapshots', [], [], unknown)
     return result('sprint', `sprint (base ${INTEGRATION_BRANCH}): ${styleOnly ? 'style-only, touched specs + E2E-specs line' : 'sprint smoke + touched specs + E2E-specs line'}`, picked, [], unknown)
   }
-  if (rest.some(file => !isDocsOnly(file)) && rest.every(file => isDocsOnly(file) || isStyleFile(file))) {
+  if (rest.some(file => !isDocsOnly(file)) && rest.every(file => isDocsOnly(file) || isStyleFile(file) || isDocFile(file))) {
     const changedSpecs = [...new Set(files.map(specName).filter(name => name && exists.has(name)))]
     // A style change is exactly what the rendered design scan judges, so it runs even when nothing else does.
-    const design = designSpecs(files)
+    const design = designSpecs(files.filter(file => !isDocFile(file)))
     const styleFiles = files.filter(file => isStyleFile(file) && !SNAPSHOT_SPEC.test(file))
     // A style change on a UI path moves pixels, and a changed baseline must still match its spec (#684: #676 merged with stale baselines).
     const visual = visualSpecs(styleFiles)
@@ -351,21 +418,22 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
     const baselines = files.map(snapshotSpec).filter(Boolean)
     const named = bodySpecNames(body)
     const unknown = [...new Set(named.filter(name => !exists.has(name)))]
-    const picked = [...new Set([...changedSpecs, ...design, ...visual, ...geometry, ...baselines, ...named])].filter(name => exists.has(name)).sort()
+    const picked = [...new Set([...changedSpecs, ...design, ...visual, ...geometry, ...docSpecs, ...baselines, ...named])].filter(name => exists.has(name)).sort()
     if (picked.length === 0) return result('style', 'style-only: css, <style> blocks, comments, docs, snapshots', [], [], unknown)
     const parts = [
       design.length > 0 ? 'design scan' : '',
       visual.length > 0 ? 'visual baselines' : '',
       geometry.length > 0 ? 'style rules' : '',
+      docSpecs.length > 0 ? 'doc block' : '',
       baselines.length > 0 ? 'baseline specs' : '',
       named.length > 0 ? 'E2E-specs line' : '',
     ].filter(Boolean)
     return result('targeted', `style-only + ${parts.length > 0 ? parts.join(' + ') : 'touched specs'}`, picked, [], unknown)
   }
-  const specs = new Set([...config.smoke, ...designSpecs(files)])
+  const specs = new Set([...config.smoke, ...designSpecs(files.filter(file => !isDocFile(file))), ...docSpecs])
   const unmapped = []
   for (const file of files) {
-    if (isDocsOnly(file)) continue
+    if (isDocsOnly(file) || isDocFile(file)) continue
     const touched = specName(file)
     if (touched) {
       specs.add(touched)
@@ -470,7 +538,7 @@ function gitAtMergeBase(baseRef, head, root) {
 export function vueStyleJudge(baseRef, head, root = ROOT) {
   const { git, mergeBase } = gitAtMergeBase(baseRef, head, root)
   const judge = (file) => {
-    const fail = { styleOnly: false, failed: true }
+    const fail = { styleOnly: false, docOnly: false, failed: true }
     if (!mergeBase) return fail
     const show = (rev) => {
       try {
@@ -482,7 +550,8 @@ export function vueStyleJudge(baseRef, head, root = ROOT) {
       }
     }
     try {
-      return { styleOnly: isStyleOnlyVue(show(mergeBase), show(head)), failed: false }
+      const kind = vueChangeKind(show(mergeBase), show(head))
+      return { styleOnly: kind === 'style', docOnly: kind === 'doc', failed: false }
     } catch {
       return fail
     }
