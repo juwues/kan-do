@@ -1155,6 +1155,30 @@ describe('the undo slot of a lane\'s first card (#1157)', () => {
     expect(slotOf('a1')?.afterId).toBe(laneStartKey('priority:2'))
   })
 
+  it('a middle lane emptied card by card keeps its slots where the lane stood, in card order (review of #1214)', () => {
+    tasksStore.setTasks([
+      withPriority(makeTask('a1'), 3), withPriority(makeTask('b1'), 2), withPriority(makeTask('b2'), 2), withPriority(makeTask('c1'), 1),
+    ])
+    boardStore.reconcileColumnsWithTasks(tasksStore.tasks)
+    del('b1')
+    expect(keys()).toEqual(['lane:priority:3', 'a1', 'lane:priority:2', 'gap:b1', 'b2', 'lane:priority:1', 'c1'])
+    del('b2')
+    // The lane's label goes with its last card: both gaps move to the item before it and stay above the next lane
+    expect(slotOf('b1')?.afterId).toBe('a1')
+    expect(slotOf('b2')?.afterId).toBe('b1')
+    expect(keys()).toEqual(['lane:priority:3', 'a1', 'gap:b1', 'gap:b2', 'lane:priority:1', 'c1'])
+  })
+
+  it('the same in the first lane: the slots go to the column start when its label leaves', () => {
+    tasksStore.setTasks([withPriority(makeTask('a1'), 3), withPriority(makeTask('a2'), 3), withPriority(makeTask('c1'), 1)])
+    boardStore.reconcileColumnsWithTasks(tasksStore.tasks)
+    del('a1')
+    del('a2')
+    expect(slotOf('a1')?.afterId).toBeNull()
+    expect(slotOf('a2')?.afterId).toBe('a1')
+    expect(keys()).toEqual(['gap:a1', 'gap:a2', 'lane:priority:1', 'c1'])
+  })
+
   it('the only card of the first lane has no label to hang on: the column start', () => {
     tasksStore.removeTask('a2')
     del('a1')

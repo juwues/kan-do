@@ -87,6 +87,23 @@ function laneStartAnchor(label: Element, card: Element): string | null {
 }
 
 /**
+ * The lane that disappears with the card (#1157): the card is its lane's only card or stack, so the label goes with it.
+ * Names the lane start key the gaps of that lane hang on and the item before the label, where those gaps go: the lane
+ * is no place a key can resolve to any more. Null when the lane stays, the card has no lane or its label has no lane id.
+ */
+export function laneLeavingAnchor(taskId: string): { laneKey: string, before: string | null } | null {
+  if (typeof document === 'undefined') return null
+  const card = document.querySelector<HTMLElement>(`.task-wrapper[data-task-id="${cssEscape(taskId)}"]`)
+  let label = card?.previousElementSibling ?? null
+  while (label && !label.matches(LANE_LABEL)) label = label.previousElementSibling
+  const laneId = label?.getAttribute('data-lane-id') ?? null
+  if (!card || !label || laneId === null || laneStartAnchor(label, card) !== null) return null
+  let before: string | null = null
+  for (let previous = label.previousElementSibling; previous && before === null; previous = previous.previousElementSibling) before = anchorOfElement(previous)
+  return { laneKey: laneStartKey(laneId), before }
+}
+
+/**
  * Where the card's gap goes, read from the board's DOM before the card leaves it: the item before it in its
  * list (a card, a collapsed stack by its front task, another gap, or the header of its expanded stack, #438) and
  * its height. The gap hangs on exactly that item, a gap included (#477): the chain of gaps is the order the cards
@@ -98,7 +115,9 @@ function laneStartAnchor(label: Element, card: Element): string | null {
  * hang the first member on: it anchors on the next member. `deleteTaskWithUndo` then moves the anchor behind the
  * gaps of the stack that already hang there, so the gaps keep the card order (#502).
  * The first card of a lane (#1157) hangs on the lane's start, the key of its label, so the gap sits under the label and
- * not above it or under the lane before; a card that is its lane's only one (the label goes with it) walks past the label.
+ * not above it or under the lane before; a card that is its lane's only one (the label goes with it) walks past the label,
+ * and `leaveLaneAnchors` moves the gaps already on that lane's start to the same place. A lane that leaves the list some
+ * other way (its cards moved or edited away) is not followed: its gaps fall to the column end for the rest of the window.
  * Without any box on the DOM the gap goes to the column end at the default card height.
  */
 export function measureSlot(taskId: string): NonNullable<PendingTaskDelete['slot']> {
@@ -355,6 +374,23 @@ export function useTaskDeletion() {
   }
 
   /**
+   * The last card of a lane (#1157): its label goes with it, so every gap hanging on that lane's start key (the gap of
+   * the card that stood first in the lane) moves to the item before the label, where the lane stood. Without this the
+   * key would resolve to nothing and those gaps would fall to the column end. A gap whose new anchor's chain leads back
+   * to it does not move (no cycles).
+   */
+  function leaveLaneAnchors(task: Task): void {
+    const leaving = laneLeavingAnchor(task.id)
+    if (leaving === null) return
+    const movable = (other: PendingTaskDelete): boolean =>
+      other.slot?.afterId === leaving.laneKey && columnOf(other) === task.status && !chainReaches(leaving.before, other.taskId)
+    for (const other of Object.values(tasksStore.pendingDeletes)) {
+      if (other.slot && movable(other)) tasksStore.setPendingDeleteSlot(other.taskId, withAfterId(other.slot, leaving.before))
+    }
+    reanchorClosingGaps(leaving.laneKey, leaving.before, movable)
+  }
+
+  /**
    * Removes the task, opens its gap and commits upstream once the window has closed. Returns false when the
    * task does not exist. The gap hangs on the item right in front of the card (`measureSlot`), a gap included,
    * and never on itself: an anchor whose chain leads back to the card means the column end (#477).
@@ -370,6 +406,7 @@ export function useTaskDeletion() {
 
     // The gap hangs on what stood right in front of the card, a gap included: the chain of gaps is the card order (#477)
     leaveGroupAnchors(task, groupKeyOf(task))
+    leaveLaneAnchors(task)
     const measured = measureSlot(taskId)
     // A card of a collapsed stack has no gap sibling to hang on: it hangs behind the stack's own gaps that stand in front of it (#502)
     const stackGroup = collapsedStackGroupKey(taskId)
