@@ -17,55 +17,52 @@ async function expectNoBlockingAxe(page: Page) {
   expect(blocking.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => `${n.target.join(' ')} (${[...n.any, ...n.all, ...n.none].flatMap(c => c.relatedNodes ?? []).slice(0, 2).map(r => r.html.slice(0, 120)).join(' ; ')})`).join(' | ')}`)).toEqual([])
 }
 
-/** CPU throttle that makes a dev machine as slow as CI's runner for the one-page view; on CI itself none (a throttle there would stack on the slow runner). Unverified on CI hardware: the first failure there prints the work to retune from.  (`.claude/rules/ui-catalog.md` "Time to ready"). */
-const THROTTLE = process.env.CI ? 1 : 4
 /**
- * The budget of the one-page view's own work until it is ready: script, layout and style recalculation of the main thread (CDP
- * `Performance.getMetrics`) at that throttle. The wall time is not held, since it doubles under load: five idle runs on the final page of
- * #1171 #1172 #1183 #1184 (2026-12-10) took 4.7-5.3 s, twelve beside five other workers 7.6-8.2 s (a full gate run 11.9 s). The work grows less:
- * idle 1838-2023 ms, loaded 2252-2445 ms, the gate's start-up burst 3787 ms (hence the best of up to four loads). 3200 ms is 1.3x the loaded worst; idle, the page may grow by 70 % before it fails here, and
- * the 10 s wait fails at about +110 %. A PR that fails it measured a real growth: profile it (ui-catalog.md), do not raise it.
+ * The size budget of the one-page view (#1183, #1208). It used to be a time: the page's own work (script, layout and style
+ * recalculation over CDP) under a 4x CPU throttle. That time grows 1.7-2x with machine load (idle 2.05-2.13 s of work, beside seven other
+ * copies of this test 3.1-4.3 s, 13 of 16 runs red; renderer CPU time grows 1.4x too; 2026-12-12, #1208), so the pre-merge gate retried it. What
+ * the time stands for is the page's size: the one-page view mounts every sample at once, and the work is what each page-wide event costs times the
+ * number of open layers (#1181). Those counts do not move with the load (855 samples, 62 open stages, 11007-11023 listeners, 26.1-26.8k elements
+ * in 24 loads at 8 workers), so they are budgeted instead, about 1.5x today's values. A PR that fails one measured a real growth: profile
+ * the page (`.claude/rules/ui-catalog.md` "Time to ready"), raise a limit only with that reason in its comment. The time stays in the log line.
+ * Today: 26.1-26.8k elements, 62 open stages (`data-state="open"`), 11.0k JS event listeners (CDP `JSEventListeners`).
  */
-const READY_WORK_BUDGET_MS = 3200
-/** Loads the budget test may take to get under it: a loaded machine passes on a quieter moment, a grown page on none. */
-const READY_ATTEMPTS = 4
+const READY_SIZE_BUDGET = { elements: 39_000, openStages: 93, listeners: 16_500 }
 
 test.describe('/ui catalog shell', () => {
   // #1183: the one-page view's time to ready grew with every sample PR (6.1 s, 8.6 s, 10.3 s) and went red on `main` only once it crossed
-  // the 10 s wait. This measures it at CI's speed and fails well under that wait, so the next growth shows in the PR that causes it.
-  // At a 4x CPU throttle (CI's ~10 s at the time, .claude/rules/ui-catalog.md). It holds the page's own work, not the wall time (that
-  // doubles on a loaded machine), and takes the best of a few loads: a gate run starts every worker at once, and growth shows in all of them.
-  test('the one-page view is ready within its budget at CI-like speed (#1183)', async ({ page }) => {
-    test.setTimeout(120_000)
-    const runs: string[] = []
-    let best = Number.POSITIVE_INFINITY
-    for (let attempt = 1; attempt <= READY_ATTEMPTS && best >= READY_WORK_BUDGET_MS; attempt++) {
-      const fresh = await page.context().newPage()
-      const client = await fresh.context().newCDPSession(fresh)
-      await client.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE })
-      await client.send('Performance.enable')
-      await fresh.goto('/ui?v=all')
-      // from the navigation's start to the flag, measured in the page: no round trip of the test runner in it
-      const ms = Math.round(await fresh.evaluate(() => new Promise<number>((resolve) => {
-        const ready = () => document.querySelector('[data-kd-catalog-ready]')
-        if (ready()) return resolve(performance.now())
-        const observer = new MutationObserver(() => {
-          if (ready()) {
-            observer.disconnect()
-            resolve(performance.now())
-          }
-        })
-        observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-kd-catalog-ready'] })
-      })))
-      const metrics = Object.fromEntries((await client.send('Performance.getMetrics')).metrics.map(metric => [metric.name, metric.value]))
-      const workMs = Math.round((metrics.ScriptDuration! + metrics.LayoutDuration! + metrics.RecalcStyleDuration!) * 1000)
-      runs.push(`${workMs} ms of work, ready after ${ms} ms`)
-      best = Math.min(best, workMs)
-      await fresh.close()
+  // the 10 s wait. This fails well before, on the page's size (counts that a loaded machine does not change, #1208), so the next growth
+  // shows in the PR that causes it. The ready time is logged as information, not asserted: CI's runner is the slow machine, the 10 s wait guards it.
+  test('the one-page view stays within its size budget (#1183, #1208)', async ({ page }) => {
+    test.setTimeout(60_000)
+    const client = await page.context().newCDPSession(page)
+    await client.send('Performance.enable')
+    await page.goto('/ui?v=all')
+    // from the navigation's start to the flag, measured in the page: no round trip of the test runner in it
+    const readyMs = Math.round(await page.evaluate(() => new Promise<number>((resolve) => {
+      const ready = () => document.querySelector('[data-kd-catalog-ready]')
+      if (ready()) return resolve(performance.now())
+      const observer = new MutationObserver(() => {
+        if (ready()) {
+          observer.disconnect()
+          resolve(performance.now())
+        }
+      })
+      observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-kd-catalog-ready'] })
+    })))
+    const metrics = Object.fromEntries((await client.send('Performance.getMetrics')).metrics.map(metric => [metric.name, metric.value]))
+    const size = {
+      elements: await page.evaluate(() => document.getElementsByTagName('*').length),
+      openStages: await page.locator('[data-state="open"]').count(),
+      listeners: metrics.JSEventListeners!,
     }
-    test.info().annotations.push({ type: 'catalog-ready-ms', description: `${runs.join('; ')} (budget ${READY_WORK_BUDGET_MS} ms, throttle ${THROTTLE}x)` })
-    console.log(`catalog-ready-ms ${runs.join('; ')}`)
-    expect(best, `script, layout and style work until [data-kd-catalog-ready] of /ui?v=all at ${THROTTLE}x CPU throttle, best of ${runs.length}: ${runs.join('; ')} (the wait is 10 s)`).toBeLessThan(READY_WORK_BUDGET_MS)
+    const description = `${size.elements} elements, ${size.openStages} open stages, ${size.listeners} listeners; ready after ${readyMs} ms (budget ${READY_SIZE_BUDGET.elements} / ${READY_SIZE_BUDGET.openStages} / ${READY_SIZE_BUDGET.listeners})`
+    test.info().annotations.push({ type: 'catalog-size', description })
+    console.log(`catalog-size ${description}`)
+    const hint = `size of /ui?v=all at [data-kd-catalog-ready]: ${description}; a failure is real growth: profile the page before raising a limit (.claude/rules/ui-catalog.md "Time to ready")`
+    expect.soft(size.elements, `elements, ${hint}`).toBeLessThan(READY_SIZE_BUDGET.elements)
+    expect.soft(size.openStages, `open stages, ${hint}`).toBeLessThan(READY_SIZE_BUDGET.openStages)
+    expect.soft(size.listeners, `listeners, ${hint}`).toBeLessThan(READY_SIZE_BUDGET.listeners)
   })
 
   test('lists the Tokens part from the real sources, each token with its value and definition', async ({ page }) => {
