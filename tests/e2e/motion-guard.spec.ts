@@ -609,3 +609,50 @@ test.describe('the board glide', () => {
     expect(await travelling(page)).toBe(0)
   })
 })
+
+test.describe('the Statistik glide', () => {
+  test.beforeEach(async ({ context }) => {
+    await seedStatistics(context)
+  })
+
+  // #1226: a tile's question is pinned like its summary while the tile changes its width, so it never re-wraps line by line during
+  // the glide. Re-wrapping, each lost or gained line moved the summary and the panel below by a whole line (25 px) in one frame.
+  // At 960 px the question of Q2 takes 3 lines while closed (the 1280 px window of CI's Linux fonts does the same), 1 line open.
+  test('a tile question keeps its lines while the tile glides (#1226)', async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 2000 })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/statistics')
+    await page.locator('main').first().waitFor()
+    // Per frame, the height of every text box that holds a tile question (the leaf element in a tile's heading)
+    await page.evaluate(() => {
+      const heights = new Map<Element, Set<number>>()
+      ;(window as unknown as { __questionHeights: () => number[][] }).__questionHeights = () => [...heights.values()].map(s => [...s])
+      const sample = () => {
+        for (const h2 of Array.from(document.querySelectorAll('[data-stats-tile] h2'))) {
+          for (const el of Array.from(h2.querySelectorAll('*'))) {
+            if (el.childElementCount || !(el.textContent ?? '').trim()) continue
+            const set = heights.get(el) ?? new Set<number>()
+            set.add(Math.round(el.getBoundingClientRect().height))
+            heights.set(el, set)
+          }
+        }
+        requestAnimationFrame(sample)
+      }
+      requestAnimationFrame(sample)
+    })
+    const toggle = (n: number) => page.getByTestId(`stats-tile-${n}-toggle`)
+    // The premise: the question of Q2 wraps in more lines closed than open, or this test would pass without the pin
+    const questionHeight = () => toggle(2).evaluate(b => Math.round(b.querySelector('[data-stats-heading]')!.getBoundingClientRect().height))
+    const closedHeight = await questionHeight()
+    await toggle(2).click()
+    await glideEnded(page)
+    expect(closedHeight, 'the question of Q2 takes more lines closed than open at 960 px').toBeGreaterThan(await questionHeight())
+    for (const step of [3, 3]) {
+      await toggle(step).click()
+      await glideEnded(page)
+    }
+    const heights = await page.evaluate(() => (window as unknown as { __questionHeights: () => number[][] }).__questionHeights())
+    expect(heights.length, 'the sampler saw the questions').toBeGreaterThan(2)
+    expect(heights.filter(h => h.length > 1), 'question boxes whose height changed (a re-wrap during the glide)').toEqual([])
+  })
+})

@@ -12,6 +12,9 @@ import { MOTION } from '~/lib/motionTokens'
  * - what is inside such a tile does not re-lay while its box changes: the summary (line and chart) and the detail panel
  *   are pinned to a pixel width until the glide ends (the summary to its final width, the panel to the wider of the two), so
  *   no text re-wraps line by line and `UCollapsible` measures its panel at the width it ends with (the first attempt's 43 px snap);
+ * - the question in the tile's heading is pinned the same way, to its final width, and its box glides its height (#1226): unpinned it
+ *   re-wrapped as the width changed (3 lines closed, 1 open in CI's fonts), and each line it lost or gained moved the summary and
+ *   the panel below by a whole line in one frame;
  * - a summary that is swapped for the other arrangement (stacked or spread, a new element: `data-stats-summary` is keyed by it,
  *   which the guard reads as a new box and not as a move) glides its height, so the tile takes the new height over the glide;
  * - the tile row's height glides from the old to the final height (read once with the panels at rest), so tile 5 and the page
@@ -21,12 +24,13 @@ import { MOTION } from '~/lib/motionTokens'
  * Purely visual, nothing waits for it. A change started while a glide runs continues from the boxes as drawn. Below `md`,
  * under reduced motion and on the server the change runs as it is. `cancelTileGlide()` ends everything at its final state.
  *
- * The markup it reads: `data-stats-grid` (the row), `data-stats-tile` (every tile), `data-stats-summary` and `data-stats-detail`
- * inside a tile (the detail's parent is the collapsible's content, which carries `data-state`).
+ * The markup it reads: `data-stats-grid` (the row), `data-stats-tile` (every tile), `data-stats-heading` (the question's box, its
+ * only child the question, keyed by the arrangement), `data-stats-summary` and `data-stats-detail` inside a tile (the detail's parent is the collapsible's content, which carries `data-state`).
  */
 
 const GRID = '[data-stats-grid]'
 const TILES = '[data-stats-tile]'
+const HEADING = '[data-stats-heading]'
 const SUMMARY = '[data-stats-summary]'
 const DETAIL = '[data-stats-detail]'
 /** `md` of the Tailwind scale: below it the tiles expand in place and nothing is re-ordered */
@@ -82,6 +86,8 @@ const rectOf = (el: Element): Box => {
 
 interface Before {
   rect: Box
+  /** The height of the question's box as drawn */
+  headingHeight: number
   summaryHeight: number
   summary: Element | null
   /** The detail of a tile that is open now, at the width it is drawn with */
@@ -125,8 +131,10 @@ export function useTileGlide() {
     for (const tile of tiles) {
       const summary = tile.querySelector(SUMMARY)
       const detail = tile.querySelector<HTMLElement>(DETAIL)
+      const heading = tile.querySelector(HEADING)
       before.set(tile, {
         rect: rectOf(tile),
+        headingHeight: heading ? rectOf(heading).height : 0,
         summary,
         summaryHeight: summary ? rectOf(summary).height : 0,
         detail,
@@ -199,6 +207,18 @@ export function useTileGlide() {
       if (inGrid && Math.abs(was.rect.width - now.width) >= 1) {
         const style = getComputedStyle(tile)
         const pad = parseFloat(style.paddingLeft || '0') + parseFloat(style.paddingRight || '0')
+        // The question takes its final wrap at once (read before the tile's width glides) and its box glides from the height it
+        // had to that one; clipped meanwhile, so a line that is wider than the box does not run under the caret (#1226)
+        const heading = tile.querySelector<HTMLElement>(HEADING)
+        const question = heading?.firstElementChild as HTMLElement | null | undefined
+        if (heading && question) {
+          const box = rectOf(heading)
+          pin(question, box.width)
+          animations.push(heading.animate([
+            { height: `${was.headingHeight}px`, overflow: 'hidden' },
+            { height: `${box.height}px`, overflow: 'hidden' },
+          ], options))
+        }
         pin(tile.querySelector<HTMLElement>(SUMMARY), now.width - pad)
         pin(tile.querySelector<HTMLElement>(DETAIL), Math.max(was.rect.width, now.width) - pad)
         animations.push(tile.animate([
