@@ -13,7 +13,7 @@
 - A sub task is never a card
 @responsibility
 - Reads and writes through `useSubtasks` (every change goes through `useTaskSync.editSubtasks`); holds no list of its own
-- Empty (test round 1 of #948; #1130, user: diverged from EmptyState, which stays left-aligned on the page's reading axis): centred in the pane, the list icon (light, 24 px, `text-dimmed`) leading the sentence "Noch keine Teilaufgaben" (no full stop, the user's request), the subline centred under it, and below them the ways to start as soft neutral buttons, "Teilaufgabe hinzufügen" (opens the add field; the empty state steps aside while it is open) and, where "Unterteilen" is offered (`useSubtaskSuggestion`, #948 D2: Mac app, Apple Intelligence available), "Schritte vorschlagen": the same request as the carried-over question, loading on the button, the steps become rows and the first row's checkbox takes the focus; a failure toasts and gives the button its focus back. Neutral, not the primary: the sheet's green lamp stays with the task's own action
+- Empty (#1199, replaces the centred block of #1130): no text block, icon or button: the slot variant of EmptyState, a dashed row on the checklist's text axis ("Erster Schritt, darf winzig sein", the dashed box where a row's checkbox is) that is itself the add button (accessible name "Teilaufgabe hinzufügen"); it opens the add field in its place (the slot steps aside while it is open). Where "Unterteilen" is offered (`useSubtaskSuggestion`, #948 D2: Mac app, Apple Intelligence available), a small ghost button "Vorschlagen" sits inside the slot's row ("Schritte vorschlagen" as its accessible name): the same request as the carried-over question, loading on the button, the steps become rows and the first row's checkbox takes the focus; a failure toasts and gives the button its focus back
 - Rows (SubtaskRow) in a list named "Teilaufgaben"; a ticked row stays in place
 - Add row (test round 1: "a usual, common pattern, no soft button"): under a list, one quiet full-width row, a plus in the checkboxes' column and "Teilaufgabe hinzufügen" with its text starting at the same x as the row titles' text (test round 2: the label and the open field both sit past the title editor's inline padding), muted until hovered (a ghost button: no fill at rest). It opens the field in its place: Enter adds the typed title at the end and keeps the focus in the field; Escape drops the draft and closes it (the focus goes back to the row); leaving the field adds what was typed and closes it. A pasted text of several lines becomes one row per line (list marks cut off, `parseSubtaskLines`), a one-line paste is ordinary text
 - Delete: at once, with a toast "Teilaufgabe gelöscht" that offers "Rückgängig" (the row comes back where it stood)
@@ -41,31 +41,32 @@
       </template>
     </UCollapsible>
 
-    <!-- Empty (#1130): centred in the pane, the list icon leading the sentence, the subline and the ways to start under it -->
-    <div v-if="showEmpty" class="flex flex-col items-center pt-2 text-center" data-testid="subtask-empty">
-      <p class="flex items-center gap-2 text-default" data-testid="empty-state-sentence">
-        <UIcon name="i-ph-list-checks-light" class="size-6 shrink-0 text-dimmed" aria-hidden="true" />
-        {{ t('task.subtasks.empty') }}
-      </p>
-      <p class="mt-1 max-w-md text-body text-pretty text-muted" data-testid="empty-state-subline">{{ t('task.subtasks.emptyHint') }}</p>
-      <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-        <UButton color="neutral" variant="soft" icon="i-ph-plus" data-testid="subtask-empty-add" @click="openAdd">
-          {{ t('task.subtasks.add') }}
-        </UButton>
+    <!-- Empty (#1199): the dashed slot where the first row will land; it is the add button, "Vorschlagen" sits beside it where offered -->
+    <EmptyState
+      v-if="showEmpty"
+      ref="emptySlot"
+      variant="slot"
+      class="subtask-empty-slot"
+      :label="t('task.subtasks.add')"
+      data-testid="subtask-empty"
+      @select="openAdd"
+    >
+      {{ t('task.subtasks.slot') }}
+      <template v-if="canSuggest || suggestPending" #actions>
         <UButton
-          v-if="canSuggest || suggestPending"
           ref="suggestButton"
           color="neutral"
-          variant="soft"
+          variant="ghost"
           icon="i-ph-sparkle"
           :loading="suggestPending"
+          :aria-label="t('task.subtasks.suggest')"
           data-testid="subtask-suggest"
           @click="onSuggest"
         >
-          {{ t('task.subtasks.suggest') }}
+          {{ t('task.subtasks.suggestShort') }}
         </UButton>
-      </div>
-    </div>
+      </template>
+    </EmptyState>
 
     <DragDropProvider v-else-if="rows.length > 0" :sensors="subtaskSensors" :plugins="subtaskPlugins" @drag-end="onDragEnd">
       <ul class="subtask-list__rows" :aria-label="t('task.subtasks.listLabel')" data-testid="subtask-rows">
@@ -125,6 +126,7 @@ import { DragDropProvider } from '@dnd-kit/vue'
 import { isSortable } from '@dnd-kit/vue/sortable'
 import { useToast } from '#imports'
 import SubtaskRow from '~/components/task/SubtaskRow.vue'
+import EmptyState from '~/components/ui/EmptyState.vue'
 import { useSubtasks } from '~/composables/useSubtasks'
 import { useSubtaskSuggestion } from '~/composables/useSubtaskSuggestion'
 import { subtaskPlugins, subtaskSensors } from '~/composables/useSubtaskSortable'
@@ -168,8 +170,9 @@ const draft = ref('')
 const adding = ref(false)
 const addRow = useTemplateRef<HTMLElement>('addRow')
 const addCta = ref<{ $el?: HTMLElement } | null>(null)
+const emptySlot = ref<{ focus?: () => void } | null>(null)
 
-/** Empty and nobody adding: the empty state with its ways to start */
+/** Empty and nobody adding: the empty slot */
 const showEmpty = computed(() => rows.value.length === 0 && !adding.value)
 
 async function openAdd() {
@@ -185,13 +188,13 @@ function commit(event: KeyboardEvent) {
   draft.value = ''
 }
 
-/** Escape drops the draft and closes the field (never the sheet); the focus goes back to the add row, or to the empty state's button */
+/** Escape drops the draft and closes the field (never the sheet); the focus goes back to the add row, or to the empty slot */
 async function closeAdd() {
   draft.value = ''
   adding.value = false
   await nextTick()
-  const target = rows.value.length > 0 ? addCta.value?.$el : document.querySelector<HTMLElement>('[data-testid="subtask-empty-add"]')
-  target?.focus()
+  if (rows.value.length > 0) addCta.value?.$el?.focus()
+  else emptySlot.value?.focus?.()
 }
 
 /** Leaving the field keeps what was typed (as the row titles' editor saves on blur) and closes it */

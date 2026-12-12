@@ -387,6 +387,21 @@ button[data-slot='base'].task-property-value[aria-haspopup='listbox']:focus-visi
   }
 }
 
+/* The empty slot (EmptyState variant slot, #1199) on the checklist's axes, unlayered like the add row: the dashed box stands where a
+   row's checkbox is (past the handle's place), the dashed outline starts a little left of it, as the field around a row's title does */
+.subtask-empty-slot {
+  padding-inline-start: calc(2.75rem - 0.5rem - 1px);
+}
+
+@media (--phone), (hover: none) {
+  /* The checkbox's 44 px column (past the handle's 44 px): the box centred in it, the outline starting at the column's edge */
+  .subtask-empty-slot {
+    --empty-slot-gap: 0;
+    --empty-slot-inset: calc((2.75rem - 1rem) / 2 - 1px);
+    padding-inline-start: 2.75rem;
+  }
+}
+
 /* The add row's text (the open field's, and the resting label's) starts where the row titles' text starts: the title editor's
    inline padding (px-2) and its transparent border, test round 2 of #948 */
 .subtask-row--add input {

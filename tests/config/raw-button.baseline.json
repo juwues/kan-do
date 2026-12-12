@@ -23,6 +23,10 @@
     "count": 1,
     "reason": "keep: the one button of the choice-chip primitive (#72)"
   },
+  "components/ui/EmptyState.vue": {
+    "count": 1,
+    "reason": "keep: the slot variant's one button is the dashed field-shaped row where the first list item lands; a UButton ghost block cannot draw the dashed outline and box (#1199)"
+  },
   "components/ui/ListRow.vue": {
     "count": 1,
     "reason": "keep: the action row is the one button of the list-row primitive (#76)"
