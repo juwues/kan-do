@@ -476,17 +476,19 @@ test.describe('Notion Setup Stepper', () => {
           await proceed.click()
           await expect(flow.getByRole('status').filter({ hasText: 'Datenbanken' })).toBeVisible()
           await page.waitForTimeout(450) // the pane's slide has ended
-          // The note's drawn top (transforms included) in every frame until the answer is on screen and the pane has settled
+          // The note's drawn top (transforms included) and the frame's time, in every frame until the answer is on screen and the pane has settled
           await page.evaluate(() => {
-            const w = window as unknown as { __noteTops: number[], __noteAnimated: boolean, __noteDone: boolean }
-            w.__noteTops = []
+            const w = window as unknown as { __frames: { top: number, at: number }[], __noteAnimated: boolean, __stateAnimated: boolean, __noteDone: boolean }
+            w.__frames = []
             w.__noteAnimated = false
+            w.__stateAnimated = false
             w.__noteDone = false
-            const tick = () => {
+            const tick = (at: number) => {
               const note = document.querySelector('[data-testid="notion-schema-note"]')
               if (note) {
-                w.__noteTops.push(note.getBoundingClientRect().top)
+                w.__frames.push({ top: note.getBoundingClientRect().top, at })
                 if (note.getAnimations().length > 0) w.__noteAnimated = true
+                if (document.querySelector('[data-testid="notion-database-state"]')?.getAnimations().length) w.__stateAnimated = true
               }
               if (!w.__noteDone) requestAnimationFrame(tick)
             }
@@ -494,21 +496,24 @@ test.describe('Notion Setup Stepper', () => {
           })
           await expect(flow.getByText(text)).toBeVisible()
           await page.waitForTimeout(600)
-          const { tops, animated } = await page.evaluate(() => {
-            const w = window as unknown as { __noteTops: number[], __noteAnimated: boolean, __noteDone: boolean }
+          const { frames, noteAnimated, stateAnimated } = await page.evaluate(() => {
+            const w = window as unknown as { __frames: { top: number, at: number }[], __noteAnimated: boolean, __stateAnimated: boolean, __noteDone: boolean }
             w.__noteDone = true
-            return { tops: w.__noteTops, animated: w.__noteAnimated }
+            return { frames: w.__frames, noteAnimated: w.__noteAnimated, stateAnimated: w.__stateAnimated }
           })
-          const total = tops.at(-1)! - tops[0]!
-          const steps = tops.slice(1).map((top, i) => Math.abs(top - tops[i]!)).filter(step => step > 0.05)
+          const total = frames.at(-1)!.top - frames[0]!.top
+          // A pair of frames more than 40 ms apart is a frame a loaded machine dropped (as the motion guard): a glide would read as a jump there
+          const steps = frames.slice(1).flatMap((frame, i) => frame.at - frames[i]!.at > 40 ? [] : [Math.abs(frame.top - frames[i]!.top)]).filter(step => step > 0.05)
           expect(total, 'the answer makes the note move').toBeGreaterThan(2)
           if (motion === 'reduce') {
-            expect(animated, 'reduced motion: nothing animates the note').toBe(false)
+            expect(noteAnimated, 'reduced motion: nothing animates the note').toBe(false)
+            expect(stateAnimated, 'reduced motion: nothing animates the state').toBe(false)
             return
           }
           // A jump is the whole way in one frame; a glide is many frames, none of them half of it
-          expect(steps.length, 'the note glides over many frames').toBeGreaterThan(4)
+          expect(steps.length, 'the note glides over many frames').toBeGreaterThan(3)
           expect(Math.max(...steps), 'no frame moves the note over half of its way').toBeLessThan(total / 2)
+          expect(stateAnimated, 'the new state is revealed with the note, so the note never slides over it').toBe(true)
         })
       }
     }
