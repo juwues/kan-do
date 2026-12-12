@@ -8,11 +8,13 @@ import { MOTION } from '~/lib/motionTokens'
  * instant and final, nothing waits for the glide.
  *
  * - `around(change)` reads the rects of the column items and the heights of the column lists, runs `change`, waits
- *   for the DOM (`nextTick`) and plays a FLIP: an item that exists before and after glides (`transform`; one that
- *   stays in its list glides only its move within the list, the list's own move is animated by what causes it, #1209), one that
+ *   for the DOM (`nextTick`) and plays a FLIP: an item that exists before and after glides (`transform`), one that
  *   is new fades in, one that is gone is gone at once; a list whose height changed animates its height so everything
  *   below it follows; a column footer that arrives grows from nothing (height and padding) and fades in, so the board
- *   and the page above it take its height over the glide and not in one frame (#671).
+ *   and the page above it take its height over the glide and not in one frame (#671). An item that stays in its list
+ *   glides only its vertical move within the list: the list's own vertical move is animated by its cause (the filter bar
+ *   growing above the columns, a list above it gliding its height), so counting it again drew the card that far off
+ *   its place in the first frame (#1209). A sideways move, and the move of an item that changed lists, glide whole.
  * - Only what is on screen before or after the change animates (a long column is not a thousand animations).
  * - A change started while a glide runs reads the rects as they are drawn right now, so it continues from the
  *   current place and nothing jumps; a `pointerdown` or a key press (the start of a drag), or `cancelBoardGlide()`
@@ -142,14 +144,14 @@ export function useBoardGlide() {
         if (onScreen(now)) animations.push(el.animate({ opacity: [0, 1] }, options))
         continue
       }
-      // An item still in the list it was in moves with that list, and the list's own move is animated by what causes it
-      // (the filter bar growing above the columns, a list above it gliding its height): the transform carries only the
-      // move within the list. Counted twice, a card was drawn the bar's height above its place in the first frame (#1209).
+      // An item still in the list it was in moves with that list, and the list's vertical move is animated by what causes
+      // it (the filter bar growing above the columns, a list above it gliding its height): the transform carries only the
+      // vertical move within the list. Counted twice, a card was drawn the bar's height above its place in the first frame
+      // (#1209). Nothing animates a list's sideways move, so a sideways move glides whole, as before.
       const parent = el.parentElement && parentOf.get(el) === el.parentElement ? el.parentElement : null
       const parentWas = parent ? parentsBefore.get(parent) : undefined
-      const shiftX = parent && parentWas ? parentNow(parent).left - parentWas.left : 0
       const shiftY = parent && parentWas ? parentNow(parent).top - parentWas.top : 0
-      const dx = was.left - now.left + shiftX
+      const dx = was.left - now.left
       const dy = was.top - now.top + shiftY
       if ((!dx && !dy) || (!onScreen(was) && !onScreen(now))) continue
       animations.push(el.animate({ transform: [`translate(${dx}px, ${dy}px)`, 'none'] }, options))
