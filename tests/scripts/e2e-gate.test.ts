@@ -26,7 +26,7 @@ const matchesGlob = (file: string, glob: string) => {
   return file.startsWith(prefix) && pathMatchesGlob(file, glob)
 }
 
-interface Config { smoke: string[], docBlock?: { specs: string[] }, design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] }, sprint?: { specs: string[] }, map: { area?: string, paths: string[], specs: string[], risk?: boolean, style?: boolean }[] }
+interface Config { smoke: string[], docBlock?: { specs: string[] }, design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] }, map: { area?: string, paths: string[], specs: string[], risk?: boolean, style?: boolean }[] }
 const config = JSON.parse(readFileSync(resolve(root, '.claude/hooks/e2e-gate.json'), 'utf8')) as Config
 const existingSpecs = listSpecs(root)
 /** One file per glob of the former `full` list (#446): none of them selects the whole suite any more. */
@@ -552,8 +552,8 @@ describe('specs that broke on main without the gate selecting them (#317)', () =
 })
 
 // #955: a PR into the sprint integration branch `next` gets the light sprint tier; a PR into `main` exactly the tiers above.
-describe('selectE2e sprint tier (#955)', () => {
-  const gate = (input: { files: string[] | null, base?: string, body?: string, env?: Record<string, string>, styleOnlyVue?: string[] }) =>
+describe('selectE2e sprint tier (#955, #1159)', () => {
+  const gate = (input: { files: string[] | null, base?: string, body?: string, env?: Record<string, string>, styleOnlyVue?: string[], strings?: string[] }) =>
     selectE2e({
       files: input.files,
       body: input.body,
@@ -563,18 +563,61 @@ describe('selectE2e sprint tier (#955)', () => {
       existingSpecs,
       isStyleOnlyVueFile: file => ({ styleOnly: (input.styleOnlyVue ?? []).includes(file), failed: false }),
       specsImportingHelper: helpers => specsImportingHelpers(helpers, e2eSources),
-      changedStrings: () => ({ strings: ['Offen'], failed: [] }),
+      changedStrings: () => ({ strings: input.strings ?? ['Offen'], failed: [] }),
       specsMentioning: strings => specsMentioning(strings, e2eSources),
     })
   const risky = ['store/tasks.ts', 'components/board/ColumnDropZone.vue', 'tests/e2e/day-close.spec.ts']
 
-  it('runs the sprint smoke, the touched specs and the E2E-specs line for a PR into next', () => {
+  it('runs the smoke set, the mapped, touched and named specs for a PR into next, measured like a PR into main (#1159)', () => {
     const decision = gate({ files: risky, base: 'next', body: 'E2E-specs: task-detail nonexistent\n' })
     expect(decision.tier).toBe('sprint')
-    expect(decision.specs).toEqual(['day-close', 'smoke', 'task-detail'])
+    expect(decision.specs).toEqual(expect.arrayContaining([...config.smoke, 'day-close', 'task-detail']))
+    expect(decision.specs.length).toBeGreaterThan(config.smoke.length)
     expect(decision.unknown).toEqual(['nonexistent'])
     expect(decision.unmapped).toEqual([])
-    expect(config.sprint?.specs).toEqual(['smoke'])
+    expect(config).not.toHaveProperty('sprint')
+  })
+
+  // D2 of #1159: the sprint selection is the main selection minus the deferred checks (design scan, screenshots, doc-block specs)
+  it('selects what a PR into main selects, minus the design, visual and doc-block specs', () => {
+    const deferred = { ...config, design: undefined, visual: undefined, docBlock: undefined }
+    const sameWithout = (files: string[], body?: string) => selectE2e({
+      files,
+      body,
+      config: deferred,
+      existingSpecs,
+      specsImportingHelper: helpers => specsImportingHelpers(helpers, e2eSources),
+      changedStrings: () => ({ strings: ['Offen'], failed: [] }),
+      specsMentioning: strings => specsMentioning(strings, e2eSources),
+    })
+    for (const files of [risky, ['components/board/ColumnDropZone.vue'], ['components/task/TaskCard.vue', 'composables/useTopicEditor.ts'], ['tests/e2e/helpers/seed.ts']]) {
+      const sprint = gate({ files, base: 'next', body: 'E2E-specs: task-detail\n' })
+      const main = sameWithout(files, 'E2E-specs: task-detail\n')
+      expect(sprint.tier).toBe('sprint')
+      expect(sprint.specs, files.join(' ')).toEqual(main.specs)
+      expect(sprint.byText).toEqual(main.byText)
+      expect(sprint.unmapped).toEqual(main.unmapped)
+    }
+    // none of the deferred specs comes in through a component edit that no map rule gives them
+    const trash = ['components/trash/TrashList.vue']
+    expect(select({ files: trash }).specs).toEqual(expect.arrayContaining(config.design!.specs))
+    const sprint = gate({ files: trash, base: 'next', strings: [] }).specs
+    for (const name of [...config.design!.specs, 'visual-regression', ...config.docBlock!.specs]) expect(sprint, name).not.toContain(name)
+  })
+
+  it('selects the specs that name a label or test id the PR changed (#525), measured against next (#1159)', () => {
+    const decision = gate({ files: ['i18n/locales/de.json'], base: 'next' })
+    expect(decision.tier).toBe('sprint')
+    expect(decision.byText.length).toBeGreaterThan(0)
+    expect(decision.specs).toEqual(expect.arrayContaining(decision.byText))
+  })
+
+  // The six specs that went red on `next` unseen in the run for #1129 to #1139 (#1159): the files of the merged sprint PRs, as the gate reads them
+  it('selects every spec that escaped the old sprint tier from the files of the merged sprint PRs', () => {
+    const prs = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/e2e-gate/sprint-prs.json'), 'utf8')) as Record<string, string[]>
+    const selected = new Set<string>()
+    for (const files of Object.values(prs)) for (const name of gate({ files, base: 'next' }).specs) selected.add(name)
+    for (const name of ['phone-hit-areas', 'grouped-dnd', 'source-icon-footer', 'mixed-board-requirements', 'notion-stub-sync', 'timebox-nudge']) expect(selected.has(name), name).toBe(true)
   })
 
   it('runs only touched and named specs for a style-only PR into next, none when there are none', () => {
@@ -598,9 +641,12 @@ describe('selectE2e sprint tier (#955)', () => {
     expect(before.specs).toEqual(expect.arrayContaining([...config.smoke, 'day-close', 'task-detail']))
   })
 
-  it('runs no map rule for a PR into next, the style-flagged card geometry rule included (#971)', () => {
+  it('runs no map rule for a style-only PR into next, the style-flagged card geometry rule included (#971)', () => {
     expect(gate({ files: ['assets/css/main.css'], base: 'next' }).tier).toBe('style')
-    expect(gate({ files: ['components/task/TaskCard.vue'], base: 'next' }).specs).toEqual(['smoke'])
+    const card = { files: ['components/task/TaskCard.vue'], base: 'next' }
+    expect(gate({ ...card, styleOnlyVue: card.files })).toMatchObject({ tier: 'style', specs: [] })
+    // a code change of the same file is a mapped change (#1159)
+    expect(gate(card)).toMatchObject({ tier: 'sprint', specs: expect.arrayContaining(config.smoke) })
   })
 })
 

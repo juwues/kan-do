@@ -27,10 +27,12 @@
  * `map` rule flagged `style: true` adds that rule's specs (#971: card geometry, a CSS-only card-width change moves what
  * those specs measure); the style tier honours the `E2E-specs:` line. (The `fast` testing mode and its tier are gone, #962.)
  *
- * Sprint tier (#955, the user's decision of 2026-12-01, limited to `next`): a PR whose base is the sprint integration
- * branch (`INTEGRATION_BRANCH` of `scripts/sprint-base.mjs`) gets tier `sprint` = `sprint.specs` of the rules (`smoke`) +
- * its touched specs + the `E2E-specs:` line; a style-only one runs only its touched and named specs
- * (else tier `style`). Docs-only `skip`, `E2E_GATE=full` and an unresolved list come first as for any PR. The hardening
+ * Sprint tier (#955, widened by #1159, the user's decisions of 2026-12-01 and 2026-12-12, limited to `next`): a PR whose base is the
+ * sprint integration branch (`INTEGRATION_BRANCH` of `scripts/sprint-base.mjs`) gets tier `sprint` = the targeted selection above
+ * (smoke set + `map` rules + helper importers + label/testid matches + touched specs + the `E2E-specs:` line, measured against `next`)
+ * without what the sprint defers: the rendered design scan, the screenshot baselines and the doc-block specs (`design`, `visual`,
+ * `docBlock`; sprint.md "Light checks"). A style-only one (a doc-block-only `.vue` counts as style-only) runs only its touched and
+ * named specs (else tier `style`). Docs-only `skip`, `E2E_GATE=full` and an unresolved list come first as for any PR. The hardening
  * PR `next` -> `main` has base `main` and gets the tiers above. Every other base: unchanged.
  *
  * CLI (the hook calls it from the worktree that has the PR head, so the PR's own config is used):
@@ -335,7 +337,7 @@ export function vueChangeKind(before, after) {
  * @param {{
  *   files: string[] | null | undefined,
  *   body?: string,
- *   config: { smoke: string[], docBlock?: { specs: string[] }, map: { paths: string[], specs: string[], risk?: boolean, style?: boolean }[], design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] }, sprint?: { specs: string[] } },
+ *   config: { smoke: string[], docBlock?: { specs: string[] }, map: { paths: string[], specs: string[], risk?: boolean, style?: boolean }[], design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] } },
  *   existingSpecs: string[],
  *   filesComplete?: boolean,
  *   env?: Record<string, string | undefined>,
@@ -412,16 +414,63 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
   const docSpecs = docTouched.length > 0 ? config.docBlock.specs : []
   const isDocFile = file => docFiles.has(file)
   const isStyleFile = file => STYLE_ONLY.test(file) || (file.endsWith('.vue') && !isDocFile(file) && isStyleVue(file))
-  // Sprint tier (#955): a PR into the integration branch runs the sprint smoke, its touched specs and the E2E-specs line.
-  if (base === INTEGRATION_BRANCH && config.sprint) {
+  /**
+   * The targeted selection of a PR with code in it: the given base specs + the `map` rules of every changed file + the specs importing a
+   * changed helper + the touched specs and the baseline owners + the specs naming a changed label or test id (#525) + the `E2E-specs:` line.
+   * The targeted tier and the sprint tier (#1159) share it; they differ in the base specs only.
+   */
+  const collectMapped = (baseSpecs) => {
+    const specs = new Set(baseSpecs)
+    const unmapped = []
+    for (const file of files) {
+      if (isDocsOnly(file) || isDocFile(file)) continue
+      const touched = specName(file)
+      if (touched) {
+        specs.add(touched)
+        continue
+      }
+      if (file.startsWith(HELPER_DIR) && file.endsWith('.ts')) {
+        // a helper is covered by the specs that import it; one that nothing imports selects nothing (#446)
+        const importers = specsImportingHelper([file])
+        for (const name of importers) specs.add(name)
+        if (importers.length === 0) unmapped.push(file)
+        continue
+      }
+      // a changed baseline selects the spec that records it, whatever the rules say (#684)
+      const owner = snapshotSpec(file)
+      if (owner) specs.add(owner)
+      const mapped = config.map.filter(rule => matchesAny(file, rule.paths))
+      for (const rule of mapped) for (const name of rule.specs) specs.add(name)
+      // unit tests, their helpers and fixtures, and the AI bench have no E2E spec to pick
+      if (mapped.length === 0 && !UNIT_ONLY.test(file) && !AI_BENCH.test(file)) unmapped.push(file)
+    }
+    // A spec that asserts a changed label or test id is affected whatever file the change sits in (#525).
+    const text = changedStrings(files)
+    const byText = [...new Set(findByText(text.strings))].filter(name => exists.has(name)).sort()
+    for (const name of byText) specs.add(name)
     const named = bodySpecNames(body)
     const unknown = [...new Set(named.filter(name => !exists.has(name)))]
+    for (const name of named) specs.add(name)
+    // A deleted spec (touched but gone) or a stale map entry is dropped, never run.
+    return { selected: [...specs].filter(name => exists.has(name)).sort(), unmapped, unknown, byText, textFailed: text.failed }
+  }
+
+  // Sprint tier (#955, #1159): a PR into the integration branch gets the targeted selection against that branch, without the
+  // checks the sprint defers (the rendered design scan, the screenshot baselines, the doc-block specs; sprint.md "Light checks").
+  // A style-only one runs only its touched and named specs (else tier `style`).
+  if (base === INTEGRATION_BRANCH) {
     const styleOnly = rest.every(file => isDocsOnly(file) || isStyleFile(file) || isDocFile(file))
+    if (!styleOnly) {
+      const sprint = collectMapped(config.smoke)
+      return result('sprint', `sprint (base ${INTEGRATION_BRANCH}): smoke + mapped + touched specs${sprint.byText.length > 0 ? ' + label/testid match' : ''}`, sprint.selected, sprint.unmapped, sprint.unknown, sprint.byText, sprint.textFailed)
+    }
+    const named = bodySpecNames(body)
+    const unknown = [...new Set(named.filter(name => !exists.has(name)))]
     // a changed baseline still selects the spec that records it, as in every tier (#684)
     const touched = [...files.map(specName), ...files.map(snapshotSpec)].filter(Boolean)
-    const picked = [...new Set([...(styleOnly ? [] : config.sprint.specs), ...touched, ...named])].filter(name => exists.has(name)).sort()
+    const picked = [...new Set([...touched, ...named])].filter(name => exists.has(name)).sort()
     if (picked.length === 0) return result('style', 'sprint, style-only: css, <style> blocks, comments, docs, snapshots', [], [], unknown)
-    return result('sprint', `sprint (base ${INTEGRATION_BRANCH}): ${styleOnly ? 'style-only, touched specs + E2E-specs line' : 'sprint smoke + touched specs + E2E-specs line'}`, picked, [], unknown)
+    return result('sprint', `sprint (base ${INTEGRATION_BRANCH}): style-only, touched specs + E2E-specs line`, picked, [], unknown)
   }
   if (rest.some(file => !isDocsOnly(file)) && rest.every(file => isDocsOnly(file) || isStyleFile(file) || isDocFile(file))) {
     const changedSpecs = [...new Set(files.map(specName).filter(name => name && exists.has(name)))]
@@ -447,42 +496,10 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
     ].filter(Boolean)
     return result('targeted', `style-only + ${parts.length > 0 ? parts.join(' + ') : 'touched specs'}`, picked, [], unknown)
   }
-  const specs = new Set([...config.smoke, ...designSpecs(files.filter(file => !isDocFile(file))), ...docSpecs])
-  const unmapped = []
-  for (const file of files) {
-    if (isDocsOnly(file) || isDocFile(file)) continue
-    const touched = specName(file)
-    if (touched) {
-      specs.add(touched)
-      continue
-    }
-    if (file.startsWith(HELPER_DIR) && file.endsWith('.ts')) {
-      // a helper is covered by the specs that import it; one that nothing imports selects nothing (#446)
-      const importers = specsImportingHelper([file])
-      for (const name of importers) specs.add(name)
-      if (importers.length === 0) unmapped.push(file)
-      continue
-    }
-    // a changed baseline selects the spec that records it, whatever the rules say (#684)
-    const owner = snapshotSpec(file)
-    if (owner) specs.add(owner)
-    const mapped = config.map.filter(rule => matchesAny(file, rule.paths))
-    for (const rule of mapped) for (const name of rule.specs) specs.add(name)
-    // unit tests, their helpers and fixtures, and the AI bench have no E2E spec to pick
-    if (mapped.length === 0 && !UNIT_ONLY.test(file) && !AI_BENCH.test(file)) unmapped.push(file)
-  }
-  // A spec that asserts a changed label or test id is affected whatever file the change sits in (#525).
-  const text = changedStrings(files)
-  const byText = [...new Set(findByText(text.strings))].filter(name => exists.has(name)).sort()
-  for (const name of byText) specs.add(name)
-  const named = bodySpecNames(body)
-  const unknown = [...new Set(named.filter(name => !exists.has(name)))]
-  for (const name of named) specs.add(name)
-
-  // A deleted spec (touched but gone) or a stale map entry is dropped, never run.
-  const selected = [...specs].filter(name => exists.has(name)).sort()
+  const mapped = collectMapped([...config.smoke, ...designSpecs(files.filter(file => !isDocFile(file))), ...docSpecs])
+  const { selected, unmapped, unknown, byText } = mapped
   const reason = byText.length > 0 ? 'smoke + mapped + touched specs + label/testid match' : 'smoke + mapped + touched specs'
-  return result('targeted', reason, selected, unmapped, unknown, byText, text.failed)
+  return result('targeted', reason, selected, unmapped, unknown, byText, mapped.textFailed)
 }
 
 /** Basenames of `tests/e2e/*.spec.ts` in a checkout. */
