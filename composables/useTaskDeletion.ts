@@ -400,7 +400,7 @@ export function useTaskDeletion() {
     const laneKey = laneStartKey(laneOf(task))
     for (const other of Object.values(tasksStore.pendingDeletes)) {
       if (other.slot?.fromLaneStart === laneKey && columnOf(other) === task.status) {
-        tasksStore.setPendingDeleteSlot(other.taskId, withAfterId(other.slot, laneKey))
+        tasksStore.setPendingDeleteSlot(other.taskId, { afterId: laneKey, height: other.slot.height })
       }
     }
   }

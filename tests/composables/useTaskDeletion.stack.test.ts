@@ -1181,6 +1181,24 @@ describe('the undo slot of a lane\'s first card (#1157)', () => {
     expect(keys()).toEqual(['lane:priority:2', 'a1', 'a2', 'lane:priority:1', 'b1', 'b2'])
   })
 
+  it('the gap before the label closing first keeps the marker: the undo still hangs the first card\'s gap under the label (round 2 of #1214)', () => {
+    // a2 (the card before lane 1's label) is deleted first; its gap is what b1's gap moves onto when b2 leaves
+    del('a2')
+    vi.advanceTimersByTime(2000)
+    del('b1')
+    del('b2')
+    expect(slotOf('b1')?.afterId).toBe('a2')
+    expect(slotOf('b1')?.fromLaneStart).toBe(laneStartKey('priority:1'))
+    // a2's window closes and its gap glides shut: b1's gap moves on to a2's own anchor
+    vi.advanceTimersByTime(3600)
+    expect(closingGaps.a2).toBeUndefined()
+    expect(slotOf('b1')?.afterId).toBe('a1')
+    expect(slotOf('b1')?.fromLaneStart).toBe(laneStartKey('priority:1'))
+    useTaskDeletion().undoDelete('b2')
+    expect(slotOf('b1')?.afterId).toBe(laneStartKey('priority:1'))
+    expect(keys()).toEqual(['lane:priority:2', 'a1', 'lane:priority:1', 'gap:b1', 'b2'])
+  })
+
   it('the same in a middle lane, with three cards deleted one by one', () => {
     tasksStore.setTasks([
       withPriority(makeTask('a1'), 3), withPriority(makeTask('b1'), 2), withPriority(makeTask('b2'), 2), withPriority(makeTask('b3'), 2), withPriority(makeTask('c1'), 1),

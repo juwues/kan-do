@@ -58,9 +58,14 @@ export function reanchorClosingGaps(fromId: string, toAfterId: string | null | u
   }
 }
 
-/** A slot with another anchor; an undefined anchor drops the key (the column end). The lane start it came from (`fromLaneStart`) is forgotten: only `leaveLaneAnchors` sets it again. */
+/**
+ * A slot with another anchor; an undefined anchor drops the key (the column end). The lane start it came from
+ * (`fromLaneStart`, #1157) stays: a gap that only moves to another anchor stands in the same place, so an undo of the
+ * lane's last card still hangs it under the returning label. `restoreLaneAnchors` clears it by building its own slot.
+ */
 export function withAfterId(slot: NonNullable<PendingTaskDelete['slot']>, afterId: string | null | undefined): NonNullable<PendingTaskDelete['slot']> {
-  return afterId === undefined ? { height: slot.height } : { afterId, height: slot.height }
+  const kept = slot.fromLaneStart === undefined ? {} : { fromLaneStart: slot.fromLaneStart }
+  return afterId === undefined ? { height: slot.height, ...kept } : { afterId, height: slot.height, ...kept }
 }
 
 /** Test helper: forgets all motion state between tests. */
