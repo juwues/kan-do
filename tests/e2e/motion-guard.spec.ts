@@ -641,7 +641,13 @@ test.describe('the Statistik glide', () => {
       requestAnimationFrame(sample)
     })
     const toggle = (n: number) => page.getByTestId(`stats-tile-${n}-toggle`)
-    for (const step of [2, 3, 3]) {
+    // The premise: the question of Q2 wraps in more lines closed than open, or this test would pass without the pin
+    const questionHeight = () => toggle(2).evaluate(b => Math.round(b.querySelector('[data-stats-heading]')!.getBoundingClientRect().height))
+    const closedHeight = await questionHeight()
+    await toggle(2).click()
+    await glideEnded(page)
+    expect(closedHeight, 'the question of Q2 takes more lines closed than open at 960 px').toBeGreaterThan(await questionHeight())
+    for (const step of [3, 3]) {
       await toggle(step).click()
       await glideEnded(page)
     }
