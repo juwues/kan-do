@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import GateProgressReporter from '../../scripts/e2e-gate-reporter.mjs'
 import {
   bodySpecNames, changedTextStrings, isStyleOnlyVue, listSpecs, localeStrings, parseProgress, parsePr, readE2eSources, resumeArgs, selectE2e, specsImportingHelpers,
-  specsMentioning, testIdStrings, vueChangeKind, vueStyleJudge,
+  specsMentioning, testIdStrings, docBlockChanged, vueChangeKind, vueStyleJudge,
 } from '../../scripts/e2e-gate.mjs'
 import {
   dirtyOutside, e2eArgs, e2eRefusal, findFreePort, loadRefusal, parseSummary, satisfyingStamps, stampKey, stampPath,
@@ -699,6 +699,13 @@ describe('vueChangeKind (the leading doc block, #1207)', () => {
     expect(vueChangeKind('', base)).toBe('code')
   })
 
+  it('docBlockChanged tells a doc change from a style change on its own', () => {
+    expect(docBlockChanged(base, file('two'))).toBe(true)
+    expect(docBlockChanged(base, file('two', undefined, undefined, '.a { color: blue; }'))).toBe(true)
+    expect(docBlockChanged(base, file('one', undefined, undefined, '.a { color: blue; }'))).toBe(false)
+    expect(docBlockChanged(base, base)).toBe(false)
+  })
+
   it('treats only the first comment of the file as the doc block', () => {
     const second = (text: string) => `${doc('one')}<!-- second -->\n${sfc(text, 'const n = 1', '')}`
     expect(vueChangeKind(second('a'), second('b'))).toBe('code')
@@ -744,6 +751,22 @@ describe('selectE2e with doc-block-only .vue files (#1207)', () => {
   it('adds docs, touched specs and the E2E-specs line to the doc-block specs', () => {
     const result = gate(['components/board/TaskCard.vue', 'docs/a.md', 'tests/e2e/day-close.spec.ts'], undefined, { body: 'E2E-specs: task-detail' })
     expect(result.specs).toEqual(['day-close', 'task-detail', ...docSpecs].toSorted())
+  })
+
+  it('also runs the doc-block specs for a file whose doc block and <style> both changed (review of #1212)', () => {
+    const result = selectE2e({
+      files: ['components/board/TaskCard.vue'], config, existingSpecs,
+      isStyleOnlyVueFile: () => ({ styleOnly: true, docOnly: false, docChanged: true, failed: false }),
+    })
+    expect(result.tier).toBe('targeted')
+    expect(result.specs).toEqual(expect.arrayContaining([...docSpecs, ...VISUAL]))
+    const styleOnly = selectE2e({ files: ['components/board/TaskCard.vue'], config, existingSpecs, isStyleOnlyVueFile: () => ({ styleOnly: true, docOnly: false, failed: false }) })
+    expect(styleOnly.specs).not.toContain('ui-shell')
+  })
+
+  it('reports a failed judgement of a doc candidate even when the PR also changes code (review of #1212)', () => {
+    const result = selectE2e({ files: ['store/tasks.ts', 'components/board/TaskCard.vue'], config, existingSpecs, isStyleOnlyVueFile: () => ({ styleOnly: false, docOnly: false, failed: true }) })
+    expect(result.reason).toContain('style judge failed: components/board/TaskCard.vue')
   })
 
   it('keeps the doc-block specs next to a style change in another file, which still runs the design scan and screenshots', () => {
@@ -810,6 +833,23 @@ describe('selectE2e with doc-block-only .vue files (#1207)', () => {
     expect(real.specs.toSorted()).toEqual([...new Set([...config.smoke, ...docSpecs, 'a11y'])].toSorted())
     expect(real.specs.length).toBeLessThan(existingSpecs.length / 4)
   })
+
+  it('reports docChanged from the git judge for a doc plus style change', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kando-gate-doc-'))
+    const git = (...args: string[]) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8' }).trim()
+    mkdirSync(join(dir, 'components'), { recursive: true })
+    const text = (usage: string, css: string) => `<!--\n@usage\n- ${usage}\n-->\n\n${sfc('  <div>x</div>', 'const n = 1', css)}`
+    writeFileSync(join(dir, 'components/A.vue'), text('one', '.a { color: red; }'))
+    git('init', '-q', '-b', 'main')
+    git('add', '-A')
+    git('commit', '-q', '-m', 'base')
+    git('checkout', '-q', '-b', 'pr')
+    writeFileSync(join(dir, 'components/A.vue'), text('two', '.a { color: blue; }'))
+    git('commit', '-q', '-am', 'both')
+    const verdict = vueStyleJudge('main', git('rev-parse', 'HEAD'), dir)('components/A.vue')
+    rmSync(dir, { recursive: true, force: true })
+    expect(verdict).toEqual({ styleOnly: true, docOnly: false, docChanged: true, failed: false })
+  })
 })
 
 describe('vueStyleJudge (diff against the merge base)', () => {
@@ -850,7 +890,7 @@ describe('vueStyleJudge (diff against the merge base)', () => {
   })
 
   it('does not call an absent file a failure', () => {
-    expect(vueStyleJudge('HEAD', 'HEAD', root)('components/NoSuchFile.vue')).toEqual({ styleOnly: true, docOnly: false, failed: false })
+    expect(vueStyleJudge('HEAD', 'HEAD', root)('components/NoSuchFile.vue')).toEqual({ styleOnly: true, docOnly: false, docChanged: false, failed: false })
   })
 })
 

@@ -274,12 +274,12 @@ export function isStyleOnlyVue(before, after) {
 }
 
 /**
- * Number of lines of the file's leading doc block (#1207): the first comment of the file (`<!-- @component … -->`,
+ * End of the file's leading doc block (#1207): the first comment of the file (`<!-- @component … -->`,
  * after blank lines), from the line that starts `<!--` to the first line holding `-->`. `0` when there is none, when
  * it is not terminated, or when text follows the closing `-->` or precedes the opening `<!--` on those lines: such a
  * block cannot be told from markup line by line, so it counts as code.
  * @param {string[]} lines
- * @returns {number} the index of the first line after the block and the blank lines that follow it (0 = no block)
+ * @returns {number} the index of the first line after the block and the blank lines that follow it, so `lines.slice(0, n)` is the block and `lines.slice(n)` the rest (0 = no block)
  */
 function docBlockEnd(lines) {
   let start = 0
@@ -294,6 +294,15 @@ function docBlockEnd(lines) {
     return after
   }
   return 0
+}
+
+/** Whether the leading doc block (`docBlockEnd`) differs between two versions of a `.vue` file (#1207). */
+export function docBlockChanged(before, after) {
+  const a = before.split('\n')
+  const b = after.split('\n')
+  const headA = a.slice(0, docBlockEnd(a))
+  const headB = b.slice(0, docBlockEnd(b))
+  return headA.length !== headB.length || headA.some((line, i) => line !== headB[i])
 }
 
 /**
@@ -334,9 +343,9 @@ export function vueChangeKind(before, after) {
  *   specsImportingHelper?: (helpers: string[]) => string[],
  *   changedStrings?: (files: string[]) => { strings: string[], failed: string[] },
  *   specsMentioning?: (strings: string[]) => string[],
- *   isStyleOnlyVueFile?: (file: string) => { styleOnly: boolean, docOnly?: boolean, failed: boolean },
+ *   isStyleOnlyVueFile?: (file: string) => { styleOnly: boolean, docOnly?: boolean, docChanged?: boolean, failed: boolean },
  * }} input `files` null/empty = the list could not be resolved, `filesComplete` = the caller paged it fully (100+ files are no truncation guess then); `isStyleOnlyVueFile` judges a changed `.vue`
- *   file from the diff against the merge base (default: never style-only; `docOnly` = only its leading doc block changed, #1207); a file whose judgement `failed`
+ *   file from the diff against the merge base (default: never style-only; `docOnly` = only its leading doc block changed, `docChanged` = that block changed next to a style change, #1207); a file whose judgement `failed`
  *   (git could not read a side, #380) is named in the `reason` of a non-style decision; `changedStrings` reads the
  *   labels and test ids the diff changed (#525, default none) and `specsMentioning` finds the specs that name one
  *   `base` is the PR's base branch (`baseRefName`, default `main`); the integration branch selects the sprint tier (#955)
@@ -384,15 +393,23 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
   }
   // A `.vue` file whose only change is its leading doc block (#1207): no pixel, no behaviour, only the text the manifest and `/ui` render.
   const docFiles = new Set()
+  const docTouched = []
   const verdicts = new Map()
   const judge = (file) => {
     if (!verdicts.has(file)) verdicts.set(file, isStyleOnlyVueFile(file))
     return verdicts.get(file)
   }
   if (config.docBlock) {
-    for (const file of files) if (file.endsWith('.vue') && judge(file).docOnly === true) docFiles.add(file)
+    for (const file of files) {
+      if (!file.endsWith('.vue')) continue
+      const verdict = judge(file)
+      if (verdict.failed && !failed.includes(file)) failed.push(file)
+      if (verdict.docOnly === true) docFiles.add(file)
+      // the doc text changed next to a style change: the file stays a style file, its doc specs still run
+      if (verdict.docOnly === true || (verdict.styleOnly && verdict.docChanged === true)) docTouched.push(file)
+    }
   }
-  const docSpecs = docFiles.size > 0 ? config.docBlock.specs : []
+  const docSpecs = docTouched.length > 0 ? config.docBlock.specs : []
   const isDocFile = file => docFiles.has(file)
   const isStyleFile = file => STYLE_ONLY.test(file) || (file.endsWith('.vue') && !isDocFile(file) && isStyleVue(file))
   // Sprint tier (#955): a PR into the integration branch runs the sprint smoke, its touched specs and the E2E-specs line.
@@ -550,8 +567,9 @@ export function vueStyleJudge(baseRef, head, root = ROOT) {
       }
     }
     try {
-      const kind = vueChangeKind(show(mergeBase), show(head))
-      return { styleOnly: kind === 'style', docOnly: kind === 'doc', failed: false }
+      const [was, is] = [show(mergeBase), show(head)]
+      const kind = vueChangeKind(was, is)
+      return { styleOnly: kind === 'style', docOnly: kind === 'doc', docChanged: kind !== 'code' && docBlockChanged(was, is), failed: false }
     } catch {
       return fail
     }
