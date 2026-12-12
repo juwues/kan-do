@@ -128,7 +128,7 @@ User decision 2026-10-30. Rule, labels and `~/.claude/agent-workflow/bin/decide.
 
 Full text: .claude/issue-workflow/sprint.md (read when: a sprint build, merge or hardening)
 - integration branch: `next`, never deployed
-- light checks: lint, typecheck, `design:detect`, changed unit tests, `tests/config`, the rendered scan and the design gate of a UI change, gate tier `sprint` (targeted selection against `next`, no design, visual or doc-block specs); recognised by `scripts/sprint-base.mjs`, the PR base and the body line `Sprint: next`
+- light checks: lint, typecheck, `design:detect`, changed unit tests, `tests/config`, the rendered scan and the design gate of a UI change, gate tier `sprint` (targeted selection against `next`, without the deferred design and visual specs); recognised by `scripts/sprint-base.mjs`, the PR base and the body line `Sprint: next`
 - deferred: baselines, 390px, copy pass, review
 - test build: `npm run next:install` (detached, notification when ready)
 - hardening checklist: the partial; persisted-shape changes get a migration for the real app

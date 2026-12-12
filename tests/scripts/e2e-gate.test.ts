@@ -578,13 +578,14 @@ describe('selectE2e sprint tier (#955, #1159)', () => {
     expect(config).not.toHaveProperty('sprint')
   })
 
-  // D2 of #1159: the sprint selection is the main selection minus the deferred checks (design scan, screenshots, doc-block specs)
-  it('selects what a PR into main selects, minus the design, visual and doc-block specs', () => {
-    const deferred = { ...config, design: undefined, visual: undefined, docBlock: undefined }
-    const sameWithout = (files: string[], body?: string) => selectE2e({
+  // D2 of #1159: the sprint selection is the main selection minus the specs the sprint defers (rendered scan, ARIA snapshots, screenshots)
+  it('selects what a PR into main selects, minus the design and visual specs a map rule or the doc-block path would add', () => {
+    const deferred = new Set([...config.design!.specs, ...config.visual!.specs])
+    const withoutExtras = { ...config, design: undefined, visual: undefined, docBlock: undefined }
+    const main = (files: string[], body?: string) => selectE2e({
       files,
       body,
-      config: deferred,
+      config: withoutExtras,
       existingSpecs,
       specsImportingHelper: helpers => specsImportingHelpers(helpers, e2eSources),
       changedStrings: () => ({ strings: ['Offen'], failed: [] }),
@@ -592,17 +593,32 @@ describe('selectE2e sprint tier (#955, #1159)', () => {
     })
     for (const files of [risky, ['components/board/ColumnDropZone.vue'], ['components/task/TaskCard.vue', 'composables/useTopicEditor.ts'], ['tests/e2e/helpers/seed.ts']]) {
       const sprint = gate({ files, base: 'next', body: 'E2E-specs: task-detail\n' })
-      const main = sameWithout(files, 'E2E-specs: task-detail\n')
+      const same = main(files, 'E2E-specs: task-detail\n')
       expect(sprint.tier).toBe('sprint')
-      expect(sprint.specs, files.join(' ')).toEqual(main.specs)
-      expect(sprint.byText).toEqual(main.byText)
-      expect(sprint.unmapped).toEqual(main.unmapped)
+      // nothing is added, and only deferred specs are taken away
+      expect(sprint.specs.filter(name => !same.specs.includes(name)), files.join(' ')).toEqual([])
+      expect(same.specs.filter(name => !sprint.specs.includes(name)).filter(name => !deferred.has(name)), files.join(' ')).toEqual([])
+      expect(sprint.byText).toEqual(same.byText)
+      expect(sprint.unmapped).toEqual(same.unmapped)
     }
-    // none of the deferred specs comes in through a component edit that no map rule gives them
-    const trash = ['components/trash/TrashList.vue']
-    expect(select({ files: trash }).specs).toEqual(expect.arrayContaining(config.design!.specs))
-    const sprint = gate({ files: trash, base: 'next', strings: [] }).specs
-    for (const name of [...config.design!.specs, 'visual-regression', ...config.docBlock!.specs]) expect(sprint, name).not.toContain(name)
+  })
+
+  it('leaves out the deferred specs that a map rule names, keeps the behaviour specs of the same rule, and honours a touched or named one', () => {
+    const none = { strings: [] as string[] }
+    // components/task/** and AppShell name screenshot and rendered-scan specs in the map (the review of #1223)
+    const card = ['components/task/TaskCard.vue']
+    expect(select({ files: card }).specs).toContain('visual-regression')
+    expect(gate({ files: card, base: 'next', ...none }).specs).not.toContain('visual-regression')
+    const shell = ['components/AppShell.vue']
+    expect(select({ files: shell }).specs).toEqual(expect.arrayContaining(['design-detect', 'state-structure']))
+    expect(gate({ files: shell, base: 'next', ...none }).specs).not.toEqual(expect.arrayContaining(['design-detect']))
+    expect(gate({ files: shell, base: 'next', ...none }).specs).not.toContain('state-structure')
+    // a spec the rule names that is no screenshot or scan stays: hover-answer asserts the hover answer of a kit primitive
+    expect(gate({ files: ['components/ui/KdButton.vue'], base: 'next', ...none }).specs).toContain('hover-answer')
+    // a touched spec, a baseline's owner and the E2E-specs line still run it
+    expect(gate({ files: [...card, 'tests/e2e/visual-regression.spec.ts'], base: 'next', ...none }).specs).toContain('visual-regression')
+    expect(gate({ files: card, base: 'next', body: 'E2E-specs: visual-regression\n', ...none }).specs).toContain('visual-regression')
+    expect(gate({ files: ['tests/e2e/snapshots/visual-regression.spec.ts/board.png'], base: 'next', ...none }).specs).toEqual(['visual-regression'])
   })
 
   it('selects the specs that name a label or test id the PR changed (#525), measured against next (#1159)', () => {
@@ -614,9 +630,9 @@ describe('selectE2e sprint tier (#955, #1159)', () => {
 
   // The six specs that went red on `next` unseen in the run for #1129 to #1139 (#1159): the files of the merged sprint PRs, as the gate reads them
   it('selects every spec that escaped the old sprint tier from the files of the merged sprint PRs', () => {
-    const prs = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/e2e-gate/sprint-prs.json'), 'utf8')) as Record<string, string[]>
+    const { _source: _, ...prs } = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/e2e-gate/sprint-prs.json'), 'utf8')) as Record<string, string[] | string>
     const selected = new Set<string>()
-    for (const files of Object.values(prs)) for (const name of gate({ files, base: 'next' }).specs) selected.add(name)
+    for (const files of Object.values(prs) as string[][]) for (const name of gate({ files, base: 'next' }).specs) selected.add(name)
     for (const name of ['phone-hit-areas', 'grouped-dnd', 'source-icon-footer', 'mixed-board-requirements', 'notion-stub-sync', 'timebox-nudge']) expect(selected.has(name), name).toBe(true)
   })
 

@@ -30,8 +30,9 @@
  * Sprint tier (#955, widened by #1159, the user's decisions of 2026-12-01 and 2026-12-12, limited to `next`): a PR whose base is the
  * sprint integration branch (`INTEGRATION_BRANCH` of `scripts/sprint-base.mjs`) gets tier `sprint` = the targeted selection above
  * (smoke set + `map` rules + helper importers + label/testid matches + touched specs + the `E2E-specs:` line, measured against `next`)
- * without what the sprint defers: the rendered design scan, the screenshot baselines and the doc-block specs (`design`, `visual`,
- * `docBlock`; sprint.md "Light checks"). A style-only one (a doc-block-only `.vue` counts as style-only) runs only its touched and
+ * without what the sprint defers: the specs of `design` (rendered scan, ARIA snapshots, `/ui` fingerprint) and `visual` (screenshot
+ * baselines) that a `map` rule would add, and the doc-block specs (`docBlock`) a doc-only `.vue` would add (sprint.md "Light checks"; a
+ * touched or named spec of them still runs). A style-only one (a doc-block-only `.vue` counts as style-only) runs only its touched and
  * named specs (else tier `style`). Docs-only `skip`, `E2E_GATE=full` and an unresolved list come first as for any PR. The hardening
  * PR `next` -> `main` has base `main` and gets the tiers above. Every other base: unchanged.
  *
@@ -417,9 +418,10 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
   /**
    * The targeted selection of a PR with code in it: the given base specs + the `map` rules of every changed file + the specs importing a
    * changed helper + the touched specs and the baseline owners + the specs naming a changed label or test id (#525) + the `E2E-specs:` line.
-   * The targeted tier and the sprint tier (#1159) share it; they differ in the base specs only.
+   * The targeted tier and the sprint tier (#1159) share it; they differ in the base specs and in `deferred`, specs a `map` rule must not
+   * add (a touched, named, text-matched or helper-importing spec stays).
    */
-  const collectMapped = (baseSpecs) => {
+  const collectMapped = (baseSpecs, deferred = new Set()) => {
     const specs = new Set(baseSpecs)
     const unmapped = []
     for (const file of files) {
@@ -440,7 +442,7 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
       const owner = snapshotSpec(file)
       if (owner) specs.add(owner)
       const mapped = config.map.filter(rule => matchesAny(file, rule.paths))
-      for (const rule of mapped) for (const name of rule.specs) specs.add(name)
+      for (const rule of mapped) for (const name of rule.specs) if (!deferred.has(name)) specs.add(name)
       // unit tests, their helpers and fixtures, and the AI bench have no E2E spec to pick
       if (mapped.length === 0 && !UNIT_ONLY.test(file) && !AI_BENCH.test(file)) unmapped.push(file)
     }
@@ -461,7 +463,8 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
   if (base === INTEGRATION_BRANCH) {
     const styleOnly = rest.every(file => isDocsOnly(file) || isStyleFile(file) || isDocFile(file))
     if (!styleOnly) {
-      const sprint = collectMapped(config.smoke)
+      // the specs the sprint defers (D2 of #1159): the rendered scan and ARIA snapshots (`design`) and the screenshots (`visual`), also when a map rule names them
+      const sprint = collectMapped(config.smoke, new Set([...(config.design?.specs ?? []), ...(config.visual?.specs ?? [])]))
       return result('sprint', `sprint (base ${INTEGRATION_BRANCH}): smoke + mapped + touched specs${sprint.byText.length > 0 ? ' + label/testid match' : ''}`, sprint.selected, sprint.unmapped, sprint.unknown, sprint.byText, sprint.textFailed)
     }
     const named = bodySpecNames(body)
