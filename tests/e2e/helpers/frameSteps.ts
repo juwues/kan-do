@@ -8,7 +8,9 @@
  * Why a per-frame step separates the two: in the sweep's recordings (docs/design/ui-sweep-2026-11/findings-motion.md, motion-17)
  * a guided motion never exceeded 131 px per frame and came in 9 or more frames; every defect was one or two frames of 22 to
  * 912 px. So a box fails when it (a) moves more than `MAX_STEP` px in one frame, or (b) moves at least `JUMP_MIN` px in total
- * but within `MAX_JUMP_FRAMES` frames. Boxes that appear or disappear are not measured (a new view is not a move), and a
+ * but within `MAX_JUMP_FRAMES` frames, or (c) starts with a measured step of at least `LEAD_MIN` px that is `LEAD_RATIO` times the
+ * measured step after it: a jump followed by a glide (#1211: #1209's cards stood 46 px off in the first
+ * frame and glided back over 20 frames, which a fast machine passed). Boxes that appear or disappear are not measured (a new view is not a move), and a
  * frame pair more than `MAX_FRAME_MS` apart is skipped: a loaded machine drops frames, and a dropped frame would turn a glide
  * into a jump. The count of skipped pairs is part of the report so a run that mostly skipped can be seen. A box with a width or height
  * of 0 in two frames in a row (an empty toast viewport, #672) has nothing to see move and is not measured; one that gains or loses its area in a frame is.
@@ -41,6 +43,10 @@ export const MAX_FRAME_MS = 40
 export const FRAME_MS = 17
 /** A jump (see `MAX_JUMP_FRAMES`) also happens in this many ms at most: a 100 ms motion that a slow runner shows in 2 frames lasts longer. */
 export const MAX_JUMP_MS = 45
+/** A run's first measured step (per 17 ms) of at least this many px... */
+export const LEAD_MIN = 16
+/** ...and at least this many times the step right after it is a jump however long the glide after it lasts (#1211: #1209's cards stood 46 px off in the first frame, then 0.7, 2.3, 4.8 ... 13.8 px: against the glide's peak that is 3.3 times, against the next step 66; an ease-out's second step is 0.7 to 0.9 of its first, a spring starts slow). */
+export const LEAD_RATIO = 4
 
 export interface Jump {
   /** `tag[testid]#id.class` plus a text start, enough to find the box. */
@@ -50,6 +56,8 @@ export interface Jump {
   /** Total distance travelled in px, over this many frames of movement. */
   total: number
   frames: number
+  /** The run's steps per frame in px (-1: moved in a dropped frame, size unknown), the frame log a red needs first (#1211, W408). */
+  steps: number[]
 }
 
 export interface FrameReport {
@@ -183,9 +191,9 @@ export async function startFrames(page: Page, selector = 'body *'): Promise<Fram
       return `${el.tagName.toLowerCase()}${tid ? `[${tid}]` : ''}${h.id ? `#${h.id}` : ''}${cls ? `.${cls}` : ''}${text ? ` "${text}"` : ''}${part}`
     }
     ;(window as unknown as { __frameSteps: unknown }).__frameSteps = {
-      stop: (maxStep: number, jumpMin: number, maxJumpFrames: number, maxJumpMs: number) => {
+      stop: (maxStep: number, jumpMin: number, maxJumpFrames: number, maxJumpMs: number, leadMin: number, leadRatio: number) => {
         running = false
-        const bad = new Map<Element, { step: number, total: number, frames: number }>()
+        const bad = new Map<Element, { step: number, total: number, frames: number, steps: number[] }>()
         for (const t of tracks.values()) {
           // One movement = a run of moving frames (a single still frame inside it does not split it); each run is judged alone,
           // so a box that also glides elsewhere in the flow cannot hide a snap
@@ -209,13 +217,17 @@ export async function startFrames(page: Page, selector = 'body *'): Promise<Fram
             const step = Math.max(...known)
             const total = known.reduce((a, b) => a + b, 0)
             // A frame of 34 ms may move twice as far as one of 17 ms
-            const worst = Math.max(...run.steps.map((s, i) => s > 0 ? s / Math.max(1, run.times[i]! / frameMs) : 0))
+            const perFrame = run.steps.map((s, i) => s > 0 ? s / Math.max(1, run.times[i]! / frameMs) : 0)
+            const worst = Math.max(...perFrame)
+            // A step at the start that is a multiple of the step after it is a jump followed by a glide, not a glide (#1211); a run
+            // that starts in, or goes on in, an unknown (dropped) frame has no known pair of steps
+            const lead = perFrame[0]! >= leadMin && perFrame[1]! > 0 && perFrame[0]! >= leadRatio * perFrame[1]!
             const snap = !uncertain && total >= jumpMin && run.steps.length <= maxJumpFrames && step >= jumpMin && run.ms <= maxJumpMs
             // The unknown frames are already left out of `worst` (a spring catches up in the frame after a stall, by design);
             // a leap in a measured frame of the same run still counts
-            if (worst > maxStep || snap) {
+            if (worst > maxStep || snap || lead) {
               const prev = bad.get(t.el)
-              if (!prev || step > prev.step) bad.set(t.el, { step, total, frames: run.steps.length })
+              if (!prev || step > prev.step) bad.set(t.el, { step, total, frames: run.steps.length, steps: run.steps.map(s => Math.round(s * 10) / 10) })
             }
           }
         }
@@ -223,21 +235,21 @@ export async function startFrames(page: Page, selector = 'body *'): Promise<Fram
         const jumps = [...bad].filter(([el]) => {
           for (let p = el.parentElement; p; p = p.parentElement) if (bad.has(p)) return false
           return true
-        }).map(([el, v]) => ({ label: label(el), step: Math.round(v.step), total: Math.round(v.total), frames: v.frames }))
+        }).map(([el, v]) => ({ label: label(el), step: Math.round(v.step), total: Math.round(v.total), frames: v.frames, steps: v.steps }))
         return { jumps, measured, skipped }
       },
     }
     requestAnimationFrame(sample)
   }, [selector, MAX_FRAME_MS, FRAME_MS] as const)
   return {
-    stop: () => page.evaluate(([a, b, c, d]) => (window as unknown as { __frameSteps: { stop: (...n: number[]) => FrameReport } }).__frameSteps.stop(a, b, c, d), [MAX_STEP, JUMP_MIN, MAX_JUMP_FRAMES, MAX_JUMP_MS] as const),
+    stop: () => page.evaluate(([a, b, c, d, e, f]) => (window as unknown as { __frameSteps: { stop: (...n: number[]) => FrameReport } }).__frameSteps.stop(a, b, c, d, e, f), [MAX_STEP, JUMP_MIN, MAX_JUMP_FRAMES, MAX_JUMP_MS, LEAD_MIN, LEAD_RATIO] as const),
   }
 }
 
 /** Fails on every jump that is not allow-listed; an allow-list entry that matched nothing is not an error (the fix may have landed: remove it then). */
 export function expectNoJumps(report: FrameReport, allow: AllowedJump[] = []): void {
   const open = report.jumps.filter(j => !allow.some(a => a.match.test(j.label)))
-  expect(open, `boxes that jumped instead of gliding (more than ${MAX_STEP} px in one frame, or ${JUMP_MIN}+ px within ${MAX_JUMP_FRAMES} frames); measured ${report.measured} frame pairs, skipped ${report.skipped}`).toEqual([])
+  expect(open, `boxes that jumped instead of gliding (more than ${MAX_STEP} px in one frame, or ${JUMP_MIN}+ px within ${MAX_JUMP_FRAMES} frames, or a first step of ${LEAD_MIN}+ px that is ${LEAD_RATIO}x the step after it); measured ${report.measured} frame pairs, skipped ${report.skipped}`).toEqual([])
 }
 
 export interface LongAnimation {

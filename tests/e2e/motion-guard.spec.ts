@@ -9,7 +9,8 @@ import { expectInstant, expectNoJumps, MAX_FRAME_MS, startAnimationLog, startFra
  * Guard (kd#600, motion-17): nothing jumps during a transition, and reduced motion is instant.
  *
  * Every flow is walked twice. With motion on, a per-frame sampler of every box fails a box that moves more than 140 px in one
- * frame or 8+ px in one or two frames (a guided motion comes in 9 or more frames, the defects of the sweep in one or two).
+ * frame or 8+ px in one or two frames (a guided motion comes in 9 or more frames, the defects of the sweep in one or two), or
+ * starts with a step of 16+ px that is 4 times the step after it (a jump and then a glide, #1211).
  * With `reducedMotion: 'reduce'`, no animation or transition longer than 1 ms may run, but the named progress indicators.
  * A place whose fix is still open sits on the allow list of its flow with the issue number; delete the line when the fix
  * merges (the guard does not complain about an entry that matched nothing, so look at them when you touch a fix).
@@ -31,6 +32,9 @@ const READS_A_STEP_MS = 450
 /** The back button's label changes between the first step ("Zurück zu Einstellungen", "Zurück zur Auswahl") and the later ones ("Zurück"): its box changes width in one frame, a label swap and not a move. */
 const SETUP_BACK_LABEL: AllowedJump = { match: /setup-back/, issue: '#652', why: 'the label of the back button changes with the step, so its width does (not a move)' }
 const SETUP_PAGE_SCROLL: AllowedJump = { match: /flow-root|brand-flight/, issue: '#649', why: 'the pane has no scroll area of its own now, so a tall step makes the page scroll; when the done beat shortens the page the sampler (page y = rect + scrollY) reads the scroll reset as a jump of the pane block and of the fixed brand flight (both glide on screen)' }
+
+/** The first-step rule (#1211) reads the database step of the Notion setup (settings always, the welcome flow in about 3 runs of 10) as a jump: the step grows 18 px in one frame, then 2 px a frame and less over 8 frames. Open: `inbox` issue "Notion setup database step grows 18 px in one frame" (to be filed by the coordinator, then put its number here). */
+const SETUP_DATABASE_STEP: AllowedJump = { match: /div\.space-y-4 "Notion-Datenbank auswähl/, issue: '#1216', why: 'a block of the database step appears in one frame (18 px) inside the eased setup pane; found by the first-step rule, not yet looked at' }
 
 /** In-app navigation: the sampler lives in one document, so a flow never reloads the page. */
 const push = (page: Page, path: string) => page.evaluate(path => (window as unknown as { useNuxtApp: () => { $router: { push: (p: string) => Promise<unknown> } } }).useNuxtApp().$router.push(path), path)
@@ -87,7 +91,7 @@ const FLOWS: Flow[] = [
       await page.getByRole('button', { name: 'Mit Notion einrichten' }).click()
       await completeNotionWizard(page, undefined, { pauseMs: READS_A_STEP_MS })
     },
-    jumps: [SETUP_PAGE_SCROLL, SETUP_BACK_LABEL],
+    jumps: [SETUP_PAGE_SCROLL, SETUP_BACK_LABEL, SETUP_DATABASE_STEP],
   },
   {
     name: 'settings: the Notion setup stage from the sources tab to the connection (#652)',
@@ -99,7 +103,7 @@ const FLOWS: Flow[] = [
       await completeNotionWizard(page, undefined, { pauseMs: READS_A_STEP_MS })
       await expect(page.getByTestId('source-row-notion')).toBeVisible()
     },
-    jumps: [SETUP_PAGE_SCROLL, SETUP_BACK_LABEL],
+    jumps: [SETUP_PAGE_SCROLL, SETUP_BACK_LABEL, SETUP_DATABASE_STEP],
   },
   {
     name: 'Mehr panel: open and close',
@@ -420,6 +424,41 @@ test.describe('the frame sampler', () => {
     expect(labels(report)).toContain('probe-snap')
     expect(labels(report)).not.toContain('probe-glide')
   })
+
+  /** Moves `probe-snap` by `steps[i]` px in frame i (one step per animation frame, after 100 ms): a jump followed by a glide, an ease-out or a slow drift, as the list says (#1211). */
+  const stepper = (steps: number[]) => `setTimeout(() => { const el = document.getElementById("probe-snap"); const steps = ${JSON.stringify(steps)}; let x = 0, i = 0; const tick = () => { if (i >= steps.length) return; x += steps[i++]; el.style.left = x + "px"; requestAnimationFrame(tick) }; requestAnimationFrame(tick) }, 100);`
+  const drift = (first: number, n: number, each: number) => [first, ...Array.from({ length: n }, () => each)]
+
+  test('a first step of 46 px followed by a glide of 3 px per frame is reported (#1211)', async ({ page }) => {
+    // The #1209 shape: the run is 21 frames, so the "2 frames or fewer" rule never applied. A dropped frame makes the run uncertain: try again like the snap probe.
+    const script = stepper(drift(46, 20, 3))
+    let report = await probe(page, script)
+    for (let attempt = 1; attempt < 8 && report.skipped > 0 && !labels(report).includes('probe-snap'); attempt++) report = await probe(page, script)
+    expect(labels(report)).toContain('probe-snap')
+    const hit = report.jumps.find(j => j.label.includes('probe-snap'))
+    expect(hit?.step).toBe(46)
+    expect(hit?.frames, 'the whole run, not the first step').toBeGreaterThan(10)
+  })
+
+  test('the steps of #1209 (46 px, then a glide that peaks at 13.8 px) are reported (#1211)', async ({ page }) => {
+    // Recorded from the cards of #1209 with its fix reverted: against the glide's peak the first step is 3.3 times, against the next step 66
+    const script = stepper([46, 0.7, 2.3, 4.8, 8.3, 12.2, 13.8, 12.2, 9.7, 7.4, 5.6, 4.4, 3.3, 2.5, 1.9, 1.4, 1])
+    let report = await probe(page, script)
+    for (let attempt = 1; attempt < 8 && report.skipped > 0 && !labels(report).includes('probe-snap'); attempt++) report = await probe(page, script)
+    expect(labels(report)).toContain('probe-snap')
+  })
+
+  for (const [name, steps] of [
+    ['an ease-out whose first step is 1.5 times its second', [60, 40, 28, 19, 13, 9, 6, 4, 3, 2, 1.5, 1]],
+    ['a first step of 10 px (under the minimum) followed by 1 px per frame', drift(10, 20, 1)],
+    ['a first step of 46 px followed by 20 px per frame (under 4 times)', drift(46, 9, 20)],
+  ] as const) {
+    test(`${name} is not reported (#1211)`, async ({ page }) => {
+      const report = await probe(page, stepper([...steps]))
+      expect(report.measured, 'the sampler saw no frames').toBeGreaterThan(10)
+      expect(labels(report)).not.toContain('probe-snap')
+    })
+  }
 
   test('a box without area that moves 400 px in one frame is not reported (#672)', async ({ page }) => {
     const mk = (id: string, h: number, w: number) => `{ const el = document.createElement("div"); el.id = "${id}"; el.setAttribute("data-probe", ""); el.style.cssText = "position:fixed;left:100px;top:500px;width:${w}px;height:${h}px;background:#888;"; document.body.appendChild(el); setTimeout(() => { el.style.left = "500px" }, 100) }`
