@@ -15,7 +15,7 @@ import { parseArgs } from 'node:util'
 import { execFileSync as run } from 'node:child_process'
 import { chromium } from 'playwright'
 import { boardStores, localStorageEntries } from './board.mjs'
-import { dragSummary, plan, rafSummary, restSummary, warnNoRulesDropped } from './plan.mjs'
+import { dragSummary, plan, rafSummary, restSummary, dropRulesError, warnNoRulesDropped } from './plan.mjs'
 import { startServer } from './server.mjs'
 const lowPowerMode = () => {
   try {
@@ -33,6 +33,10 @@ const { values: args } = parseArgs({
   },
 })
 const PORT = Number(args.port)
+if (args['drop-rules'] && dropRulesError(args['drop-rules'])) {
+  console.error(dropRulesError(args['drop-rules']))
+  process.exit(1)
+}
 const state = { config: null }
 let waiter = null
 const reports = []

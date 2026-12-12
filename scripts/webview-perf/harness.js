@@ -273,7 +273,14 @@
     if (!config?.scenarios?.length) return
     if (!(await ready())) return post('/__perf/report', { label: config.label, error: 'board did not render', url: location.href, html: document.body.innerText.slice(0, 400) })
     // `--drop-rules` (#1160): delete the style rules whose selector matches, before the settle wait and the drags
-    const dropped = config.dropRules ? window.__perfDropRules(document, config.dropRules) : undefined
+    let dropped
+    if (config.dropRules) {
+      try {
+        dropped = window.__perfDropRules(document, config.dropRules)
+      } catch (error) {
+        return post('/__perf/report', { label: config.label, error: `--drop-rules ${config.dropRules}: ${error}` })
+      }
+    }
     await sleep(config.settleMs ?? 4000)
     const env = {
       ...(dropped ? { droppedRules: dropped } : {}),

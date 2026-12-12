@@ -5,12 +5,12 @@
  * `dropRules`: a regex source (`--drop-rules`, #1160) the harness deletes matching style rules by, before the scenarios; the runner puts `-drop` into `label`.
  */
 export function plan({ label, quick = false, only, dropRules }) {
-  const config = scenarios_({ label, quick, only })
+  const config = buildScenarios({ label, quick, only })
   return dropRules ? { ...config, dropRules } : config
 }
 
 /** @param {{ label: string, quick?: boolean, only?: string }} options */
-function scenarios_({ label, quick = false, only }) {
+function buildScenarios({ label, quick = false, only }) {
   if (only === 'rest') {
     // a fresh board nobody has touched, the window in the background (overlay lit, as all day), then 20 s of rest
     return { label, settleMs: 4000, scenarios: [{ name: 'raf', id: 'raf', seconds: 3, pauseMs: 12000 }, { name: 'blur', id: 'blur', pauseMs: 3000 }, { name: 'rest', id: 'rest', seconds: 20, pauseMs: 0 }] }
@@ -131,4 +131,14 @@ export function warnNoRulesDropped(env, source) {
   if (!dropped) console.warn(`!! --drop-rules ${source}: the env report has no droppedRules (the harness did not run the drop)`)
   else if (dropped.count === 0) console.warn(`!! --drop-rules ${source} matched NO style rule (skipped sheets: ${dropped.skippedSheets}): this run is a baseline, not a finding`)
   else console.log(`--drop-rules ${source}: dropped ${dropped.count} rule(s), e.g. ${dropped.samples.slice(0, 3).join(' | ')}`)
+}
+
+/** `--drop-rules`: the message for a regex that does not compile (the runner ends at once, not after a page that never reports), else null. */
+export function dropRulesError(source) {
+  try {
+    new RegExp(source)
+    return null
+  } catch (error) {
+    return `--drop-rules ${source}: ${error.message}`
+  }
 }

@@ -2,7 +2,7 @@
 /** `--drop-rules` and the API call counts of the webview-perf harness (#1160). */
 import { describe, expect, it, vi } from 'vitest'
 import { dropRules } from '../../scripts/webview-perf/dropRules.mjs'
-import { dragSummary, plan, topApi, warnNoRulesDropped } from '../../scripts/webview-perf/plan.mjs'
+import { dragSummary, dropRulesError, plan, topApi, warnNoRulesDropped } from '../../scripts/webview-perf/plan.mjs'
 
 /** A CSSOM stand-in: a list of rules with `deleteRule`, a rule has a `selectorText` or nested `cssRules` (a group) */
 const group = (...rules: unknown[]) => {
@@ -55,6 +55,15 @@ describe('dropRules (--drop-rules, #1160)', () => {
     expect(result.samples).toHaveLength(10)
   })
 
+  it('also visits a sheet loaded through @import', () => {
+    const imported = group(style('.a:has(b)'), style('.keep'))
+    const sheet = group({ styleSheet: imported }, style('.top'))
+    expect(dropRules({ styleSheets: [sheet] }, 'has').count).toBe(1)
+    expect(selectors(imported)).toEqual(['.keep'])
+    const blocked = { styleSheet: { get cssRules(): never { throw new DOMException('x', 'SecurityError') } } }
+    expect(dropRules({ styleSheets: [group(blocked)] }, 'has').skippedSheets).toBe(1)
+  })
+
   it('is self-contained: its source runs without the module around it (the server serves toString())', () => {
     const copy = new Function(`return (${dropRules.toString()})`)() as typeof dropRules
     expect(copy({ styleSheets: [group(style('.a:has(b)'))] }, 'has').count).toBe(1)
@@ -82,6 +91,10 @@ describe('plan and warnNoRulesDropped', () => {
   it('carries dropRules into the plan only when given, label untouched', () => {
     expect(plan({ label: 'x', quick: true })).not.toHaveProperty('dropRules')
     expect(plan({ label: 'x-drop', quick: true, dropRules: ':has\\(' })).toMatchObject({ label: 'x-drop', dropRules: ':has\\(' })
+  })
+  it('refuses a regex that does not compile before any page loads', () => {
+    expect(dropRulesError(':has\\(')).toBeNull()
+    expect(dropRulesError(':has(')).toMatch(/^--drop-rules :has\(: .*Invalid regular expression/)
   })
   it('warns on a regex that dropped nothing, or whose drop never ran, and stays quiet without the flag', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})

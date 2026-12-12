@@ -43,12 +43,16 @@ const FLOWS: Record<string, { url: string, run: Flow }> = {
 /** Everything the sampler does in the page: kept as one function so Playwright can serialize it. */
 const samplerSource = (selectors: string[]) => {
   const state = { frames: [] as Frame[], empty: {} as Record<string, number>, stop: false }
+  // an element keeps the id it got when first seen; the number counts elements per selector, never positions, so a box
+  // that is removed or re-mounted mid-flow never lands on the id of another one
   const ids = new Map<Element, string>()
-  const idOf = (el: Element, selector: string, index: number) => {
+  const seen: Record<string, number> = {}
+  const idOf = (el: Element, selector: string) => {
     let id = ids.get(el)
     if (!id) {
+      const n = (seen[selector] = (seen[selector] ?? -1) + 1)
       const extra = el.getAttribute('data-testid') ?? el.id
-      id = `${selector}[${index}]${extra && !selector.includes(extra) ? `(${extra})` : ''}`
+      id = `${selector}[${n}]${extra && !selector.includes(extra) ? `(${extra})` : ''}`
       ids.set(el, id)
     }
     return id
@@ -59,9 +63,9 @@ const samplerSource = (selectors: string[]) => {
     for (const selector of selectors) {
       const found = [...document.querySelectorAll(selector)]
       if (!found.length) state.empty[selector] = (state.empty[selector] ?? 0) + 1
-      found.forEach((el, index) => {
+      found.forEach((el) => {
         const r = el.getBoundingClientRect()
-        boxes[idOf(el, selector, index)] = [r.x + scrollX, r.y + scrollY, r.width, r.height]
+        boxes[idOf(el, selector)] = [r.x + scrollX, r.y + scrollY, r.width, r.height]
       })
     }
     state.frames.push({ t: performance.now() - t0, boxes })
@@ -86,7 +90,7 @@ const fail = (message: string): never => {
   process.exit(1)
 }
 if (!values.out) fail('--out <dir> is required (a scratch directory, never inside the repo)')
-const built = FLOWS[values.flow!]
+const built = Object.hasOwn(FLOWS, values.flow!) ? FLOWS[values.flow!] : undefined
 let custom: Flow | null = null
 if (!built) {
   try {
@@ -98,6 +102,7 @@ if (!built) {
 }
 const selectors = values.selectors!.split(',').map(s => s.trim()).filter(Boolean)
 const width = Number(values.width)
+if (!Number.isFinite(width) || !Number.isFinite(Number(values.height))) fail('--width and --height must be numbers')
 const flowName = built ? values.flow! : resolve(values.flow!).split('/').pop()!.replace(/\.[^.]+$/, '')
 mkdirSync(values.out!, { recursive: true })
 
@@ -136,15 +141,21 @@ try {
   const file = `${values.out}/${flowName}-${width}.json`
   writeFileSync(file, JSON.stringify({ flow: values.flow, base: values.base, width, selectors, unmatched, frames }, null, 1))
 
-  const cell = (box: Box | undefined) => (box ? `${box[3].toFixed(0)}@${box[1].toFixed(0)}` : '-')
-  const same = (a: Frame | undefined, b: Frame) => !!a && ids.every(id => cell(a.boxes[id]) === cell(b.boxes[id]))
-  console.log(`${frames.length} frames over ${frames.at(-1)!.t.toFixed(0)} ms, ${ids.length} boxes; cells read height@y, "-" = not on the page`)
+  // height@y, plus x and width when they differ from the box's first recorded ones (a column that narrows must show)
+  const first = Object.fromEntries(ids.map(id => [id, frames.find(f => f.boxes[id])!.boxes[id]!]))
+  const cell = (box: Box | undefined, id: string) => {
+    if (!box) return '-'
+    const f = first[id]!
+    return `${box[3].toFixed(0)}@${box[1].toFixed(0)}${box[0] !== f[0] || box[2] !== f[2] ? ` x${box[0].toFixed(0)} w${box[2].toFixed(0)}` : ''}`
+  }
+  const same = (a: Frame | undefined, b: Frame) => !!a && ids.every(id => cell(a.boxes[id], id) === cell(b.boxes[id], id))
+  console.log(`${frames.length} frames over ${frames.at(-1)!.t.toFixed(0)} ms, ${ids.length} boxes; cells read height@y (+ x and w when they moved), "-" = not on the page`)
   console.log(['t(ms)', ...ids].join('\t'))
   let shown = 0
   frames.forEach((frame, i) => {
     if (same(frames[i - 1], frame)) return
     shown++
-    console.log([frame.t.toFixed(0), ...ids.map(id => cell(frame.boxes[id]))].join('\t'))
+    console.log([frame.t.toFixed(0), ...ids.map(id => cell(frame.boxes[id], id))].join('\t'))
   })
   console.log(`${shown} of ${frames.length} frames changed a box; full data: ${file}`)
 } finally {
