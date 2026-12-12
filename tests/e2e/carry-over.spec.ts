@@ -241,7 +241,7 @@ test.describe('Unterteilen with Apple Intelligence (#948), Mac app stub', () => 
     await expect(triage.getByRole('button')).toHaveText(['Ja, behalten', 'Nein, löschen'])
     // Nor in the empty sub task tab
     await page.getByRole('tab', { name: /^Teilaufgaben/ }).click()
-    await expect(page.getByTestId('subtask-empty-add')).toBeVisible()
+    await expect(page.getByTestId('empty-state-slot')).toBeVisible()
     await expect(page.getByTestId('subtask-suggest')).toHaveCount(0)
   })
 
@@ -249,7 +249,9 @@ test.describe('Unterteilen with Apple Intelligence (#948), Mac app stub', () => 
     const triage = await open(page, context, { availability: 'available', delayMs: 400 })
     await page.getByRole('tab', { name: /^Teilaufgaben/ }).click()
     const empty = page.getByTestId('subtask-empty')
-    await expect(empty.getByRole('button')).toHaveText(['Teilaufgabe hinzufügen', 'Schritte vorschlagen'])
+    // The slot (its hint as text) and the small "Vorschlagen" beside it, which keeps "Schritte vorschlagen" as its name
+    await expect(empty.getByRole('button')).toHaveText(['Erster Schritt, darf winzig sein', 'Vorschlagen'])
+    await expect(empty.getByRole('button', { name: 'Schritte vorschlagen' })).toBeVisible()
 
     const suggest = empty.getByTestId('subtask-suggest')
     await suggest.click()

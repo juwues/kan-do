@@ -834,7 +834,7 @@ test.describe('sub tasks (#940)', () => {
     await settleAnimations(page)
   }
 
-  test('the tab without sub tasks: the empty state and its button (1280)', async ({ context, page }) => {
+  test('the tab without sub tasks: the dashed slot as one button (1280)', async ({ context, page }) => {
     await seedLocalBoard(context)
     await openChecklist(page, 'seed-open-2')
     await expect(page.getByTestId('subtask-checklist')).toMatchAriaSnapshot({ name: 'subtasks-empty-1280.aria.yml' })

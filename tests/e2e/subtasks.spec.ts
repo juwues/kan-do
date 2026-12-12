@@ -58,25 +58,30 @@ async function stepSettled(task: Locator) {
 }
 
 test.describe('the checklist in the task sheet', () => {
-  test('empty: the empty state with its button; the button opens the field, Enter adds a row and the focus stays in the field', async ({ context, page }) => {
+  test('empty: the dashed slot is the add button; it opens the field, Enter adds a row and the focus stays in the field', async ({ context, page }) => {
     await seedLocalBoard(context)
     const list = await openChecklist(page, 'seed-open-2')
     const empty = list.getByTestId('subtask-empty')
-    await expect(empty.getByTestId('empty-state-sentence')).toHaveText('Noch keine Teilaufgaben')
-    await expect(empty.getByTestId('empty-state-subline')).toHaveText('Zerlege die Aufgabe in kleine Schritte, der erste darf winzig sein.')
+    // Nothing but the slot: its hint as the visible text, the add verb as its name; no icon, no sentence, no subline
+    await expect(empty.getByRole('button')).toHaveCount(1)
+    await expect(empty.getByTestId('empty-state-slot')).toHaveText('Erster Schritt, darf winzig sein')
+    await expect(empty.getByTestId('empty-state-slot')).toHaveAccessibleName('Teilaufgabe hinzufügen')
+    await expect(empty.getByTestId('empty-state-sentence')).toHaveCount(0)
+    await expect(empty.getByTestId('empty-state-subline')).toHaveCount(0)
+    await expect(empty.locator('svg, [class*="i-ph"]')).toHaveCount(0)
     // The web build has no Apple Intelligence: no suggestion
     await expect(list.getByTestId('subtask-suggest')).toHaveCount(0)
     await expect(page.getByTestId('subtask-tab-count')).toHaveCount(0)
 
-    // Escape closes the field again and gives the focus back to the button
+    // Escape closes the field again and gives the focus back to the slot
     await empty.getByRole('button', { name: 'Teilaufgabe hinzufügen' }).click()
     const add = list.getByRole('textbox', { name: 'Teilaufgabe hinzufügen' })
     await expect(add).toBeFocused()
     await expect(empty).toHaveCount(0)
     await page.keyboard.press('Escape')
-    await expect(list.getByTestId('subtask-empty-add')).toBeFocused()
+    await expect(list.getByTestId('empty-state-slot')).toBeFocused()
 
-    await list.getByTestId('subtask-empty-add').click()
+    await list.getByTestId('empty-state-slot').click()
     await add.fill('Kapitel 1 lesen')
     await add.press('Enter')
     await expect(add).toBeFocused()
@@ -96,7 +101,7 @@ test.describe('the checklist in the task sheet', () => {
   test('a pasted list becomes one row per line with the list marks cut off; a one-line paste is ordinary text', async ({ context, page }) => {
     await seedLocalBoard(context)
     const list = await openChecklist(page, 'seed-open-2')
-    await list.getByTestId('subtask-empty-add').click()
+    await list.getByTestId('empty-state-slot').click()
     const add = list.getByRole('textbox', { name: 'Teilaufgabe hinzufügen' })
     await add.focus()
     const paste = (text: string) => add.evaluate((input, value) => {

@@ -1,5 +1,3 @@
-- paragraph: Noch keine Teilaufgaben
-- paragraph: Zerlege die Aufgabe in kleine Schritte, der erste darf winzig sein.
-- button "Teilaufgabe hinzufügen"
+- button "Teilaufgabe hinzufügen": Erster Schritt, darf winzig sein
 - button "Schritte vorschlagen"
 - paragraph
