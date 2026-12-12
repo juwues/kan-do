@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'BoardColumnYesterdayNote',
   source: 'app',
-  alternatives: ['UCollapsible'],
+  alternatives: [],
   host: 'board',
   screen: '/tasks',
   variants: [{ id: 'yesterday', label: 'three tasks done yesterday', fixture: 'yesterdayNote' }],

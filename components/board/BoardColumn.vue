@@ -4,6 +4,7 @@
 @category layout
 @description Column of the kanban board that lists the tasks of one status ("Offen", "Jetzt", "Wartet", "Erledigt") under its header.
 @usage
+- `<BoardColumn :tasks="tasks" :task-status="TaskStatus.Open" :is-dragging="isDragging" :grouping-enabled="groupingEnabled" :grouping-key="groupingKey" />`
 - Rendered by `Board.vue`, one per status column
 @avoid
 - Not for the "Jetzt" column, whose single card has its own content (`BoardColumnProgressContent`)

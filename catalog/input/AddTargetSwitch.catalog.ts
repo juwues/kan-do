@@ -8,7 +8,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'AddTargetSwitch',
   source: 'app',
-  alternatives: ['TaskPropertySelect'],
+  alternatives: [],
   screen: '/tasks',
   stage: 'menu',
   sample: 'AddTargetSwitchInFooter',

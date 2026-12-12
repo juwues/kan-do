@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'SyncWarningModal',
   source: 'app',
-  alternatives: ['UModal'],
+  alternatives: [],
   screen: '/tasks',
   stage: 'window',
   variants: [

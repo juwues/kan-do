@@ -7,7 +7,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'DataConflictCopies',
   source: 'app',
-  alternatives: ['ListRow'],
+  alternatives: [],
   screen: '/settings/data',
   variants: [{ id: 'two-copies', label: 'two copies (iCloud, Dropbox)', fixture: 'dataFolderCopies' }],
   states: [],

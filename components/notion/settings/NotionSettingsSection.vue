@@ -3,7 +3,9 @@
 @kind compound
 @category input
 @description Wrapper component for settings sections with save/cancel actions
-@usage Used in the Notion settings page to wrap each configuration section
+@usage
+- `<NotionSettingsSection :title="title" :description="description" :is-saving="saving" :has-changes="dirty">`
+- Used in the Notion settings page to wrap each configuration section
 @avoid
 - Not for other settings pages: they use `PageHeader`, `SectionHeader` and plain rows
 @responsibility

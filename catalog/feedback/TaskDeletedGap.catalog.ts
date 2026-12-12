@@ -7,7 +7,7 @@ const gap = { taskId: 'catalog-gap', task, fromStatus: 0, afterId: null, height:
 export default {
   component: 'TaskDeletedGap',
   source: 'app',
-  alternatives: ['UAlert'],
+  alternatives: [],
   variants: [
     { id: 'open', props: { gap } },
   ],

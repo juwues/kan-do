@@ -4,10 +4,12 @@
 @category display
 @description The details of the "Lokal" source (desktop only): the data folder, last-saved time, the iCloud upload line, "Ordner ändern…" and "Im Finder zeigen", and, when the data file is not healthy, one sentence that says so with the actions that state allows.
 @usage
+- `<LocalStorageDetails />`
 - Inside the Lokal row of the Speicherorte tab (`SourceRow` `#details` slot)
 - Only when `isTauri()`
 @avoid
 - Not on the web (no folder there); backups, export/import and reset stay on `/settings/data`
+- Not the notice about the data file's state (`DataStorageNotice`)
 @responsibility
 - Show the folder (middle-ellipsised, full path in the tooltip), last-saved time and schema version; for an iCloud folder one muted line with the upload state (#271)
 - "Ordner ändern…" opens the native picker, then DataFolderChangeModal; focus returns to the button

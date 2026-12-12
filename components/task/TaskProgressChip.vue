@@ -4,6 +4,7 @@
 @category display
 @description The timebox label of a task card, as its progress item: a chip with the spent share, and in Jetzt a timer bar that shrinks with the remaining time.
 @usage
+- `<TaskProgressChip :task-id="task.id" :time-box-seconds="seconds" :time-spent-seconds="spent" :is-now="isCurrent" />`
 - Item of the `TaskCard` footer after the source icon, first when there is none
 @avoid
 - Only the timebox label of a task card

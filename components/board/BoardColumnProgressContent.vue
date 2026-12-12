@@ -3,7 +3,9 @@
 @kind compound
 @category layout
 @description The content of the "Jetzt" column: the one running task, its progress bar and the add-and-start slot while it is empty.
-@usage Rendered by `BoardColumn` for the "Jetzt" column only
+@usage
+- `<BoardColumnProgressContent :tasks="tasks" :list-id="listId" :is-dragging="isDragging" :task-status="TaskStatus.Progress" />`
+- Rendered by `BoardColumn` for the "Jetzt" column only
 @avoid
 - Only for the "Jetzt" column; the other columns render their lists through `BoardColumnItem`
 @responsibility

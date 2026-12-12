@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'LocalSetupFlow',
   source: 'app',
-  alternatives: ['ChoiceCard', 'URadioGroup'],
+  alternatives: [],
   host: 'board',
   screen: '/welcome',
   variants: [{ id: 'flow', label: 'app choice cards' }],

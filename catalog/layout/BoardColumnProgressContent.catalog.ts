@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'BoardColumnProgressContent',
   source: 'app',
-  alternatives: ['BoardColumn', 'AddTaskSlot'],
+  alternatives: [],
   host: 'board',
   variants: [
     { id: 'with-task', label: 'the Jetzt card', demoTasks: 'progress', props: { listId: 'catalog-progress-list', isDragging: false, taskStatus: 1 } },

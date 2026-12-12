@@ -4,6 +4,7 @@
 @category display
 @description The numbers behind the Q2 bars: one row per 7-day window, newest first (period, tasks, share in the timebox, time spent, tasks still open at day end).
 @usage
+- `<StatsWeekTable :weeks="review.weeks" />`
 - Detail of the open Q2 tile
 @avoid
 - Only the numbers behind the Q2 bars (for task records use TasksTable)

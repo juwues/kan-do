@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'TaskPriorityBadge',
   source: 'app',
-  alternatives: ['UBadge'],
+  alternatives: [],
   variants: [
     { id: 'p1', label: 'priority 1', props: { priority: 1 } },
     { id: 'p2', label: 'priority 2', props: { priority: 2 } },

@@ -9,7 +9,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'NotionSetupFlow',
   source: 'app',
-  alternatives: ['WizardController'],
+  alternatives: [],
   host: 'board',
   hostWide: true,
   screen: '/welcome',

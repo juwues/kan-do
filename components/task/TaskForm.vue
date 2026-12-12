@@ -4,10 +4,12 @@
 @category input
 @description The form that creates and edits a task, with integration support; the buttons come from the parent modal.
 @usage
+- `<TaskForm :task="task" :submit-label="label" @success="close" @cancel="close" />`
 - Used in the task creation and editing modals, with buttons handled by the parent modal
 @avoid
 - Only creating and editing a task in the sheet
 - Not the in-card flow (NewCardFlow)
+- Not the body of the detail route (`TaskDetailContent`)
 @responsibility
 - Provides the same labelled property rows as TaskDetailContent (#161): one grammar for add and detail
 - Title as a large clean input, properties as label/value rows; Thema/Aktivität are rows with the empty "Auswählen" state

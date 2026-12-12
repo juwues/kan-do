@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'NotionSettingsSection',
   source: 'app',
-  alternatives: ['PropertyMapper'],
+  alternatives: [],
   screen: '/settings/notion',
   variants: [
     { id: 'saved', label: 'nothing to save', props: { title: 'Statuszuordnung', description: 'Welche Notion-Status zu Offen, Jetzt, Wartet und Erledigt gehören.' }, slot: 'Inhalt des Abschnitts' },

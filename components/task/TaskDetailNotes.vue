@@ -4,9 +4,10 @@
 @category input
 @description The notes section of the task detail: rendered Markdown in read mode, a plain textarea while editing.
 @usage
+- `<TaskDetailNotes :notes="task.notes" :readonly="!canEditText" @save="updateNotes" />`
 - Used by `TaskDetailContent` as the body of the "Notiz" tab; no label of its own, the tab names it
 @avoid
-- Only the notes of the task detail; other long text uses a plain textarea
+- Only the notes of the task detail; other long text uses a plain `UTextarea`
 @responsibility
 - `readonly` (a source that owns the text, #551): the rendered notes without the edit trigger; an empty note has no section at all (nothing to add)
 - Read mode renders the notes as sanitized Markdown (utils/renderMarkdown); edit mode stays the textarea

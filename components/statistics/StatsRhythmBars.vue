@@ -4,6 +4,7 @@
 @category display
 @description The "Wann arbeite ich?" chart: one bar per hour from 6:00 to 22:00 with the time tracked in it over the last 8 weeks, the 3-hour peak window in the strong ink; without data, muted ghost bars.
 @usage
+- `<StatsRhythmBars :hours="rhythm.hourSeconds" :peak="rhythm.peak" />`
 - Summary of the work-rhythm tile in `StatsTiles`, closed (about 20rem wide at `md+`, full width below)
 @avoid
 - Only the work-rhythm summary (the open panel is StatsRhythmGrid)

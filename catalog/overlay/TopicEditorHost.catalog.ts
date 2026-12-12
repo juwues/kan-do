@@ -7,7 +7,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'TopicEditorHost',
   source: 'app',
-  alternatives: ['UDrawer'],
+  alternatives: [],
   screen: '/settings/topics',
   host: 'board',
   stage: 'window',

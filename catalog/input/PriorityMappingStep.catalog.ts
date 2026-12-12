@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'PriorityMappingStep',
   source: 'app',
-  alternatives: ['USelectMenu'],
+  alternatives: [],
   screen: '/settings/notion',
   variants: [
     { id: 'empty', fixture: 'notionSchema', props: { priorityPropertyName: 'Priority' } },

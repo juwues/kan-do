@@ -3,12 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { codeRuns, docTextBlocks, linkedNames } from '../../scripts/doc-text.mjs'
 import { buildManifest, loadCatalogEntries } from '../../scripts/ui-manifest.mjs'
 
-// The content of the `/ui` developer section (#1193): a kit component's Usage opens with its mount line, the mount line
-// is true to the component's API, and Avoid is the one place that says "use X instead" (the page links the names in it,
-// the entry's `alternatives` list may not name a component Avoid leaves out). The feature tier is not covered (#1204).
+// The content of the `/ui` developer section (#1193, #1204): a component's Usage opens with its mount line (kit and
+// feature tier alike), the mount line is true to the component's API, and Avoid is the one place that says "use X
+// instead" (the page links the names in it, the entry's `alternatives` list may not name a component Avoid leaves out).
 
 const rows = buildManifest()
-const kit = rows.filter(row => row.tier === 'kit')
 const names = new Set(rows.map(row => row.name))
 const entries = loadCatalogEntries()
 
@@ -44,19 +43,20 @@ function attributes(tag: string, name: string): string[] {
   return [...bare.matchAll(/(?:^|\s)([:@]?[A-Za-z][\w:.-]*)/g)].map(match => match[1]!.replace(/^[:@]/, match[1]!.startsWith('@') ? '@' : ''))
 }
 
-describe('a kit component\'s Usage opens with its mount line (#1193)', () => {
-  it('finds the kit', () => {
-    expect(kit.length).toBeGreaterThan(50)
+describe('a component\'s Usage opens with its mount line (#1193, #1204)', () => {
+  it('finds the kit and the feature parts', () => {
+    expect(rows.filter(row => row.tier === 'kit').length).toBeGreaterThan(50)
+    expect(rows.filter(row => row.tier === 'feature').length).toBeGreaterThan(100)
   })
 
   it('opens with a code run that is the tag of the component itself', () => {
-    const missing = kit.filter(row => !mountTag(row)).map(row => `${row.name} (${row.path})`)
+    const missing = rows.filter(row => !mountTag(row)).map(row => `${row.name} (${row.path})`)
     expect(missing, `Start @usage (or the entry's \`usage\`) with a bullet that opens with the mount tag in backticks, \`<Name …>\`:\n${missing.join('\n')}`).toEqual([])
   })
 
   it('names only props, v-models, events and slots the component declares', () => {
     const wrong: string[] = []
-    for (const row of kit.filter(candidate => candidate.source === 'app' && candidate.api && !candidate.api.error && !candidate.api.unresolved)) {
+    for (const row of rows.filter(candidate => candidate.source === 'app' && candidate.api && !candidate.api.error && !candidate.api.unresolved)) {
       const tag = mountTag(row)
       if (!tag) continue
       const api = row.api!
@@ -65,13 +65,15 @@ describe('a kit component\'s Usage opens with its mount line (#1193)', () => {
         ...api.models.map(model => model.name),
         ...api.emits.map(emit => emit.name),
         ...api.slots.map(slot => slot.name),
-      ])
+      ].flatMap(name => [name, camel(name)]))
       for (const raw of attributes(tag, row.name)) {
         if (GLOBAL_ATTRIBUTE.test(raw) || NATIVE_EVENT.test(raw) || PASS_THROUGH[row.name]?.[raw]) continue
         const event = raw.startsWith('@')
         const [base, arg] = raw.replace(/^@/, '').split('.')[0]!.split(':') as [string, string | undefined]
         const key = event ? camel(arg ? `${base}:${arg}` : base) : base === 'v-model' ? (arg ?? 'modelValue') : camel(base)
-        const ok = declared.has(key) || declared.has(camel(raw.replace(/^@/, '')))
+        // `@update:model-value` is the event of a declared `v-model`: a mount line may bind the two halves apart
+        const modelEvent = event && base === 'update' && !!arg && api.models.some(model => model.name === camel(arg))
+        const ok = declared.has(key) || declared.has(camel(raw.replace(/^@/, ''))) || modelEvent
         if (!ok) wrong.push(`${row.name}: \`${raw}\` is not a declared prop, v-model, event or slot`)
       }
     }
@@ -79,10 +81,10 @@ describe('a kit component\'s Usage opens with its mount line (#1193)', () => {
   })
 })
 
-describe('Avoid and the entry\'s alternatives agree (#1193)', () => {
-  it('a kit entry names every alternative in Avoid, where the page links it', () => {
+describe('Avoid and the entry\'s alternatives agree (#1193, #1204)', () => {
+  it('an entry names every alternative in Avoid, where the page links it', () => {
     const disagree: string[] = []
-    for (const row of kit) {
+    for (const row of rows) {
       const entry = entries.find(candidate => candidate.entry.component === row.name)?.entry
       if (!entry) continue
       const named = linkedNames(row.avoid, names, row.name) as Set<string>
@@ -95,7 +97,7 @@ describe('Avoid and the entry\'s alternatives agree (#1193)', () => {
 
   it('a text names a component by a name the manifest knows', () => {
     // an alternative must be a manifest row (validateEntry); this keeps a renamed component from silently leaving Avoid
-    const unknown = kit.flatMap(row => (entries.find(candidate => candidate.entry.component === row.name)?.entry.alternatives as string[] ?? []).filter(name => !names.has(name)).map(name => `${row.name}: ${name}`))
+    const unknown = rows.flatMap(row => (entries.find(candidate => candidate.entry.component === row.name)?.entry.alternatives as string[] ?? []).filter(name => !names.has(name)).map(name => `${row.name}: ${name}`))
     expect(unknown).toEqual([])
   })
 })

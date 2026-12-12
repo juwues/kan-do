@@ -3,7 +3,9 @@
 @kind component
 @category input
 @description The one editor every entry point opens to change a topic's name, colour and symbol; an activity has the name only. Saving is local and immediate.
-@usage Hosted by `TopicEditorHost` (settings list row, task-sheet picker edit mode)
+@usage
+- `<TopicEditor :topic="name" kind="topic" @close="close" @saved="saved" />`
+- Hosted by `TopicEditorHost` (settings list row, task-sheet picker edit mode)
 @avoid The one topic editor, hosted by `TopicEditorHost`; never a second editor for the same job.
 @responsibility
 - Save through `useTopicManagement().rename` (every store, one pass) and `useTopicStylesStore().setStyle`

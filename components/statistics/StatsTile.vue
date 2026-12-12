@@ -4,6 +4,7 @@
 @category display
 @description A disclosure tile of the Statistik page: a question as heading, one line and a mini chart; its detail opens inside the tile, in its own panel.
 @usage
+- `<StatsTile :n="2" :question="question" :line="line" :open="open" toggleable @toggle="toggle">`
 - The Q2 to Q4 tiles and the work-rhythm tile in `StatsTiles`
 @avoid
 - Not a one-question verdict that stays open (StatsVerdict)

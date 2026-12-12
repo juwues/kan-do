@@ -4,6 +4,7 @@
 @category overlay
 @description The one host of the task sheet: opens it while a nested route of the page is active and wires its close flow.
 @usage
+- `<TaskSheetHost>`
 - Mount once in a page with task child routes: `pages/tasks.vue` (`/tasks/:id`, `/tasks/add`) and `pages/statistics.vue` (`/statistics/:id`)
 - Put the `<NuxtPage />` of the page in the default slot
 @avoid

@@ -4,6 +4,7 @@
 @category layout
 @description The "Alle Aufgaben" side of the place "Alle": every task that is not on today's board, as cards under that headline, each with the arrow that plans it for today.
 @usage
+- `<BoardNotPlanned :active="isAll" :rendered="isAll || placeMoving" />`
 - Rendered once by `Board.vue` as the first child of `.board`, left of "Offen" (desktop two column tracks wide, phone a swipe page of its own)
 - `active` says whether the place "Alle" shows, `rendered` whether the cards are in the DOM (also while the board travels to "Heute")
 @avoid

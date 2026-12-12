@@ -5,7 +5,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'TopicPropertyPicker',
   source: 'app',
-  alternatives: ['TaskPropertySelect', 'USelectMenu', 'TopicEditor'],
+  alternatives: ['TaskPropertySelect', 'TopicEditor'],
   variants: [
     { id: 'topic', props: { kind: 'topic', label: { $t: 'task.field.topic' }, modelValue: 'Design', items: ['Design', 'Backend'] } },
     { id: 'activity', props: { kind: 'activity', label: { $t: 'task.field.activity' }, modelValue: 'Review', items: ['Review', 'Planung'] } },

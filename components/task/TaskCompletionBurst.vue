@@ -4,6 +4,7 @@
 @category feedback
 @description The celebration of a completion: a short burst of small green pieces that flies out of the check, around and over the card, and fades.
 @usage
+- `<TaskCompletionBurst @done="playing = false" />`
 - Rendered by `TaskCard` while a completion plays (the card decides when); it tells the card when it is over
 @avoid
 - Only the completion celebration; no other success feedback uses it

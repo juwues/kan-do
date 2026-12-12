@@ -4,6 +4,7 @@
 @category display
 @description The floating Now window: a glass pill with the Jetzt task's title, its time, and pause and done buttons. A countdown of light in the glass drains to the left with the time left. It floats over every other window, Kan-do's own included.
 @usage
+- `<NowWindow :snapshot="snapshot" @action="onAction" />`
 - Only on the pill window's own route (`pages/overlay.vue`, a second Tauri window)
 - Never on the board
 @avoid

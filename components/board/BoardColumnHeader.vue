@@ -3,7 +3,9 @@
 @kind component
 @category display
 @description The header of a kanban column: the status title with its visual state, and the round add button where a column has one.
-@usage Used at the top of each `BoardColumn` to show the status title and its indicators
+@usage
+- `<BoardColumnHeader :title="title" :status="TaskStatus.Open" :task-count="tasks.length" show-add @add="addTask" />`
+- Used at the top of each `BoardColumn` to show the status title and its indicators
 @avoid
 - Not a page header (`PageHeader`)
 - Not the header of an expanded stack (`TaskStackHeader`)

@@ -4,6 +4,7 @@
 @category display
 @description The Q4 chart: a donut of where the time of the last 4 weeks went (completed tasks only), by topic or activity, with a legend.
 @usage
+- `<StatsTimeSplit :split="review.split" :by="by" :size="120" stacked />`
 - Summary of the Q4 tile (top 3 legend rows while closed) and the rows of its open panel
 @avoid
 - Not a generic ring (StatsRing)

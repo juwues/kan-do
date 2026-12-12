@@ -3,7 +3,9 @@
 @kind component
 @category display
 @description One-line "Gestern erledigt" note on a soft done-green surface at the top of "Erledigt", for tasks finished before today that the user has not yet acknowledged.
-@usage Rendered by `BoardColumn` above today's done list while tasks finished before today are not acknowledged
+@usage
+- `<BoardColumnYesterdayNote :tasks="yesterdayTasks" @acknowledge="acknowledge" />`
+- Rendered by `BoardColumn` above today's done list while tasks finished before today are not acknowledged
 @avoid
 - Only above the "Erledigt" list
 - Not for an alert or an error (use a `UAlert` or the sync popover)

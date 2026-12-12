@@ -4,6 +4,7 @@
 @category overlay
 @description The sheet that hosts the nested task routes (`/tasks/:id`, `/tasks/add`, `/statistics/:id`): a card-sized morph sheet for the detail route on desktop, else a slideover or a drawer.
 @usage
+- `<TaskSheet :open="open" :title="title" :origin-id="originId" @update:open="setOpen" @after-leave="onAfterLeave">`
 - Mounted by `TaskSheetHost` (`pages/tasks.vue` and `pages/statistics.vue`)
 - `open` is driven by the route; closing animates first, then `after-leave` fires so the host can return to its page
 @avoid

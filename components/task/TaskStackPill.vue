@@ -4,9 +4,11 @@
 @category display
 @description The face of a collapsed stack's pill: one split capsule that names the grouping property and the task count.
 @usage
+- `<TaskStackPill :group-key="key" :label="label" :count="count" :first-task="first" />`
 - Inside the `aria-hidden` pill layer of a collapsed `TaskStack`, centred on the front card
 @avoid
 - Only the face of a collapsed stack's pill, inside `TaskStack`
+- Not the header of an expanded stack (`TaskStackHeader`)
 @responsibility
 - Left segment names the grouping property the way a card shows it: topic = TopicMark + neutral name (hue only on
   the mark); priority 1-3 = the real TaskPriorityBadge as the segment itself (no hairline after it); activity,

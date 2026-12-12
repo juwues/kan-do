@@ -8,6 +8,7 @@
 @avoid
 - Only for actions that replace the data file
 - Other confirmations use a plain `UModal`
+- A data file changed elsewhere is `DataConflictModal`
 @responsibility
 - Shows what will be restored and the task counts of the source and of now
 - Web import (#238): optional default-checked "safety download" of the current data, passed to `request.run`

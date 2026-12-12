@@ -8,7 +8,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'NewDayRecap',
   source: 'app',
-  alternatives: ['DayCloseStage', 'ResponsiveOverlay'],
+  alternatives: ['DayCloseStage'],
   screen: '/tasks',
   host: 'board',
   stage: 'window',

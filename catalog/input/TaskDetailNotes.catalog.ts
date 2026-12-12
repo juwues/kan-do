@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'TaskDetailNotes',
   source: 'app',
-  alternatives: ['UTextarea', 'InlineEditable'],
+  alternatives: ['UTextarea'],
   screen: '/tasks',
   variants: [
     { id: 'markdown', label: 'notes as Markdown', props: { notes: 'Hainbuchenhecke an der Südgrenze, Staudenbeet am Sitzplatz.\n\n- Frau Müller möchte **mehr Blühfarbe im Frühjahr**\n- Pflanzliste an die Baumschule weitergeben' } },

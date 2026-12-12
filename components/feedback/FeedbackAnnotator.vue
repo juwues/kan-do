@@ -4,6 +4,7 @@
 @category input
 @description The annotate step of the feedback dialog: the screenshot on a canvas with three tools (Rechteck, Pfeil, Schwärzen), undo, clear all, and the toggle "Aufgabentexte schwärzen".
 @usage
+- `<FeedbackAnnotator />`
 - Rendered by `FeedbackDialog` for `step === 'annotate'`; the strokes live in `useFeedback` (module memory)
 @avoid
 - Only the annotate step of `FeedbackDialog`; not a general drawing surface

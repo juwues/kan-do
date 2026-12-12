@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'RecapDeck',
   source: 'app',
-  alternatives: ['TaskCard'],
+  alternatives: [],
   host: 'board',
   screen: '/tasks',
   variants: [

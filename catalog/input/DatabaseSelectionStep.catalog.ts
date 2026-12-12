@@ -9,7 +9,7 @@ const databases = [
 export default {
   component: 'DatabaseSelectionStep',
   source: 'app',
-  alternatives: ['USelect'],
+  alternatives: [],
   screen: '/settings/notion',
   variants: [{ id: 'selected', label: 'two databases, one selected', props: { databases, selectedDatabase: 'db-1', selectedDataSource: 'ds-1' } }],
   states: [

@@ -8,7 +8,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'ElementPickerBar',
   source: 'app',
-  alternatives: ['UTooltip', 'FeedbackDialog'],
+  alternatives: [],
   screen: '/tasks',
   stage: 'window',
   opens: 'mount',

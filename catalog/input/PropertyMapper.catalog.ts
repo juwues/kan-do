@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'PropertyMapper',
   source: 'app',
-  alternatives: ['USelect', 'UFormField'],
+  alternatives: [],
   screen: '/settings/notion',
   variants: [{ id: 'demo', label: 'schema of a typical task database', fixture: 'notionSchema', props: { defaultMapping: { title: 'Name', status: 'Status', priority: 'Priority', dueDate: 'Due', topic: 'Topic' } } }],
   states: [],

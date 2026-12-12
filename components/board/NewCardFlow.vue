@@ -4,6 +4,7 @@
 @category input
 @description Guided in-card adding of a task: the add slot's box becomes a card that takes the title, stores the task once the title is confirmed, then asks topic, activity, timebox and note in turn.
 @usage
+- `<NewCardFlow :initial-title="title" planned @saved="onSaved" @cancel="onCancel" />`
 - Mounted by `AddTaskSlot` in place of the sheet (on "Offen"; on "Alle" the slot at the top of `BoardNotPlanned`, which makes the task not planned; the "Für heute" slot sets `planned`); emits `saved` with the new task's id, or `cancel`
 - Each answer edits the stored task; no sheet, no route change
 @avoid

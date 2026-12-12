@@ -4,6 +4,7 @@
 @category overlay
 @description In-app feedback in one modal, three steps: the form, the optional screenshot annotation, then "Prüfen und senden", which shows exactly what is sent.
 @usage
+- `<FeedbackDialog />`
 - Mounted once in `pages/tasks.vue`; opened from the command palette through `useFeedback().open()` (web and desktop)
 @avoid
 - Feedback flow only; other dialogs use `ResponsiveOverlay` or `UModal`

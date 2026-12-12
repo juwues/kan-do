@@ -4,6 +4,7 @@
 @category display
 @description One deck of the new-day recap: the finished or still-open tasks as a swipe deck. Swiping, tapping, ←/→ or the chevrons send the front card to the back; the deck never changes size.
 @usage
+- `<RecapDeck kind="undone" :tasks="tasks" hide-heading />`
 - Rendered by `NewDayRecap` as kind `undone` (left) and kind `done` (right)
 - The parent skips `undone` when it is empty; `done` is always rendered and copes with an empty list itself (counter "0 / 0", chevrons and keys inert, not a tab stop)
 @avoid

@@ -4,11 +4,12 @@
 @category navigation
 @description The global app bar: the `kan-do` wordmark, one pill with the places ("Alle", "Heute", "Statistik"), a third segment for a page behind ⋯, and a round ⋯ pill that opens the Mehr panel.
 @usage
+- `<AppNav />`
 - Mounted once in `app.vue` before `<NuxtLayout>`, so it survives page transitions
 - Hidden on routes with `appNav: false`
 @avoid
 - Not for secondary pages: they go behind ⋯ (`MorePanel`)
-- Not for in-page switching: the app bar switches places, not views on a page
+- Not for in-page switching (`UTabs`): the app bar switches places, not views on a page
 @responsibility
 - Brand (#642): the wordmark link sits first in the group, left of the pill and outside it, on the paper veil; DOM and tab order: brand, Alle, Heute (or Rückblick while the recap is open), Statistik, third, ⋯. Not shown on a phone (kd#24: it has no backing and printed over the cards scrolling under the bar; Heute links to /tasks)
 - Desktop (≥768px): sticky bar at the top, the group centred. Phone: the same pills float at the bottom (assets/css/app-nav.css)

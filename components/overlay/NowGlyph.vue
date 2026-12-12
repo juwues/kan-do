@@ -4,6 +4,7 @@
 @category display
 @description The glyphs of the Now window's pause, play and done buttons, drawn in the system's symbol style so the pill's buttons share one weight.
 @usage
+- `<NowGlyph kind="pause" />`
 - Only inside `NowWindow`'s pause and done buttons
 - Takes the button's text colour; decorative (`aria-hidden`), the button carries the accessible name
 @avoid

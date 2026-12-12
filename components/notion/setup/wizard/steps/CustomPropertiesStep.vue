@@ -3,7 +3,9 @@
 @kind component
 @category input
 @description Dedicated step to select additional (read-only) Notion properties to import
-@usage Part of the Notion setup wizard after core property mapping
+@usage
+- `<CustomPropertiesStep :database-schema="schema" :default-mapping="mapping" @saved="onSaved" />`
+- Part of the Notion setup wizard after core property mapping
 @avoid
 - Only a step of the Notion setup wizard
 - Not for editing mappings later, outside the wizard

@@ -7,7 +7,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'DisconnectSourceDialog',
   source: 'app',
-  alternatives: ['UModal'],
+  alternatives: [],
   screen: '/settings',
   host: 'board',
   stage: 'window',

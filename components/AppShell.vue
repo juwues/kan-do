@@ -4,6 +4,7 @@
 @category layout
 @description The application shell: wraps all pages in Nuxt UI's UApp and runs the app-wide lifecycle tasks (app bar, navigation progress, the one toaster, global dialogs).
 @usage
+- `<AppShell />`
 - `app.vue` renders it in every window except the floating Now window's
 - Contains `<NuxtPage />`, which shows the current route
 @avoid

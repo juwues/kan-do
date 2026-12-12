@@ -4,6 +4,7 @@
 @category display
 @description The open work-rhythm panel: weekdays (Monday first) by hours from 6:00 to 22:00, with the average minutes tracked per cell over the last 8 weeks, darker for more, and a "weniger ... mehr" legend.
 @usage
+- `<StatsRhythmGrid :rhythm="rhythm" :weekday-labels="weekdayShort" :longest-name="longestName" />`
 - Detail of tile 5 in `StatsTiles`
 @avoid
 - Only the open work-rhythm panel (the closed summary is StatsRhythmBars)

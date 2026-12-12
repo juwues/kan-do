@@ -4,6 +4,7 @@
 @category display
 @description The echo of Offen's "Kapazität" line on "Alle": the same wavy line and label with one muted sentence, shown while the real line is out of view. A click brings the real line into view.
 @usage
+- `<BoardCapacityEcho :placement="placement" @show="showLine" />`
 - Inside `BoardCapacityDock` only (desktop): `placement` "bottom" is the foot of Offen, "top" is under the app bar
 - Shown while the day is full and the real line is outside the window on that side
 @avoid

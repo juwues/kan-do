@@ -3,7 +3,9 @@
 @kind component
 @category input
 @description Maps Notion database properties to kan-do task fields
-@usage Part of the Notion setup wizard that configures how database fields correspond to task properties
+@usage
+- `<PropertyMapper :database-schema="schema" :default-mapping="mapping" :source-ids="sourceIds" @saved="onSaved" />`
+- Part of the Notion setup wizard that configures how database fields correspond to task properties
 @avoid
 - Not a generic key-value editor: it only maps Notion properties to task fields inside the Notion setup
 @responsibility

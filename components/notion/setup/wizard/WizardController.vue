@@ -4,6 +4,7 @@
 @category input
 @description Controller component for the Notion setup wizard
 @usage
+- `<WizardController :token="token" :mode="mode" :broken="broken" />`
 - Hosted by `NotionSetupFlow`: on the welcome page and on the stage of `/settings/notion`
 - Never in a dialog
 @avoid

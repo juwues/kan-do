@@ -4,6 +4,7 @@
 @category layout
 @description The host of the capacity echo on "Alle": at the foot of "Offen", or for a line above the window under the app bar. It holds only the echo, no navigation or button.
 @usage
+- `<BoardCapacityDock placement="top" />`
 - `Board.vue` renders it twice on desktop: in the footer slot of "Offen" (where "Erledigt" has "Tag abschließen") and, with `placement="top"`, in its top slot
 - It takes no room while the echo is not shown
 @avoid
