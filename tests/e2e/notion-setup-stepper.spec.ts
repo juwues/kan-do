@@ -424,21 +424,30 @@ test.describe('Notion Setup Stepper', () => {
       const proceed = page.getByTestId('wizard-proceed')
       await expect(flow).toBeVisible()
       await proceed.click() // the intro
-      // A slow stub (1.2 s per call) holds the loading line on screen long enough to measure it
-      await flow.getByPlaceholder('Integrationstoken eingeben').fill(`${NOTION_STUB_API_KEY}:latency=1200:${crypto.randomUUID()}`)
+      // A slow stub (2.5 s per call) holds the loading line on screen long enough to measure it
+      await flow.getByPlaceholder('Integrationstoken eingeben').fill(`${NOTION_STUB_API_KEY}:latency=2500:${crypto.randomUUID()}`)
       await proceed.click()
       const loading = flow.getByRole('status').filter({ hasText: 'Datenbanken' })
       await expect(loading).toBeVisible()
-      const note = flow.getByTestId('notion-schema-note')
-      // Settled: the pane's slide ends after 300 ms, the load after 1.2 s
+      // Settled: the pane's slide ends after 300 ms, the load after 2.5 s; one read of both boxes, so the load cannot end between them
       await page.waitForTimeout(450)
-      const [field, whileLoading] = [await loading.boundingBox(), await note.boundingBox()]
+      const measure = () => flow.evaluate((root) => {
+        const top = (el: Element | null) => el?.getBoundingClientRect().y ?? null
+        const height = (el: Element | null) => el?.getBoundingClientRect().height ?? null
+        return {
+          loading: height(root.querySelector('[role="status"]')),
+          select: height(root.querySelector('[role="combobox"]')),
+          note: top(root.querySelector('[data-testid="notion-schema-note"]')),
+        }
+      })
+      const whileLoading = await measure()
+      expect(whileLoading.select, 'still loading').toBeNull()
       await expect(flow.getByRole('combobox')).toBeVisible()
       await page.waitForTimeout(450)
-      const afterLoading = (await note.boundingBox())!
+      const afterLoading = await measure()
       // The line holds the select's height, so what sits under it does not move in one frame when the select arrives
-      expect(field!.height, 'the loading line is as tall as the select').toBeGreaterThanOrEqual((await flow.getByRole('combobox').boundingBox())!.height - 0.5)
-      expect(afterLoading.y, 'the schema note stays where it was').toBeCloseTo(whileLoading!.y, 0)
+      expect(whileLoading.loading!, 'the loading line is as tall as the select').toBeCloseTo(afterLoading.select!, 0)
+      expect(afterLoading.note!, 'the schema note stays where it was').toBeCloseTo(whileLoading.note!, 0)
     })
   })
 })
