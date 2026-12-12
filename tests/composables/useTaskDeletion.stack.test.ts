@@ -7,7 +7,7 @@ import { useBoardStore } from '~/store/board'
 import { useTrashStore } from '~/store/trash'
 import { useDeletedGaps } from '~/composables/useDeletedGaps'
 import { useUndoWindow } from '~/composables/useUndoWindow'
-import { buildColumnItems, stackHeaderKey } from '~/utils/columnItems'
+import { buildColumnItems, laneStartKey, stackHeaderKey } from '~/utils/columnItems'
 import { TaskStatus } from '~/types/taskStatus'
 import type { Task } from '~/types/task'
 
@@ -1061,5 +1061,194 @@ describe('deleting a whole expanded stack while the same group stands in another
     }
     expect(slotOf('b1')?.afterId).toBe(stackHeaderKey('Design'))
     expect(items().map(item => item.key).slice(-4)).toEqual([stackHeaderKey('priority:1\u0000Design'), 'gap:b1', 'b2', 'b3'])
+  })
+})
+
+describe('the undo slot of a lane\'s first card (#1157)', () => {
+  // Lanes by priority, no stacks: lane 2 (a1, a2), lane 1 (b1, b2); Offen is one list with a label above each lane
+  let tasksStore: ReturnType<typeof useTasksStore>
+  let boardStore: ReturnType<typeof useBoardStore>
+  const slotOf = (id: string) => tasksStore.pendingDeletes[id]?.slot ?? closingGaps[id]?.slot
+  const withPriority = (task: Task, priority: number): Task => ({ ...task, priority }) as Task
+
+  const items = (groupKey: 'topic' | null = null) => {
+    const order = boardStore.columnByTaskStatus(TaskStatus.Open)!.taskOrder
+    return buildColumnItems({
+      tasks: [...tasksStore.tasks].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)),
+      groupKey, expandedKeys: ['Design'], groupLabel: key => key, isMuted: () => false,
+      gaps: useDeletedGaps().gaps.value, laneKey: 'priority',
+    })
+  }
+  const keys = (groupKey: 'topic' | null = null) => items(groupKey).map(item => item.key)
+  /** The board's DOM for these items, as BoardColumnItem renders them (the lane label carries its lane id). */
+  function render(groupKey: 'topic' | null = null): void {
+    document.body.innerHTML = ''
+    const list = document.createElement('div')
+    for (const item of items(groupKey)) {
+      const el = document.createElement('div')
+      if (item.kind === 'lane') { el.dataset.testid = 'board-lane-label'; el.dataset.laneId = item.key.slice('lane:'.length) }
+      else if (item.kind === 'stack-header') { el.className = 'task-stack-header'; el.dataset.stackHeader = item.groupKey }
+      else if (item.kind === 'gap') el.dataset.gapId = item.gap.taskId
+      else if (item.kind === 'card') {
+        el.className = 'task-wrapper'
+        el.dataset.taskId = item.task.id
+        Object.defineProperty(el, 'offsetHeight', { value: 100 })
+      }
+      list.append(el)
+    }
+    document.body.append(list)
+  }
+  const del = (id: string, groupKey: 'topic' | null = null) => {
+    render(groupKey)
+    expect(useTaskDeletion().deleteTaskWithUndo(id)).toBe(true)
+    vi.advanceTimersByTime(10)
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    localStorage.clear()
+    setActivePinia(createPinia())
+    tasksStore = useTasksStore()
+    boardStore = useBoardStore()
+    boardStore.setSingleSource('local')
+    boardStore.updateView('today', v => ({ ...v, stack: { enabled: false, key: 'topic' }, lanes: 'priority' }))
+    tasksStore.setTasks([
+      withPriority(makeTask('a1'), 2), withPriority(makeTask('a2'), 2),
+      withPriority(makeTask('b1'), 1), withPriority(makeTask('b2'), 1),
+    ])
+    boardStore.reconcileColumnsWithTasks(tasksStore.tasks)
+  })
+
+  afterEach(() => {
+    resetTaskDeletionState()
+    document.body.innerHTML = ''
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('the first card of the first lane hangs on its lane\'s start: the slot is under the label', () => {
+    del('a1')
+    expect(slotOf('a1')?.afterId).toBe(laneStartKey('priority:2'))
+    expect(keys()).toEqual(['lane:priority:2', 'gap:a1', 'a2', 'lane:priority:1', 'b1', 'b2'])
+  })
+
+  it('the first card of a later lane: the slot is under its own label, not at the end of the lane above', () => {
+    del('b1')
+    expect(slotOf('b1')?.afterId).toBe(laneStartKey('priority:1'))
+    expect(keys()).toEqual(['lane:priority:2', 'a1', 'a2', 'lane:priority:1', 'gap:b1', 'b2'])
+  })
+
+  it('the next card deleted hangs on the first gap: the slots keep the card order under the label', () => {
+    del('b1')
+    del('b2')
+    expect(slotOf('b2')?.afterId).toBe('b1')
+    // lane 1 has no card left: the label is gone, the slots stay where it stood
+    expect(keys().slice(0, 4)).toEqual(['lane:priority:2', 'a1', 'a2', 'gap:b1'])
+  })
+
+  it('the lane\'s only card: the walk passes the vanishing label, as before', () => {
+    boardStore.reconcileColumnsWithTasks(tasksStore.tasks)
+    tasksStore.removeTask('b2')
+    del('b1')
+    expect(slotOf('b1')?.afterId).toBe('a2')
+    del('a1')
+    expect(slotOf('a1')?.afterId).toBe(laneStartKey('priority:2'))
+  })
+
+  it('the only card of the first lane has no label to hang on: the column start', () => {
+    tasksStore.removeTask('a2')
+    del('a1')
+    expect(slotOf('a1')?.afterId).toBeNull()
+  })
+
+  it('measureSlot stops at a label of a lane that keeps other cards', () => {
+    render()
+    expect(measureSlot('b1').afterId).toBe(laneStartKey('priority:1'))
+    expect(measureSlot('b2').afterId).toBe('b1')
+  })
+
+  it('an undo puts the card back under the label and takes the slot away', () => {
+    del('b1')
+    vi.advanceTimersByTime(10)
+    useTaskDeletion().undoLatestDelete()
+    expect(keys()).toEqual(['lane:priority:2', 'a1', 'a2', 'lane:priority:1', 'b1', 'b2'])
+  })
+})
+
+describe('the slot of the last member of a group that opens its lane (#1157)', () => {
+  const withTopic = (task: Task, topic: string, priority: number): Task => ({ ...task, topic, priority }) as Task
+  let tasksStore: ReturnType<typeof useTasksStore>
+  let boardStore: ReturnType<typeof useBoardStore>
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    localStorage.clear()
+    setActivePinia(createPinia())
+    tasksStore = useTasksStore()
+    boardStore = useBoardStore()
+    boardStore.setSingleSource('local')
+    boardStore.updateView('today', v => ({ ...v, stack: { enabled: true, key: 'topic' }, lanes: 'priority' }))
+    tasksStore.setTasks([
+      withTopic(makeTask('a1'), 'Design', 2), withTopic(makeTask('a2'), 'Design', 2), withTopic(makeTask('u1'), 'Build', 1),
+      withTopic(makeTask('c1'), 'Ops', 2), withTopic(makeTask('c2'), 'Ops', 2),
+    ])
+    boardStore.reconcileColumnsWithTasks(tasksStore.tasks)
+  })
+
+  afterEach(() => {
+    resetTaskDeletionState()
+    document.body.innerHTML = ''
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('preGroupAnchor stops at the label of a lane that keeps another card', () => {
+    document.body.innerHTML = `<div>
+      <h3 data-testid="board-lane-label" data-lane-id="priority:2"></h3>
+      <div class="task-stack-header" data-stack-header="Design"></div>
+      <div class="task-wrapper" data-task-id="a1"></div><div class="task-wrapper" data-task-id="a2"></div></div>`
+    expect(preGroupAnchor('a1')).toBe('stack-header:Design')
+    document.querySelector('.task-stack-header')!.remove()
+    expect(preGroupAnchor('a1')).toBe(laneStartKey('priority:2'))
+  })
+
+  it('preGroupAnchor passes the label of a lane whose only cards go', () => {
+    document.body.innerHTML = `<div><div class="task-wrapper" data-task-id="x"></div>
+      <h3 data-testid="board-lane-label" data-lane-id="priority:2"></h3>
+      <div class="task-wrapper" data-task-id="a1"></div></div>`
+    expect(preGroupAnchor('a1')).toBe('x')
+  })
+
+  it('deleting a lane\'s first group member by member keeps the slots under the label, not above it', () => {
+    const slots = () => Object.fromEntries(['a1', 'a2'].map(id => [id, tasksStore.pendingDeletes[id]?.slot?.afterId]))
+    const items = () => {
+      const order = boardStore.columnByTaskStatus(TaskStatus.Open)!.taskOrder
+      return buildColumnItems({
+        tasks: [...tasksStore.tasks].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)),
+        groupKey: 'topic', expandedKeys: ['Design', 'Ops'], groupLabel: key => key, isMuted: () => false,
+        gaps: useDeletedGaps().gaps.value, laneKey: 'priority',
+      })
+    }
+    const render = () => {
+      document.body.innerHTML = ''
+      const list = document.createElement('div')
+      for (const item of items()) {
+        const el = document.createElement('div')
+        if (item.kind === 'lane') { el.dataset.testid = 'board-lane-label'; el.dataset.laneId = item.key.slice('lane:'.length) }
+        else if (item.kind === 'stack-header') { el.className = 'task-stack-header'; el.dataset.stackHeader = item.groupKey }
+        else if (item.kind === 'gap') el.dataset.gapId = item.gap.taskId
+        else if (item.kind === 'card') { el.className = 'task-wrapper'; el.dataset.taskId = item.task.id }
+        list.append(el)
+      }
+      document.body.append(list)
+    }
+    const api = useTaskDeletion()
+    for (const id of ['a1', 'a2']) {
+      render()
+      expect(api.deleteTaskWithUndo(id)).toBe(true)
+      vi.advanceTimersByTime(10)
+    }
+    expect(slots()).toEqual({ a1: laneStartKey('priority:2'), a2: 'a1' })
+    expect(items().map(item => item.kind === 'stack-header' ? 'header' : item.key)).toEqual(['lane:priority:2', 'gap:a1', 'gap:a2', 'header', 'c1', 'c2', 'lane:priority:1', 'u1'])
   })
 })

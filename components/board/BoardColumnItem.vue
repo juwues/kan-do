@@ -28,6 +28,7 @@
     class="mx-auto w-full max-w-(--task-card-max-width) px-3 wrap-anywhere"
     :class="item.first ? 'mt-0' : 'mt-5'"
     data-testid="board-lane-label"
+    :data-lane-id="laneIdOfItemKey(item.key)"
     data-private
   >
     {{ item.label }}
@@ -93,6 +94,7 @@ import TaskDeletedGap from "~/components/task/TaskDeletedGap.vue";
 import TaskStack from "~/components/task/TaskStack.vue";
 import TaskStackHeader from "~/components/task/TaskStackHeader.vue";
 import SortableTaskWrapper from "~/components/board/SortableTaskWrapper.vue";
+import { laneIdOfItemKey } from "~/utils/columnItems";
 import type { ColumnItem } from "~/types/columnItem";
 import type { TaskStatus } from "~/types/taskStatus";
 
