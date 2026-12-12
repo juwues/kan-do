@@ -13,6 +13,7 @@
 - Manages the selected database state
 - Communicates selection changes to parent component
 - While the databases load, the loading line keeps the select's height (`--field-h`), so the step does not grow in one frame when the select replaces it (#1216)
+- Choreography (#1218): the error alert and the empty text are not `--field-h` high, so when the load ends in one of them the schema note changes its place. It glides there (a FLIP of the note: `translateY` from its old drawn place to 0, `MOTION.slowMs` with `MOTION.emphasized`), the duration and curve of the setup pane's own height motion (`usePaneHeight`), so the note keeps its distance to the pane's bottom edge instead of jumping in one frame. A change that starts during a glide continues from where the note is drawn; nothing glides under reduced motion or when the place does not change (loading to select)
 - Under the selection it says that Kan-do expects an existing task database and shows the minimum schema as two badge lines (Nötig, Optional) plus the hint that Notion's field names may differ (#441); shown in the setup page and in the dialog alike, it does not depend on the load state
 -->
 <template>
@@ -45,7 +46,7 @@
       </div>
     </UFormField>
 
-    <div class="flex flex-col gap-3" data-testid="notion-schema-note">
+    <div ref="noteRef" class="flex flex-col gap-3" data-testid="notion-schema-note">
       <p class="text-sm text-muted">{{ t('notion.database.note.description') }}</p>
       <div class="flex flex-col gap-1.5">
         <span class="text-xs text-muted">{{ t('notion.database.note.required') }}</span>
@@ -100,12 +101,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed, nextTick } from 'vue';
+import { ref, watch, computed, nextTick, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { NotionDatabaseSummary } from "~/types/notion";
 import { useFeatureFlags } from "~/utils/featureFlags";
 import LoadingLine from '~/components/ui/LoadingLine.vue';
 import SetupFactList from '~/components/setup/SetupFactList.vue';
+import { MOTION } from '~/lib/motionTokens';
 
 defineOptions({ name: 'NotionDatabaseSelectionStep' });
 
@@ -183,6 +185,33 @@ const formattedDataSources = computed(() => selectedDatabaseDataSources.value.ma
   label: ds.name ?? t('notion.database.unnamedDataSource'),
   value: ds.id,
 })));
+
+const noteRef = ref<HTMLElement | null>(null);
+let noteGlide: Animation | null = null;
+
+/** Where the note is drawn in its offset parent: its layout place plus what a running glide still adds (layout, not rects: a dialog's scale-in skews rects) */
+function drawnTop(el: HTMLElement): number {
+  const transform = getComputedStyle(el).transform;
+  return el.offsetTop + (transform && transform !== 'none' ? new DOMMatrix(transform).m42 : 0);
+}
+
+// The state of the field (loading, error, empty, select) decides its height; the note below follows it as a guided motion (#1218)
+watch([() => props.loading, () => props.error, () => props.databases.length], async () => {
+  const el = noteRef.value;
+  if (!import.meta.client || !el) return;
+  const from = drawnTop(el); // `flush: 'pre'`: the DOM still shows the old state
+  noteGlide?.cancel();
+  noteGlide = null;
+  await nextTick();
+  const delta = from - el.offsetTop;
+  if (Math.abs(delta) < 0.5 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  noteGlide = el.animate(
+    [{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }],
+    { duration: MOTION.slowMs, easing: MOTION.emphasized },
+  );
+});
+
+onBeforeUnmount(() => noteGlide?.cancel());
 
 const databasesUpdatedKey = ref(0);
 const dataSourcesUpdatedKey = ref(0);
