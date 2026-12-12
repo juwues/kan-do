@@ -16,6 +16,7 @@
 - An overlay entry (`stage`, #1154) shows each example open on its own stage (UiCatalogOverlayStage) inside its Variants, States or Content part, never a part of its own: menu stages side by side, window stages one under the other
 - Accepted exception (#1151, user 2026-12-10): card-shaped samples (TaskCard, the dialogs and menus of the overlay stages, the `PageSheet` sections of /settings/data, #1162, the `GithubTokenRow` sheet and the Notion setup flow's shell, #1163; the stand-in board and footer frame of #1164) sit on this sheet, against "never a sheet on a sheet": the sheet is a catalog stage, not app UI, so a sample is judged on white, where most kit components live. Not a DESIGN.md rule; it holds for `/ui` alone
 - A library matrix shows the values the app uses first (`usedValues` of the manifest plus the theme default, compact: one grid and a strip per further axis); "Whole theme" shows every combination. `full` (the one-page view, which the fingerprint spec reads) starts on the whole theme
+- Each named example, and each theme matrix as a whole (one line per cell shown), has a closed "Code" disclosure (UiCatalogSampleCode, #1205) with the tag generated from the entry (`sampleCode.ts`); a component's own page only, like Behaviour
 - A component without samples says why (`sampleNote`) or that it has no entry
 - The viewport switch narrows each part's sample frame (`data-kd-sample-frame`) inside the sheet to 390 px, never the sheet, its parts or their hairlines; media queries still follow the window, so the real 390 px check stays the E2E viewport
 - Chrome is English, light only; each matrix scrolls inside its own focusable region, so the page never scrolls sideways
@@ -152,6 +153,10 @@
               </table>
             </div>
           </section>
+          <!-- the code of every cell shown (#1205): one line each, the grid's order; a component's own page only -->
+          <div v-if="headingLevel === 2" :style="frameStyle">
+            <UiCatalogSampleCode :label="`${row.name} matrix`" :code="() => matrixCode(row.name, matrix, entry?.matrix?.slot)" />
+          </div>
         </section>
 
         <!-- Variants, States, Content (#1197): one template, so the three parts look alike; a part without examples is left out -->
@@ -165,6 +170,7 @@
                 :host="entry.host" :host-wide="entry.hostWide" :demo-tasks="example.demoTasks" :fixture="fixtureOf(example.fixture)" :scene="example.scene" :replay="example.replay" :inert-actions="entry.inertActions"
                 :stage="entry.stage" :opens="entry.opens" :theme="entry.theme" :ground="example.ground" :at="example.at" :slots="example.slots" :actions="example.actions" :scroll-end="example.scrollEnd" :viewport="viewport"
               />
+              <UiCatalogSampleCode v-if="headingLevel === 2" :label="`${row.name} ${example.label ?? example.name}`" :code="() => sampleCode(row.name, example, codeContext)" />
             </li>
           </ul>
         </section>
@@ -252,6 +258,8 @@ import UiCatalogDocText from './DocText.vue'
 import { linkedNames } from '../../scripts/doc-text.mjs'
 import UiCatalogSample from './CatalogSample.vue'
 import UiCatalogSegmentedChoice from './SegmentedChoice.vue'
+import UiCatalogSampleCode from './SampleCode.vue'
+import { matrixCode, sampleCode } from './sampleCode'
 import type { CatalogExample } from '~/catalog/types'
 import { axesInUse, buildCompactMatrix, buildMatrix, nuxtUiDocsUrl, type ManifestRow } from './catalogModel'
 import { screensOf } from './catalogNav'
@@ -285,6 +293,9 @@ const matrix = computed(() => {
 
 /** A named example as a part lists it: `name` is the label fallback (the id of a variant, the label of a state or content case); `state` only for a state, so a focus sample is focused for the fingerprint. */
 type PartExample = CatalogExample & { name: string, state?: string }
+/** How the entry renders its examples, for the code of each (#1205): a stage's slots and trigger, the board host's missing slot. */
+const codeContext = computed(() => ({ stage: entry.value?.stage, opens: entry.value?.opens, host: entry.value?.host }))
+
 /** The parts of named examples in sheet order (#1197): how it looks, how it reacts, what goes into it. */
 const exampleParts = computed(() => {
   const e = entry.value
