@@ -56,7 +56,8 @@ export interface PendingTaskDelete {
    * was on the board's DOM neither as a card nor as a member of a collapsed stack). A member of a collapsed
    * stack anchors at a member that stays and takes the stack's height (#433). `fromLaneStart` (#1157) is the lane start
    * key the gap hung on before its lane's label left with the lane's last card: an undo of that card hangs the gap on it
-   * again. Any other re-anchor drops it (`withAfterId`).
+   * again. A re-anchor to another item keeps it (`withAfterId`: the gap stands in the same place); only the undo
+   * itself clears it (`restoreLaneAnchors` builds its own slot).
    */
   slot?: { afterId?: string | null; height: number | null; fromLaneStart?: string };
   /** The task's index in its column's manual order at delete time: an undo puts it back there (#422). */
