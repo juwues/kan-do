@@ -34,7 +34,7 @@ const SETUP_BACK_LABEL: AllowedJump = { match: /setup-back/, issue: '#652', why:
 const SETUP_PAGE_SCROLL: AllowedJump = { match: /flow-root|brand-flight/, issue: '#649', why: 'the pane has no scroll area of its own now, so a tall step makes the page scroll; when the done beat shortens the page the sampler (page y = rect + scrollY) reads the scroll reset as a jump of the pane block and of the fixed brand flight (both glide on screen)' }
 
 /** The first-step rule (#1211) reads the database step of the Notion setup (settings always, the welcome flow in about 3 runs of 10) as a jump: the step grows 18 px in one frame, then 2 px a frame and less over 8 frames. Open: `inbox` issue "Notion setup database step grows 18 px in one frame" (to be filed by the coordinator, then put its number here). */
-const SETUP_DATABASE_STEP: AllowedJump = { match: /div\.space-y-4 "Notion-Datenbank auswähl/, issue: '#1211-inbox', why: 'a block of the database step appears in one frame (18 px) inside the eased setup pane; found by the first-step rule, not yet looked at' }
+const SETUP_DATABASE_STEP: AllowedJump = { match: /div\.space-y-4 "Notion-Datenbank auswähl/, issue: '#1216', why: 'a block of the database step appears in one frame (18 px) inside the eased setup pane; found by the first-step rule, not yet looked at' }
 
 /** In-app navigation: the sampler lives in one document, so a flow never reloads the page. */
 const push = (page: Page, path: string) => page.evaluate(path => (window as unknown as { useNuxtApp: () => { $router: { push: (p: string) => Promise<unknown> } } }).useNuxtApp().$router.push(path), path)
