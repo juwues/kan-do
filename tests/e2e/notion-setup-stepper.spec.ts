@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test'
 import { moreButton, openSettings, sourceAction } from './helpers/appNav'
 import { NOTION_STUB_API_KEY } from './helpers/constants'
-import { seedLocalBoard } from './helpers/seed'
+import { notionStubSessionToken, seedLocalBoard } from './helpers/seed'
 import stubSchema from '../fixtures/notion/database-schema.json' with { type: 'json' }
 
 // Minimal E2E: Stepper presence and steps per mode (settings vs setup)
@@ -449,5 +449,73 @@ test.describe('Notion Setup Stepper', () => {
       expect(whileLoading.loading!, 'the loading line is as tall as the select').toBeCloseTo(afterLoading.select!, 0)
       expect(afterLoading.note!, 'the schema note stays where it was').toBeCloseTo(whileLoading.note!, 0)
     })
+  })
+  test.describe('Database step ends empty or in an error (#1218)', () => {
+    // The stub always answers with databases: the databases call is answered here, late enough for the loading line to settle on screen
+    const answers = {
+      empty: { text: 'Keine Datenbanken gefunden.', answer: { json: [] } },
+      error: { text: 'Überprüfe dein Token und versuche es erneut.', answer: { status: 400, json: { statusMessage: 'Das Token sieht keine Datenbank' } } },
+    } as const
+    for (const [state, { text, answer }] of Object.entries(answers)) {
+      for (const motion of ['no-preference', 'reduce'] as const) {
+        test(`the schema note glides to its new place when the load ends ${state} (${motion})`, async ({ context, page, baseURL }) => {
+          await seedLocalBoard(context)
+          await context.route(/\/api\/notion\/databases(\?|$)/, async (route) => {
+            await new Promise(resolve => setTimeout(resolve, 1200))
+            await route.fulfill(answer)
+          })
+          await page.emulateMedia({ reducedMotion: motion })
+          await page.setViewportSize({ width: 1280, height: 1500 })
+          await page.goto(baseURL! + '/settings?tab=sources')
+          await page.getByTestId('source-connect-notion').click()
+          const flow = page.getByTestId('notion-setup-flow')
+          const proceed = page.getByTestId('wizard-proceed')
+          await expect(flow).toBeVisible()
+          await proceed.click() // the intro
+          await flow.getByPlaceholder('Integrationstoken eingeben').fill(notionStubSessionToken())
+          await proceed.click()
+          await expect(flow.getByRole('status').filter({ hasText: 'Datenbanken' })).toBeVisible()
+          await page.waitForTimeout(450) // the pane's slide has ended
+          // The note's drawn top (transforms included) and the frame's time, in every frame until the answer is on screen and the pane has settled
+          await page.evaluate(() => {
+            const w = window as unknown as { __frames: { top: number, at: number }[], __noteAnimated: boolean, __stateAnimated: boolean, __noteDone: boolean }
+            w.__frames = []
+            w.__noteAnimated = false
+            w.__stateAnimated = false
+            w.__noteDone = false
+            const tick = (at: number) => {
+              const note = document.querySelector('[data-testid="notion-schema-note"]')
+              if (note) {
+                w.__frames.push({ top: note.getBoundingClientRect().top, at })
+                if (note.getAnimations().length > 0) w.__noteAnimated = true
+                if (document.querySelector('[data-testid="notion-database-state"]')?.getAnimations().length) w.__stateAnimated = true
+              }
+              if (!w.__noteDone) requestAnimationFrame(tick)
+            }
+            requestAnimationFrame(tick)
+          })
+          await expect(flow.getByText(text)).toBeVisible()
+          await page.waitForTimeout(600)
+          const { frames, noteAnimated, stateAnimated } = await page.evaluate(() => {
+            const w = window as unknown as { __frames: { top: number, at: number }[], __noteAnimated: boolean, __stateAnimated: boolean, __noteDone: boolean }
+            w.__noteDone = true
+            return { frames: w.__frames, noteAnimated: w.__noteAnimated, stateAnimated: w.__stateAnimated }
+          })
+          const total = frames.at(-1)!.top - frames[0]!.top
+          // A pair of frames more than 40 ms apart is a frame a loaded machine dropped (as the motion guard): a glide would read as a jump there
+          const steps = frames.slice(1).flatMap((frame, i) => frame.at - frames[i]!.at > 40 ? [] : [Math.abs(frame.top - frames[i]!.top)]).filter(step => step > 0.05)
+          expect(total, 'the answer makes the note move').toBeGreaterThan(2)
+          if (motion === 'reduce') {
+            expect(noteAnimated, 'reduced motion: nothing animates the note').toBe(false)
+            expect(stateAnimated, 'reduced motion: nothing animates the state').toBe(false)
+            return
+          }
+          // A jump is the whole way in one frame; a glide is many frames, none of them half of it
+          expect(steps.length, 'the note glides over many frames').toBeGreaterThan(3)
+          expect(Math.max(...steps), 'no frame moves the note over half of its way').toBeLessThan(total / 2)
+          expect(stateAnimated, 'the new state is revealed with the note, so the note never slides over it').toBe(true)
+        })
+      }
+    }
   })
 })
