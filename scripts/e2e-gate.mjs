@@ -30,8 +30,8 @@
  * Sprint tier (#955, widened by #1159, the user's decisions of 2026-12-01 and 2026-12-12, limited to `next`): a PR whose base is the
  * sprint integration branch (`INTEGRATION_BRANCH` of `scripts/sprint-base.mjs`) gets tier `sprint` = the targeted selection above
  * (smoke set + `map` rules + helper importers + label/testid matches + touched specs + the `E2E-specs:` line, measured against `next`)
- * without what the sprint defers: the specs of `design` (rendered scan, ARIA snapshots, `/ui` fingerprint) and `visual` (screenshot
- * baselines) that a `map` rule would add, and the doc-block specs (`docBlock`) a doc-only `.vue` would add (sprint.md "Light checks"; a
+ * without what the sprint defers: the specs of `design` (rendered scan, ARIA snapshots) and `visual` (screenshot
+ * baselines) that a `map` rule would add (not the `/ui` specs of `docBlock`, `ui-catalog` among them), and the doc-block specs (`docBlock`) a doc-only `.vue` would add (sprint.md "Light checks"; a
  * touched or named spec of them still runs). A style-only one (a doc-block-only `.vue` counts as style-only) runs only its touched and
  * named specs (else tier `style`). Docs-only `skip`, `E2E_GATE=full` and an unresolved list come first as for any PR. The hardening
  * PR `next` -> `main` has base `main` and gets the tiers above. Every other base: unchanged.
@@ -463,8 +463,9 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
   if (base === INTEGRATION_BRANCH) {
     const styleOnly = rest.every(file => isDocsOnly(file) || isStyleFile(file) || isDocFile(file))
     if (!styleOnly) {
-      // the specs the sprint defers (D2 of #1159): the rendered scan and ARIA snapshots (`design`) and the screenshots (`visual`), also when a map rule names them
-      const sprint = collectMapped(config.smoke, new Set([...(config.design?.specs ?? []), ...(config.visual?.specs ?? [])]))
+      // the specs the sprint defers (D2 of #1159): the rendered scan and ARIA snapshots (`design`) and the screenshots (`visual`), also when a map rule names them;
+      // the specs that render `/ui` (`docBlock.specs`, incl. `ui-catalog`) are behaviour specs of the catalog page and its manifest, a map rule keeps them
+      const sprint = collectMapped(config.smoke, new Set([...(config.design?.specs ?? []), ...(config.visual?.specs ?? [])].filter(name => !(config.docBlock?.specs ?? []).includes(name))))
       return result('sprint', `sprint (base ${INTEGRATION_BRANCH}): smoke + mapped + touched specs${sprint.byText.length > 0 ? ' + label/testid match' : ''}`, sprint.selected, sprint.unmapped, sprint.unknown, sprint.byText, sprint.textFailed)
     }
     const named = bodySpecNames(body)

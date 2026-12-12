@@ -580,7 +580,7 @@ describe('selectE2e sprint tier (#955, #1159)', () => {
 
   // D2 of #1159: the sprint selection is the main selection minus the specs the sprint defers (rendered scan, ARIA snapshots, screenshots)
   it('selects what a PR into main selects, minus the design and visual specs a map rule or the doc-block path would add', () => {
-    const deferred = new Set([...config.design!.specs, ...config.visual!.specs])
+    const deferred = new Set([...config.design!.specs, ...config.visual!.specs].filter(name => !config.docBlock!.specs.includes(name)))
     const withoutExtras = { ...config, design: undefined, visual: undefined, docBlock: undefined }
     const main = (files: string[], body?: string) => selectE2e({
       files,
@@ -611,10 +611,12 @@ describe('selectE2e sprint tier (#955, #1159)', () => {
     expect(gate({ files: card, base: 'next', ...none }).specs).not.toContain('visual-regression')
     const shell = ['components/AppShell.vue']
     expect(select({ files: shell }).specs).toEqual(expect.arrayContaining(['design-detect', 'state-structure']))
-    expect(gate({ files: shell, base: 'next', ...none }).specs).not.toEqual(expect.arrayContaining(['design-detect']))
+    expect(gate({ files: shell, base: 'next', ...none }).specs).not.toContain('design-detect')
     expect(gate({ files: shell, base: 'next', ...none }).specs).not.toContain('state-structure')
     // a spec the rule names that is no screenshot or scan stays: hover-answer asserts the hover answer of a kit primitive
     expect(gate({ files: ['components/ui/KdButton.vue'], base: 'next', ...none }).specs).toContain('hover-answer')
+    // ui-catalog tests the /ui page: its own files and the button theme still select it (review round 2 of #1223)
+    for (const file of ['pages/ui.vue', 'app.config.ts']) expect(gate({ files: [file], base: 'next', ...none }).specs, file).toContain('ui-catalog')
     // a touched spec, a baseline's owner and the E2E-specs line still run it
     expect(gate({ files: [...card, 'tests/e2e/visual-regression.spec.ts'], base: 'next', ...none }).specs).toContain('visual-regression')
     expect(gate({ files: card, base: 'next', body: 'E2E-specs: visual-regression\n', ...none }).specs).toContain('visual-regression')
