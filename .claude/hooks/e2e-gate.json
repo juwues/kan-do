@@ -29,8 +29,9 @@
     ]
   },
   "docBlock": {
-    "area": "the leading doc block of a component (#1207): the text the manifest and the /ui page render, no pixel and no behaviour. A .vue whose only change lies in it selects these specs instead of the component map rules",
+    "area": "the leading doc block of a component (#1207): the text the manifest and the /ui page render (each spec that visits /ui is listed: git grep -ln \"/ui\" -- tests/e2e), no pixel and no behaviour. A .vue whose only change lies in it selects these specs instead of the component map rules",
     "specs": [
+      "hover-answer",
       "ui-catalog",
       "ui-shell"
     ]

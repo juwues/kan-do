@@ -733,11 +733,19 @@ describe('selectE2e with doc-block-only .vue files (#1207)', () => {
   const docVue = (...files: string[]) => (file: string) => ({ styleOnly: false, docOnly: files.includes(file), failed: false })
   const gate = (files: string[], files_?: string[], extra: Partial<Parameters<typeof selectE2e>[0]> = {}) =>
     selectE2e({ files, config, existingSpecs, isStyleOnlyVueFile: docVue(...(files_ ?? files)), specsImportingHelper: helpers => specsImportingHelpers(helpers, e2eSources), ...extra })
-  const docSpecs = ['ui-catalog', 'ui-shell']
+  const docSpecs = ['hover-answer', 'ui-catalog', 'ui-shell']
 
   it('names only existing specs under docBlock', () => {
     expect(config.docBlock?.specs).toEqual(docSpecs)
     for (const name of config.docBlock!.specs) expect(existingSpecs).toContain(name)
+  })
+
+  it('lists every spec that visits the /ui page, which renders the doc blocks (review of #1212)', () => {
+    const visitsUi = Object.entries(e2eSources)
+      .filter(([path, source]) => path.endsWith('.spec.ts') && /goto\(\s*[`'"]\/ui[?`'"/]/.test(source))
+      .map(([path]) => path.replace(/^tests\/e2e\//, '').replace(/\.spec\.ts$/, ''))
+    expect(visitsUi).toEqual(expect.arrayContaining(['hover-answer', 'ui-catalog', 'ui-shell']))
+    for (const name of visitsUi) expect(config.docBlock!.specs).toContain(name)
   })
 
   it('runs only the doc-block specs for a PR of doc-block-only components, not the design scan, screenshots or geometry', () => {
