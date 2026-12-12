@@ -8,6 +8,7 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { dropRules } from './dropRules.mjs'
 
 const HARNESS = fileURLToPath(new URL('./harness.js', import.meta.url))
 const TYPES = {
@@ -28,7 +29,8 @@ export function startServer({ root, port, state, onReport = () => {}, onLog = me
     const path = url.pathname
     if (path === '/__perf/harness.js') {
       response.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' })
-      return response.end(readFileSync(HARNESS))
+      // `--drop-rules` (#1160): the function's source rides along, the harness calls it when the plan names a regex
+      return response.end(`window.__perfDropRules = ${dropRules.toString()}\n${readFileSync(HARNESS, 'utf8')}`)
     }
     if (path === '/__perf/config') {
       response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
