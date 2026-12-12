@@ -41,6 +41,7 @@
     "lint:strict": "eslint . --max-warnings=0",
     "lint:ci": "eslint . --quiet",
     "motion:film": "node scripts/motion-film.mts",
+    "motion:probe": "node scripts/motion-probe.mts",
     "feedback:check": "node scripts/feedback-relay-check.mjs",
     "feedback:cleanup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/feedback-cleanup.mts",
     "perf:audit": "node scripts/perf-audit.mjs",

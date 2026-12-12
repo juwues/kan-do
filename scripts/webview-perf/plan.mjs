@@ -1,6 +1,16 @@
 /** The scenario plan and the summary both runners share (docs/perf/2026-12-webview-drag-profile.md). */
 
-export function plan({ label, quick = false, only }) {
+/**
+ * @param {{ label: string, quick?: boolean, only?: string, dropRules?: string }} options
+ * `dropRules`: a regex source (`--drop-rules`, #1160) the harness deletes matching style rules by, before the scenarios; the runner puts `-drop` into `label`.
+ */
+export function plan({ label, quick = false, only, dropRules }) {
+  const config = scenarios_({ label, quick, only })
+  return dropRules ? { ...config, dropRules } : config
+}
+
+/** @param {{ label: string, quick?: boolean, only?: string }} options */
+function scenarios_({ label, quick = false, only }) {
   if (only === 'rest') {
     // a fresh board nobody has touched, the window in the background (overlay lit, as all day), then 20 s of rest
     return { label, settleMs: 4000, scenarios: [{ name: 'raf', id: 'raf', seconds: 3, pauseMs: 12000 }, { name: 'blur', id: 'blur', pauseMs: 3000 }, { name: 'rest', id: 'rest', seconds: 20, pauseMs: 0 }] }
@@ -39,6 +49,18 @@ export function rafSummary(stamps) {
   return { frames: stamps.length, hz: r1(1000 / median), medianIntervalMs: r2(median), p95IntervalMs: r2(q(intervals, 0.95)), meanHz: r1((stamps.length - 1) * 1000 / (stamps.at(-1) - stamps[0])) }
 }
 
+/** The five costliest DOM APIs of `fs` as `name ms ×calls`, both per frame; `apiCalls` is missing in older reports (no `×`). */
+export function topApi(fs) {
+  const ms = {}
+  const calls = {}
+  for (const f of fs) {
+    for (const [name, value] of Object.entries(f.api ?? {})) ms[name] = (ms[name] ?? 0) + value
+    for (const [name, value] of Object.entries(f.apiCalls ?? {})) calls[name] = (calls[name] ?? 0) + value
+  }
+  return Object.entries(ms).sort((a, b) => b[1] - a[1]).slice(0, 5)
+    .map(([name, total]) => `${name} ${r1(total / fs.length)}${name in calls ? ` ×${r1(calls[name] / fs.length)}` : ''}`).join(', ')
+}
+
 /** One or more drags' move phases (`frames` of each), against the display's frame interval `nominal`. */
 export function dragSummary(runs, nominal) {
   if (!runs.length) return null
@@ -58,11 +80,9 @@ export function dragSummary(runs, nominal) {
     otherDomMeanMs: mean(fs.map(f => f.other ?? 0)),
     renderMeanMs: mean(fs.map(f => f.busy - f.js)),
     forcedCallsMean: mean(fs.map(f => f.forcedCalls)),
-    // the DOM APIs that took the time, mean ms per frame
-    topApi: Object.entries(fs.reduce((acc, f) => {
-      for (const [name, ms] of Object.entries(f.api ?? {})) acc[name] = (acc[name] ?? 0) + ms
-      return acc
-    }, {})).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, ms]) => `${name} ${r1(ms / fs.length)}`).join(', '),
+    // the DOM APIs that took the time: mean ms per frame, and ×mean calls per frame (#1160). A style flush is charged to
+    // whichever API triggers it, so a high time at a low count points at a flush, a high count at the API itself.
+    topApi: topApi(fs),
   })
   return {
     drags: runs.length,
@@ -102,4 +122,13 @@ export function restSummary(result) {
     mutationsPerS: r1(result.mutations / result.seconds),
     runningAnimations: result.animations,
   }
+}
+
+/** `--drop-rules`: a regex that matched no rule makes a baseline run look like a finding, so say so loudly (#1160). */
+export function warnNoRulesDropped(env, source) {
+  if (!source) return
+  const dropped = env?.droppedRules
+  if (!dropped) console.warn(`!! --drop-rules ${source}: the env report has no droppedRules (the harness did not run the drop)`)
+  else if (dropped.count === 0) console.warn(`!! --drop-rules ${source} matched NO style rule (skipped sheets: ${dropped.skippedSheets}): this run is a baseline, not a finding`)
+  else console.log(`--drop-rules ${source}: dropped ${dropped.count} rule(s), e.g. ${dropped.samples.slice(0, 3).join(' | ')}`)
 }

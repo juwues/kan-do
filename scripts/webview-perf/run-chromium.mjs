@@ -4,6 +4,7 @@
  * build, board and in-page harness as the WKWebView run, in the repo's Playwright Chromium (headless, so no window).
  *
  *   node scripts/webview-perf/run-chromium.mjs --sizes 70,300 [--port 3191] [--dpr 2] [--quick] [--trace] [--out <file.json>]
+ *        [--drop-rules <regex>]   # deletes the style rules whose selector matches before the drags (labels the run `-drop`, #1160)
  *
  * Needs `npm run generate` first (serves `.output/public`). `--trace` adds one traced cross-column drag per board
  * (Chromium's own split of the frame into script, style, layout, paint; WKWebView has no such trace for an agent).
@@ -14,7 +15,7 @@ import { parseArgs } from 'node:util'
 import { execFileSync as run } from 'node:child_process'
 import { chromium } from 'playwright'
 import { boardStores, localStorageEntries } from './board.mjs'
-import { dragSummary, plan, rafSummary, restSummary } from './plan.mjs'
+import { dragSummary, plan, rafSummary, restSummary, warnNoRulesDropped } from './plan.mjs'
 import { startServer } from './server.mjs'
 const lowPowerMode = () => {
   try {
@@ -28,7 +29,7 @@ const { values: args } = parseArgs({
   options: {
     sizes: { type: 'string', default: '70,300' }, 'no-jetzt': { type: 'boolean', default: false }, port: { type: 'string', default: '3191' }, dpr: { type: 'string', default: '2' },
     quick: { type: 'boolean', default: false }, only: { type: 'string' }, trace: { type: 'boolean', default: false }, out: { type: 'string' },
-    root: { type: 'string', default: '.output/public' },
+    root: { type: 'string', default: '.output/public' }, 'drop-rules': { type: 'string' },
   },
 })
 const PORT = Number(args.port)
@@ -46,7 +47,7 @@ const browser = await chromium.launch()
 const results = {}
 
 for (const size of args.sizes.split(',').map(Number)) {
-  const label = `chromium-${size}${args['no-jetzt'] ? '-nojetzt' : ''}`
+  const label = `chromium-${size}${args['no-jetzt'] ? '-nojetzt' : ''}${args['drop-rules'] ? '-drop' : ''}`
   const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, deviceScaleFactor: Number(args.dpr), locale: 'de-DE' })
   await context.addInitScript((entries) => {
     if (sessionStorage.getItem('perf-seeded')) return
@@ -55,7 +56,7 @@ for (const size of args.sizes.split(',').map(Number)) {
   }, localStorageEntries(boardStores(size, { jetzt: !args['no-jetzt'] })))
   const page = await context.newPage()
   page.on('pageerror', error => console.log(`[pageerror] ${error.message}`))
-  state.config = plan({ label, quick: args.quick, only: args.only })
+  state.config = plan({ label, quick: args.quick, only: args.only, dropRules: args['drop-rules'] })
   const done = new Promise(resolve => (waiter = resolve))
   await page.goto(`http://127.0.0.1:${PORT}/tasks`)
   await done
@@ -63,6 +64,7 @@ for (const size of args.sizes.split(',').map(Number)) {
   results[label] = { lowPowerMode: lowPowerMode(), ...summarize(mine) }
   console.log(`\n${label}`)
   console.log(JSON.stringify(results[label], null, 1))
+  warnNoRulesDropped(results[label].env, args['drop-rules'])
 
   if (args.only === 'rest') results[`${label}-cdp`] = await cdpRest(context, page)
   if (args.trace) {

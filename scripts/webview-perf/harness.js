@@ -17,6 +17,10 @@
  *   other   (split mode) time inside other DOM calls a sort step makes (Web Animations, selector queries, DOM order)
  *   end     a MessageChannel task posted from the frame's first callback: it runs once the rendering update
  *           (style, layout, paint, layer commit) has finished, so end - start is the frame's main-thread time
+ * `api`/`apiCalls` (split mode): per DOM API, the time in it and the number of calls in the frame. A style flush is charged to
+ * whichever API triggers it, so the time alone misleads (#1135: a patched `getAnimations` cost the same); the count tells them apart.
+ * `config.dropRules` (a regex source, `--drop-rules`): before the settle wait every style rule whose selector matches is
+ * deleted (`dropRules.mjs`, served as `window.__perfDropRules`) and the env report carries `droppedRules`.
  * Derived: js = jsEnd - start (script + microtasks), render = end - jsEnd (the engine's own style/layout left over,
  * compositing, painting, commit), pure script = js - forced - mutate - other.
  */
@@ -35,7 +39,7 @@
   let recorder = null // { split, frames: [] } while a scenario records
 
   function frameStart(ts) {
-    frame = { ts, start: now(), cbs: [], script: 0, jsEnd: 0, forced: 0, forcedCalls: 0, mutate: 0, other: 0, api: {}, end: 0 }
+    frame = { ts, start: now(), cbs: [], script: 0, jsEnd: 0, forced: 0, forcedCalls: 0, mutate: 0, other: 0, api: {}, apiCalls: {}, end: 0 }
     const current = frame
     const channel = new MessageChannel()
     channel.port1.onmessage = () => {
@@ -74,6 +78,7 @@
       frame[kind] += ms
       if (kind === 'forced') frame.forcedCalls++
       frame.api[label] = (frame.api[label] ?? 0) + ms
+      frame.apiCalls[label] = (frame.apiCalls[label] ?? 0) + 1
       inside = false
     }
   }
@@ -197,7 +202,7 @@
       frames: moved.frames.map(pick), dispatch: moved.dispatch, drop: summary(drop.frames),
     }
   }
-  const pick = f => ({ cbs: f.end - f.start > 12 ? f.cbs : undefined, ts: f.ts, busy: f.end - f.start, js: (f.jsEnd || f.start) - f.start, script: f.script, forced: f.forced, forcedCalls: f.forcedCalls, mutate: f.mutate, other: f.other, api: f.api })
+  const pick = f => ({ cbs: f.end - f.start > 12 ? f.cbs : undefined, ts: f.ts, busy: f.end - f.start, js: (f.jsEnd || f.start) - f.start, script: f.script, forced: f.forced, forcedCalls: f.forcedCalls, mutate: f.mutate, other: f.other, api: f.api, apiCalls: f.apiCalls })
   const summary = (frames) => {
     const busy = frames.map(f => f.end - f.start).sort((a, b) => a - b)
     return { n: frames.length, median: busy[Math.floor(busy.length / 2)] ?? 0, max: busy.at(-1) ?? 0 }
@@ -267,8 +272,11 @@
     }
     if (!config?.scenarios?.length) return
     if (!(await ready())) return post('/__perf/report', { label: config.label, error: 'board did not render', url: location.href, html: document.body.innerText.slice(0, 400) })
+    // `--drop-rules` (#1160): delete the style rules whose selector matches, before the settle wait and the drags
+    const dropped = config.dropRules ? window.__perfDropRules(document, config.dropRules) : undefined
     await sleep(config.settleMs ?? 4000)
     const env = {
+      ...(dropped ? { droppedRules: dropped } : {}),
       ua: navigator.userAgent, dpr: devicePixelRatio, viewport: [innerWidth, innerHeight], nodes: document.querySelectorAll('*').length,
       cards: document.querySelectorAll('.task-wrapper').length, visibility: document.visibilityState, hasFocus: document.hasFocus(),
       entryTypes: typeof PerformanceObserver !== 'undefined' ? PerformanceObserver.supportedEntryTypes : [],

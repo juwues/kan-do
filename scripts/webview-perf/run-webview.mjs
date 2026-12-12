@@ -6,6 +6,7 @@
  *
  *   node scripts/webview-perf/run-webview.mjs --sizes 70,300 [--port 3192] [--display builtin|external]
  *        [--webkit no-occlusion,fps-capped] [--quick] [--plan full|raf] [--out <file.json>]
+ *        [--drop-rules <regex>]   # deletes the style rules whose selector matches before the drags (labels the run `-drop`, #1160)
  *
  * The window must render to be measured, and an invisible window does not: it is put on screen *behind every other
  * window* (`alwaysOnBottom`, the doc's "Capturing the window" variant), never focused, and `KANDO_PERF_WEBKIT=no-occlusion`
@@ -21,7 +22,7 @@ import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { boardStores, envelope } from './board.mjs'
-import { dragSummary, plan, rafSummary, restSummary } from './plan.mjs'
+import { dragSummary, plan, rafSummary, restSummary, warnNoRulesDropped } from './plan.mjs'
 import { startServer } from './server.mjs'
 const lowPowerMode = () => {
   try {
@@ -37,7 +38,7 @@ const { values: args } = parseArgs({
     display: { type: 'string', default: 'builtin' }, webkit: { type: 'string', default: 'no-occlusion' },
     quick: { type: 'boolean', default: false }, only: { type: 'string' }, plan: { type: 'string', default: 'full' }, out: { type: 'string' },
     root: { type: 'string', default: '.output/public' }, timeout: { type: 'string', default: '600' },
-    jetzt: { type: 'boolean', default: true }, 'no-jetzt': { type: 'boolean', default: false },
+    jetzt: { type: 'boolean', default: true }, 'no-jetzt': { type: 'boolean', default: false }, 'drop-rules': { type: 'string' },
   },
 })
 const PORT = Number(args.port)
@@ -78,7 +79,7 @@ const server = await startServer({
 const before = fingerprint()
 const results = {}
 for (const size of args.sizes.split(',').map(Number)) {
-  const label = `webkit-${size}-${args.display}-${args.webkit || 'default'}${args['no-jetzt'] ? '-nojetzt' : ''}`
+  const label = `webkit-${size}-${args.display}-${args.webkit || 'default'}${args['no-jetzt'] ? '-nojetzt' : ''}${args['drop-rules'] ? '-drop' : ''}`
   const sandbox = realpathSync(mkdtempSync(join(tmpdir(), 'kando-perf-')))
   const folder = join(sandbox, 'Library/Application Support', IDENTIFIER)
   if (!folder.startsWith(realpathSync(tmpdir()))) throw new Error(`refusing ${folder}`)
@@ -91,8 +92,8 @@ for (const size of args.sizes.split(',').map(Number)) {
   writeFileSync(join(sandbox, 'window.json'), JSON.stringify({ app: { windows } }))
 
   state.config = args.plan === 'raf'
-    ? { label, settleMs: 3000, scenarios: [{ name: 'raf', id: 'raf', seconds: 5 }, { name: 'rest', id: 'rest', seconds: 10, pauseMs: 0 }] }
-    : plan({ label, quick: args.quick, only: args.only })
+    ? { label, settleMs: 3000, scenarios: [{ name: 'raf', id: 'raf', seconds: 5 }, { name: 'rest', id: 'rest', seconds: 10, pauseMs: 0 }], ...(args['drop-rules'] ? { dropRules: args['drop-rules'] } : {}) }
+    : plan({ label, quick: args.quick, only: args.only, dropRules: args['drop-rules'] })
   if (args['no-jetzt']) state.config.scenarios = state.config.scenarios.filter(s => s.name !== 'drag')
   const frontBefore = frontApp()
   const lowPowerBefore = lowPowerMode()
@@ -150,6 +151,7 @@ for (const size of args.sizes.split(',').map(Number)) {
   if (outcome === 'timeout') results[label].tail = output.slice(-3000)
   console.log(`\n${label}`)
   console.log(JSON.stringify(results[label], null, 1))
+  warnNoRulesDropped(results[label].env, args['drop-rules'])
 }
 server.close()
 const after = fingerprint()
