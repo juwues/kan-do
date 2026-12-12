@@ -133,6 +133,68 @@ describe('useBoardGlide.around', () => {
     expect(recorded.find(r => r.target === stack)!.keyframes.transform).toEqual(['translate(0px, -40px)', 'none'])
   })
 
+  it('glides a card that stays in its list only by its move within the list: the list\'s own move is animated by its cause (#1209)', async () => {
+    // The filter pill arrives above the columns: every list moves down 46 px, and the pill grows from nothing over the glide
+    const { list, a, b } = column()
+    await useBoardGlide().around(() => {
+      place(list, 146, 300)
+      place(a, 146)
+      place(b, 146 + 60)
+    })
+    // a only moved with its list: nothing to glide (counted twice it was drawn 46 px above its place in the first frame)
+    expect(recorded.find(r => r.target === a)).toBeUndefined()
+    // b also moved up 52 px within the list (from 112 to 60 below the list's top)
+    expect(recorded.find(r => r.target === b)!.keyframes.transform).toEqual(['translate(0px, 52px)', 'none'])
+  })
+
+  it('glides a card that changed lists from its old place on the page (#1209)', async () => {
+    const { list, a } = column()
+    const other = node({ class: 'task-list' })
+    place(other, 100, 300, 400)
+    let moved!: HTMLElement
+    await useBoardGlide().around(() => {
+      a.remove()
+      moved = node({ class: 'task-wrapper', 'data-task-id': 'a' }, other)
+      place(other, 146, 300, 400)
+      place(list, 146, 300)
+      place(moved, 146, 100, 400)
+    })
+    expect(recorded.find(r => r.target === moved)!.keyframes.transform).toEqual(['translate(-400px, -46px)', 'none'])
+  })
+
+  it('also leaves the list\'s move out for a card rebuilt in the same list and found by its task id (a card turning into a stack, #1209)', async () => {
+    const { list, a } = column()
+    let stack!: HTMLElement
+    await useBoardGlide().around(() => {
+      a.remove()
+      stack = node({ class: 'task-stack', 'data-task-id': 'a' }, list)
+      place(list, 146, 300)
+      place(stack, 146 + 40)
+    })
+    expect(recorded.find(r => r.target === stack)!.keyframes.transform).toEqual(['translate(0px, -40px)', 'none'])
+  })
+
+  it('glides an item of a side grid on "Alle" by its whole move: nothing glides a grid\'s own move (#1209)', async () => {
+    const grid = node({ class: 'not-planned__grid' })
+    const item = node({ class: 'not-planned-item', 'data-task-id': 'p' }, grid)
+    place(grid, 300, 200)
+    place(item, 300)
+    await useBoardGlide().around(() => {
+      place(grid, 260, 200)
+      place(item, 260)
+    })
+    expect(recorded.find(r => r.target === item)!.keyframes.transform).toEqual(['translate(0px, 40px)', 'none'])
+  })
+
+  it('keeps the whole sideways move of a card whose list moved sideways: only a list\'s vertical move has an animated cause (#1209)', async () => {
+    const { list, a } = column()
+    await useBoardGlide().around(() => {
+      place(list, 100, 300, 50)
+      place(a, 100, 100, 50)
+    })
+    expect(recorded.find(r => r.target === a)!.keyframes.transform).toEqual(['translate(-50px, 0px)', 'none'])
+  })
+
   it('leaves out cards that are off screen before and after (only what is on screen animates)', async () => {
     const { b } = column()
     place(b, 5000)
