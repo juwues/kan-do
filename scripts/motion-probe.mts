@@ -11,7 +11,7 @@
  * chromium. The sampler (requestAnimationFrame, real time, not seeked: the glide of #1131 skewed inside its own
  * animate loop) starts before the flow's trigger and stops once no script animation runs. Output: `<out>/<flow>-<width>.json`
  * (per frame `t` in ms since the sampler started, per probed element its `[x, y, width, height]`, y in page coordinates)
- * and a table on stdout of the frames in which any box changed: `id:height@y` per element. Exit 0 on a finished run, 1 on
+ * and a table on stdout of the frames in which any box changed: `height@y` per element, plus ` x<n> w<n>` once its x or width differs from its first frame. Exit 0 on a finished run, 1 on
  * a usage error (no `--out`, unknown flow, unreachable base, a selector set that matched nothing at all).
  *
  * Flows: `card-to-done` (the #1131 case: the first Offen card moves to Erledigt through its context menu ("Als erledigt markieren"), i.e.
@@ -102,13 +102,14 @@ if (!built) {
 }
 const selectors = values.selectors!.split(',').map(s => s.trim()).filter(Boolean)
 const width = Number(values.width)
-if (!Number.isFinite(width) || !Number.isFinite(Number(values.height))) fail('--width and --height must be numbers')
+const height = Number(values.height)
+if (![width, height].every(n => Number.isInteger(n) && n > 0)) fail('--width and --height must be positive whole numbers')
 const flowName = built ? values.flow! : resolve(values.flow!).split('/').pop()!.replace(/\.[^.]+$/, '')
 mkdirSync(values.out!, { recursive: true })
 
 const browser = await chromium.launch()
 try {
-  const context = await browser.newContext({ viewport: { width, height: Number(values.height) }, locale: 'de-DE' })
+  const context = await browser.newContext({ viewport: { width, height }, locale: 'de-DE' })
   await context.addInitScript(() => { localStorage.setItem('kando-locale', 'de') })
   const page = await context.newPage()
   try {
@@ -146,7 +147,7 @@ try {
   const cell = (box: Box | undefined, id: string) => {
     if (!box) return '-'
     const f = first[id]!
-    return `${box[3].toFixed(0)}@${box[1].toFixed(0)}${box[0] !== f[0] || box[2] !== f[2] ? ` x${box[0].toFixed(0)} w${box[2].toFixed(0)}` : ''}`
+    return `${box[3].toFixed(0)}@${box[1].toFixed(0)}${Math.round(box[0]) !== Math.round(f[0]) || Math.round(box[2]) !== Math.round(f[2]) ? ` x${box[0].toFixed(0)} w${box[2].toFixed(0)}` : ''}`
   }
   const same = (a: Frame | undefined, b: Frame) => !!a && ids.every(id => cell(a.boxes[id], id) === cell(b.boxes[id], id))
   console.log(`${frames.length} frames over ${frames.at(-1)!.t.toFixed(0)} ms, ${ids.length} boxes; cells read height@y (+ x and w when they moved), "-" = not on the page`)
