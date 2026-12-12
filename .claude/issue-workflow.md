@@ -52,7 +52,7 @@ Nuxt UI MCP (`get-component-metadata`, `search-components`) or `.nuxt/ui/<compon
 
 ## Screenshots
 
-- tool: `playwright-cli` skill (no Chrome installed: a script with the repo's `playwright` chromium, CLAUDE.md "Testing"); seed first (`/tasks?seed=local`), then open the task sheet from the board or `goto /tasks/seed-open-1`; a detail URL without the seed step loses the seed
+- tool: `playwright-cli` skill (no Chrome installed: a script with the repo's `playwright` chromium, CLAUDE.md "Testing"); seed first (`/tasks?seed=local`), then open the task sheet from the board or `goto /tasks/seed-open-1` (opens on Notiz; `/tasks/seed-open-2?seed=local` opens on Teilaufgaben in one goto); a detail URL without the seed step loses the seed
 - widths: 1280 and 390; light only
 - entry URL: `http://localhost:<port>/tasks?seed=local` (`?seed=dayclose` for the end-of-day dialog, `?seed=notion` with `npm run dev:e2e`; a seed switches the Jetzt focus overlay off, `&focus=1` shows it)
 - phone browser chrome, desktop-only pages, seeking animations, motion filmstrips, completion effects at 390px, WebKit, embedding shots: the partial
