@@ -10,6 +10,7 @@
 - Displays available Notion databases for selection
 - Manages the selected database state
 - Communicates selection changes to parent component
+- While the databases load, the loading line keeps the select's height (`--field-h`), so the step does not grow in one frame when the select replaces it (#1216)
 - Under the selection it says that Kan-do expects an existing task database and shows the minimum schema as two badge lines (Nötig, Optional) plus the hint that Notion's field names may differ (#441); shown in the setup page and in the dialog alike, it does not depend on the load state
 -->
 <template>
@@ -30,7 +31,7 @@
       </div>
       
       <!-- Show loading state -->
-      <LoadingLine v-else-if="loading">{{ t('notion.database.loading') }}</LoadingLine>
+      <LoadingLine v-else-if="loading" class="min-h-(--field-h)">{{ t('notion.database.loading') }}</LoadingLine>
       
       <!-- Show error state -->
       <UAlert v-else-if="error" color="error" variant="subtle" icon="i-ph-warning-circle" :title="error" :description="t('notion.database.errorHint')" />
