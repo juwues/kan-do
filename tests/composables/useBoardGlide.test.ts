@@ -162,6 +162,30 @@ describe('useBoardGlide.around', () => {
     expect(recorded.find(r => r.target === moved)!.keyframes.transform).toEqual(['translate(-400px, -46px)', 'none'])
   })
 
+  it('also leaves the list\'s move out for a card rebuilt in the same list and found by its task id (a card turning into a stack, #1209)', async () => {
+    const { list, a } = column()
+    let stack!: HTMLElement
+    await useBoardGlide().around(() => {
+      a.remove()
+      stack = node({ class: 'task-stack', 'data-task-id': 'a' }, list)
+      place(list, 146, 300)
+      place(stack, 146 + 40)
+    })
+    expect(recorded.find(r => r.target === stack)!.keyframes.transform).toEqual(['translate(0px, -40px)', 'none'])
+  })
+
+  it('glides an item of a side grid on "Alle" by its whole move: nothing glides a grid\'s own move (#1209)', async () => {
+    const grid = node({ class: 'not-planned__grid' })
+    const item = node({ class: 'not-planned-item', 'data-task-id': 'p' }, grid)
+    place(grid, 300, 200)
+    place(item, 300)
+    await useBoardGlide().around(() => {
+      place(grid, 260, 200)
+      place(item, 260)
+    })
+    expect(recorded.find(r => r.target === item)!.keyframes.transform).toEqual(['translate(0px, 40px)', 'none'])
+  })
+
   it('keeps the whole sideways move of a card whose list moved sideways: only a list\'s vertical move has an animated cause (#1209)', async () => {
     const { list, a } = column()
     await useBoardGlide().around(() => {

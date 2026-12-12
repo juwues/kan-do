@@ -14,7 +14,7 @@ import { MOTION } from '~/lib/motionTokens'
  *   and the page above it take its height over the glide and not in one frame (#671). An item that stays in its list
  *   glides only its vertical move within the list: the list's own vertical move is animated by its cause (the filter bar
  *   growing above the columns, a list above it gliding its height), so counting it again drew the card that far off
- *   its place in the first frame (#1209). A sideways move, and the move of an item that changed lists, glide whole.
+ *   its place in the first frame (#1209). A sideways move, the move of an item that changed lists and an item of a side grid on "Alle" glide whole.
  * - Only what is on screen before or after the change animates (a long column is not a thousand animations).
  * - A change started while a glide runs reads the rects as they are drawn right now, so it continues from the
  *   current place and nothing jumps; a `pointerdown` or a key press (the start of a drag), or `cancelBoardGlide()`
@@ -101,23 +101,26 @@ export function useBoardGlide() {
     // Read first: a running glide is part of the rect, so a repeated change continues from where the card is drawn
     const before = new Map<Element, DOMRect>()
     const byTask = new Map<string, DOMRect>()
+    // The column list each item was in, by element and by task id: an item that stays in its list glides only its move within it (below)
+    const listOf = new Map<Element, Element>()
+    const listOfTask = new Map<string, Element>()
     for (const el of document.querySelectorAll(ITEMS)) {
       const rect = el.getBoundingClientRect()
       before.set(el, rect)
       const id = taskIdOf(el)
       if (id) byTask.set(id, rect)
-    }
-    // Where each item's list stood: an item that stays in its list glides only its move within the list (see below)
-    const parentOf = new Map<Element, Element>()
-    const parentsBefore = new Map<Element, DOMRect>()
-    for (const el of before.keys()) {
-      const parent = el.parentElement
-      if (!parent) continue
-      parentOf.set(el, parent)
-      if (!parentsBefore.has(parent)) parentsBefore.set(parent, parent.getBoundingClientRect())
+      const list = el.parentElement?.matches(LISTS) ? el.parentElement : null
+      if (!list) continue
+      listOf.set(el, list)
+      if (id) listOfTask.set(id, list)
     }
     const heights = new Map<Element, number>()
-    for (const list of document.querySelectorAll(LISTS)) heights.set(list, list.getBoundingClientRect().height)
+    const listTops = new Map<Element, number>()
+    for (const list of document.querySelectorAll(LISTS)) {
+      const rect = list.getBoundingClientRect()
+      heights.set(list, rect.height)
+      listTops.set(list, rect.top)
+    }
     const footersBefore = new Set(document.querySelectorAll(FOOTERS))
     cancelBoardGlide()
 
@@ -131,11 +134,11 @@ export function useBoardGlide() {
       if (footersBefore.has(footer) || !onScreen(footer.getBoundingClientRect())) continue
       animations.push(growIn(footer, options))
     }
-    const parentsNow = new Map<Element, DOMRect>()
-    const parentNow = (parent: Element): DOMRect => {
-      let rect = parentsNow.get(parent)
-      if (!rect) parentsNow.set(parent, rect = parent.getBoundingClientRect())
-      return rect
+    const listTopsNow = new Map<Element, number>()
+    const listTopNow = (list: Element): number => {
+      let top = listTopsNow.get(list)
+      if (top === undefined) listTopsNow.set(list, top = list.getBoundingClientRect().top)
+      return top
     }
     for (const el of document.querySelectorAll<HTMLElement>(ITEMS)) {
       const now = el.getBoundingClientRect()
@@ -144,13 +147,16 @@ export function useBoardGlide() {
         if (onScreen(now)) animations.push(el.animate({ opacity: [0, 1] }, options))
         continue
       }
-      // An item still in the list it was in moves with that list, and the list's vertical move is animated by what causes
-      // it (the filter bar growing above the columns, a list above it gliding its height): the transform carries only the
-      // vertical move within the list. Counted twice, a card was drawn the bar's height above its place in the first frame
-      // (#1209). Nothing animates a list's sideways move, so a sideways move glides whole, as before.
-      const parent = el.parentElement && parentOf.get(el) === el.parentElement ? el.parentElement : null
-      const parentWas = parent ? parentsBefore.get(parent) : undefined
-      const shiftY = parent && parentWas ? parentNow(parent).top - parentWas.top : 0
+      // An item still in the column list it was in (the same element, or one rebuilt there with the same task) moves with
+      // that list, and only two things move a column list vertically, both animated: the filter bar growing above the
+      // columns and a list above it gliding its height (the column's header and control row keep their height). So the
+      // transform carries only the vertical move within the list; counted twice, a card was drawn the bar's height above
+      // its place in the first frame (#1209). A sideways move and a side grid's items on "Alle" (nothing glides a grid's
+      // own move) glide whole, as before.
+      const id = before.has(el) ? null : taskIdOf(el)
+      const wasIn = before.has(el) ? listOf.get(el) : id ? listOfTask.get(id) : undefined
+      const topWas = wasIn && wasIn === el.parentElement ? listTops.get(wasIn) : undefined
+      const shiftY = wasIn && topWas !== undefined ? listTopNow(wasIn) - topWas : 0
       const dx = was.left - now.left
       const dy = was.top - now.top + shiftY
       if ((!dx && !dy) || (!onScreen(was) && !onScreen(now))) continue
