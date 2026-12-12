@@ -1,5 +1,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test'
 import { moreButton, openSettings, sourceAction } from './helpers/appNav'
+import { NOTION_STUB_API_KEY } from './helpers/constants'
+import { seedLocalBoard } from './helpers/seed'
 import stubSchema from '../fixtures/notion/database-schema.json' with { type: 'json' }
 
 // Minimal E2E: Stepper presence and steps per mode (settings vs setup)
@@ -411,6 +413,32 @@ test.describe('Notion Setup Stepper', () => {
       await page.getByTestId('setup-back').click() // from the intro leaves the flow
       await expect(flow).toHaveCount(0)
       await expect(page.getByTestId('local-setup-flow')).toBeVisible()
+    })
+  })
+  test.describe('Database step (#1216)', () => {
+    test('the step keeps its layout when the select replaces the loading line', async ({ context, page, baseURL }) => {
+      await seedLocalBoard(context)
+      await page.goto(baseURL! + '/settings?tab=sources')
+      await page.getByTestId('source-connect-notion').click()
+      const flow = page.getByTestId('notion-setup-flow')
+      const proceed = page.getByTestId('wizard-proceed')
+      await expect(flow).toBeVisible()
+      await proceed.click() // the intro
+      // A slow stub (1.2 s per call) holds the loading line on screen long enough to measure it
+      await flow.getByPlaceholder('Integrationstoken eingeben').fill(`${NOTION_STUB_API_KEY}:latency=1200:${crypto.randomUUID()}`)
+      await proceed.click()
+      const loading = flow.getByRole('status').filter({ hasText: 'Datenbanken' })
+      await expect(loading).toBeVisible()
+      const note = flow.getByTestId('notion-schema-note')
+      // Settled: the pane's slide ends after 300 ms, the load after 1.2 s
+      await page.waitForTimeout(450)
+      const [field, whileLoading] = [await loading.boundingBox(), await note.boundingBox()]
+      await expect(flow.getByRole('combobox')).toBeVisible()
+      await page.waitForTimeout(450)
+      const afterLoading = (await note.boundingBox())!
+      // The line holds the select's height, so what sits under it does not move in one frame when the select arrives
+      expect(field!.height, 'the loading line is as tall as the select').toBeGreaterThanOrEqual((await flow.getByRole('combobox').boundingBox())!.height - 0.5)
+      expect(afterLoading.y, 'the schema note stays where it was').toBeCloseTo(whileLoading!.y, 0)
     })
   })
 })
