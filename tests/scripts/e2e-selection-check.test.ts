@@ -22,8 +22,8 @@ function check(files: string[], body: string, base?: string): string | null {
   }
 }
 
-const gateSpecs = (files: string[]): string[] =>
-  JSON.parse(execFileSync('node', ['--disable-warning=ExperimentalWarning', 'scripts/e2e-gate.mjs'], { cwd: root, input: JSON.stringify({ files: files.map(path => ({ path })), body: '', baseRefName: 'main', headRefOid: '' }) }).toString()).specs as string[]
+const gateSpecs = (files: string[], base = 'main'): string[] =>
+  JSON.parse(execFileSync('node', ['--disable-warning=ExperimentalWarning', 'scripts/e2e-gate.mjs'], { cwd: root, input: JSON.stringify({ files: files.map(path => ({ path })), body: '', baseRefName: base, headRefOid: '' }) }).toString()).specs as string[]
 
 describe('wf_e2e_selection_check (#699)', () => {
   const files = ['components/task/TaskMorphShell.vue', 'utils/sheetPlacement.ts']
@@ -44,11 +44,13 @@ describe('wf_e2e_selection_check (#699)', () => {
     expect(check(['docs/a.md'], 'E2E-specs: smoke\n')).toBeNull()
   })
 
-  // #955: a sprint PR into next needs the sprint tier's specs only; the same diff into main still needs its whole list
-  it('asks a PR into next for the sprint tier, and the same diff into main for the targeted list', () => {
-    expect(check(files, 'E2E-specs: smoke\n', 'next')).toBeNull()
+  // #955, #1159: a sprint PR into next needs the specs of its mapped files like one into main, minus what the sprint defers (design scan, screenshots, doc-block specs)
+  it('asks a PR into next for the targeted list without the deferred specs, and the same diff into main for the whole list', () => {
+    const intoNext = gateSpecs(files, 'next')
+    expect(check(files, `E2E-specs: ${intoNext.join(' ')}\n`, 'next')).toBeNull()
+    expect(check(files, 'E2E-specs: smoke\n', 'next')).toContain('scrollbar-shift')
     expect(check(files, 'E2E-specs: none\n', 'next')).toContain('smoke')
-    expect(check(files, 'E2E-specs: smoke\n', 'main')).toContain('scrollbar-shift')
+    expect(check(files, `E2E-specs: ${intoNext.join(' ')}\n`, 'main')).toContain('design-detect')
   })
 })
 

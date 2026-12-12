@@ -25,13 +25,13 @@ either way. The worktree comes with `node_modules` installed from `main`: after 
 | Stop hook | `lint:ci`, `typecheck`, `design:detect`, `vitest run --changed origin/next`, `vitest run tests/config tests/scripts/e2e-gate.test.ts` (the second guards the gate map: a new source file without a rule in `e2e-gate.json` went red in CI, #1024; #973: `--changed` misses the ratchet and config tests, PR #964 went red in CI), the rendered Impeccable scan on the branch's own change (`scripts/design-scan.mjs` against `origin/next`) | the full set |
 | pre-push hook | the same without the rendered scan | `npm run verify` |
 | design gate | a UI change: the profile's "Design quality" gate (`/impeccable critique`) on the sprint build's own change, findings under `## Design review` in the PR body (`wf_pr_body_check` asks for it, #973: #968 surfaced only in hardening) | unchanged |
-| pre-merge E2E gate | tier `sprint`: `smoke` + touched specs + the `E2E-specs:` line (`sprint` in `.claude/hooks/e2e-gate.json`); docs-only skip and `E2E_GATE=full` as always | unchanged |
+| pre-merge E2E gate | tier `sprint` (#1159): the targeted selection against `next` (smoke set + the `map` specs of every touched file + label/testid matches + touched specs + the `E2E-specs:` line), without the `design` and `visual` specs a map rule names (`design-detect`, `state-structure`, `visual-regression`: deferred or run in the build; `ui-catalog` and the other `/ui` specs stay) and the doc-block specs; a style-only PR only its touched and named specs; docs-only skip and `E2E_GATE=full` as always | unchanged |
 | PR body (`wf_pr_body_check`) | a line-leading `Sprint: next`: `E2E-specs:` against `origin/next`, `Pattern:` lines and `## Design review` (UI) required | unchanged |
 | GitHub CI | the PR's `quality` job (`gh pr checks` before the sprint merge) | unchanged |
 
 Tests a sprint build writes: logic with a branch, and the profile's "Risk areas"; the rest of the cases go under the PR's
 `## Deferred to hardening`.
-The sprint tier runs only `smoke` and the touched specs, so a red spec reaches `next` unseen and is found at hardening or in a later merge (24 min in one run, #1130/#1146). Close two gaps in the build: a UI PR names `phone-hit-areas` in its `E2E-specs:` line (the 390px floor is not in `smoke`), and a control that changes kind or is removed gets an `rg` of its old role and label over `tests/e2e` (name or update every spec that pins it).
+The sprint tier selects what a PR into `main` selects (minus the deferred specs), so a spec that went red on `next` unseen (24 min in one run, #1130/#1146) is now a gap in the `map`, not a tier choice: add the rule. What the map cannot know stays the build's job: a control that changes kind or is removed gets an `rg` of its old role and label over `tests/e2e` (name or update every spec that pins it). A style-only sprint PR still skips the geometry specs; hardening runs them. The "light" checks are the other rows: the E2E gate runs 30 to 100 specs for a broad UI PR (about 4 minutes).
 
 ## Deferred to hardening
 
