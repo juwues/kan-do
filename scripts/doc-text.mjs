@@ -104,8 +104,8 @@ export function linkRuns(text, names, self = '') {
 }
 
 /**
- * The component names a doc text links (`linkRuns` over every paragraph and bullet): what Avoid "names" for the Related
- * list on `/ui` and for the test that keeps a kit entry's `alternatives` in step with its Avoid (#1193).
+ * The component names a doc text links (`linkRuns` over every paragraph and bullet): what Avoid "names", for the test that
+ * keeps an entry's `alternatives` in step with its Avoid (#1193, #1204).
  * @param {string | undefined | null} text
  * @param {ReadonlySet<string>} names
  * @param {string} [self]

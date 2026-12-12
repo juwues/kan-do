@@ -110,15 +110,13 @@ test.describe('/ui component page: UButton', () => {
     // the library links its docs page (#1196)
     await expect(details.getByRole('link', { name: /^Nuxt UI docs of UButton/ })).toHaveAttribute('href', 'https://ui.nuxt.com/docs/components/button')
     await expect(details).not.toContainText('·')
-    // Avoid names its neighbours as links in its sentences (#1193): the alternatives it names need no list of their own
-    await expect(button(page).getByRole('heading', { level: 4, name: 'Related' })).toHaveCount(0)
+    // Avoid names its neighbours as links in its sentences (#1193)
     await button(page).getByRole('list').filter({ hasText: 'Not for navigation to a page' }).getByRole('link', { name: 'ExternalLink' }).click()
     await expect(page).toHaveURL(/c=ExternalLink/)
     const link = page.locator('#component-ExternalLink')
     await expect(link.getByRole('heading', { level: 2, name: 'ExternalLink' })).toBeFocused()
     await expect(link).toContainText('Link to an external page')
     await expect(link).toContainText('Only for pages outside the app')
-    await expect(link.getByRole('heading', { name: 'Related' })).toHaveCount(0) // ExternalLink names none
     await expect(page.getByRole('navigation', { name: 'Neighbours' }).getByRole('link')).not.toHaveCount(0)
   })
 })
@@ -135,17 +133,6 @@ test.describe('/ui component page: Usage opens with the mount line, Avoid links 
     await expect(usage.getByRole('list').first().getByRole('listitem').first().locator('code')).toContainText('<TaskCard')
     await usage.getByRole('link', { name: 'TaskDraftCard' }).click()
     await expect(page).toHaveURL(/c=TaskDraftCard/)
-  })
-
-  test('Related has no entry once Avoid names every alternative: no heading, no jump (#1204)', async ({ page }) => {
-    // every entry's alternatives are named in its Avoid (tests/scripts/ui-doc-content.test.ts), so nothing is left for Related
-    for (const name of ['BoardColumn', 'TaskStack', 'UButton']) {
-      await openCatalog(page, `c=${name}`, { width: 1280, height: 900 })
-      const card = page.locator(`#component-${name}`)
-      await expect(card.getByRole('heading', { name: 'Avoid', exact: true })).toBeVisible()
-      await expect(card.getByRole('heading', { level: 4, name: 'Related' })).toHaveCount(0)
-      await expect(card.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Related' })).toHaveCount(0)
-    }
   })
 })
 
