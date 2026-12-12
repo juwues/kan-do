@@ -4,6 +4,7 @@
 @category layout
 @description The main kanban board: organizes and displays the tasks by status, on the two places "Heute" and "Alle".
 @usage
+- `<Board />`
 - Mounted once in `pages/tasks.vue`; it stays mounted on `/tasks` ("Heute") and `/all` ("Alle")
 @avoid
 - Not for one column or one card (`BoardColumn`, `TaskCard`)

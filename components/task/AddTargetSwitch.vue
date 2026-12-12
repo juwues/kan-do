@@ -4,6 +4,7 @@
 @category input
 @description The quiet "Speichern in" line in the add sheet footer that picks the source a new task is saved to.
 @usage
+- `<AddTargetSwitch />`
 - Registered as the footer `lead` by `pages/tasks/add.vue`
 @avoid
 - Only the add sheet footer, and only with 2+ available sources

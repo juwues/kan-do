@@ -4,6 +4,7 @@
 @category navigation
 @description The view popover of the board: filters by topic and priority, the grouping and stacking choices, and the link between "Heute" and "Alle".
 @usage
+- `<BoardViewPanel />`
 - Rendered inside the `UPopover` of `BoardViewTrigger`
 - Reads `useBoardView`, `useBoardGrouping` and `useBoardViewLink`; no props
 @avoid

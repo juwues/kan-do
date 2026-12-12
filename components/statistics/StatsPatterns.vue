@@ -4,6 +4,7 @@
 @category display
 @description The Q3 detail: the ranked estimate patterns as diverging bars, each with its sample size and a next-timebox line.
 @usage
+- `<StatsPatterns :patterns="review.patterns" :empty-text="text" />`
 - Open Q3 tile
 @avoid
 - Only the Q3 detail on the Statistik page

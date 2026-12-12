@@ -4,6 +4,7 @@
 @category feedback
 @description The compact strip a board column shows in place of cards: a tinted surface with one line of text and one soft action button. The tone ("trash" or "done") sets its look.
 @usage
+- `<BoardColumnNotice tone="done" :action-label="label" @action="acknowledge">`
 - Rendered by `TaskDeletedGap` (`tone="trash"`) and `BoardColumnYesterdayNote` (`tone="done"`)
 - The consumer sets the strip's width and what the action does; the default slot is the line's content, `below` is room under the line, `backdrop` and `overlay` are absolute layers under and over it
 @avoid

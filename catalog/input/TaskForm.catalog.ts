@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'TaskForm',
   source: 'app',
-  alternatives: ['TaskDetailContent', 'TaskPropertyRow'],
+  alternatives: ['TaskDetailContent'],
   host: 'board',
   screen: '/tasks',
   variants: [

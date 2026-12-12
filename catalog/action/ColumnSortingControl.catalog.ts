@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'ColumnSortingControl',
   source: 'app',
-  alternatives: ['UDropdownMenu', 'UButton'],
+  alternatives: [],
   variants: [
     { id: 'open-column', label: 'Offen, manual', props: { open: true, status: 0, sorting: null } },
     { id: 'done-column', label: 'Erledigt, completed last', props: { open: true, status: 3, sorting: { field: 'dateCompleted', direction: 'desc' } } },

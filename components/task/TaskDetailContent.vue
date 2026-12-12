@@ -4,6 +4,7 @@
 @category input
 @description The shared presentational body of the task detail, with inline editing; the board and the statistics open the same sheet.
 @usage
+- `<TaskDetailContent :task-id="taskId" :start-smaller="smaller" />`
 - Used by `TaskSheetDetail`, the body of the detail route in the task sheet (`/tasks/:id` and `/statistics/:id`)
 @avoid
 - Not the add form (TaskForm)

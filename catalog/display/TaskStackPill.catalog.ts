@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'TaskStackPill',
   source: 'app',
-  alternatives: ['UBadge', 'TaskStackHeader'],
+  alternatives: ['TaskStackHeader'],
   variants: [
     { id: 'topic', props: { groupKey: 'Angebote', label: 'Angebote', count: 3, firstTask: { id: 'cat-1', source: 'local', externalId: null, status: 0, title: 'Angebot Müller schreiben', activity: 'Planung', topic: 'Angebote', topicColorCode: null, priority: 1, notes: null, timeBoxSeconds: 3600, timeSpentSeconds: 0, timerId: null } } },
     { id: 'priority', props: { groupKey: '1', label: 'Hohe Priorität', count: 2 } },

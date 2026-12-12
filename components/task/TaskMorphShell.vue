@@ -4,6 +4,7 @@
 @category overlay
 @description The desktop shell of the task sheet: a fixed, card-shaped frame that grows out of the card opened, carries that card face along, and folds back into it on close.
 @usage
+- `<TaskMorphShell :open="open" :title="title" :origin-id="originId" @update:open="open = $event" @after-leave="onAfterLeave">`
 - Rendered by `TaskSheet` on the detail route (`/tasks/:id`, `/statistics/:id`) at 768 px and up, with the task id of the route as `originId`
 - The add route and the phone drawer stay on `ResponsiveOverlay`
 @avoid

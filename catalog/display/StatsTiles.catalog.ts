@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'StatsTiles',
   source: 'app',
-  alternatives: ['StatsTile'],
+  alternatives: [],
   screen: '/statistics',
   variants: [{ id: 'demo', label: 'question tiles of the demo board', fixture: 'statsTiles' }],
   states: [],

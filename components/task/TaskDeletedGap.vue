@@ -4,6 +4,7 @@
 @category feedback
 @description The slot of a just-deleted card that can be undone: its box with a trash icon, "Im Papierkorb" and a "Rückgängig" button, and a line that drains along its bottom edge.
 @usage
+- `<TaskDeletedGap :gap="gap" />`
 - Rendered by `BoardColumn` / `BoardColumnProgressContent` at the slot of the card, from `useTaskDeletion().gaps`
 - Never inside `SortableTaskWrapper`: a gap is no dnd-kit sortable (not draggable, not droppable, no sheet)
 @avoid

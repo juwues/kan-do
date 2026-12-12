@@ -3,7 +3,9 @@
 @kind component
 @category input
 @description Step for selecting a Notion database during setup
-@usage Used in the Notion setup wizard
+@usage
+- `<DatabaseSelectionStep :databases="databases" :selected-database="database" :selected-data-source="dataSource" :loading="loading" :error="error" />`
+- Used in the Notion setup wizard
 @avoid
 - Only a step of the Notion setup wizard, on the setup page and in its dialog
 @responsibility

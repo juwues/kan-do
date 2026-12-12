@@ -7,7 +7,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'WhatsNewDialog',
   source: 'app',
-  alternatives: ['UpdateDialog', 'UModal'],
+  alternatives: ['UpdateDialog'],
   screen: '/settings/updates',
   stage: 'window',
   variants: [

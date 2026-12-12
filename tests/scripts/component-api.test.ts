@@ -91,6 +91,11 @@ describe('componentApi: emits, models, slots', () => {
     expect(componentApi(sfc(`defineEmits(['done', 'cancel'])`)).emits.map(emit => emit.name)).toEqual(['done', 'cancel'])
   })
 
+  it('reads one call signature that names several events', () => {
+    const union = componentApi(sfc(`const emit = defineEmits<{ (e: 'back' | 'next'): void }>()`))
+    expect(union.emits.map(emit => emit.name)).toEqual(['back', 'next'])
+  })
+
   it('reads defineModel: the default model and named ones, with their types', () => {
     const api = componentApi(sfc(`
 const open = defineModel<boolean>('open', { default: false })

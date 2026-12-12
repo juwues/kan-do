@@ -9,7 +9,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'DataExportImport',
   source: 'app',
-  alternatives: ['UButton'],
+  alternatives: [],
   screen: '/settings/data',
   host: 'board',
   inertActions: true,

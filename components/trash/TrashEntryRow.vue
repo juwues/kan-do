@@ -3,7 +3,9 @@
 @kind component
 @category display
 @description One deleted task in the trash: the board's own card, read-only, with when it was deleted, where it was, and the restore and remove actions.
-@usage Rendered by `pages/trash.vue` for every entry (restore and remove-forever)
+@usage
+- `<TrashEntryRow :entry="entry" forever @restore="restore" @remove="remove" />`
+- Rendered by `pages/trash.vue` for every entry (restore and remove-forever)
 @avoid Only a deleted task on the trash page; live tasks are `TaskCard`.
 @responsibility
 - Shows the standard TaskCard (`readonly`, `preview`: no sheet, no drag, no swipe, no task id on the DOM); a Wartet card is muted as on the board

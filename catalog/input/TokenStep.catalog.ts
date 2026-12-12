@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'TokenStep',
   source: 'app',
-  alternatives: ['UInput', 'UFormField'],
+  alternatives: [],
   screen: '/settings/notion',
   variants: [
     { id: 'empty', props: { modelValue: '' } },

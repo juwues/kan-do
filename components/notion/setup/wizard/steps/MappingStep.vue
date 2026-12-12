@@ -4,6 +4,7 @@
 @category input
 @description Setup wizard step for mapping Notion database properties to kan-do task fields
 @usage
+- `<MappingStep :database-schema="schema" :default-mapping="mapping" :source-ids="sourceIds" @saved="onSaved" />`
 - Used in the Notion setup wizard as its property mapping step
 @avoid Only a step of the Notion setup wizard.
 @responsibility

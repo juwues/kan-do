@@ -4,6 +4,7 @@
 @category overlay
 @description The question a sync raises when a source returns nothing, or far less than the board holds: "Was trifft zu?" with two answers, after the note that nothing has been changed yet. Names the source.
 @usage
+- `<SyncWarningModal :open="open" :source="source" :reason="reason" :current-task-count="current" :fetched-count="fetched" @action="answer" />`
 - Mounted once in `pages/tasks.vue`, opened by `useSyncValidation`
 - `action` carries the answer; closing the dialog counts as "keep the board"
 @avoid

@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'TaskCarryOverTriage',
   source: 'app',
-  alternatives: ['UButton'],
+  alternatives: [],
   host: 'board',
   screen: '/tasks',
   variants: [

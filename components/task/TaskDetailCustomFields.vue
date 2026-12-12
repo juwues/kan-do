@@ -4,6 +4,7 @@
 @category input
 @description The Notion custom properties of a task as label and value rows in the property column of the task detail, with inline editing.
 @usage
+- `<TaskDetailCustomFields :custom-list="customList" @update="updateCustomField" />`
 - Used in `TaskDetailContent` under the standard properties, on the sheet and in the drawer
 @avoid
 - Only the Notion custom properties (core properties use TaskPropertyRow)

@@ -175,8 +175,12 @@ export function componentApi(source) {
           if (member.type === 'TSCallSignatureDeclaration') {
             const [event, ...rest] = paramsOf(member)
             const literal = event?.typeAnnotation?.typeAnnotation
-            const name = literal?.type === 'TSLiteralType' ? String(literal.literal.value) : ''
-            if (name) out.emits.push({ name, payload: rest.map(param => at(param)).join(', '), description: jsDoc(member) })
+            // `(e: 'back' | 'next'): void` names two events with one signature
+            const literals = literal?.type === 'TSUnionType' ? literal.types : [literal]
+            for (const one of literals) {
+              const name = one?.type === 'TSLiteralType' ? String(one.literal.value) : ''
+              if (name) out.emits.push({ name, payload: rest.map(param => at(param)).join(', '), description: jsDoc(member) })
+            }
           } else if (member.type === 'TSPropertySignature') {
             const tuple = member.typeAnnotation?.typeAnnotation
             const payload = tuple?.type === 'TSTupleType' ? tuple.elementTypes.map(el => at(el)).join(', ') : (tuple ? at(tuple) : '')

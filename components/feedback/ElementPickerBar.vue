@@ -4,6 +4,7 @@
 @category overlay
 @description Chrome of the feedback element picker: a hover outline with a name chip around the candidate element, and a hint bar at the bottom centre, only while picking.
 @usage
+- `<ElementPickerBar />`
 - Mounted once in `pages/tasks.vue` next to `FeedbackDialog`; the picking itself lives in `useElementPicker`
 @avoid
 - Only the chrome of the feedback element picker; not a general highlight or tooltip

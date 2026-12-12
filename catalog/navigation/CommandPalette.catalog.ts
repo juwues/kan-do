@@ -9,7 +9,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'CommandPalette',
   source: 'app',
-  alternatives: ['UCommandPalette', 'UKbd'],
+  alternatives: [],
   screen: '/tasks',
   host: 'board',
   stage: 'window',

@@ -4,6 +4,7 @@
 @category navigation
 @description Content of the Mehr popover behind the app bar's ⋯: the board controls and the pages that are not places.
 @usage
+- `<MorePanel :open="open" @close="open = false" @day-close="openDayClose" @commands="openCommands" @feedback="openFeedback" />`
 - Rendered inside the `UPopover` of `AppNav`; reads stores and composables
 - Prop `open` freezes the route-dependent rows while the popover fades out
 @avoid

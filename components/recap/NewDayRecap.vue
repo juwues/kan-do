@@ -4,6 +4,7 @@
 @category overlay
 @description The new-day recap ("Tagesrückblick"), shown on the first start of a day as a stage on the welcome photo: yesterday's open and done tasks, and the choice to start the day fresh or skip to the board.
 @usage
+- `<NewDayRecap />`
 - Mounted once in `pages/tasks.vue` next to `DayCloseStage`; opened by `useNewDayRecap().check()` on mount
 - One shell with the day close: title and sheet centred under the app bar; one 44 rem column, both decks side by side from 768px (one deck with a switcher below)
 - The page never scrolls; only the sheet's scroll area may, on short windows. Under about 30 rem of height the stage's column scrolls instead

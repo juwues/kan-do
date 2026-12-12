@@ -8,7 +8,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'FeedbackAnnotator',
   source: 'app',
-  alternatives: ['UButton'],
+  alternatives: [],
   screen: '/tasks',
   variants: [
     { id: 'marked', label: 'the screenshot with two marks', fixture: 'feedbackAnnotator' },

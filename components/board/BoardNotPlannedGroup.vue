@@ -4,6 +4,7 @@
 @category layout
 @description One group of "Alle Aufgaben": a pair of card columns, optionally shown as a tinted panel with a label row and a quiet "plan all" button.
 @usage
+- `<BoardNotPlannedGroup :title="title" panel @add-all="addAll">`
 - Rendered by `BoardNotPlanned`, with the list of cards (a `TransitionGroup` of `BoardNotPlannedItem`) in the default slot
 - `panel` marks the block of tasks left from the last planned day ("Von gestern"); off for the plain list, which carries the label "Weitere Aufgaben" only while the block shows
 @avoid

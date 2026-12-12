@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'TasksTable',
   source: 'app',
-  alternatives: ['UTable', 'StatsWeekTable'],
+  alternatives: ['StatsWeekTable'],
   variants: [
     { id: 'default', props: { tasks: [{ taskId: 'o1', title: 'Gartenhaus Angebot', completedAt: '2026-11-05T10:00:00.000Z', timeBoxSeconds: 1800, actualTimeSpentSeconds: 3600, estimationAccuracy: 200, topic: 'Angebote', topicColorCode: null, activity: 'Planung', isUnplanned: false }, { taskId: 'o2', title: 'Rechnung Müller prüfen', completedAt: '2026-11-05T10:00:00.000Z', timeBoxSeconds: 1800, actualTimeSpentSeconds: 3600, estimationAccuracy: 200, topic: 'Angebote', topicColorCode: null, activity: 'Planung', isUnplanned: false }] } },
     { id: 'no-date', props: { tasks: [{ taskId: 'o1', title: 'Gartenhaus Angebot', completedAt: '2026-11-05T10:00:00.000Z', timeBoxSeconds: 1800, actualTimeSpentSeconds: 3600, estimationAccuracy: 200, topic: 'Angebote', topicColorCode: null, activity: 'Planung', isUnplanned: false }], showCompletedDate: false } },

@@ -6,7 +6,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'DatePickerField',
   source: 'app',
-  alternatives: ['UCalendar', 'PropertyValueTrigger'],
+  alternatives: [],
   variants: [
     { id: 'set', props: { modelValue: { start: '2030-01-15' }, label: { $t: 'task.field.priority' } } },
     { id: 'range', props: { modelValue: { start: '2030-01-15', end: '2030-01-18' }, label: { $t: 'task.field.priority' } } },

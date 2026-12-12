@@ -4,6 +4,7 @@
 @category display
 @description The Q2 to Q4 tiles of the Statistik page: three question tiles in a row that open one at a time, plus the full-width work-rhythm tile below them, which shares the same open state.
 @usage
+- `<StatsTiles :review="review" :unfinished="unfinished" :rhythm="rhythm" @open-task="openTask" />`
 - Under the verdict in `pages/statistics.vue`
 @avoid
 - Only under the verdict on the Statistik page

@@ -6,7 +6,7 @@
 @usage
 - `<SetupRail :steps="[{ key, label }]" :current="2" :help="text" :label="t('notion.modal.stepsLabel')" />`
 @avoid
-- Not a tab bar, and not interactive
+- Not a tab bar (`UTabs`), and not interactive
 - Only for the progress of a multi-step setup page
 @responsibility
 - Shows done, current and todo steps (state in data-state, aria-current on the current one, a screen-reader "done" on finished ones)

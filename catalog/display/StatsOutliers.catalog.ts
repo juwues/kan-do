@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'StatsOutliers',
   source: 'app',
-  alternatives: ['ListRow'],
+  alternatives: [],
   variants: [
     { id: 'default', props: { outliers: [{ record: { taskId: 'o1', title: 'Gartenhaus Angebot', completedAt: '2026-11-05T10:00:00.000Z', timeBoxSeconds: 1800, actualTimeSpentSeconds: 3600, estimationAccuracy: 200, topic: 'Angebote', topicColorCode: null, activity: 'Planung', isUnplanned: false }, overSeconds: 1800 }, { record: { taskId: 'o2', title: 'Rechnung Müller prüfen', completedAt: '2026-11-05T10:00:00.000Z', timeBoxSeconds: 1800, actualTimeSpentSeconds: 3600, estimationAccuracy: 200, topic: 'Angebote', topicColorCode: null, activity: 'Planung', isUnplanned: false }, overSeconds: 900 }] } },
   ],

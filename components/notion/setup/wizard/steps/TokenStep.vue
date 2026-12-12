@@ -3,7 +3,9 @@
 @kind component
 @category input
 @description Step for entering and validating a Notion API token
-@usage Used in the Notion setup wizard as the initial step
+@usage
+- `<TokenStep v-model="token" :info-message="notice" @next="onNext" />`
+- Used in the Notion setup wizard as the initial step
 @avoid
 - Only the first step of the Notion setup wizard
 - Not for the GitHub token: that uses `GithubTokenRow`

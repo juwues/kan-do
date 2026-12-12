@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'StatsTile',
   source: 'app',
-  alternatives: ['UCollapsible'],
+  alternatives: [],
   variants: [
     { id: 'default', props: { n: 2, question: 'Wie lange dauert eine Aufgabe?', line: 'Meist etwas länger als geplant.', open: false } },
     { id: 'wide', props: { n: 4, question: 'Welche Muster gibt es?', line: 'Große Aufgaben laufen über.', open: false, wide: true } },

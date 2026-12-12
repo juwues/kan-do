@@ -4,10 +4,12 @@
 @category input
 @description The list behind the dots icon of the guided new-card flow's timebox step: every timebox value, the three pills included.
 @usage
+- `<NewCardOptionList :values="values" :current="current" :label="label" :option-label="optionLabel" @pick="pick" />`
 - Inside `NewCardFlow`'s popover (desktop) and drawer (phone); the parent owns open/close, the picks and the focus hand-back
 @avoid
 - Only inside `NewCardFlow`'s popover or drawer, and only for the timebox: topic and activity are a combobox (`UInputMenu`)
 - The task sheet's property pickers use `TaskPropertySelect`
+- Not for a few short answers: those are `ChoiceChip`s
 @responsibility
 - Keys: ↑/↓ (wrapping) walk the options, Home/End jump to the first and last; handled keys stop here so no surrounding handler sees them (kd#15)
 - Options are native buttons in the select menu's item look (the `selectMenu` theme's `item` slot: padding, text size, the muted highlight; `aria-current` marks the current one), at the field height (44 px in the phone drawer), with one shared handler (not UDropdownMenu: the drawer has no menu primitive, kd#15)

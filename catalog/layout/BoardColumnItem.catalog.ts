@@ -8,7 +8,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'BoardColumnItem',
   source: 'app',
-  alternatives: ['SortableTaskWrapper', 'TaskStack', 'TaskCard'],
+  alternatives: ['TaskCard'],
   host: 'board',
   screen: '/tasks',
   variants: [
