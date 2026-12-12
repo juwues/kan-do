@@ -4,9 +4,10 @@
 @category display
 @description A table of task completion records with columns that can be re-ordered; a row opens the task detail.
 @usage
+- `<TasksTable :tasks="records" show-completed-date @row-click="openTask" />`
 - Used on the Statistik page to show the filtered tasks
 @avoid
-- Only filtered task records on the Statistik page (board tasks are TaskCard)
+- Only filtered task records on the Statistik page (board tasks are TaskCard, the Q2 weekly numbers StatsWeekTable)
 @responsibility
 - Display task records in table format
 - Handle row clicks to open task detail modal

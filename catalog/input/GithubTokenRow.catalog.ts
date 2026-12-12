@@ -7,7 +7,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'GithubTokenRow',
   source: 'app',
-  alternatives: ['UFormField', 'UInput'],
+  alternatives: [],
   screen: '/settings/github',
   inertActions: true,
   variants: [

@@ -3,7 +3,9 @@
 @kind compound
 @category layout
 @description One entry of a standard column's task list: a collapsed stack, the header row of an expanded one, or a sortable card.
-@usage Rendered by `BoardColumn`, one per list item
+@usage
+- `<BoardColumnItem :item="item" :task-status="status" :static-mode="false" @open="openTask" />`
+- Rendered by `BoardColumn`, one per list item
 @avoid
 - Not for the "Jetzt" column (`BoardColumnProgressContent`) and not for a card outside a column list
 - For a static card use `TaskCard` directly

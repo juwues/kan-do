@@ -4,6 +4,7 @@
 @category display
 @description The Q3 chart: a ring of the timeboxed tasks of the last 8 weeks that ran longer, as planned, or shorter, with its legend.
 @usage
+- `<StatsEstimateRing :estimate="review.estimate" :size="120" stacked />`
 - Summary of the Q3 tile
 @avoid
 - Not a generic ring (StatsRing)

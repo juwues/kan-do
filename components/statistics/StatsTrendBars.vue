@@ -4,6 +4,7 @@
 @category display
 @description The Q2 chart: eight bars of the in-timebox share per 7-day window, the last window in the strong ink; a window without a value has no bar.
 @usage
+- `<StatsTrendBars :weeks="review.weeks" />`
 - Summary of the Q2 tile (small) and its open panel (larger, with value labels)
 @avoid
 - Only the Q2 trend chart (its numbers are StatsWeekTable)

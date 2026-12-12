@@ -7,7 +7,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'DataBackupList',
   source: 'app',
-  alternatives: ['ListRow'],
+  alternatives: [],
   screen: '/settings/data',
   variants: [{ id: 'list', label: 'ten backups (other device, unreadable, newer app)', fixture: 'dataFolderBackups' }],
   states: [

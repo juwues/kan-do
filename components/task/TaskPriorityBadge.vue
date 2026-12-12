@@ -4,6 +4,7 @@
 @category display
 @description The priority badge of a task card (low, regular, high). The tooltip and the accessible name say the level ("Priorität: Hoch"), so the footer can show the icon alone.
 @usage
+- `<TaskPriorityBadge :priority="task.priority" />`
 - Used within `TaskCard` to display the priority
 @avoid
 - Only the three priority levels on a card

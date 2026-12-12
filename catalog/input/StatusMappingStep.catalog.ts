@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'StatusMappingStep',
   source: 'app',
-  alternatives: ['USelect'],
+  alternatives: [],
   screen: '/settings/notion',
   variants: [
     { id: 'empty', fixture: 'notionSchema', props: { statusPropertyName: 'Status' } },

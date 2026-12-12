@@ -4,6 +4,7 @@
 @category action
 @description The per-column sort menu in the column header: the sort field and direction of one column.
 @usage
+- `<ColumnSortingControl :open="menuOpen" :status="status" :sorting="sorting" @change="setSorting" @open-change="menuOpen = $event" />`
 - Rendered by `BoardColumn`; revealed by CSS while the column (`group/column`) is hovered, has focus or its menu is `open`
 - `suppressed` hides it during a drag: no Vue state changes on hover, so the column never re-renders
 @avoid

@@ -4,6 +4,7 @@
 @category display
 @description The "Kapazität" line in the Offen list, at the point where the day's time runs out: a wavy line with the label, a helper text and an info button that explains the time estimate.
 @usage
+- `<BoardCapacityDivider />`
 - Rendered by `BoardColumnItem` for the `capacity` list item that `BoardColumn` inserts behind the card that fills the day (`useDayCapacity`, `withCapacityItem`)
 - Only in the Offen column of the live board
 @avoid

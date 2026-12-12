@@ -12,7 +12,7 @@ const lead = { $t: 'onboarding.flow.reminders.lists.lead' }
 export default {
   component: 'SetupShell',
   source: 'app',
-  alternatives: ['SetupRail', 'BackButton'],
+  alternatives: [],
   variants: [
     // The first step: no way back inside the shell, so Weiter is alone and fills the row on a phone
     { id: 'step-1', label: 'Step 1', props: { ...shared, current: 0, backLabel: null }, slot: lead },

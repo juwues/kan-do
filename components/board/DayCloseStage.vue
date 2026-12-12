@@ -4,6 +4,7 @@
 @category overlay
 @description The day close as a full-size stage on the recap's photo: the progress, the charts and two buttons. Closing archives the done tasks and moves every unfinished one to "Alle"; the user chooses nothing and nothing is deleted.
 @usage
+- `<DayCloseStage />`
 - Mounted once in `pages/tasks.vue` (lazy, like the recap); opened through `useDayClose().open()` (Mehr panel row, the "Erledigt" CTA, the native menu, the command palette)
 - Shares its shell with `NewDayRecap` (layout in `@responsibility`)
 @avoid

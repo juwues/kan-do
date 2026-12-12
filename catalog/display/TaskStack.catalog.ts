@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'TaskStack',
   source: 'app',
-  alternatives: ['TaskCard', 'TaskStackHeader', 'TaskStackPill'],
+  alternatives: ['TaskStackHeader'],
   host: 'board',
   screen: '/tasks',
   variants: [{ id: 'topic', label: 'three tasks of one topic', fixture: 'topicStack', props: { stackKey: 'Baustelle Müller', label: 'Baustelle Müller', taskStatus: 0, sortableIndex: 0 } }],

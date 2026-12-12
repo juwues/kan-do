@@ -4,10 +4,12 @@
 @category display
 @description A collapsed stack of task cards in a grouped column: a front card, peek layers and a pill with the group and its count.
 @usage
+- `<TaskStack :stack-key="key" :tasks="tasks" :label="label" :task-status="status" :sortable-index="index" @expand="expand" />`
 - Used by `BoardColumn` for a group of 2+ tasks while it is collapsed
 - Expanding is declarative: `BoardColumn` stops rendering the stack and renders the members as ordinary cards behind a `TaskStackHeader`
 @avoid
 - Not for a single task or an expanded group, which renders its members through `BoardColumnItem`
+- Not the header of an expanded group (`TaskStackHeader`)
 @responsibility
 - Shows the group as a front card (the first task) with `min(count - 1, 2)` peek layers behind it
   (`--stack-layers`, step `--stack-collapsed-offset`), and the details as a split capsule (TaskStackPill, #504:

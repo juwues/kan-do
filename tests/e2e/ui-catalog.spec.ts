@@ -137,12 +137,15 @@ test.describe('/ui component page: Usage opens with the mount line, Avoid links 
     await expect(page).toHaveURL(/c=TaskDraftCard/)
   })
 
-  test('Related lists only the alternatives Avoid does not name, and only where there are any', async ({ page }) => {
-    await openCatalog(page, 'c=BoardColumn', { width: 1280, height: 900 })
-    const card = page.locator('#component-BoardColumn')
-    await expect(card.getByRole('heading', { level: 4, name: 'Related' })).toBeVisible()
-    await expect(card.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Related' })).toBeVisible()
-    await expect(card.getByRole('link', { name: 'TaskStack' })).toBeVisible()
+  test('Related has no entry once Avoid names every alternative: no heading, no jump (#1204)', async ({ page }) => {
+    // every entry's alternatives are named in its Avoid (tests/scripts/ui-doc-content.test.ts), so nothing is left for Related
+    for (const name of ['BoardColumn', 'TaskStack', 'UButton']) {
+      await openCatalog(page, `c=${name}`, { width: 1280, height: 900 })
+      const card = page.locator(`#component-${name}`)
+      await expect(card.getByRole('heading', { name: 'Avoid', exact: true })).toBeVisible()
+      await expect(card.getByRole('heading', { level: 4, name: 'Related' })).toHaveCount(0)
+      await expect(card.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Related' })).toHaveCount(0)
+    }
   })
 })
 

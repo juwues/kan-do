@@ -3,8 +3,11 @@
 @kind compound
 @category input
 @description The task sheet's Thema and Aktivität picker: a `TaskPropertySelect` plus a "Bearbeiten" mode in its footer that opens the topic editor for a row.
-@usage Value slot of the Thema and Aktivität rows in `TaskDetailContent`
-@avoid Only the Thema and Aktivität rows of the task sheet; other properties use `TaskPropertySelect`.
+@usage
+- `<TopicPropertyPicker kind="topic" :label="label" :model-value="task.topic" :items="items" editable create-item @update:model-value="setTopic" @clear="clear" @create="create" @edit="edit" />`
+- Value slot of the Thema and Aktivität rows in `TaskDetailContent`
+@avoid
+Only the Thema and Aktivität rows of the task sheet; other properties use `TaskPropertySelect`; editing a topic itself is `TopicEditor`.
 @responsibility
 - The topic's mark sits inside the select, before the value (`value-leading`, #114); picking mode is the plain picker (topic mark per option); options carry no control, so the open picker has no
   button inside a `role="option"` item (axe `nested-interactive`, #430 D6)

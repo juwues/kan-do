@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'TopicEditor',
   source: 'app',
-  alternatives: ['SwatchRadioGroup', 'TopicPropertyPicker'],
+  alternatives: [],
   host: 'board',
   screen: '/settings/topics',
   variants: [

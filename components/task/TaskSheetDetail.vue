@@ -4,6 +4,7 @@
 @category overlay
 @description The body of the detail route in the task sheet: one task with its delete flow.
 @usage
+- `<TaskSheetDetail />`
 - The page of every detail child route: `pages/tasks/[id].vue` (`/tasks/:id`) and `pages/statistics/[id].vue` (`/statistics/:id`)
 - Reads the task id from the route
 @avoid

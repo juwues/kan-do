@@ -9,7 +9,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'NewCardFlow',
   source: 'app',
-  alternatives: ['ChoiceChip', 'TaskDraftCard'],
+  alternatives: [],
   screen: '/tasks',
   host: 'board',
   stage: 'menu',

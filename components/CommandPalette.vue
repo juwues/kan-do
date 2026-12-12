@@ -4,6 +4,7 @@
 @category navigation
 @description The Cmd/Ctrl+K command palette: app-wide commands in grouped lists, plus actions for the card that held keyboard focus when it opened.
 @usage
+- `<CommandPalette />`
 - Mounted once in `app.vue` while the app bar shows (not on `/welcome`)
 - Opened with Cmd/Ctrl+K or the ⋯ panel's "Befehle"; the keyboard opens it at any width
 @avoid

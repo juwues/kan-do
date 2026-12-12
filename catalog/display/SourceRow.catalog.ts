@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'SourceRow',
   source: 'app',
-  alternatives: ['ListRow'],
+  alternatives: [],
   variants: [
     { id: 'default-source', props: { row: { id: 'local', name: 'Lokal', icon: 'i-ph-hard-drives', isDefault: true, statusText: 'Bereit', statusTone: 'muted', canSetDefault: false, canRepair: false, repairNeedsCredentials: false, canConfigure: false } } },
     { id: 'integration', props: { row: { id: 'notion', name: 'Notion', icon: 'i-kdsource-notion', isDefault: false, statusText: 'Verbunden', statusTone: 'muted', canSetDefault: true, canRepair: false, repairNeedsCredentials: false, canConfigure: true } } },

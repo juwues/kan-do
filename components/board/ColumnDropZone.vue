@@ -4,9 +4,10 @@
 @category layout
 @description Invisible drop target in each board column, so a column with no sortable card still accepts a drop and reports which column it is.
 @usage
+- `<ColumnDropZone :task-status="status" :is-empty="tasks.length === 0" />`
 - Rendered once per `BoardColumn`, so an empty column still accepts a drop; `useBoardDndKit.onDragEnd` reads its `data.taskStatus` for cross-column moves
 @avoid
-- Invisible; never a visible drop target and never outside a board column (the sortable cards are the visible targets)
+- Invisible; never a visible drop target and never outside a board column (the sortable cards, `SortableTaskWrapper`, are the visible targets)
 @responsibility
 - Ghost placeholder: an empty column shows it when this zone wins the collision (`collisionPriority` 0, so sortables win on non-empty columns); non-empty columns get their preview from the sortable
 - A column whose only card (or stack) dnd-kit moved into another column counts as empty: it is judged by its list's DOM, not the store, and re-read whenever the list's children change during a drag

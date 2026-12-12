@@ -8,7 +8,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'DataFolderChangeModal',
   source: 'app',
-  alternatives: ['DataRestoreModal', 'UModal'],
+  alternatives: ['DataRestoreModal'],
   screen: '/settings/data',
   stage: 'window',
   variants: [

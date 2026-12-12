@@ -4,7 +4,8 @@
 @category navigation
 @description The one entry to every view option of the board: a round, muted sliders icon in the app bar that opens the view panel, with a dot while the board shows anything but the plain view.
 @usage
-- Rendered by `AppNav` next to the ⋯ pill, on the board route only: `<BoardViewTrigger />`
+- `<BoardViewTrigger />`
+- Rendered by `AppNav` next to the ⋯ pill, on the board route only
 - Owns no state: `useBoardView` does
 @avoid
 - Not the Mehr panel's ⋯ (pages and the day's actions)

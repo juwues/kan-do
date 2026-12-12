@@ -8,7 +8,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'WizardController',
   source: 'app',
-  alternatives: ['MappingStep'],
+  alternatives: [],
   host: 'board',
   screen: '/settings/notion',
   inertActions: true,

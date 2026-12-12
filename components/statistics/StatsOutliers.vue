@@ -4,6 +4,7 @@
 @category display
 @description The Q3 proof: the tasks of the last 4 weeks that overran their timebox most; each opens the task detail.
 @usage
+- `<StatsOutliers :outliers="review.outliers" @open="openTask" />`
 - Open Q3 tile, under the patterns
 @avoid
 - Only the Q3 proof list on the Statistik page

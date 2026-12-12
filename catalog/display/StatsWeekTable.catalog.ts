@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'StatsWeekTable',
   source: 'app',
-  alternatives: ['UTable', 'TasksTable'],
+  alternatives: ['TasksTable'],
   screen: '/statistics',
   variants: [{ id: 'weeks', label: 'eight weeks of the demo board', fixture: 'statsWeeks' }],
   states: [],

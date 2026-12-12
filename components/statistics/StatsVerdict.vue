@@ -4,6 +4,7 @@
 @category display
 @description The always-open opening of the Statistik page, flat on the canvas: one sentence on the last 7 days against their own 4 weeks before, a supporting line and a ring of the in-timebox share.
 @usage
+- `<StatsVerdict :review="review" />`
 - Top of `pages/statistics.vue`
 @avoid
 - Not the other questions (StatsTile)

@@ -7,6 +7,7 @@
 - `<DataFolderChangeModal v-model:open="open" :choice="choice" />`, after the native folder picker returned a folder
 @avoid
 - Only for switching the desktop data folder
+- Putting a backup over the data file is `DataRestoreModal`
 @responsibility
 - Shows the target path and what is in it; Cancel or Escape changes nothing
 - Calls `useDataFolder().applyFolder`; Rust flushes pending writes before the switch

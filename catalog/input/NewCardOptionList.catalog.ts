@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'NewCardOptionList',
   source: 'app',
-  alternatives: ['ChoiceChip', 'UInput'],
+  alternatives: ['ChoiceChip'],
   screen: '/tasks',
   variants: [
     { id: 'timebox', label: 'Timebox', fixture: 'minutesOptionLabel', props: { values: ['5', '10', '15', '30', '45', '60', '90', '120'], current: '30', label: 'Timebox' } },

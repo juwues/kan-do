@@ -4,6 +4,7 @@
 @category display
 @description The representative card for the task being added in the sheet: empty and white at first, it fills live as the form is filled in.
 @usage
+- `<TaskDraftCard />`
 - Rendered by `AddTaskSlot` in the same box as the add button while `useTaskDraft` has a draft for that column ("Offen", or "Jetzt" for add-and-start)
 @avoid
 - Not a saved task (`TaskCard`); shown only while a task draft exists in the add slot

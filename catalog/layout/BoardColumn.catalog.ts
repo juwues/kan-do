@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../types'
 export default {
   component: 'BoardColumn',
   source: 'app',
-  alternatives: ['BoardColumnProgressContent', 'ColumnDropZone', 'TaskStack'],
+  alternatives: ['BoardColumnProgressContent', 'ColumnDropZone'],
   host: 'board',
   variants: [
     { id: 'open', label: 'Offen, grouped by topic', demoTasks: 'open', props: { taskStatus: 0, isDragging: false, staticMode: true, groupingEnabled: true, groupingKey: 'topic' } },

@@ -4,7 +4,7 @@
 @category input
 @description The answer per Apple Reminders list: one row per list with its colour, name and detail line (a count or "Wird nicht gelesen"), and a switch that reads the list or not; a read list is always a Thema. Used by the setup step and the Erinnerungen settings.
 @usage
-- `<RemindersListChoices :lists="lists" :roles="roles" :confirming="ask" @pick="(id, role) => …" @confirm="…" @cancel="…" />`
+- `<RemindersListChoices :lists="lists" :roles="roles" :confirming="ask" @pick="pickRole" @confirm="confirm" @cancel="cancel" />`
 - `roles` maps every list id to its role (`topic` = switch on, `off`)
 - `confirming` (settings only) is the list that waits for the answer to "nicht mehr lesen?"
 @avoid
