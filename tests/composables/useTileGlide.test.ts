@@ -168,6 +168,33 @@ describe('useTileGlide.around', () => {
     expect(done).toHaveBeenCalledTimes(1)
   })
 
+  it('pins the question of the tile that changes width at its final wrap and glides its box\'s height; a tile that only moves keeps its question as is (#1226)', async () => {
+    const t = tiles()
+    const headingOf = (tile: Element) => {
+      const heading = node({ 'data-stats-heading': '' }, tile)
+      return { heading, question: node({}, heading) }
+    }
+    const a = headingOf(t.a.tile)
+    const b = headingOf(t.b.tile)
+    place(a.heading, 0, 0, 250, 76) // closed: three lines
+    place(b.heading, 350, 0, 250, 51)
+    await useTileGlide().around(t.root, () => {
+      open(t)
+      place(a.heading, 0, 0, 950, 25) // open: one line, at its final width
+      place(b.heading, 0, 324, 250, 51)
+    })
+
+    expect(a.question.style.width).toBe('950px')
+    const glided = recorded.find(r => r.target === a.heading)!
+    expect(glided.keyframes[0]).toEqual({ height: '76px', overflow: 'hidden' })
+    expect(glided.keyframes[1]).toEqual({ height: '25px', overflow: 'hidden' })
+    expect(b.question.style.width).toBe('')
+    expect(recorded.some(r => r.target === b.heading)).toBe(false)
+
+    recorded.forEach(r => r.finish())
+    expect(a.question.style.width).toBe('')
+  })
+
   it('reads page coordinates: a scroll between the read and the play does not move a tile', async () => {
     const t = tiles()
     await useTileGlide().around(t.root, () => {

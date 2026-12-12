@@ -12,7 +12,7 @@
 - Heading `<h2>` holding one toggle `<button aria-expanded aria-controls>` with the trailing `DisclosureCaret` (#610: one chevron for every block that opens in place, it replaces the round expand/close button); Enter / Space toggles, Esc closes an open tile
 - A `PageSheet` (kd#180: the one sheet shape, 16 px radius and the resting shadow; no tones) that takes the size its grid cell gives it; the parent decides the cell (the open tile of Q2 to Q4 spans the row, #689); a `wide` tile is always full width and an open tile spans the row (#689); both put their line left and their chart right at `md+` (about 20rem, #600)
 - Summary slot is always shown (the parent may leave the chart out while the detail repeats it). The `detail` slot is every tile's own panel (a `UCollapsible` over `--duration-slow`, no tab stops while closed; `data-testid="stats-tile-<n>-detail"`); `aria-controls` names it. The detail reads as the inside of the pressed tile: one surface, not a second sheet (#689, reverses #610 tile b)
-- Glide hooks (#789): `data-stats-tile` on the sheet, `data-stats-summary` on the line-and-chart block (keyed by the arrangement, stacked or spread, so opening or closing swaps it as a new box whose height the glide eases) and `data-stats-detail` on the panel; `useTileGlide` reads them, nothing else may rely on them
+- Glide hooks (#789): `data-stats-tile` on the sheet, `data-stats-heading` on the question's box (the question inside it is keyed by the arrangement like the summary, #1226), `data-stats-summary` on the line-and-chart block (keyed by the arrangement, stacked or spread, so opening or closing swaps it as a new box whose height the glide eases) and `data-stats-detail` on the panel; `useTileGlide` reads them, nothing else may rely on them
 - Without `toggleable` (no timeboxes at all) the heading is plain text and there is no panel
 - Expose `focus()` so a host can return focus to the toggle
 - Disclosure tile (moved from DESIGN.md, kd#176): closed panels have no tab stops; the toggle row is at least 44px; reduced motion removes any motion. No tile carries a step label
@@ -37,7 +37,11 @@
         @click="emit('toggle')"
         @keydown.esc="open && emit('toggle')"
       >
-        <SectionHeader tag="span" class="block flex-1">{{ question }}</SectionHeader>
+        <!-- The question is keyed by the arrangement like the summary: it takes its final wrap at once as a new box, pinned to its final width while
+             its box's height glides (#1226: re-wrapped line by line as the tile changed its width, each line moved everything below by 25 px in one frame) -->
+        <span class="block min-w-0 flex-1" data-stats-heading>
+          <SectionHeader :key="spread ? 'spread' : 'stacked'" tag="span" class="block">{{ question }}</SectionHeader>
+        </span>
         <DisclosureCaret :open="open" class="mt-1.5 group-hover:text-highlighted" />
       </button>
       <SectionHeader v-else tag="span" class="block">{{ question }}</SectionHeader>
