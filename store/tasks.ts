@@ -54,9 +54,11 @@ export interface PendingTaskDelete {
    * `height` the card's measured height in px (`null` when it could not be measured). Absent on a delete
    * persisted before the trash: no gap is rendered then. `afterId` undefined = the column end (the card
    * was on the board's DOM neither as a card nor as a member of a collapsed stack). A member of a collapsed
-   * stack anchors at a member that stays and takes the stack's height (#433).
+   * stack anchors at a member that stays and takes the stack's height (#433). `fromLaneStart` (#1157) is the lane start
+   * key the gap hung on before its lane's label left with the lane's last card: an undo of that card hangs the gap on it
+   * again. Any other re-anchor drops it (`withAfterId`).
    */
-  slot?: { afterId?: string | null; height: number | null };
+  slot?: { afterId?: string | null; height: number | null; fromLaneStart?: string };
   /** The task's index in its column's manual order at delete time: an undo puts it back there (#422). */
   orderIndex?: number | null;
   /**

@@ -58,9 +58,9 @@ export function reanchorClosingGaps(fromId: string, toAfterId: string | null | u
   }
 }
 
-/** A slot with another anchor; an undefined anchor drops the key (the column end). */
+/** A slot with another anchor; an undefined anchor drops the key (the column end). The lane start it came from (`fromLaneStart`) is forgotten: only `leaveLaneAnchors` sets it again. */
 export function withAfterId(slot: NonNullable<PendingTaskDelete['slot']>, afterId: string | null | undefined): NonNullable<PendingTaskDelete['slot']> {
-  return afterId === undefined ? { height: slot.height } : { ...slot, afterId }
+  return afterId === undefined ? { height: slot.height } : { afterId, height: slot.height }
 }
 
 /** Test helper: forgets all motion state between tests. */

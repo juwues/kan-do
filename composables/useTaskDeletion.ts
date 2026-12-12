@@ -213,6 +213,7 @@ export function useTaskDeletion() {
     if (!pending || !undoWindow.cancel(taskId)) return
     const room = returnRoomOf(pending)
     tasksStore.removePendingDelete(taskId)
+    restoreLaneAnchors(pending.task)
     tasksStore.undeleteTask(taskId, pending.task.externalId, pending.task.pendingMove?.fromExternalId, subtaskPagesOf(pending.task))
     // Back in Jetzt only while Jetzt is free: it holds one card (WIP limit)
     const jetztTaken = pending.task.status === TaskStatus.Progress
@@ -377,7 +378,8 @@ export function useTaskDeletion() {
    * The last card of a lane (#1157): its label goes with it, so every gap hanging on that lane's start key (the gap of
    * the card that stood first in the lane) moves to the item before the label, where the lane stood. Without this the
    * key would resolve to nothing and those gaps would fall to the column end. A gap whose new anchor's chain leads back
-   * to it does not move (no cycles).
+   * to it does not move (no cycles). Each moved gap remembers the lane start it came from (`slot.fromLaneStart`):
+   * `restoreLaneAnchors` hangs it there again when the card comes back with the label.
    */
   function leaveLaneAnchors(task: Task): void {
     const leaving = laneLeavingAnchor(task.id)
@@ -385,9 +387,22 @@ export function useTaskDeletion() {
     const movable = (other: PendingTaskDelete): boolean =>
       other.slot?.afterId === leaving.laneKey && columnOf(other) === task.status && !chainReaches(leaving.before, other.taskId)
     for (const other of Object.values(tasksStore.pendingDeletes)) {
-      if (other.slot && movable(other)) tasksStore.setPendingDeleteSlot(other.taskId, withAfterId(other.slot, leaving.before))
+      if (other.slot && movable(other)) tasksStore.setPendingDeleteSlot(other.taskId, { ...withAfterId(other.slot, leaving.before), fromLaneStart: leaving.laneKey })
     }
     reanchorClosingGaps(leaving.laneKey, leaving.before, movable)
+  }
+
+  /**
+   * The undo of a lane's last card (#1157): the label is back, so the gaps `leaveLaneAnchors` moved to the item before it
+   * hang on the lane's start again, under the label, and the next undo returns the first card without a jump.
+   */
+  function restoreLaneAnchors(task: Task): void {
+    const laneKey = laneStartKey(laneOf(task))
+    for (const other of Object.values(tasksStore.pendingDeletes)) {
+      if (other.slot?.fromLaneStart === laneKey && columnOf(other) === task.status) {
+        tasksStore.setPendingDeleteSlot(other.taskId, withAfterId(other.slot, laneKey))
+      }
+    }
   }
 
   /**

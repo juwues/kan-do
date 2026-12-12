@@ -1169,6 +1169,38 @@ describe('the undo slot of a lane\'s first card (#1157)', () => {
     expect(keys()).toEqual(['lane:priority:3', 'a1', 'gap:b1', 'gap:b2', 'lane:priority:1', 'c1'])
   })
 
+  it('an undo of the lane\'s last card puts the first card\'s gap back under the returning label (review of #1214)', () => {
+    del('b1')
+    del('b2')
+    expect(keys().slice(0, 4)).toEqual(['lane:priority:2', 'a1', 'a2', 'gap:b1'])
+    useTaskDeletion().undoLatestDelete()
+    expect(slotOf('b1')?.afterId).toBe(laneStartKey('priority:1'))
+    expect(keys()).toEqual(['lane:priority:2', 'a1', 'a2', 'lane:priority:1', 'gap:b1', 'b2'])
+    // the next undo returns b1 where its gap stands, without crossing the label
+    useTaskDeletion().undoLatestDelete()
+    expect(keys()).toEqual(['lane:priority:2', 'a1', 'a2', 'lane:priority:1', 'b1', 'b2'])
+  })
+
+  it('the same in a middle lane, with three cards deleted one by one', () => {
+    tasksStore.setTasks([
+      withPriority(makeTask('a1'), 3), withPriority(makeTask('b1'), 2), withPriority(makeTask('b2'), 2), withPriority(makeTask('b3'), 2), withPriority(makeTask('c1'), 1),
+    ])
+    boardStore.reconcileColumnsWithTasks(tasksStore.tasks)
+    del('b1')
+    del('b2')
+    del('b3')
+    expect(keys()).toEqual(['lane:priority:3', 'a1', 'gap:b1', 'gap:b2', 'gap:b3', 'lane:priority:1', 'c1'])
+    useTaskDeletion().undoLatestDelete()
+    expect(keys()).toEqual(['lane:priority:3', 'a1', 'lane:priority:2', 'gap:b1', 'gap:b2', 'b3', 'lane:priority:1', 'c1'])
+  })
+
+  it('an undo of an earlier card first leaves the others where they hang (the lane is back with it)', () => {
+    del('b1')
+    del('b2')
+    useTaskDeletion().undoDelete('b1')
+    expect(keys()).toEqual(['lane:priority:2', 'a1', 'a2', 'lane:priority:1', 'b1', 'gap:b2'])
+  })
+
   it('the same in the first lane: the slots go to the column start when its label leaves', () => {
     tasksStore.setTasks([withPriority(makeTask('a1'), 3), withPriority(makeTask('a2'), 3), withPriority(makeTask('c1'), 1)])
     boardStore.reconcileColumnsWithTasks(tasksStore.tasks)
