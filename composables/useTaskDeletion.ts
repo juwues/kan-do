@@ -23,7 +23,7 @@ import { stopTaskTimer } from '~/composables/useTaskTimerDriver'
 import { useStackExpansion } from '~/composables/useStackExpansion'
 import { resetUndoWindows, useUndoWindow } from '~/composables/useUndoWindow'
 import { closingGaps, holdClosingGap, markTaskReturning, reanchorClosingGaps, resetDeleteGapState, withAfterId } from '~/lib/deleteGapState'
-import { orderGaps, stackHeaderKey } from '~/utils/columnItems'
+import { laneStartKey, orderGaps, stackHeaderKey } from '~/utils/columnItems'
 import { deriveGroupKeyForTask, effectiveLaneKey, laneIdOf, shouldTaskBeGrouped } from '~/utils/taskGrouping'
 import { mapHelpers } from '~/utils/mapHelpers'
 import { TaskStatus } from '~/types/taskStatus'
@@ -63,6 +63,46 @@ function anchorOfElement(el: Element): string | null {
   return id && (el.classList.contains('task-wrapper') || el.classList.contains('task-stack')) ? id : null
 }
 
+/** A lane's label (#1131): lanes stand one after the other in the one list, each opened by its label. */
+const LANE_LABEL = '[data-testid="board-lane-label"]'
+
+/** The list items of the lane `el` stands in (#1131): its siblings up to the lane labels around it; the whole list without lanes. */
+function laneItemsOf(el: Element): Element[] {
+  const items: Element[] = [el]
+  for (let previous = el.previousElementSibling; previous && !previous.matches(LANE_LABEL); previous = previous.previousElementSibling) items.unshift(previous)
+  for (let next = el.nextElementSibling; next && !next.matches(LANE_LABEL); next = next.nextElementSibling) items.push(next)
+  return items
+}
+
+/**
+ * The anchor a lane's label offers the first card of its lane (#1157): the lane start, so the gap sits directly under
+ * the label. Null when the label is not the lane's to keep: the card is the lane's only card or stack, so the label goes
+ * with it and the walk passes it as before. A label without a lane id (an older DOM) offers none either.
+ */
+function laneStartAnchor(label: Element, card: Element): string | null {
+  const laneId = label.getAttribute('data-lane-id')
+  if (laneId === null) return null
+  const keepsOtherCards = laneItemsOf(card).some(item => item !== card && (item.classList.contains('task-wrapper') || item.classList.contains('task-stack')))
+  return keepsOtherCards ? laneStartKey(laneId) : null
+}
+
+/**
+ * The lane that disappears with the card (#1157): the card is its lane's only card or stack, so the label goes with it.
+ * Names the lane start key the gaps of that lane hang on and the item before the label, where those gaps go: the lane
+ * is no place a key can resolve to any more. Null when the lane stays, the card has no lane or its label has no lane id.
+ */
+export function laneLeavingAnchor(taskId: string): { laneKey: string, before: string | null } | null {
+  if (typeof document === 'undefined') return null
+  const card = document.querySelector<HTMLElement>(`.task-wrapper[data-task-id="${cssEscape(taskId)}"]`)
+  let label = card?.previousElementSibling ?? null
+  while (label && !label.matches(LANE_LABEL)) label = label.previousElementSibling
+  const laneId = label?.getAttribute('data-lane-id') ?? null
+  if (!card || !label || laneId === null || laneStartAnchor(label, card) !== null) return null
+  let before: string | null = null
+  for (let previous = label.previousElementSibling; previous && before === null; previous = previous.previousElementSibling) before = anchorOfElement(previous)
+  return { laneKey: laneStartKey(laneId), before }
+}
+
 /**
  * Where the card's gap goes, read from the board's DOM before the card leaves it: the item before it in its
  * list (a card, a collapsed stack by its front task, another gap, or the header of its expanded stack, #438) and
@@ -74,6 +114,10 @@ function anchorOfElement(el: Element): string | null {
  * left it puts the gap directly before that lone card, #502). Only a stack without a group key has no header key to
  * hang the first member on: it anchors on the next member. `deleteTaskWithUndo` then moves the anchor behind the
  * gaps of the stack that already hang there, so the gaps keep the card order (#502).
+ * The first card of a lane (#1157) hangs on the lane's start, the key of its label, so the gap sits under the label and
+ * not above it or under the lane before; a card that is its lane's only one (the label goes with it) walks past the label,
+ * and `leaveLaneAnchors` moves the gaps already on that lane's start to the same place. A lane that leaves the list some
+ * other way (its cards moved or edited away) is not followed: its gaps fall to the column end for the rest of the window.
  * Without any box on the DOM the gap goes to the column end at the default card height.
  */
 export function measureSlot(taskId: string): NonNullable<PendingTaskDelete['slot']> {
@@ -92,8 +136,8 @@ export function measureSlot(taskId: string): NonNullable<PendingTaskDelete['slot
   }
   let previous = card.previousElementSibling
   while (previous) {
-    // The first member of an expanded stack: its gap sits between the header and the next member (#438)
-    const anchor = anchorOfElement(previous)
+    // The first card of a lane: its gap sits directly under the lane's label (#1157)
+    const anchor = previous.matches(LANE_LABEL) ? laneStartAnchor(previous, card) : anchorOfElement(previous)
     if (anchor !== null) return { afterId: anchor, height: card.offsetHeight || null }
     previous = previous.previousElementSibling
   }
@@ -124,21 +168,10 @@ export function preGroupAnchor(taskId: string, isOwnGap: (gapId: string) => bool
   for (let previous = card?.previousElementSibling ?? null; previous; previous = previous.previousElementSibling) {
     const gapId = previous.getAttribute('data-gap-id')
     if (gapId !== null && isOwnGap(gapId)) continue
-    const anchor = anchorOfElement(previous)
+    const anchor = card && previous.matches(LANE_LABEL) ? laneStartAnchor(previous, card) : anchorOfElement(previous)
     if (anchor !== null) return anchor
   }
   return null
-}
-
-/** A lane's label (#1131): lanes stand one after the other in the one list, each opened by its label. */
-const LANE_LABEL = '[data-testid="board-lane-label"]'
-
-/** The list items of the lane `el` stands in (#1131): its siblings up to the lane labels around it; the whole list without lanes. */
-function laneItemsOf(el: Element): Element[] {
-  const items: Element[] = [el]
-  for (let previous = el.previousElementSibling; previous && !previous.matches(LANE_LABEL); previous = previous.previousElementSibling) items.unshift(previous)
-  for (let next = el.nextElementSibling; next && !next.matches(LANE_LABEL); next = next.nextElementSibling) items.push(next)
-  return items
 }
 
 /**
@@ -180,6 +213,7 @@ export function useTaskDeletion() {
     if (!pending || !undoWindow.cancel(taskId)) return
     const room = returnRoomOf(pending)
     tasksStore.removePendingDelete(taskId)
+    restoreLaneAnchors(pending.task)
     tasksStore.undeleteTask(taskId, pending.task.externalId, pending.task.pendingMove?.fromExternalId, subtaskPagesOf(pending.task))
     // Back in Jetzt only while Jetzt is free: it holds one card (WIP limit)
     const jetztTaken = pending.task.status === TaskStatus.Progress
@@ -341,6 +375,37 @@ export function useTaskDeletion() {
   }
 
   /**
+   * The last card of a lane (#1157): its label goes with it, so every gap hanging on that lane's start key (the gap of
+   * the card that stood first in the lane) moves to the item before the label, where the lane stood. Without this the
+   * key would resolve to nothing and those gaps would fall to the column end. A gap whose new anchor's chain leads back
+   * to it does not move (no cycles). Each moved gap remembers the lane start it came from (`slot.fromLaneStart`):
+   * `restoreLaneAnchors` hangs it there again when the card comes back with the label.
+   */
+  function leaveLaneAnchors(task: Task): void {
+    const leaving = laneLeavingAnchor(task.id)
+    if (leaving === null) return
+    const movable = (other: PendingTaskDelete): boolean =>
+      other.slot?.afterId === leaving.laneKey && columnOf(other) === task.status && !chainReaches(leaving.before, other.taskId)
+    for (const other of Object.values(tasksStore.pendingDeletes)) {
+      if (other.slot && movable(other)) tasksStore.setPendingDeleteSlot(other.taskId, { ...withAfterId(other.slot, leaving.before), fromLaneStart: leaving.laneKey })
+    }
+    reanchorClosingGaps(leaving.laneKey, leaving.before, movable)
+  }
+
+  /**
+   * The undo of a lane's last card (#1157): the label is back, so the gaps `leaveLaneAnchors` moved to the item before it
+   * hang on the lane's start again, under the label, and the next undo returns the first card without a jump.
+   */
+  function restoreLaneAnchors(task: Task): void {
+    const laneKey = laneStartKey(laneOf(task))
+    for (const other of Object.values(tasksStore.pendingDeletes)) {
+      if (other.slot?.fromLaneStart === laneKey && columnOf(other) === task.status) {
+        tasksStore.setPendingDeleteSlot(other.taskId, { afterId: laneKey, height: other.slot.height })
+      }
+    }
+  }
+
+  /**
    * Removes the task, opens its gap and commits upstream once the window has closed. Returns false when the
    * task does not exist. The gap hangs on the item right in front of the card (`measureSlot`), a gap included,
    * and never on itself: an anchor whose chain leads back to the card means the column end (#477).
@@ -356,6 +421,7 @@ export function useTaskDeletion() {
 
     // The gap hangs on what stood right in front of the card, a gap included: the chain of gaps is the card order (#477)
     leaveGroupAnchors(task, groupKeyOf(task))
+    leaveLaneAnchors(task)
     const measured = measureSlot(taskId)
     // A card of a collapsed stack has no gap sibling to hang on: it hangs behind the stack's own gaps that stand in front of it (#502)
     const stackGroup = collapsedStackGroupKey(taskId)

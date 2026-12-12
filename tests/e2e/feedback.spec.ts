@@ -253,6 +253,23 @@ test.describe('Feedback (desktop)', () => {
     expect(dump).not.toContain('Geheimnis-12345')
   })
 
+  test('the picker hint bar stays wide and centred on a 390 px viewport (#1177)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openFeedback(page)
+    await page.getByTestId('feedback-pick-element').click()
+    const bar = page.getByTestId('element-picker-bar')
+    await expect(bar).toBeVisible()
+    // The hint reads on at most two lines, not in a five-line column beside the button
+    await expect.poll(async () => (await bar.boundingBox())!.width).toBeGreaterThan(300)
+    const box = (await bar.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(390)
+    expect(Math.abs(box.x + box.width / 2 - 195)).toBeLessThan(2)
+    expect(box.height).toBeLessThan(90)
+    await page.keyboard.press('Escape')
+    await expect(bar).toHaveCount(0)
+  })
+
   test('picking hides the dialog, outlines the card with its component name and leaves the board alone', async ({ page }) => {
     await openFeedback(page)
     await page.getByTestId('feedback-title').fill('Kartenproblem')

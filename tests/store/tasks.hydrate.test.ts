@@ -119,6 +119,17 @@ describe.each(['web', 'desktop'] as const)('hydrating stored dates (#376, %s)', 
     expect(tasks.pendingDeletes['page-4']?.sent === true).toBe(false)
   })
 
+  it('a pending delete\'s undo slot loads with and without the lane start it came from (#1157, additive field)', async () => {
+    const stored = storedTasksStore()
+    const deletes = stored.pendingDeletes as Record<string, Record<string, unknown>>
+    deletes['page-2']!.slot = { afterId: 'a1', height: 96 }
+    deletes['page-3'] = { ...deletes['page-2'], taskId: 'page-3', slot: { afterId: 'a1', height: 96, fromLaneStart: 'lane-start:priority:1' } }
+    const { tasks } = await freshPinia(mode, { 'board-store': BOARD, 'tasks-store': stored })
+    expect(tasks.pendingDeletes['page-2']?.slot).toEqual({ afterId: 'a1', height: 96 })
+    expect(tasks.pendingDeletes['page-2']?.slot?.fromLaneStart).toBeUndefined()
+    expect(tasks.pendingDeletes['page-3']?.slot).toEqual({ afterId: 'a1', height: 96, fromLaneStart: 'lane-start:priority:1' })
+  })
+
   it('revives lastSyncTimestamp and the pending time updates', async () => {
     const { tasks } = await freshPinia(mode, { 'board-store': BOARD, 'tasks-store': storedTasksStore() })
     expect(tasks.lastSyncTimestamp).toBeInstanceOf(Date)

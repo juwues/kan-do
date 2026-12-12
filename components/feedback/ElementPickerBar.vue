@@ -9,7 +9,7 @@
 - Only the chrome of the feedback element picker; not a general highlight or tooltip
 @responsibility
 - Outline and chip follow the candidate (`pointer-events: none`, so they never take a pick)
-- The hint bar carries the keys and a cancel button; a live region announces "<Komponente>, <Selektor>"
+- The hint bar carries the keys and a cancel button; it hugs its content, centred, up to the viewport minus a margin (`inset-x-3 mx-auto w-fit`, so a 390 px screen keeps a wide bar, #1177); a live region announces "<Komponente>, <Selektor>"
 - All picker UI is marked `data-feedback-picker`, so its own events pass the picker's capture listeners
 -->
 <template>
@@ -30,7 +30,7 @@
     <p class="sr-only" role="status" aria-live="polite" data-testid="element-picker-live">{{ label }}</p>
 
     <div
-      class="fixed bottom-16 left-1/2 z-(--z-picker) flex -translate-x-1/2 items-center gap-3 rounded-lg bg-elevated py-2 pr-2 pl-4 text-sm text-default shadow-(--shadow-overlay) ring ring-default"
+      class="fixed inset-x-3 bottom-16 z-(--z-picker) mx-auto flex w-fit items-center gap-3 rounded-lg bg-elevated py-2 pr-2 pl-4 text-sm text-default shadow-(--shadow-overlay) ring ring-default"
       data-testid="element-picker-bar"
     >
       <span>{{ t('feedback.picker.hint') }}</span>

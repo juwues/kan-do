@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { TaskStatus } from '~/types/taskStatus'
 import type { Task } from '~/types/task'
-import { buildColumnItems, capacityLineState, withCapacityItem, groupKeyOfHeaderKey, isStackHeaderKey, lanedWithExtras, orderGaps, stackHeaderKey } from '~/utils/columnItems'
+import { buildColumnItems, capacityLineState, withCapacityItem, groupKeyOfHeaderKey, isStackHeaderKey, isLaneStartKey, laneIdOfStartKey, laneStartKey, lanedWithExtras, orderGaps, stackHeaderKey } from '~/utils/columnItems'
 import { getRenderedTaskOrder, groupTasksByKey } from '~/utils/taskGrouping'
 
 const task = (id: string, topic: string | null): Task =>
@@ -266,6 +266,42 @@ describe('buildColumnItems: header gaps with lanes on (#1131 hardening)', () => 
   it('one member left in each lane: the gap goes above its own lane\'s card', () => {
     const keys = keysOf([pTask('h1', 'Design', 2), pTask('l2', 'Design', 1)], [gap(pTask('h0', 'Design', 2), header)], ['Design'])
     expect(keys).toEqual(['lane:priority:2', 'gap:h0', 'h1', 'lane:priority:1', 'l2'])
+  })
+})
+
+describe('buildColumnItems: a gap on a lane\'s start sits directly under the lane label (#1157)', () => {
+  const pTask = (id: string, priority: number): Task => ({ ...task(id, null), priority }) as Task
+  const gap = (deleted: Task, afterId: string | null | undefined, requestedAt = 0) =>
+    ({ taskId: deleted.id, task: deleted, fromStatus: TaskStatus.Open, afterId, height: 132, state: 'open' as const, paused: false, requestedAt })
+  const keysOf = (tasks: Task[], gaps: ReturnType<typeof gap>[]) =>
+    buildColumnItems({ tasks, groupKey: null, expandedKeys: [], groupLabel: key => key, isMuted: () => false, gaps, laneKey: 'priority' }).map(item => item.key)
+  const high = [pTask('h1', 2), pTask('h2', 2)]
+  const low = [pTask('l2', 1), pTask('l3', 1)]
+
+  it('the key round-trips and is no stack header key', () => {
+    expect(laneIdOfStartKey(laneStartKey('priority:2'))).toBe('priority:2')
+    expect(isLaneStartKey(laneStartKey('priority:2'))).toBe(true)
+    expect(isLaneStartKey(stackHeaderKey('priority:2'))).toBe(false)
+    expect(isStackHeaderKey(laneStartKey('priority:2'))).toBe(false)
+  })
+
+  it('the first card of the first lane: the gap is under the first label, not above it', () => {
+    expect(keysOf([...high, ...low], [gap(pTask('h0', 2), laneStartKey('priority:2'))]))
+      .toEqual(['lane:priority:2', 'gap:h0', 'h1', 'h2', 'lane:priority:1', 'l2', 'l3'])
+  })
+
+  it('the first card of a later lane: the gap is under its own label, not at the end of the lane above', () => {
+    expect(keysOf([...high, ...low], [gap(pTask('l1', 1), laneStartKey('priority:1'))]))
+      .toEqual(['lane:priority:2', 'h1', 'h2', 'lane:priority:1', 'gap:l1', 'l2', 'l3'])
+  })
+
+  it('a second delete hangs on the first gap and stays in card order', () => {
+    const keys = keysOf([...high, pTask('l3', 1)], [gap(pTask('l1', 1), laneStartKey('priority:1')), gap(pTask('l2', 1), 'l1', 5)])
+    expect(keys).toEqual(['lane:priority:2', 'h1', 'h2', 'lane:priority:1', 'gap:l1', 'gap:l2', 'l3'])
+  })
+
+  it('a lane that is no longer listed falls back to the column end', () => {
+    expect(keysOf(high, [gap(pTask('l1', 1), laneStartKey('priority:1'))])).toEqual(['lane:priority:2', 'h1', 'h2', 'gap:l1'])
   })
 })
 

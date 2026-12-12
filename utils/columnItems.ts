@@ -24,6 +24,25 @@ export const isStackHeaderKey = (anchor: string): boolean => anchor.startsWith(S
 /** The group key inside a header key; the prefix comes off once, group keys may contain `:`. */
 export const groupKeyOfHeaderKey = (headerKey: string): string => headerKey.slice(STACK_HEADER_PREFIX.length);
 
+const LANE_ITEM_PREFIX = "lane:";
+
+/** The key of a lane's label item (#1131): `lane:<laneId>`. */
+export const laneItemKey = (laneId: string): string => `${LANE_ITEM_PREFIX}${laneId}`;
+
+/** The lane id of a lane item's key; the board renders it on the label (`data-lane-id`) so a delete can name the lane (#1157). */
+export const laneIdOfItemKey = (itemKey: string): string => itemKey.slice(LANE_ITEM_PREFIX.length);
+
+/** The anchor "directly under the lane's label": a delete gap of the lane's first card hangs on it (#1157). */
+export const laneStartKey = (laneId: string): string => `lane-start:${laneId}`;
+
+const LANE_START_PREFIX = laneStartKey("");
+
+/** Whether an `afterId` is a lane start key (`laneStartKey`), not a card, gap or stack header key. */
+export const isLaneStartKey = (anchor: string): boolean => anchor.startsWith(LANE_START_PREFIX);
+
+/** The lane id inside a lane start key; the prefix comes off once, lane ids contain `:`. */
+export const laneIdOfStartKey = (anchor: string): string => anchor.slice(LANE_START_PREFIX.length);
+
 export interface BuildColumnItemsOptions {
   tasks: Task[];
   /** The key the column groups by, null when it is not grouped */
@@ -78,7 +97,9 @@ export function orderGaps<T extends GapOrderInput>(gaps: T[]): Array<{ gap: T; a
  * The first member of an expanded stack hangs on its group's header key (`stackHeaderKey`, #438). That anchor
  * resolves to the header item (the gap sits between header and first member), else, with the group collapsed, to
  * the collapsed stack, else, with only one member left (`loneMembers`: group key -> that member's id), directly
- * before that card, which is where the deleted card stood; anything else goes to the end. When the group's last
+ * before that card, which is where the deleted card stood; anything else goes to the end. A lane start key (#1157, the
+ * first card of a lane, read behind the lane's label) resolves to directly behind that lane's label item; a lane that is
+ * no longer listed is the column-end fallback. When the group's last
  * member is deleted, `deleteTaskWithUndo` has already re-pointed the gaps on the header key to the item before the
  * group (#457), so they are ordinary anchors by then; a header key with nothing left (members that left the
  * column some other way) is the column-end fallback.
@@ -107,6 +128,10 @@ export function placeGaps(
       if (collapsed !== -1) return { index: collapsed, side: "after" };
       const lone = loneMembers?.get(scoped);
       return { index: lone === undefined ? -1 : indexOfCard(lone), side: "before" };
+    }
+    if (isLaneStartKey(anchor)) {
+      const lane = laneItemKey(laneIdOfStartKey(anchor));
+      return { index: items.findIndex((item) => item.kind === "lane" && item.key === lane), side: "after" };
     }
     return { index: indexOfAnchor(anchor), side: "after" };
   };
@@ -184,7 +209,7 @@ export function buildColumnItems(options: BuildColumnItemsOptions): ColumnItem[]
     const groups = laneGroups[laneIndex];
     // With lanes a stack of the same key can stand in two lanes: its item keys carry the lane (Vue keys stay unique)
     const scoped = scopeIn(lane.id);
-    if (laneKey !== "off") items.push({ kind: "lane", key: `lane:${lane.id}`, label: lane.label, first: laneIndex === 0, itemIndex: 0 });
+    if (laneKey !== "off") items.push({ kind: "lane", key: laneItemKey(lane.id), label: lane.label, first: laneIndex === 0, itemIndex: 0 });
     if (groupKey === null) {
       items.push(...lane.tasks.map((task) => card(task)));
     } else {
@@ -261,7 +286,7 @@ export function lanedWithExtras(
   let current = "";
   for (const item of items) {
     if (item.kind === "lane") {
-      current = item.key.slice("lane:".length);
+      current = laneIdOfItemKey(item.key);
       continue;
     }
     const task = laneTaskOf(item);
@@ -279,7 +304,7 @@ export function lanedWithExtras(
   lanes.forEach((lane, index) => {
     const members = byLane.get(lane.id);
     if (!members) return;
-    entries.push({ item: { kind: "lane", key: `lane:${lane.id}`, label: lane.label, first: index === 0, itemIndex: 0 }, extraStatus: null });
+    entries.push({ item: { kind: "lane", key: laneItemKey(lane.id), label: lane.label, first: index === 0, itemIndex: 0 }, extraStatus: null });
     entries.push(...members.own.map((item) => ({ item, extraStatus: null })), ...members.extras.map(({ item, status }) => ({ item, extraStatus: status })));
   });
   return entries.map((entry, itemIndex) => ({ ...entry, item: { ...entry.item, itemIndex } }));

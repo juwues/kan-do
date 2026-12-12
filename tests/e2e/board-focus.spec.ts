@@ -172,6 +172,24 @@ test.describe('board view: lanes, stacking and the link (#1131)', () => {
     await expect(list(page, 'open').locator(':scope > .task-stack')).toHaveCount(2)
   })
 
+  test('the undo slot of a lane\'s first card sits under that lane\'s label (#1157)', async ({ page }) => {
+    await gotoBoard(page)
+    await pickLanes(page, 'topic')
+    const column = (): Promise<string[]> => list(page, 'open').locator(':scope > [data-testid="board-lane-label"], :scope > .task-gap, :scope > .task-wrapper').evaluateAll(items => items.map(item =>
+      item.getAttribute('data-testid') === 'board-lane-label' ? `label:${item.textContent?.trim()}`
+        : item.classList.contains('task-gap') ? `gap:${item.getAttribute('data-gap-id')}` : item.getAttribute('data-task-id')!))
+    const remove = async (id: string) => {
+      await card(page, id).locator('.task').click({ button: 'right' })
+      await page.getByRole('menuitem', { name: /Löschen/ }).first().click()
+    }
+    // The first card of a later lane: the slot is under its own label, not at the end of the lane above
+    await remove('b1')
+    await expect.poll(column).toEqual(['label:Baustelle', 'a1', 'a2', 'label:Büro', 'gap:b1', 'b2', 'label:Ohne Thema', 'n1'])
+    // The first card of the first lane: under the first label, not above it
+    await remove('a1')
+    await expect.poll(column).toEqual(['label:Baustelle', 'gap:a1', 'a2', 'label:Büro', 'gap:b1', 'b2', 'label:Ohne Thema', 'n1'])
+  })
+
   test('Heute and Alle keep their own view; linking copies it without a toast, unlinking keeps it', async ({ page }) => {
     await gotoBoard(page)
     await pickLanes(page, 'topic')
