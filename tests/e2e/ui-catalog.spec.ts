@@ -214,6 +214,50 @@ test.describe('/ui component page: wayfinding, API and behaviour (#1194, #1195, 
     await expect(page.locator('[data-kd-component-api]')).toHaveCount(0)
     await expect(page.locator('[data-kd-component-behaviour]')).toHaveCount(0)
     await expect(page.locator('[data-kd-consumers-toggle]')).toHaveCount(0)
+    await expect(page.locator('[data-kd-sample-code]')).toHaveCount(0)
+  })
+})
+
+test.describe('/ui component page: the code of each sample (#1205)', () => {
+  test('a closed Code disclosure under each sample shows the generated tag, copy keys as t(); Copy puts it on the clipboard', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await openCatalog(page, 'c=UButton')
+    const codes = button(page).locator('[data-kd-sample-code]')
+    // one per theme matrix, one per state and content example; all closed on load
+    await expect(codes).toHaveCount(9)
+    await expect(button(page).locator('[data-kd-sample-code][open]')).toHaveCount(0)
+    await expect(button(page).locator('[data-kd-code]')).toHaveCount(0)
+
+    await button(page).getByText('Code of UButton disabled').click()
+    const disabled = button(page).getByRole('region', { name: 'UButton disabled code' })
+    await expect(disabled).toHaveText(`<UButton disabled>{{ t('common.save') }}</UButton>`)
+
+    // the matrix lists one line per cell it shows, in the grid's order, shared slot included
+    await button(page).getByText('Code of UButton matrix').click()
+    const matrix = button(page).getByRole('region', { name: 'UButton matrix code' })
+    await expect(matrix).toContainText(`<UButton color="error" variant="soft" size="md">{{ t('common.save') }}</UButton>`)
+    const cells = await button(page).locator('[data-kd-sample^="UButton:matrix:"]').count()
+    expect((await matrix.textContent())!.split('\n').filter(line => line.startsWith('<UButton'))).toHaveLength(cells)
+
+    const disabledCode = codes.filter({ has: page.getByRole('region', { name: 'UButton disabled code' }) })
+    await disabledCode.getByRole('button', { name: 'Copy' }).click()
+    await expect(disabledCode.getByRole('button', { name: 'Copied' })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`<UButton disabled>{{ t('common.save') }}</UButton>`)
+  })
+
+  test('a long tag breaks one attribute and one object key per line; a longer line scrolls in its own box, never the page, at 390 px', async ({ page }) => {
+    await openCatalog(page, 'c=TaskCard', { width: 390, height: 844 })
+    const card = page.locator('#component-TaskCard')
+    await card.locator('[data-kd-sample-code] summary').first().click()
+    await expect(card.locator('[data-kd-code]').first()).toContainText('<TaskCard\n  :task="{\n    id: ')
+    // a matrix line is longer than a phone's code box: the box scrolls, the page does not
+    await openCatalog(page, 'c=UButton', { width: 390, height: 844 })
+    await button(page).getByText('Code of UButton matrix').click()
+    const matrix = button(page).getByRole('region', { name: 'UButton matrix code' })
+    await expect(matrix).toBeVisible()
+    expect(await matrix.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
+    await page.evaluate(() => window.scrollTo(15, window.scrollY))
+    expect(await page.evaluate(() => window.scrollX)).toBe(0)
   })
 })
 
