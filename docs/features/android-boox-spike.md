@@ -7,11 +7,12 @@ Status: in progress (branch `juwues/Android-build`, started 2026-12-14). Goal: f
 | | |
 |---|---|
 | Android | 12 (API 32), `arm64-v8a` only |
-| Screen | 10.3" e-ink, 1404 × 1872 px, density 300 → about 749 × 998 CSS px portrait (998 × 749 landscape) |
+| Screen | 10.3" e-ink, 1860 × 2480 px (`wm size`, verified 2026-12-14), density 300 → about 992 × 1323 CSS px portrait (1323 × 992 landscape): the desktop three-column board in both orientations |
+| WebView | Chromium 158.0.8127.92 (verified 2026-12-14); remote debugging reachable via `webview_devtools_remote_<pid>` |
 | WebView | `com.google.android.webview` (updatable Chromium); Google Play services removed |
 | Network | isolated `Robo-AP` hotspot (192.168.42.12); only `tcp/22000` (Syncthing) reaches the home server |
 | Sync app | Syncthing-Fork (`com.github.catfriend1.syncthingfork`), exempted from Onyx auto-freeze |
-| Quirk | Onyx auto-freezes sideloaded apps at boot; an app without background work (kan-do) just thaws on tap |
+| Quirk | Onyx auto-freezes sideloaded apps at boot, and froze kan-do right after `adb install` (`pm list packages -d`); `adb shell pm enable io.github.jaylouiz.kando` thaws it until the next reboot. Exempt kan-do in the Boox UI (long-press the app icon) to stop it |
 
 ADB: the user connects the device by USB to the Mac when an install is needed (`/opt/homebrew/bin/adb`).
 
@@ -39,6 +40,7 @@ The user's real Mac data folder is never moved or pointed at during the spike; s
 ## Log
 
 - 2026-12-14: plan written.
+- 2026-12-14 (coordinator): e-ink branch merged; first install on the Boox: the app starts (366 ms to first frame) and shows the welcome page. The earlier 1404 × 1872 screen figure was wrong (1860 × 2480), so the 749 px portrait concern from phase 1b no longer applies.
 - 2026-12-14 (Worker A, phase 1a): arm64 release APK builds and runs on an arm64 API 32 emulator.
   - **Toolchain** (all without sudo, env in `scripts/android-env.sh`, nothing in a shell profile): `brew install openjdk@17` (17.0.21), `brew install --cask android-commandlinetools`, SDK in `~/Library/Android/sdk` (platform-tools 37.0.3, `platforms;android-36`, `build-tools;35.0.0`, `ndk;27.3.13750724`, cmdline-tools), Gradle 9.6.1 and AGP 9.3.1 from the generated wrapper (it fetches `compileSdk 37` itself). Rust: Homebrew's `rust` has no Android std, so the script uses rustup's 1.94 toolchain (`RUSTUP_TOOLCHAIN=1.94`, target `aarch64-linux-android`; `tauri android init` also added the other three Android targets). Tauri CLI 2.12.4, `tauri` crate 2.13.0.
   - **Build:** `npm run android:build` (= `scripts/android-build.sh`): `cargo tauri android build --apk --target aarch64`, Rust release profile, debug-keystore signature (`~/.android/debug.keystore`, created if missing), prints the APK path (`src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk`, 22 MB, `io.github.jaylouiz.kando`, versionCode 26000, arm64-v8a only). First build about 6 min (Gradle deps), rebuilds about 1 min. `src-tauri/gen/android` is committed (its own .gitignore drops build output, jniLibs, tauri.properties); the identifier and `createUpdaterArtifacts: false` live in the overlay `src-tauri/tauri.android.conf.json`; desktop config is untouched (window title bar options are ignored on mobile).
