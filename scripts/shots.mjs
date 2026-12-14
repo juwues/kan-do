@@ -15,7 +15,8 @@
  *           target overwrites its files.
  * --widths  default `1280,390`; --full takes the full page instead of the viewport.
  * --focus   adds `focus=1` (seeds switch the Fokus overlay off); --variant <key> adds `variant=<key>` (prototype switcher);
- *           --tab <value> opens a task-sheet tab (`notes`, `subtasks`) once the sheet is there.
+ *           --tab <value> opens a task-sheet tab (`notes`, `subtasks`) once the sheet is there (it applies to every target of the run).
+ * The options that change the picture (--variant, --tab, --focus) are in the file name: `local-vA-1280.png`.
  * Fixed: locale de-DE, light, animations and caret off, the seed reload and `networkidle` awaited, `/` requested first
  * so a cold server is warm before the first shot. stdout is one absolute path per shot; errors go to stderr, exit 1.
  */
@@ -91,13 +92,19 @@ export function targetUrl(target, { focus = false, noSeed = false, variant } = {
   return url
 }
 
-/** A target -> a file stem: `/tasks/seed-open-2?seed=local` -> `tasks-seed-open-2`, `/statistics?seed=demo` -> `statistics-demo`. */
-export function slugOf(target) {
-  if (!target.startsWith('/')) return target
+/**
+ * A target -> a file stem: `/tasks/seed-open-2?seed=local` -> `tasks-seed-open-2`, `/statistics?seed=demo` -> `statistics-demo`.
+ * The options that change the picture are part of the stem, so `--variant A` and `--variant B` never overwrite each other.
+ * @param {string} target
+ * @param {{ focus?: boolean, variant?: string, tab?: string }} [options]
+ */
+export function slugOf(target, { focus = false, variant, tab } = {}) {
+  const extras = [variant && `v${variant}`, tab && `tab-${tab}`, focus && 'focus'].filter(Boolean).map((e) => e.replace(/[^\w.-]+/g, '-'))
+  if (!target.startsWith('/')) return [target, ...extras].join('-')
   const [path, query = ''] = target.split('?')
   const seed = /(?:^|&)seed=([\w-]+)/.exec(query)?.[1]
   const stem = path.replace(/^\/+|\/+$/g, '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'root'
-  return seed && seed !== 'local' ? `${stem}-${seed}` : stem
+  return [seed && seed !== 'local' ? `${stem}-${seed}` : stem, ...extras].join('-')
 }
 
 export function viewportOf(width) {
@@ -151,8 +158,13 @@ async function capture(browser, opts, target, width) {
     const page = await context.newPage()
     await page.goto(opts.base + targetUrl(target, opts))
     // The seed writes localStorage, drops its query and reloads: wait for the clean URL, then the app
-    if (!opts.noSeed) await page.waitForURL((u) => !u.searchParams.has('seed'), { timeout: 30000 }).catch(() => {})
-    await page.waitForLoadState('networkidle')
+    if (!opts.noSeed) {
+      await page.waitForURL((u) => !u.searchParams.has('seed'), { timeout: 30000 }).catch(() => {
+        throw new Error(`the seed of ${target} was not applied (the URL still has it): is the server a shots:server build, with the stub on?`)
+      })
+    }
+    // A page that polls never goes idle: settle for a moment instead of failing the shot
+    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => page.waitForTimeout(1000))
     await page.evaluate(() => document.fonts.ready)
     await page.addStyleTag({ content: ANIMATIONS_OFF })
     if (opts.tab) {
@@ -165,7 +177,7 @@ async function capture(browser, opts, target, width) {
       await page.locator(`[id="${hit.id}"]`).click()
     }
     await page.waitForTimeout(400)
-    const file = resolve(opts.out, `${slugOf(target)}-${width}.png`)
+    const file = resolve(opts.out, `${slugOf(target, opts)}-${width}.png`)
     await page.screenshot({ path: file, fullPage: opts.full })
     return file
   } finally {

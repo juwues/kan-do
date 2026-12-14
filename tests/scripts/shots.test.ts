@@ -72,6 +72,12 @@ describe('slugOf and viewportOf', () => {
     expect(slugOf('/')).toBe('root')
     expect(slugOf('/a b/ü?x=1')).not.toMatch(/\s/)
   })
+  it('puts variant, tab and focus into the stem, so options never overwrite each other', () => {
+    expect(slugOf('local', { variant: 'A' })).toBe('local-vA')
+    expect(slugOf('local', { variant: 'B' })).not.toBe(slugOf('local', { variant: 'A' }))
+    expect(slugOf('/tasks/seed-open-2', { tab: 'notes', focus: true })).toBe('tasks-seed-open-2-tab-notes-focus')
+    expect(slugOf('local', { variant: 'a b/c' })).not.toMatch(/[\s/]/)
+  })
   it('gives phone and desktop their heights', () => {
     expect(viewportOf(1280)).toEqual({ width: 1280, height: 800 })
     expect(viewportOf(390)).toEqual({ width: 390, height: 844 })
