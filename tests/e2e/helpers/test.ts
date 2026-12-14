@@ -27,7 +27,7 @@ class WorkerCoverage {
   private readonly attached = new WeakSet<BrowserContext>()
   /** pages that record for the current test */
   private pages = new Set<Page>()
-  private lines = new Map<string, Set<number>>()
+  private lines = new Map<string, { run: Set<number>, load: Set<number> }>()
   private failed = false
   /** chunks read and chunks that had a source map, over the worker's life */
   private seen = 0

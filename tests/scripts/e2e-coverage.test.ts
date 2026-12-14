@@ -74,11 +74,11 @@ describe('recording: source maps and V8 ranges', () => {
     const at = code.indexOf('tripled')
     const near = [...index.offsets].map((offset, i) => ({ offset, i })).filter(({ offset }) => offset >= at - 20 && offset <= at)
     expect(near.length).toBeGreaterThan(0)
-    expect(index.files[index.file[near.at(-1)!.i]]).toBe('lib/math.ts')
+    expect(index.files[index.file[near.at(-1)!.i]!]).toBe('lib/math.ts')
     expect(index.line[near.at(-1)!.i]).toBe(6)
   })
 
-  it('counts a line executed only when its innermost V8 range ran: an uncalled function stays out', () => {
+  it('counts a line executed only when its innermost V8 range ran; the top level is load time, a called function run time', () => {
     const { code, map, normalize } = bundle()
     const index = chunkIndex(map, code, normalize)
     // V8 block coverage: the script ran (count 1), `used` ran, `unused` never did
@@ -88,18 +88,25 @@ describe('recording: source maps and V8 ranges', () => {
       { ranges: [{ ...functionRange(code, 'unused'), count: 0 }] },
     ]
     const lines = executedLines(index, executedFlags(code.length, functions))
-    const math = [...lines.get('lib/math.ts')!].sort((a, b) => a - b)
+    const math = [...lines.get('lib/math.ts')!.run].sort((a, b) => a - b)
     expect(math).toEqual(expect.arrayContaining([2, 3]))
     expect(math.filter(line => line >= 6 && line <= 7)).toEqual([])
-    expect([...lines.get('entry.ts')!]).toEqual(expect.arrayContaining([2]))
+    expect([...lines.get('lib/math.ts')!.load].filter(line => line >= 6 && line <= 7)).toEqual([])
+    // the entry's statements run at load, not inside a function
+    expect([...lines.get('entry.ts')!.load]).toEqual(expect.arrayContaining([2]))
+    expect([...lines.get('entry.ts')!.run]).toEqual([])
   })
 
   it('applies nested ranges outer first, so an inner block with count 0 overrides its executed function', () => {
     const flags = executedFlags(10, [
+      // the script's top level (spans it all; 2 = load time) with a top-level block that never ran
       { ranges: [{ startOffset: 0, endOffset: 10, count: 1 }, { startOffset: 3, endOffset: 6, count: 0 }] },
+      // a function inside that block that ran (1 = run time)
       { ranges: [{ startOffset: 4, endOffset: 5, count: 2 }] },
+      // a function that never ran
+      { ranges: [{ startOffset: 7, endOffset: 9, count: 0 }] },
     ])
-    expect([...flags]).toEqual([1, 1, 1, 0, 1, 0, 1, 1, 1, 1])
+    expect([...flags]).toEqual([2, 2, 2, 0, 1, 0, 2, 0, 0, 2])
   })
 
   it('normalises map sources to repo paths and drops node_modules, virtual modules, build output and missing files', () => {
@@ -127,13 +134,18 @@ describe('recording: source maps and V8 ranges', () => {
 
   it('a recorder unions a spec over its tests and serialises a part', () => {
     const recorder = new CoverageRecorder({ commit: 'abc', shard: { current: 2, total: 3 } })
-    recorder.add('board', new Map([['store/tasks.ts', new Set([1, 2])]]))
-    recorder.add('board', new Map([['store/tasks.ts', new Set([3, 10])], ['lib/a.ts', new Set([5])]]))
+    const lines = (run: number[], load: number[] = []) => ({ run: new Set(run), load: new Set(load) })
+    recorder.add('board', new Map([['store/tasks.ts', lines([1, 2], [20])]]))
+    recorder.add('board', new Map([['store/tasks.ts', lines([3, 10])], ['lib/a.ts', lines([5])], ['lib/consts.ts', lines([], [1, 2])]]))
+    recorder.add('sheet', new Map([['store/tasks.ts', lines([], [21])]]))
     recorder.partial.add('board')
     recorder.bundled.add('lib/b.ts')
     expect(recorder.toPart()).toEqual({
       version: 1, kind: 'part', commit: 'abc', shard: { current: 2, total: 3 },
-      specs: { board: { 'lib/a.ts': '5', 'store/tasks.ts': '1-3,10' } }, partial: ['board'], bundled: ['lib/b.ts'],
+      // `sheet` only loaded store/tasks.ts: an entry without run-time lines
+      specs: { board: { 'lib/a.ts': '5', 'lib/consts.ts': '', 'store/tasks.ts': '1-3,10' }, sheet: { 'store/tasks.ts': '' } },
+      toplevel: { 'lib/consts.ts': '1-2', 'store/tasks.ts': '20-21' },
+      partial: ['board'], bundled: ['lib/b.ts'],
     })
   })
 })
@@ -145,13 +157,14 @@ const part = (shard: number | null, specs: Record<string, Record<string, string>
 describe('merge: parts -> record', () => {
   it('unions the same spec across parts and lists every recorded file as bundled', () => {
     const record = mergeParts([
-      { name: 'a', data: part(1, { board: { 'store/tasks.ts': '1-3' } }, { bundled: ['lib/never.ts'] }) },
-      { name: 'b', data: part(2, { board: { 'store/tasks.ts': '3-5' }, sheet: { 'components/X.vue': '7' } }, { partial: ['sheet'] }) },
+      { name: 'a', data: part(1, { board: { 'store/tasks.ts': '1-3' } }, { bundled: ['lib/never.ts'], toplevel: { 'store/tasks.ts': '30' } }) },
+      { name: 'b', data: part(2, { board: { 'store/tasks.ts': '3-5' }, sheet: { 'components/X.vue': '7', 'lib/c.ts': '' } }, { partial: ['sheet'], toplevel: { 'store/tasks.ts': '31', 'lib/c.ts': '1' } }) },
     ], { shards: 2, runId: '42', now: new Date('2026-12-14T00:00:00Z') })
     expect(record).toEqual({
       version: 1, commit: 'c0ffee', runId: '42', createdAt: '2026-12-14T00:00:00.000Z',
-      specs: ['board', 'sheet'], partial: ['sheet'], bundled: ['components/X.vue', 'lib/never.ts', 'store/tasks.ts'],
-      files: { 'components/X.vue': { sheet: '7' }, 'store/tasks.ts': { board: '1-5' } },
+      specs: ['board', 'sheet'], partial: ['sheet'], bundled: ['components/X.vue', 'lib/c.ts', 'lib/never.ts', 'store/tasks.ts'],
+      files: { 'components/X.vue': { sheet: '7' }, 'lib/c.ts': { sheet: '' }, 'store/tasks.ts': { board: '1-5' } },
+      toplevel: { 'lib/c.ts': '1', 'store/tasks.ts': '30-31' },
     })
   })
 
@@ -207,23 +220,24 @@ describe('gate: changed lines -> specs', () => {
 
   it('reads the base-side lines of a -U0 diff: a change its lines, an insertion its two neighbours, a deleted file as deleted', () => {
     const changes = changedLines(diff)
-    expect(changes.get('lib/a.ts')).toEqual({ lines: [3, 4, 10, 11, 1], deleted: false, added: false })
+    expect(changes.get('lib/a.ts')).toEqual({ lines: [3, 4], neighbours: [10, 11, 1], deleted: false, added: false })
     expect(changes.get('lib/gone.ts')).toMatchObject({ deleted: true })
-    expect(changes.get('lib/new.ts')).toMatchObject({ added: true, lines: [1] })
+    expect(changes.get('lib/new.ts')).toMatchObject({ added: true, lines: [], neighbours: [1] })
   })
 
-  it('translates merge-base lines to the record commit, and returns null for a line changed since', () => {
+  it('translates merge-base lines to the record commit; a line rewritten since stands for the lines its hunk replaced', () => {
     // since the record: 2 lines inserted after line 4, line 20 replaced by 3 lines, line 30 deleted (git: after new line 33)
     const translate = driftTranslator(['@@ -4,0 +5,2 @@', '@@ -20 +23,3 @@', '@@ -30 +33,0 @@'].join('\n'))
-    expect(translate(3)).toBe(3)
-    expect(translate(5)).toBeNull()
-    expect(translate(7)).toBe(5)
-    expect(translate(22)).toBe(20)
-    expect(translate(24)).toBeNull()
-    expect(translate(26)).toBe(22)
-    expect(translate(33)).toBe(29) // the deletion follows new line 33, so it does not move that line
-    expect(translate(34)).toBe(31)
-    expect(driftTranslator('')(12)).toBe(12)
+    expect(translate(3)).toEqual([3])
+    expect(translate(5)).toEqual([4, 5]) // inserted since the record: its two neighbours there
+    expect(translate(7)).toEqual([5])
+    expect(translate(22)).toEqual([20])
+    expect(translate(24)).toEqual([20]) // inside the 3 lines that replaced record line 20
+    expect(translate(26)).toEqual([22])
+    expect(translate(33)).toEqual([29]) // the deletion follows new line 33, so it does not move that line
+    expect(translate(34)).toEqual([31])
+    expect(driftTranslator('')(12)).toEqual([12])
+    expect(driftTranslator('@@ -0,0 +1,2 @@')(1)).toEqual([1]) // inserted at the top: only the line after it
   })
 
   const record = {
@@ -234,16 +248,36 @@ describe('gate: changed lines -> specs', () => {
     },
   }
 
-  it('selects the specs that ran a changed line; unknown files are unrecorded, deleted and drifted files file level', () => {
+  it('selects the specs that ran a changed line; unknown files are unrecorded, deleted and untranslatable files file level', () => {
     const changes = changedLines(diff)
-    changes.set('server/api/x.ts', { lines: [1], deleted: false, added: false })
-    changes.set('lib/dead.ts', { lines: [3], deleted: false, added: false })
-    const result = specsForChanges(record, changes, () => line => line)
+    changes.set('server/api/x.ts', { lines: [1], neighbours: [], deleted: false, added: false })
+    changes.set('lib/dead.ts', { lines: [3], neighbours: [], deleted: false, added: false })
+    const result = specsForChanges(record, changes, () => line => [line])
     expect(result).toEqual({ specs: ['board', 'sheet'], unrecorded: ['lib/new.ts', 'server/api/x.ts'], fileLevel: ['lib/gone.ts'] })
-    // a changed line that moved since the record: every spec of that file
-    expect(specsForChanges(record, new Map([['lib/a.ts', { lines: [3], deleted: false }]]), () => () => null)).toEqual({ specs: ['board', 'palette', 'sheet'], unrecorded: [], fileLevel: ['lib/a.ts'] })
+    // a line rewritten since the record stands for the record lines it replaced
+    expect(specsForChanges(record, new Map([['lib/a.ts', { lines: [3], neighbours: [], deleted: false }]]), () => () => [11, 41])).toEqual({ specs: ['palette', 'sheet'], unrecorded: [], fileLevel: [] })
     // no translation possible (record commit unknown): file level
-    expect(specsForChanges(record, new Map([['lib/a.ts', { lines: [41], deleted: false }]]), () => null).fileLevel).toEqual(['lib/a.ts'])
+    expect(specsForChanges(record, new Map([['lib/a.ts', { lines: [41], neighbours: [], deleted: false }]]), () => null).fileLevel).toEqual(['lib/a.ts'])
+  })
+
+  it('a changed top-level line selects the specs that ran the file, or every loader of a data-only file; an insertion at the top level none', () => {
+    const top = {
+      bundled: ['lib/glide.ts', 'app.config.ts'],
+      files: {
+        'lib/glide.ts': { board: '', sheet: '', stats: '40-60', palette: '70-80' },
+        'app.config.ts': { board: '', sheet: '' },
+      },
+      toplevel: { 'lib/glide.ts': '30-35', 'app.config.ts': '1-20' },
+    }
+    const one = (file: string, change: { lines: number[], neighbours?: number[] }) => specsForChanges(top, new Map([[file, { deleted: false, neighbours: [], ...change }]]), () => line => [line]).specs
+    // a constant of a module with functions: the specs that ran its functions, not the ones that only loaded it
+    expect(one('lib/glide.ts', { lines: [32] })).toEqual(['palette', 'stats'])
+    // a line inserted between two constants: nothing by itself
+    expect(one('lib/glide.ts', { lines: [], neighbours: [32, 33] })).toEqual([])
+    // a line inserted inside a function: the specs that ran it
+    expect(one('lib/glide.ts', { lines: [], neighbours: [45, 46] })).toEqual(['stats'])
+    // a data-only module (no function of it ran anywhere): every spec that loaded it
+    expect(one('app.config.ts', { lines: [5] })).toEqual(['board', 'sheet'])
   })
 
   it('reads a real repository: lines shifted since the record still hit, a line rewritten since falls back to file level', () => {
@@ -270,11 +304,11 @@ describe('gate: changed lines -> specs', () => {
     const rec = { commit: recordCommit, bundled: ['a.ts'], files: { 'a.ts': { board: '10', sheet: '13', palette: '20' } } }
     const select = coverageSelector(rec, 'main', 'HEAD', dir)
     expect(select(['a.ts'])).toMatchObject({ specs: ['board'], fileLevel: [], note: '' })
-    // the PR touches the rewritten line: file level
+    // the PR touches the line main rewrote since the record: it stands for record line 20, not the whole file
     pr[22] = 'line 20 changed again'
     writeFileSync(join(dir, 'a.ts'), pr.join('\n'))
     git('commit', '-qam', 'pr 2')
-    expect(coverageSelector(rec, 'main', 'HEAD', dir)(['a.ts'])).toMatchObject({ specs: ['board', 'palette', 'sheet'], fileLevel: ['a.ts'] })
+    expect(coverageSelector(rec, 'main', 'HEAD', dir)(['a.ts'])).toMatchObject({ specs: ['board', 'palette'], fileLevel: [] })
     // a record commit git does not have (and cannot fetch: no remote): file level for every file, said in the note
     const unknown = coverageSelector({ ...rec, commit: '0'.repeat(40) }, 'main', 'HEAD', dir)(['a.ts'])
     expect(unknown).toMatchObject({ fileLevel: ['a.ts'], note: 'coverage: record commit unknown, file level' })
@@ -302,7 +336,7 @@ describe('fetch: resolveRecord', () => {
       }
       if (args[0] === 'run' && args[1] === 'download') {
         if (opts.download instanceof Error) throw opts.download
-        writeFileSync(join(args[args.indexOf('-D') + 1], 'e2e-coverage.json'), opts.download ?? JSON.stringify(validRecord()))
+        writeFileSync(join(args[args.indexOf('-D') + 1]!, 'e2e-coverage.json'), opts.download ?? JSON.stringify(validRecord()))
         return ''
       }
       throw new Error(`unexpected gh ${args.join(' ')}`)

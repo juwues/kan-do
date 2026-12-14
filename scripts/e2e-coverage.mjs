@@ -11,7 +11,9 @@
  * parts of every shard into the record; CI's push run on `main` publishes it as the artifact `e2e-coverage`
  * (`.github/workflows/ci.yml`).
  *
- * Record: `{ version, commit, runId, createdAt, specs, partial, bundled, files: { <path>: { <spec>: "1-4,9" } } }`.
+ * Record: `{ version, commit, runId, createdAt, specs, partial, bundled, files: { <path>: { <spec>: "1-4,9" } }, toplevel: { <path>: "1-3" } }`:
+ * `files` holds the lines each spec ran inside a function (`""` = it only loaded the file), `toplevel` the lines a file's
+ * module top level ran at load (constants, a component's options object), the same for every spec that loads it.
  * `specs` = every spec that recorded at least one test (a spec whose tests all skipped, e.g. `visual-regression` in CI,
  * is absent); `partial` = specs whose coverage of a page could not be read (a page closed by the app); `bundled` = every
  * repo file the loaded chunks' source maps name, executed or not.
@@ -183,35 +185,50 @@ export function chunkIndex(map, code, normalize) {
   return { files, offsets: Int32Array.from(offsets), file: Int32Array.from(file), line: Int32Array.from(line) }
 }
 
+/** `executedFlags`: not executed, executed inside a function (run time), executed by the script's top level (load time). */
+export const NOT_RUN = 0
+export const RUN = 1
+export const LOAD = 2
+
 /**
  * Which characters of a script ran, from V8 block coverage (`Profiler.takePreciseCoverage` with `detailed: true`, the
  * shape of Playwright's `stopJSCoverage` entries): ranges nest, and a character counts as executed when the innermost
  * range that contains it has a count above 0. Ranges are applied outer first, so an inner range overrides its container.
+ * The script's own top level (the function whose first range spans the whole script) is `LOAD`: a bundle evaluates every
+ * module's top level (constants, a component's options object) when its chunk loads, so those lines say only that a
+ * spec loaded the file, not that it used it. Code inside any other function is `RUN`.
  * @param {number} length the script's length
  * @param {{ ranges: { startOffset: number, endOffset: number, count: number }[] }[]} functions
- * @returns {Uint8Array} 1 = executed
+ * @returns {Uint8Array} `NOT_RUN`, `RUN` or `LOAD` per character
  */
 export function executedFlags(length, functions) {
   const flags = new Uint8Array(length)
-  const ranges = functions.flatMap(fn => fn.ranges)
-  ranges.sort((a, b) => a.startOffset - b.startOffset || b.endOffset - a.endOffset)
-  for (const range of ranges) flags.fill(range.count > 0 ? 1 : 0, Math.max(0, range.startOffset), Math.min(length, range.endOffset))
+  const ranges = []
+  for (const fn of functions) {
+    const first = fn.ranges[0]
+    const top = !!first && first.startOffset <= 0 && first.endOffset >= length
+    for (const range of fn.ranges) ranges.push({ range, kind: top ? LOAD : RUN })
+  }
+  ranges.sort((a, b) => a.range.startOffset - b.range.startOffset || b.range.endOffset - a.range.endOffset)
+  for (const { range, kind } of ranges) flags.fill(range.count > 0 ? kind : NOT_RUN, Math.max(0, range.startOffset), Math.min(length, range.endOffset))
   return flags
 }
 
 /**
- * Adds the executed lines of one chunk to `into` (repo file -> set of 1-based lines).
+ * Adds the executed lines of one chunk to `into`: repo file -> the 1-based lines run inside a function (`run`) and the
+ * lines run by the top level at load (`load`). A file with only load lines was loaded but none of its code was called.
  * @param {ReturnType<typeof chunkIndex>} index
  * @param {Uint8Array} flags
- * @param {Map<string, Set<number>>} into
+ * @param {Map<string, { run: Set<number>, load: Set<number> }>} into
  */
 export function executedLines(index, flags, into = new Map()) {
   for (let i = 0; i < index.offsets.length; i++) {
-    if (flags[index.offsets[i]] !== 1) continue
+    const kind = flags[index.offsets[i]]
+    if (kind !== RUN && kind !== LOAD) continue
     const path = index.files[index.file[i]]
     let lines = into.get(path)
-    if (!lines) into.set(path, lines = new Set())
-    lines.add(index.line[i])
+    if (!lines) into.set(path, lines = { run: new Set(), load: new Set() })
+    lines[kind === RUN ? 'run' : 'load'].add(index.line[i])
   }
   return into
 }
@@ -256,8 +273,9 @@ export function rangesHit(text, lines) {
 }
 
 /**
- * One worker's recording (#1241): spec -> file -> executed lines, the specs with an unreadable page, and every repo file
- * the loaded chunks' maps name. `toPart` serialises it.
+ * One worker's recording (#1241): spec -> file -> lines run inside a function (an entry with no lines = loaded only),
+ * file -> load-time lines (one set for all specs), the specs with an unreadable page, and every repo file the loaded
+ * chunks' maps name. `toPart` serialises it.
  */
 export class CoverageRecorder {
   /** @param {{ commit: string, shard?: { current: number, total: number } | null }} meta */
@@ -265,18 +283,23 @@ export class CoverageRecorder {
     this.meta = meta
     /** @type {Map<string, Map<string, Set<number>>>} */
     this.specs = new Map()
+    /** @type {Map<string, Set<number>>} */
+    this.toplevel = new Map()
     this.partial = new Set()
     this.bundled = new Set()
   }
 
-  /** @param {string} spec @param {Map<string, Set<number>>} lines */
+  /** @param {string} spec @param {Map<string, { run: Set<number>, load: Set<number> }>} lines */
   add(spec, lines) {
     let files = this.specs.get(spec)
     if (!files) this.specs.set(spec, files = new Map())
-    for (const [path, set] of lines) {
+    for (const [path, { run, load }] of lines) {
       let into = files.get(path)
       if (!into) files.set(path, into = new Set())
-      for (const line of set) into.add(line)
+      for (const line of run) into.add(line)
+      let top = this.toplevel.get(path)
+      if (!top) this.toplevel.set(path, top = new Set())
+      for (const line of load) top.add(line)
     }
   }
 
@@ -286,7 +309,8 @@ export class CoverageRecorder {
     for (const [spec, files] of [...this.specs].sort(([a], [b]) => a.localeCompare(b))) {
       specs[spec] = Object.fromEntries([...files].sort(([a], [b]) => a.localeCompare(b)).map(([path, set]) => [path, formatRanges(set)]))
     }
-    return { version: RECORD_VERSION, kind: 'part', commit: this.meta.commit, shard: this.meta.shard ?? null, specs, partial: [...this.partial].sort(), bundled: [...this.bundled].sort() }
+    const toplevel = Object.fromEntries([...this.toplevel].filter(([, set]) => set.size > 0).sort(([a], [b]) => a.localeCompare(b)).map(([path, set]) => [path, formatRanges(set)]))
+    return { version: RECORD_VERSION, kind: 'part', commit: this.meta.commit, shard: this.meta.shard ?? null, specs, toplevel, partial: [...this.partial].sort(), bundled: [...this.bundled].sort() }
   }
 }
 
@@ -308,6 +332,8 @@ export function mergeParts(parts, { shards, runId = null, now = new Date() } = {
   const specs = new Set()
   const partial = new Set()
   const bundled = new Set()
+  /** @type {Map<string, Set<number>>} */
+  const toplevel = new Map()
   for (const { name, data } of parts) {
     const part = /** @type {any} */ (data)
     if (!part || typeof part !== 'object' || part.kind !== 'part' || part.version !== RECORD_VERSION || typeof part.commit !== 'string' || !part.specs || typeof part.specs !== 'object') {
@@ -331,6 +357,11 @@ export function mergeParts(parts, { shards, runId = null, now = new Date() } = {
         for (const line of expandRanges(ranges)) lines.add(line)
       }
     }
+    for (const [path, ranges] of Object.entries(/** @type {Record<string, string>} */ (part.toplevel ?? {}))) {
+      let lines = toplevel.get(path)
+      if (!lines) toplevel.set(path, lines = new Set())
+      for (const line of expandRanges(ranges)) lines.add(line)
+    }
     for (const spec of part.partial ?? []) partial.add(spec)
     for (const path of part.bundled ?? []) bundled.add(path)
   }
@@ -350,6 +381,7 @@ export function mergeParts(parts, { shards, runId = null, now = new Date() } = {
     partial: [...partial].sort(),
     bundled: [...bundled].sort(),
     files: Object.fromEntries(sortedFiles.map(([path, bySpec]) => [path, Object.fromEntries([...bySpec].sort(([a], [b]) => a.localeCompare(b)).map(([spec, lines]) => [spec, formatRanges(lines)]))])),
+    toplevel: Object.fromEntries([...toplevel].filter(([, lines]) => lines.size > 0).sort(([a], [b]) => a.localeCompare(b)).map(([path, lines]) => [path, formatRanges(lines)])),
   }
 }
 
@@ -393,10 +425,11 @@ export function readParts(paths) {
 // Gate: changed lines -> specs
 
 /**
- * The base-side lines a unified diff (`-U0`) changes, per file. A pure insertion counts its two neighbour lines (the
- * code around the new lines); a deleted file is `deleted`. Renames are expected off (`--no-renames`).
+ * The base-side lines a unified diff (`-U0`) changes, per file: `lines` the changed or removed lines, `neighbours` the two
+ * lines around a pure insertion (the code the new lines sit in); a deleted file is `deleted`. Renames are expected off
+ * (`--no-renames`).
  * @param {string} diffText
- * @returns {Map<string, { lines: number[], deleted: boolean, added: boolean }>}
+ * @returns {Map<string, { lines: number[], neighbours: number[], deleted: boolean, added: boolean }>}
  */
 export function changedLines(diffText) {
   const out = new Map()
@@ -416,7 +449,7 @@ export function changedLines(diffText) {
       const newPath = line === '+++ /dev/null' ? null : line.slice(4).replace(/^b\//, '')
       const path = newPath ?? oldPath
       if (!path) continue
-      current = { lines: [], deleted: newPath === null, added: oldPath === null }
+      current = { lines: [], neighbours: [], deleted: newPath === null, added: oldPath === null }
       out.set(path, current)
       continue
     }
@@ -425,7 +458,7 @@ export function changedLines(diffText) {
       const start = Number(hunk[1])
       const count = hunk[2] === undefined ? 1 : Number(hunk[2])
       if (count === 0) {
-        for (const n of [start, start + 1]) if (n > 0) current.lines.push(n)
+        for (const n of [start, start + 1]) if (n > 0) current.neighbours.push(n)
       } else {
         for (let n = start; n < start + count; n++) current.lines.push(n)
       }
@@ -437,35 +470,46 @@ export function changedLines(diffText) {
 /**
  * Translates lines of the merge base back to the record's commit through the diff `<record commit>..<merge base>` of one
  * file (`-U0`): a line outside every hunk moves by the lines the hunks before it added or removed; a line inside a hunk
- * (changed since the record) is `null`.
+ * (rewritten since the record) stands for the record-side lines that hunk replaced, or for their two neighbours when the
+ * hunk only inserted lines. A whole-file fallback would select every spec that loads the file's chunk: the bundle runs a
+ * component's definition lines at load, so a file is "executed" by nearly every spec (PR replay of #1241).
  * @param {string} diffText the diff of one file, `-U0`
- * @returns {(line: number) => number | null}
+ * @returns {(line: number) => number[]}
  */
 export function driftTranslator(diffText) {
   const hunks = []
   for (const line of (diffText ?? '').split('\n')) {
     const match = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line)
     if (!match) continue
-    hunks.push({ oldCount: match[2] === undefined ? 1 : Number(match[2]), newStart: Number(match[3]), newCount: match[4] === undefined ? 1 : Number(match[4]) })
+    hunks.push({ oldStart: Number(match[1]), oldCount: match[2] === undefined ? 1 : Number(match[2]), newStart: Number(match[3]), newCount: match[4] === undefined ? 1 : Number(match[4]) })
   }
   return (line) => {
     let offset = 0
     for (const hunk of hunks) {
-      if (hunk.newCount > 0 && line >= hunk.newStart && line < hunk.newStart + hunk.newCount) return null
+      if (hunk.newCount > 0 && line >= hunk.newStart && line < hunk.newStart + hunk.newCount) {
+        if (hunk.oldCount === 0) return [hunk.oldStart, hunk.oldStart + 1].filter(n => n > 0)
+        return Array.from({ length: hunk.oldCount }, (_, i) => hunk.oldStart + i)
+      }
       const before = hunk.newCount > 0 ? hunk.newStart + hunk.newCount - 1 < line : hunk.newStart < line
       if (before) offset += hunk.oldCount - hunk.newCount
     }
-    return line + offset
+    return [line + offset]
   }
 }
 
 /**
- * The record's specs for a PR's changed files (pure). A file the record does not know (not in `bundled`) is
- * `unrecorded`; a deleted file, and a file whose changed lines moved since the record (`translate` returns `null` for
- * one), select every spec that ran any line of it (`fileLevel`).
- * @param {{ bundled: string[], files: Record<string, Record<string, string>> }} record
- * @param {Map<string, { lines: number[], deleted: boolean, added?: boolean }>} changes
- * @param {(file: string) => ((line: number) => number | null) | null} translatorFor `null` = no translation possible: file level
+ * The record's specs for a PR's changed files (pure):
+ * - a changed line, or a neighbour of inserted lines, that a spec ran inside a function selects that spec;
+ * - a changed line of the file's top level (`toplevel`, run at load: a constant, a component's options) selects the specs
+ *   that ran any function of the file, or every spec that loaded it when none did (a data-only module such as
+ *   `app.config.ts`); a neighbour of inserted lines at the top level selects nothing by itself (the new code acts through
+ *   its uses, which are changed lines of their own);
+ * - a deleted file, and a file without a translation (`translatorFor` returns `null`: the record commit is unknown, or the
+ *   file changed without a hunk), select every spec that loaded it (`fileLevel`);
+ * - a file the record does not know (not in `bundled`) is `unrecorded`.
+ * @param {{ bundled: string[], files: Record<string, Record<string, string>>, toplevel?: Record<string, string> }} record
+ * @param {Map<string, { lines: number[], neighbours?: number[], deleted: boolean, added?: boolean }>} changes
+ * @param {(file: string) => ((line: number) => number[]) | null} translatorFor
  * @returns {{ specs: string[], unrecorded: string[], fileLevel: string[] }}
  */
 export function specsForChanges(record, changes, translatorFor) {
@@ -479,14 +523,20 @@ export function specsForChanges(record, changes, translatorFor) {
       continue
     }
     const bySpec = record.files[file] ?? {}
+    const loaders = Object.keys(bySpec)
     const translate = change.deleted ? null : translatorFor(file)
-    const lines = translate ? change.lines.map(translate) : null
-    if (!lines || lines.some(line => line === null)) {
+    if (!translate) {
       fileLevel.push(file)
-      for (const spec of Object.keys(bySpec)) specs.add(spec)
+      for (const spec of loaders) specs.add(spec)
       continue
     }
-    for (const [spec, ranges] of Object.entries(bySpec)) if (rangesHit(ranges, /** @type {number[]} */ (lines))) specs.add(spec)
+    const changed = change.lines.flatMap(translate)
+    const near = (change.neighbours ?? []).flatMap(translate)
+    for (const [spec, ranges] of Object.entries(bySpec)) if (rangesHit(ranges, [...changed, ...near])) specs.add(spec)
+    if (rangesHit(record.toplevel?.[file] ?? '', changed)) {
+      const runners = loaders.filter(spec => bySpec[spec] !== '')
+      for (const spec of runners.length > 0 ? runners : loaders) specs.add(spec)
+    }
   }
   return { specs: [...specs].sort(), unrecorded: unrecorded.sort(), fileLevel: fileLevel.sort() }
 }
@@ -529,7 +579,7 @@ export function coverageSelector(record, baseRef, head, root = ROOT) {
       return { specs: [], unrecorded: [], fileLevel: [], failed: [...files], note: 'coverage: git diff failed' }
     }
     // a changed file without a hunk (mode or binary change) still counts as changed: file level
-    for (const file of files) if (!changes.has(file)) changes.set(file, { lines: [], deleted: false, added: false })
+    for (const file of files) if (!changes.has(file)) changes.set(file, { lines: [], neighbours: [], deleted: false, added: false })
     let recordKnown = hasCommit(record.commit)
     if (!recordKnown) {
       try {
@@ -568,7 +618,7 @@ export function coverageSelector(record, baseRef, head, root = ROOT) {
         recordKnown = false
       }
     }
-    const lineless = [...changes].filter(([, change]) => change.lines.length === 0 && !change.deleted).map(([file]) => file)
+    const lineless = [...changes].filter(([, change]) => change.lines.length === 0 && change.neighbours.length === 0 && !change.deleted).map(([file]) => file)
     const result = specsForChanges(record, changes, file => (!recordKnown || lineless.includes(file) ? null : driftTranslator(drift.get(file) ?? '')))
     return { ...result, failed: [], note: recordKnown ? '' : 'coverage: record commit unknown, file level' }
   }

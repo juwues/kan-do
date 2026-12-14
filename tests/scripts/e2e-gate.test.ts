@@ -1185,7 +1185,7 @@ describe('progress of a gate run (#830)', () => {
 describe('gate CLI', () => {
   const run = (input: unknown, env: Record<string, string> = {}) => JSON.parse(
     execFileSync('node', [resolve(root, 'scripts/e2e-gate.mjs')], { input: JSON.stringify(input), encoding: 'utf8', env: { ...process.env, E2E_GATE: '', ...env } }),
-  ) as { tier: string, args: string[], specs: string[], byText: string[], reason: string, mode?: string }
+  ) as { tier: string, args: string[], specs: string[], byText: string[], reason: string, mode?: string, coverage?: unknown, unrecorded?: string[] }
 
   it('takes the gh JSON on stdin and prints the decision with the Playwright arguments', () => {
     const targeted = run({ files: [{ path: 'composables/useDataFolder.ts' }], body: '' })
@@ -1205,18 +1205,18 @@ describe('gate CLI', () => {
   })
 
   it('reads the coverage record the environment names, and says when there is none (#1241)', () => {
-    const off = run({ files: [{ path: 'store/tasks.ts' }], body: '' }) as { reason: string, coverage: unknown, unrecorded: string[] }
+    const off = run({ files: [{ path: 'store/tasks.ts' }], body: '' })
     expect(off.reason).toMatch(/; no coverage record \(E2E_COVERAGE_RECORD=off\)$/)
     expect(off.coverage).toBeNull()
     const dir = mkdtempSync(join(tmpdir(), 'kd-gate-record-'))
     try {
       const head = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
-      const offSpecs = (off as unknown as { specs: string[] }).specs
+      const offSpecs = off.specs
       const extra = existingSpecs.find(name => !offSpecs.includes(name))!
       const record = { version: 1, commit: head, runId: '77', createdAt: '', specs: [extra], partial: [], bundled: ['store/tasks.ts'], files: { 'store/tasks.ts': { [extra]: '1-5' } } }
       writeFileSync(join(dir, 'record.json'), JSON.stringify(record))
       // the head is the merge base: the file has no hunk, so it counts at file level and the record's spec joins
-      const used = run({ files: [{ path: 'store/tasks.ts' }, { path: 'server/api/notion/tasks.get.ts' }], body: '', headRefOid: head }, { E2E_COVERAGE_RECORD: join(dir, 'record.json') }) as { reason: string, coverage: unknown, unrecorded: string[], specs: string[] }
+      const used = run({ files: [{ path: 'store/tasks.ts' }, { path: 'server/api/notion/tasks.get.ts' }], body: '', headRefOid: head }, { E2E_COVERAGE_RECORD: join(dir, 'record.json') })
       expect(used.coverage).toEqual({ runId: '77', commit: head, specs: 1 })
       expect(used.specs).toContain(extra)
       expect(used.unrecorded).toEqual(['server/api/notion/tasks.get.ts'])
