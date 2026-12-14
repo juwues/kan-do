@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 // merge=union keeps both sides of a conflicting hunk: only safe for append-only files (#980). Adding a path here is a
 // deliberate decision: check the file's edit history for in-place edits first.
-const APPEND_ONLY = ['.claude/retro-log.md']
+const APPEND_ONLY = ['.claude/retro-log.md', '.claude/retro-size.md', '.claude/retro-archive.md']
 
 const root = join(__dirname, '../..')
 const unionPaths = readFileSync(join(root, '.gitattributes'), 'utf8')
