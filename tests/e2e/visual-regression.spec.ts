@@ -314,12 +314,23 @@ async function dragTo(page: Page, source: Locator, tx: number, ty: number) {
  * thousands of differing pixels; a mask is too tight for the shadow). It is hidden for the
  * comparison and asserted geometrically instead (centred horizontally on the target column);
  * everything else (placeholder, ghost, WIP column, neighbours) stays pixel-compared.
+ *
+ * The Jetzt card's timer bar runs on the real clock (#352) and its fill edge snaps to a whole pixel, so the edge moves one
+ * pixel about a second after the page loaded: a baseline recorded in the first second differs from a shot taken later
+ * (a loaded machine, #1257: 24 px, enough to push a snapshot past `maxDiffPixels`). A shot whose Jetzt bar is not the
+ * subject passes `maskTimerBar` and the bar is masked.
  */
-async function expectDragScreenshot(page: Page, name: string, target: { x: number; width: number }) {
+async function expectDragScreenshot(
+  page: Page,
+  name: string,
+  target: { x: number; width: number },
+  options: { maskTimerBar?: boolean } = {},
+) {
   const preview = (await page.locator('.kando-dnd-preview').boundingBox())!
   expect(preview.x + preview.width / 2).toBeCloseTo(target.x + target.width / 2, -1)
   const hide = await page.addStyleTag({ content: 'html .kando-dnd-preview { display: none !important; }' })
-  await expect(page).toHaveScreenshot(name, { animations: 'disabled' })
+  const mask = options.maskTimerBar ? [page.locator('#column-progress [role="progressbar"]')] : []
+  await expect(page).toHaveScreenshot(name, { animations: 'disabled', mask })
   await hide.evaluate((el) => el.remove())
 }
 
@@ -342,7 +353,7 @@ test('board: empty column ghost while dragging over it', async ({ page, context 
   const source = page.locator('#column-open-list .task-wrapper[data-task-id="vr-open-1"]')
   const target = (await page.locator('#column-waiting').boundingBox())!
   await dragTo(page, source, target.x + target.width / 2, target.y + 160)
-  await expectDragScreenshot(page, 'column-empty-ghost.png', target)
+  await expectDragScreenshot(page, 'column-empty-ghost.png', target, { maskTimerBar: true })
   await page.mouse.up()
 })
 
