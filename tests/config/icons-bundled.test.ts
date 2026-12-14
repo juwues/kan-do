@@ -9,7 +9,7 @@ import collections from '@iconify/collections/collections.json'
 // so this is an allow-list: any other collection fails, whatever its name.
 //
 // The scan walks the repo instead of a folder list, so a new top-level folder is covered by default.
-// `nuxt.config.ts` `icon.clientBundle.scan.globInclude` must name the same folders: keep the two in step.
+// `nuxt.config.ts` `icon.clientBundle.scan.globInclude` must name every folder that names an icon: a test below checks it.
 
 const root = resolve(__dirname, '../..')
 const BUNDLED = ['ph', 'kdsource']
@@ -101,6 +101,27 @@ describe('icon collections', () => {
   it('does not trip over words that merely contain "i-"', () => {
     expect(findUnbundledIcons('multi-line foo-i-bar anti-aliased a-i-b')).toEqual([])
     expect(findUnbundledIcons("emit('update:open'); 'sm:max-w-md'; 'app:mounted'; 'hover:bg-elevated'")).toEqual([])
+  })
+
+  // A built app draws only the icons the client bundle holds: the scan of `globInclude` decides which, and neither the
+  // Cloudflare build nor the desktop app has a server route to fetch a missing one later. A folder that names an icon
+  // but is not scanned renders it empty in every build while `npm run dev` serves it (the /ui sidebar icons, dev-tools/).
+  it('the client bundle scan (nuxt.config.ts globInclude) covers every folder and root file that names an icon', () => {
+    const config = readFileSync(join(root, 'nuxt.config.ts'), 'utf8')
+    const globs = [...(config.match(/globInclude:\s*\[([\s\S]*?)\]/)?.[1] ?? '').matchAll(/'([^']+)'/g)].map(m => m[1]!)
+    const folders = new Set(globs.flatMap(g => g.match(/^\{([^}]+)\}\//)?.[1]?.split(',') ?? []))
+    const rootFiles = new Set(globs.filter(g => !g.includes('/')))
+    const names = /i-ph-|i-kdsource-|['"`]ph:/
+    const unscanned = new Set<string>()
+    for (const file of sourceFiles(root)) {
+      const rel = file.replace(`${root}/`, '')
+      // nuxt.config.ts lists its icons in `clientBundle.icons` itself
+      if (rel === 'nuxt.config.ts' || !names.test(readFileSync(file, 'utf8'))) continue
+      const top = rel.split('/')[0]!
+      if (rel.includes('/') ? !folders.has(top) : !rootFiles.has(rel)) unscanned.add(rel.includes('/') ? `${top}/` : rel)
+    }
+    expect(folders.size).toBeGreaterThan(0)
+    expect([...unscanned].sort()).toEqual([])
   })
 
   it('walks the repo, so folders outside a hand-kept list are covered', () => {

@@ -163,11 +163,12 @@ export default defineNuxtConfig({
     clientBundle: {
       // Scan for icons used in the codebase. The default skips .ts, so icons named in composables,
       // utils and app.config.ts would be fetched from api.iconify.design at runtime, which the
-      // desktop CSP blocks (ADR 012). Keep this list in step with the folders that
-      // tests/config/icons-bundled.test.ts walks (the whole repo minus build, test and doc folders).
+      // desktop CSP blocks (ADR 012), and the Cloudflare build has no icon route at all, so an icon outside the scan
+      // renders empty there. tests/config/icons-bundled.test.ts fails when a folder that names an icon is missing here.
+      // dev-tools and catalog hold the /ui catalog (dev instance, proto previews): its sidebar icons came from there.
       scan: {
         globInclude: [
-          '{components,composables,pages,layouts,plugins,utils,lib,integrations,store,types,middleware,app,server,i18n}/**/*.{vue,ts}',
+          '{components,composables,pages,layouts,plugins,utils,lib,integrations,store,types,middleware,app,server,i18n,dev-tools,catalog}/**/*.{vue,ts}',
           'app.vue',
           'app.config.ts',
         ],
