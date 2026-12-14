@@ -1199,6 +1199,10 @@
       "folderHeading": "Datenordner",
       "folderPath": "Datenordner: {path}",
       "changeFolder": "Ordner ändern…",
+      "android": {
+        "needsAccess": "Kan-do braucht „Zugriff auf alle Dateien“, damit der Datenordner auf dem Gerät abgeglichen werden kann. Einstellungen öffnen?",
+        "pathPrompt": "Pfad des Datenordners"
+      },
       "chooseFolder": "Ordner wählen…",
       "reveal": "Im Finder zeigen",
       "startFresh": "Hier neu beginnen",

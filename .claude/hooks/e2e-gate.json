@@ -319,6 +319,7 @@
       "paths": [
         "lib/dataStorage.ts",
         "lib/dataBackendTauri*",
+        "lib/androidStorage.ts",
         "lib/dataStatus*",
         "utils/dataFile/**",
         "plugins/00.data-storage*",
