@@ -1,6 +1,15 @@
 # Spike: kan-do on Android (Boox Go 10.3, e-ink)
 
-Status: in progress (branch `juwues/Android-build`, started 2026-12-14). Goal: find out whether the desktop app runs as an Android build on the Boox Go 10.3 (Gen 1), with the same experience, reduced motion and, where cheap, higher contrast; data shared with the Mac through a network share. If it runs well it becomes a regular release artifact on GitHub (a later step, not part of the spike).
+Status: spike done 2026-12-14, verdict below (branch `juwues/Android-build`). Goal: find out whether the desktop app runs as an Android build on the Boox Go 10.3 (Gen 1), with the same experience, reduced motion and, where cheap, higher contrast; data shared with the Mac through a network share. If it runs well it becomes a regular release artifact on GitHub (a later step, not part of the spike).
+
+## Verdict (2026-12-14)
+
+**Feasible, and it runs well.** The Tauri Android build is the same app: board, sheet, touch drag, Jetzt timer, data file with the conflict guard. Cold start 0.3–0.5 s on the Snapdragon 680. E-ink mode (no motion, stronger lines) is on automatically in the Android app.
+
+- **Device settings (set 2026-12-14, Onyx UI):** kan-do is off the auto-freeze list (launcher long-press → "Unfreeze"; the menu now offers "Freeze"). EinkWise for kan-do: Layout "Universal" (DPR 2.8125 → 881 × 639 CSS px in landscape: three columns, larger text; portrait ≈ 661 px wide gets the phone swipe layout, accepted because the user works in landscape). Refresh mode Speed, High Contrast on (were already set).
+- **Sync:** Syncthing is a sound transport (≈ 11 s each way; concurrent edits end in the two-version choice or a listed `.sync-conflict-` copy; nothing lost). Two things block daily use: the Mac side must not use the SMB mount (smbfs serves stale/torn bytes for minutes, #1261) but a local Syncthing folder on the Mac; and Syncthing-Fork on the Boox gets force-stopped (#1260). The per-app Onyx setting "Stay active in the background" (Optimize → Others, default 5 min) is the likely lever for Syncthing-Fork.
+- **Limits:** no token store on Android, so Todoist/Notion sync stays on the Mac; a force-stop within ~0.35 s of an edit loses it (Home is fine); debug-signed APK.
+- **Release follow-up:** a release keystore (user's decision and custody), a CI job that builds `npm run android:build` and attaches the APK to the GitHub release, release-notes line, versionCode from the app version (already 26000 for 0.26.0).
 
 ## Target device (verified facts, `~/dev-workspace/boox/`)
 
