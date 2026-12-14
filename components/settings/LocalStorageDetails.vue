@@ -46,7 +46,7 @@
     <div v-if="problemText" class="space-y-3" data-testid="data-folder-problem">
       <UAlert
         :color="isFailure ? 'error' : 'neutral'"
-        variant="subtle"
+        variant="flat"
         :icon="isFailure ? 'i-ph-warning-circle' : 'i-ph-info'"
         role="status"
         :description="problemText"

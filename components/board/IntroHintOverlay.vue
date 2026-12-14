@@ -11,16 +11,16 @@
 - Not the planning note on "Alle" (`BoardPlanNote`, which shares this overlay's record and rules)
 - Never two at once, never under an open task sheet; a step hint never on "Alle" (only the welcome shows there); never for a user who did not come through the welcome setup
 @responsibility
-- One sheet of note paper (IntroNote, #853 D2 2A: it replaces the white sheet with the green tip icon of #725) with the overlay shadow (DESIGN.md "The Sheets Cast Shadows Rule"): icon, title, text, and the foot with the quiet link "Hinweise ausschalten" and the main button last ("Schließen"; "Karten stapeln" on "Auswahl", with "Schließen" as a link before it)
-- The welcome (#853): which shape and text it has is `resolveIntroWelcome` (`lib/introHints.ts`) over the board, read through `useIntroHints().welcome`. One note: "Schließen", or "Aufgaben auswählen" (with the go-on arrow) when tasks wait only under "Alle", which ends the welcome and moves to "Alle". Tour: step dots at the start of the foot (decorative, with one visually hidden "Schritt n von 3"), "Überspringen" as a link and "Weiter" as the main button, "Loslegen" on the last note; the main button is one node across the steps, so keyboard focus stays on it. A tour that has started stays a tour until it is ended, even if the board changes under it. "Schließen", "Loslegen", "Überspringen", "Aufgaben auswählen" and "Hinweise ausschalten" each end the welcome for good; it keeps no quiet day. `{source}` in a text is the connected app's name
+- One sheet of note paper (IntroNote, #853 D2 2A: it replaces the white sheet with the green tip icon of #725) with the overlay shadow (DESIGN.md "The Sheets Cast Shadows Rule"): icon, title, text, and the foot with the ghost button "Hinweise ausschalten" and the soft main button last ("Schließen"; "Karten stapeln" on "Auswahl", with "Schließen" as a ghost button before it)
+- The welcome (#853): which shape and text it has is `resolveIntroWelcome` (`lib/introHints.ts`) over the board, read through `useIntroHints().welcome`. One note: "Schließen", or "Aufgaben auswählen" (with the go-on arrow) when tasks wait only under "Alle", which ends the welcome and moves to "Alle". Tour: step dots at the start of the foot (decorative, with one visually hidden "Schritt n von 3"), "Überspringen" as a ghost button and "Weiter" as the soft main button, "Loslegen" on the last note; the main button is one node across the steps, so keyboard focus stays on it. A tour that has started stays a tour until it is ended, even if the board changes under it. "Schließen", "Loslegen", "Überspringen", "Aufgaben auswählen" and "Hinweise ausschalten" each end the welcome for good; it keeps no quiet day. `{source}` in a text is the connected app's name
 - `role="status"` on the host, which is mounted before the hint (while the user's hints are on): the text is announced politely when the hint arrives; it takes no focus and traps none
 - Place: fixed at the bottom centre, 24 px above the window's edge on desktop, above the floating app bar on a phone (`--phone-bar-offset`, like the toaster); only the sheet takes pointer events, the strip beside it lets the board through. While it stands, `--intro-hint-height` on <html> holds its height and `--intro-hint-room` (intro-hint.css: height + its offset from the window's edge + a 16 px gap) is the room: a phone's column pages (ColumnDropZone, the last box of a page) and "Alle Aufgaben" end above the sheet; the desktop columns and their sticky buttons stay put and the sheet overlaps them (#881); the room goes as the fade-out starts, so sheet and board move together
 - Layer `--z-hint`: above the board and the Jetzt focus overlay, below every sheet, dialog, menu and toast; a toast may cover it for its few seconds (accepted, #800)
 - Text per width: the welcome's texts have a phone wording where the copy names a gesture or must be shorter; of the step hints "Start" differs: the desktop text names the drag to Jetzt, the phone text (`useIsPhone`) the hold and the drag to the right edge; the other hints have one text. "Auswahl" and "Abschluss" name "Mehr" and "Tag abschließen" through params (`nav.more`, `nav.dayClose`), so a renamed menu cannot leave the hint stale
 - "Auswahl" carries one action, the soft button "Karten stapeln": it calls the Mehr panel's own action (`useBoardGrouping().setGroupingEnabled(true)`), so the two cannot differ; the hint ends through its step (stacking on), not through a second write, and focus goes to the board region as the button leaves
-- Two controls end hints (#804, 2B): "Schließen" ends this hint, "Hinweise ausschalten" turns all hints off (`useIntroHintsSwitch().turnOff`: a toast confirms it and says where the intros can be read, Einstellungen, Board). Controls are 44 px high on a phone; they sit below the text at the end of the sheet at every width (beside it, three of them squeezed the text to a narrow column), wrapping on a phone. Focus goes to the board region when the focused link leaves, for either
+- Two controls end hints (#804, 2B): "Schließen" ends this hint, "Hinweise ausschalten" turns all hints off (`useIntroHintsSwitch().turnOff`: a toast confirms it and says where the intros can be read, Einstellungen, Board). Controls are 44 px high on a phone; they sit below the text at the end of the sheet at every width (beside it, three of them squeezed the text to a narrow column), wrapping on a phone. Focus goes to the board region when the focused button leaves, for either
 - It fades in and out over `--duration-base` (opacity only, none under reduced motion)
-- A day is stored for the hint once it is on screen and somebody can see it (`markShown`: page visible and window focused; the day is stored when the page comes back); "Schließen" ends it and keeps the rest of the day quiet, and keyboard focus goes to the board region when the focused link leaves, never to `<body>`
+- A day is stored for the hint once it is on screen and somebody can see it (`markShown`: page visible and window focused; the day is stored when the page comes back); "Schließen" ends it and keeps the rest of the day quiet, and keyboard focus goes to the board region when the focused button leaves, never to `<body>`
 -->
 <template>
   <!-- The status region is there before its text (a region inserted already filled is not announced everywhere); only for a
@@ -43,21 +43,20 @@
             </span>
             <span class="sr-only">{{ t('board.welcome.tour.step', { n: step + 1, total: tour.steps.length }) }}</span>
           </template>
-          <UButton color="neutral" variant="link" data-testid="intro-hint-off" @click="onTurnOff">
+          <UButton v-bind="NOTICE_QUIET" data-testid="intro-hint-off" @click="onTurnOff">
             {{ t('board.introHint.off') }}
           </UButton>
-          <UButton v-if="note.id === 'auswahl'" color="neutral" variant="link" data-testid="intro-hint-close" @click="onClose">
+          <UButton v-if="note.id === 'auswahl'" v-bind="NOTICE_QUIET" data-testid="intro-hint-close" @click="onClose">
             {{ t('board.introHint.close') }}
           </UButton>
           <!-- The pair wraps as one unit on a phone. One main button, the same node whatever it does: focus stays on it from
                "Weiter" to "Weiter" to "Loslegen" -->
           <span class="intro-note-pair">
-            <UButton v-if="tour && !lastStep" color="neutral" variant="link" data-testid="intro-hint-skip" @click="onEndWelcome">
+            <UButton v-if="tour && !lastStep" v-bind="NOTICE_QUIET" data-testid="intro-hint-skip" @click="onEndWelcome">
               {{ t('board.welcome.tour.skip') }}
             </UButton>
             <UButton
-              color="neutral"
-              variant="soft"
+              v-bind="NOTICE_MAIN"
               :trailing-icon="main.icon"
               :data-testid="main.testId"
               @click="main.run"
@@ -87,6 +86,7 @@ import { boardPlaceLocation } from '~/lib/boardPlace'
 import { integrationLabel } from '~/lib/taskSources'
 import { INTRO_WELCOME_HINT, introHintTextKey, introHintTitleKey, type IntroWelcome } from '~/lib/introHints'
 import { ICONS } from '~/lib/icons'
+import { NOTICE_MAIN, NOTICE_QUIET } from '~/lib/noticeActions'
 
 defineOptions({ name: 'IntroHintOverlay' })
 

@@ -110,7 +110,7 @@
     <UAlert
       v-if="duplicateStatuses.length > 0"
       color="warning"
-      variant="subtle"
+      variant="flat"
       icon="i-ph-warning"
       class="md:col-span-2"
     >

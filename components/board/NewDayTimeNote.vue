@@ -10,7 +10,7 @@
 - Not the notice that offers the fresh start (`NewDayNote`) and not a blocking dialog: unanswered, the time stays as recorded and the question ends with its day
 - Never asked for a stretch under a minute
 @responsibility
-- Same pattern as NewDayNote: a subtle neutral UAlert (boxed, unlike the flat DataStorageNotice), `role="status"`, no call-site `:ui`, two link actions with the notices' 44 px hit area on touch (`kando-notice-actions`), beside the text on desktop and below it on a phone
+- Same pattern as NewDayNote (#1230): the app's flat notice, a neutral `UAlert` `variant="flat"` without an outline, `role="status"`, no call-site `:ui`, the notice action pair from `noticeActions` ("Zeit abziehen" soft, "Zeit behalten" ghost) at the standard button height (36 px, 48 px on a phone; the alert's `xs` is that line) with the notices' 44 px touch floor (`kando-notice-actions`), beside the text on desktop and below it on a phone
 - The title carries the duration (whole minutes), the task's title is the first line of the description and is masked in feedback screenshots (`data-private`)
 - "Zeit abziehen" takes the time off the task and out of the Statistik work sessions once, never below zero; "Zeit behalten" leaves everything as recorded; both end the question and say so in one polite line through the board's live region (`usePlanMoves().announcement`)
 - Held back while a card is dragged, so the board never shifts under it
@@ -21,7 +21,7 @@
     v-if="shown"
     v-bind="$attrs"
     role="status"
-    variant="subtle"
+    variant="flat"
     :orientation="isPhone ? 'vertical' : 'horizontal'"
     color="neutral"
     icon="i-ph-moon"
@@ -46,6 +46,7 @@ import { usePlanMoves } from '~/composables/usePlanMoves'
 import { useHeldWhileDragging } from '~/composables/useHeldWhileDragging'
 import { useIsPhone } from '~/composables/useIsDesktop'
 import { useLocaleFormat } from '~/composables/useLocaleFormat'
+import { noticeActions } from '~/lib/noticeActions'
 
 defineOptions({ name: 'NewDayTimeNote', inheritAttrs: false })
 
@@ -72,12 +73,9 @@ function keep() {
   announcement.value = t('board.newDayTimeNote.kept')
 }
 
-const actions = computed<ButtonProps[]>(() => {
-  const base = { color: 'neutral' as const, variant: 'link' as const }
-  return [
-    // Taking time off is the action with a consequence: the forest-green link, as in NewDayNote; keeping stays quiet
-    { ...base, color: 'primary' as const, label: t('board.newDayTimeNote.takeOff'), onClick: takeOff, 'data-testid': 'new-day-time-note-take-off' } as ButtonProps,
-    { ...base, label: t('board.newDayTimeNote.keep'), onClick: keep, 'data-testid': 'new-day-time-note-keep' } as ButtonProps,
-  ]
-})
+// The notice's action pair (#1230): taking time off is the action with a consequence (soft); keeping stays quiet (ghost)
+const actions = computed<ButtonProps[]>(() => noticeActions(
+  { label: t('board.newDayTimeNote.takeOff'), onClick: takeOff, 'data-testid': 'new-day-time-note-take-off' } as ButtonProps,
+  { label: t('board.newDayTimeNote.keep'), onClick: keep, 'data-testid': 'new-day-time-note-keep' } as ButtonProps,
+))
 </script>

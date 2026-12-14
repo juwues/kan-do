@@ -13,7 +13,7 @@
 - A sub task is never a card
 @responsibility
 - Reads and writes through `useSubtasks` (every change goes through `useTaskSync.editSubtasks`); holds no list of its own
-- Empty (#1199, replaces the centred block of #1130): no text block, icon or button: the slot variant of EmptyState, a dashed row on the checklist's text axis ("Erster Schritt, darf winzig sein", the dashed box where a row's checkbox is) that is itself the add button (accessible name "Teilaufgabe hinzufügen"); it opens the add field in its place (the slot steps aside while it is open). Where "Unterteilen" is offered (`useSubtaskSuggestion`, #948 D2: Mac app, Apple Intelligence available), a small ghost button "Vorschlagen" sits inside the slot's row ("Schritte vorschlagen" as its accessible name): the same request as the carried-over question, loading on the button, the steps become rows and the first row's checkbox takes the focus; a failure toasts and gives the button its focus back
+- Empty (#1250, replaces the dashed slot of #1199): the same add row a filled list shows, nothing else. Where "Unterteilen" is offered (`useSubtaskSuggestion`, #948 D2: Mac app, Apple Intelligence available), directly below it (no separator, test round 3) a second ghost row "Vorschlagen" ("Schritte vorschlagen" as its accessible name, the sparkle in the plus column): the same request as the carried-over question, loading on the row, the steps become rows and the first row's checkbox takes the focus; a failure toasts and gives the row its focus back. Vorschlagen steps aside while the add field is open, and goes once there is a row
 - Rows (SubtaskRow) in a list named "Teilaufgaben"; a ticked row stays in place
 - Add row (test round 1: "a usual, common pattern, no soft button"): under a list, one quiet full-width row, a plus in the checkboxes' column and "Teilaufgabe hinzufügen" with its text starting at the same x as the row titles' text (test round 2: the label and the open field both sit past the title editor's inline padding), muted until hovered (a ghost button: no fill at rest). It opens the field in its place: Enter adds the typed title at the end and keeps the focus in the field; Escape drops the draft and closes it (the focus goes back to the row); leaving the field adds what was typed and closes it. A pasted text of several lines becomes one row per line (list marks cut off, `parseSubtaskLines`), a one-line paste is ordinary text
 - Delete: at once, with a toast "Teilaufgabe gelöscht" that offers "Rückgängig" (the row comes back where it stood)
@@ -41,34 +41,7 @@
       </template>
     </UCollapsible>
 
-    <!-- Empty (#1199): the dashed slot where the first row will land; it is the add button, "Vorschlagen" sits beside it where offered -->
-    <EmptyState
-      v-if="showEmpty"
-      ref="emptySlot"
-      variant="slot"
-      class="subtask-empty-slot"
-      :label="t('task.subtasks.add')"
-      data-testid="subtask-empty"
-      @select="openAdd"
-    >
-      {{ t('task.subtasks.slot') }}
-      <template v-if="canSuggest || suggestPending" #actions>
-        <UButton
-          ref="suggestButton"
-          color="neutral"
-          variant="ghost"
-          icon="i-ph-sparkle"
-          :loading="suggestPending"
-          :aria-label="t('task.subtasks.suggest')"
-          data-testid="subtask-suggest"
-          @click="onSuggest"
-        >
-          {{ t('task.subtasks.suggestShort') }}
-        </UButton>
-      </template>
-    </EmptyState>
-
-    <DragDropProvider v-else-if="rows.length > 0" :sensors="subtaskSensors" :plugins="subtaskPlugins" @drag-end="onDragEnd">
+    <DragDropProvider v-if="rows.length > 0" :sensors="subtaskSensors" :plugins="subtaskPlugins" @drag-end="onDragEnd">
       <ul class="subtask-list__rows" :aria-label="t('task.subtasks.listLabel')" data-testid="subtask-rows">
         <SubtaskRow
           v-for="(row, index) in rows"
@@ -102,7 +75,7 @@
       />
     </div>
     <UButton
-      v-else-if="rows.length > 0"
+      v-else
       ref="addCta"
       class="subtask-add-cta"
       color="neutral"
@@ -115,6 +88,29 @@
       <span class="subtask-add-cta__label truncate">{{ t('task.subtasks.add') }}</span>
     </UButton>
 
+    <!-- Empty: the other way to the first steps, a second row right below the add row (#1250). Steps aside while the field is open -->
+    <UButton
+      v-if="showSuggest"
+      ref="suggestButton"
+      class="subtask-add-cta"
+      color="neutral"
+      variant="ghost"
+      block
+      :loading="suggestPending"
+      :aria-label="t('task.subtasks.suggest')"
+      data-testid="subtask-suggest"
+      @click="onSuggest"
+    >
+      <!-- The row's own leading content: while it loads the spinner takes the sparkle's place in the plus column (Nuxt UI would add its
+           spinner before it and push the label off the add row's axis) -->
+      <template #leading>
+        <span class="subtask-row__plus shrink-0" aria-hidden="true">
+          <UIcon :name="suggestPending ? appConfig.ui.icons.loading : 'i-ph-sparkle'" class="size-4" :class="{ 'animate-spin': suggestPending }" />
+        </span>
+      </template>
+      <span class="subtask-add-cta__label truncate">{{ t('task.subtasks.suggestShort') }}</span>
+    </UButton>
+
     <p class="sr-only" aria-live="polite" data-testid="subtask-live">{{ announcement }}</p>
   </section>
 </template>
@@ -124,9 +120,8 @@ import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DragDropProvider } from '@dnd-kit/vue'
 import { isSortable } from '@dnd-kit/vue/sortable'
-import { useToast } from '#imports'
+import { useAppConfig, useToast } from '#imports'
 import SubtaskRow from '~/components/task/SubtaskRow.vue'
-import EmptyState from '~/components/ui/EmptyState.vue'
 import { useSubtasks } from '~/composables/useSubtasks'
 import { useSubtaskSuggestion } from '~/composables/useSubtaskSuggestion'
 import { subtaskPlugins, subtaskSensors } from '~/composables/useSubtaskSortable'
@@ -147,6 +142,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const toast = useToast()
+const appConfig = useAppConfig()
 const { rows, progress, add, toggle, rename, remove, move } = useSubtasks(() => props.taskId)
 
 const questionId = `subtask-question-${useId()}`
@@ -166,14 +162,10 @@ watch(asks, async (open) => {
 })
 
 const draft = ref('')
-/** The add field is open (the empty state and the add row step aside for it) */
+/** The add field is open (the add row steps aside for it) */
 const adding = ref(false)
 const addRow = useTemplateRef<HTMLElement>('addRow')
 const addCta = ref<{ $el?: HTMLElement } | null>(null)
-const emptySlot = ref<{ focus?: () => void } | null>(null)
-
-/** Empty and nobody adding: the empty slot */
-const showEmpty = computed(() => rows.value.length === 0 && !adding.value)
 
 async function openAdd() {
   adding.value = true
@@ -188,13 +180,12 @@ function commit(event: KeyboardEvent) {
   draft.value = ''
 }
 
-/** Escape drops the draft and closes the field (never the sheet); the focus goes back to the add row, or to the empty slot */
+/** Escape drops the draft and closes the field (never the sheet); the focus goes back to the add row */
 async function closeAdd() {
   draft.value = ''
   adding.value = false
   await nextTick()
-  if (rows.value.length > 0) addCta.value?.$el?.focus()
-  else emptySlot.value?.focus?.()
+  addCta.value?.$el?.focus()
 }
 
 /** Leaving the field keeps what was typed (as the row titles' editor saves on blur) and closes it */
@@ -216,6 +207,8 @@ function onPaste(event: ClipboardEvent) {
 /** "Vorschlagen" (#948): the same request as the carried-over question's "Unterteilen", offered where that one is (D2) */
 const { canSplit: canSuggest, pending: suggestPending, split } = useSubtaskSuggestion(() => props.taskId)
 const suggestButton = ref<{ $el?: HTMLElement } | null>(null)
+/** The empty tab offers "Vorschlagen" as a second row under the add row: where suggesting is available, while no field is open (the click would race the blur) */
+const showSuggest = computed(() => rows.value.length === 0 && !adding.value && (canSuggest.value || suggestPending.value))
 /** The button is disabled while the model works, which drops its focus: the first new row takes it, a failure gives it back */
 async function onSuggest() {
   const added = await split()

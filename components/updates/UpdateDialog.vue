@@ -43,7 +43,7 @@
         <UAlert
           v-if="failureText"
           :color="failureColor"
-          variant="subtle"
+          variant="flat"
           :icon="failureColor === 'warning' ? 'i-ph-warning' : 'i-ph-x-circle'"
           role="alert"
           :description="failureText"

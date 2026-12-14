@@ -22,7 +22,7 @@
     <div v-if="infoMessage" class="mb-4">
       <UAlert
         color="warning"
-        variant="subtle"
+        variant="flat"
         icon="i-ph-warning"
         :title="t('notion.token.hintTitle')"
         :description="infoMessage"

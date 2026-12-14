@@ -20,7 +20,8 @@
 - `showAdd` (#248, beside the title #941): a round soft icon-only add button hanging right of the headline, 0.75 rem from its last letter, vertically centred on the title line. At narrow windows the gap gives way (#968, container query on the header: down to 0.25 rem, a marked headline -0.25 rem as its stroke padding is air) so the button keeps a 16 px gutter to the window edge at 800 px. It is out of the flow, so the title stays centred exactly like the other columns'. Offen has it on "Heute" and on "Alle" ("Für heute", the task lands planned); "Alle Aufgaben" has its own (a not-planned task, #380). A tooltip names it on hover and focus (UTooltip, off on the
   phone layout like AppNav's: no hover there, and a tap focuses the button). Click, Enter or Space emits `add`; while a draft is open (`addDisabled`) the button stays in place but is
   disabled, so the header never shifts. `addButtonEl()` lets the column return focus after a cancel. Same look as the
-  stack header's close button (ghost UButton, `--fill-on-canvas` fill by CSS, 32px, 44px on touch)
+  stack header's close button (ghost UButton, `--fill-on-canvas` fill by CSS, 32px, 44px on touch); the glyph rests on the quiet icon
+  buttons' grey (`text-muted`, the button theme's icon-only ghost rule, #1231) and darkens on hover
 - `addAway` (#609): the button fades out for `--duration-base` (200 ms) and (`opacity-0`, the transition is the button's own) and is `inert` (out of the tab order, the pointer and the reader's tree), keeping its box, so the title never shifts and the fade back in is the same. "Alle Aufgaben" sets it while its empty note offers "Aufgabe erstellen"; none under reduced motion
 - `titleSuffix` (#660): Wartet's "?" while the column is empty. A zero-width inline-block after the word, so the title box and its centring never change when it comes or goes; the heading's `aria-label` keeps the name "Wartet?"
 -->

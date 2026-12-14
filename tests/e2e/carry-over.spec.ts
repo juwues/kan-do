@@ -241,22 +241,40 @@ test.describe('Unterteilen with Apple Intelligence (#948), Mac app stub', () => 
     await expect(triage.getByRole('button')).toHaveText(['Ja, behalten', 'Nein, löschen'])
     // Nor in the empty sub task tab
     await page.getByRole('tab', { name: /^Teilaufgaben/ }).click()
-    await expect(page.getByTestId('empty-state-slot')).toBeVisible()
+    await expect(page.getByTestId('subtask-add-open')).toBeVisible()
     await expect(page.getByTestId('subtask-suggest')).toHaveCount(0)
   })
 
   test('the empty sub task tab offers the same suggestion: one request for both places, the steps become rows', async ({ page, context }) => {
-    const triage = await open(page, context, { availability: 'available', delayMs: 400 })
+    const triage = await open(page, context, { availability: 'available', delayMs: 1500 }) // long enough to read the loading row
     await page.getByRole('tab', { name: /^Teilaufgaben/ }).click()
-    const empty = page.getByTestId('subtask-empty')
-    // The slot (its hint as text) and the small "Vorschlagen" beside it, which keeps "Schritte vorschlagen" as its name
-    await expect(empty.getByRole('button')).toHaveText(['Erster Schritt, darf winzig sein', 'Vorschlagen'])
+    const empty = page.getByTestId('subtask-checklist')
+    // The add row, then "Vorschlagen" as a second row directly under it (no separator), which keeps "Schritte vorschlagen" as its name (#1250)
+    await expect(empty.getByRole('button')).toHaveText(['Teilaufgabe hinzufügen', 'Vorschlagen'])
+    await expect(empty.getByRole('separator')).toHaveCount(0)
+    // One list of two actions: the rows touch, on the same left edge and at the same height
+    const addBox = await empty.getByTestId('subtask-add-open').boundingBox()
+    const suggestBox = await empty.getByTestId('subtask-suggest').boundingBox()
+    expect(suggestBox!.y - (addBox!.y + addBox!.height)).toBeLessThan(2)
+    expect(suggestBox!.x).toBeCloseTo(addBox!.x, 0)
+    expect(suggestBox!.height).toBeCloseTo(addBox!.height, 0)
     await expect(empty.getByRole('button', { name: 'Schritte vorschlagen' })).toBeVisible()
 
+    // While the add field is open the suggestion steps aside, and it comes back with the closed field
+    await empty.getByTestId('subtask-add-open').click()
+    await expect(empty.getByTestId('subtask-suggest')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(empty.getByTestId('subtask-suggest')).toBeVisible()
+
     const suggest = empty.getByTestId('subtask-suggest')
+    const labelX = async () => (await suggest.locator('.subtask-add-cta__label').boundingBox())!.x
+    const restingX = await labelX()
     await suggest.click()
     // Loading here, and the question's "Unterteilen" waits on the same request: neither sends a second one
     await expect(suggest).toBeDisabled()
+    // The spinner takes the sparkle's place in the plus column: one icon, the label stays on the add row's axis
+    await expect(suggest.locator('.iconify, svg')).toHaveCount(1)
+    expect(await labelX()).toBeCloseTo(restingX, 0)
     await expect(triage.getByTestId('carry-over-split')).toBeDisabled()
 
     const list = page.getByTestId('subtask-checklist')

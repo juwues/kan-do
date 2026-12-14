@@ -54,7 +54,7 @@
           <UAlert
             v-else
             color="warning"
-            variant="subtle"
+            variant="flat"
             icon="i-ph-warning"
             :title="t('onboarding.flow.reminders.access.deniedTitle')"
             :description="t('onboarding.flow.reminders.access.deniedText')"
