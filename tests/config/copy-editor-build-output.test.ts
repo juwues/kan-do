@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path'
 // build first and skips without one (like csp-build-output.test.ts):
 //   npm run generate && npx vitest run tests/config/copy-editor-build-output.test.ts
 //   COPY_EDITOR_BUILD_DIR=<dir> picks another output directory (a node-server build).
+// A diagnostic build WITH the tool (KANDO_DEV_INSTANCE=1, KANDO_COPY_EDITOR=1) must not land in .output: set KANDO_E2E_BUILD_DIR=<tmp dir> for it, else this test fails on the leftover.
 // CI runs exactly this after `npm run generate`, with COPY_EDITOR_REQUIRE_BUILD=1. The E2E build carries the tool on purpose (scripts/e2e-server.mjs).
 
 const outputDir = resolve(process.env.COPY_EDITOR_BUILD_DIR ?? resolve(__dirname, '../../.output'))
@@ -39,6 +40,7 @@ describe.skipIf(!existsSync(outputDir) && !process.env.COPY_EDITOR_REQUIRE_BUILD
 
   it.each(MARKERS)('contains no %s', (marker) => {
     const hits = textFiles.filter(path => readFileSync(path, 'utf8').includes(marker))
-    expect(hits).toEqual([])
+    // A hit in a local run is usually a leftover .output of a dev-instance build (see the header), not a leak.
+    expect(hits, `${marker} found in ${outputDir}: leftover dev-instance build? rebuild with npm run generate or delete .output`).toEqual([])
   })
 })
