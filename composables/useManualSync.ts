@@ -22,9 +22,13 @@ export function useManualSync() {
   const isLoading = computed(() => tasksStore.isLoading)
 
   const lastSyncText = computed((): string => {
-    const stamp = tasksStore.lastSyncTimestamp
-    if (!stamp) return formatMinutesAgo(null)
-    const timestamp = typeof stamp === 'number' ? stamp : new Date(stamp).getTime()
+    // A Local-only board's session refresh is newer than the persisted stamp, which it no longer rewrites
+    const stamp = [tasksStore.lastSyncTimestamp, tasksStore.localRefreshedAt]
+      .filter((value) => value)
+      .map((value) => (typeof value === 'number' ? value : new Date(value as Date).getTime()))
+      .reduce<number | null>((newest, time) => (newest === null || time > newest ? time : newest), null)
+    if (stamp === null) return formatMinutesAgo(null)
+    const timestamp = stamp
     return formatMinutesAgo(Math.floor((Date.now() - timestamp) / 60000))
   })
 

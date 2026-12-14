@@ -186,7 +186,7 @@ export const useIntegrationManager = () => {
     const health = useIntegrationHealthStore();
     const connected = boardStore.connectedIntegrations;
     if (connected.length === 0) {
-      if (localSynced) tasksStore.setLastSyncTimestamp(new Date());
+      if (localSynced) tasksStore.markLocalRefreshed();
       return;
     }
     const times = connected

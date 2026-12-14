@@ -31,6 +31,7 @@ export interface TasksActions {
   removeTask: (taskId: string) => void;
   setLoading: (loading: boolean) => void;
   setLastSyncTimestamp: (timestamp: Date) => void;
+  markLocalRefreshed: (at?: Date) => void;
   addPendingTimeUpdate: (taskId: string, timeSpent: number) => void;
   clearPendingTimeUpdate: (taskId: string) => void;
   clearAllPendingTimeUpdates: () => void;

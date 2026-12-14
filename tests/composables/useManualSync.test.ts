@@ -55,4 +55,12 @@ describe('useManualSync', () => {
     tasks.lastSyncTimestamp = new Date(Date.now() - 3 * 60000)
     expect(lastSyncText.value).toBe('Vor 3 Minuten aktualisiert')
   })
+
+  it('counts from the session refresh of a Local-only board when it is newer than the stored stamp', () => {
+    const tasks = useTasksStore()
+    const { lastSyncText } = useManualSync()
+    tasks.lastSyncTimestamp = new Date(Date.now() - 3 * 60 * 60000)
+    tasks.localRefreshedAt = new Date(Date.now() - 2 * 60000)
+    expect(lastSyncText.value).toBe('Vor 2 Minuten aktualisiert')
+  })
 })
