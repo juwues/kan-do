@@ -1001,6 +1001,30 @@ fn m2_a_conflict_seen_mid_download_is_refreshed_when_the_file_is_complete() {
 }
 
 #[test]
+fn m2_an_unreadable_other_side_is_read_again_even_when_size_and_mtime_did_not_move() {
+    // SMB: a stale read, then the complete bytes under the same size and mtime (Android spike, phase 3).
+    let fixture = Fixture::new();
+    let data = initialised(&fixture, FAST);
+    data.set("tasks-store", json!({ "tasks": ["mine"] })).unwrap();
+    data.flush().unwrap();
+    let complete = envelope_bytes("other-device", &["a", "b", "c"]);
+    let mut stale = complete[..complete.len() - 2].to_vec();
+    stale.extend_from_slice(b"  ");
+    assert_eq!(stale.len(), complete.len());
+    fs::write(fixture.file(), &stale).unwrap();
+    let mtime = fs::metadata(fixture.file()).unwrap().modified().unwrap();
+    data.set("tasks-store", json!({ "tasks": ["mine", "more"] })).unwrap();
+    assert_eq!(data.flush(), Err(DataError::Blocked { status: Status::Conflict }));
+    assert!(!data.status().conflict.unwrap().theirs.readable);
+
+    fs::write(fixture.file(), &complete).unwrap();
+    fs::OpenOptions::new().write(true).open(fixture.file()).unwrap().set_modified(mtime).unwrap();
+    let payload = data.check_now();
+    assert_eq!(payload.status, Status::Conflict);
+    assert!(payload.conflict.unwrap().theirs.readable, "the modal can offer their version now");
+}
+
+#[test]
 fn m2_a_conflict_that_dissolves_clears_itself() {
     let fixture = Fixture::new();
     let data = initialised(&fixture, FAST);

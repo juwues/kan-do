@@ -753,7 +753,7 @@ impl Shared {
     /// state did not move meanwhile. Called by the watcher thread, on window focus and by "Erneut versuchen".
     fn watch_tick(&self) {
         let timing = &self.cfg.timing;
-        let (generation, status, file, folder, last_stamp, seen_hash) = {
+        let (generation, status, file, folder, last_stamp, seen_hash, reread) = {
             let inner = self.lock();
             if inner.shutdown || !inner.location_saved {
                 return;
@@ -764,7 +764,11 @@ impl Shared {
                 _ => inner.last_stamp,
             };
             let seen_hash = inner.last_seen.as_ref().map(|seen| seen.hash.clone());
-            (inner.generation, inner.status, inner.file_path(), inner.folder.clone(), stamp, seen_hash)
+            // The other side of a conflict that could not be read is hashed again at every look, whatever the stamp
+            // says: a network share (SMB) can serve a half-synced or stale read and later the complete bytes under
+            // the same size and mtime, and the modal must not keep saying "unreadable" for a file that is fine.
+            let reread = inner.status == Status::Conflict && inner.conflict.as_ref().is_some_and(|state| !state.theirs.readable);
+            (inner.generation, inner.status, inner.file_path(), inner.folder.clone(), stamp, seen_hash, reread)
         };
         let main = matches!(
             status,
@@ -776,7 +780,7 @@ impl Shared {
                 | Status::Conflict
         );
         let file_for_cloud = file.clone();
-        let mut found = main.then(|| probe(&file, last_stamp, false, timing.io_timeout, timing.settle));
+        let mut found = main.then(|| probe(&file, last_stamp, reread, timing.io_timeout, timing.settle));
         // A file that disappears must stay gone for two looks: sync clients replace files by delete + create.
         if matches!(found, Some(Probe::Missing)) && matches!(status, Status::Ok | Status::WriteFailed) {
             thread::sleep(timing.settle);
@@ -1002,7 +1006,7 @@ pub(crate) fn write_atomic_with(path: &Path, bytes: &[u8], before_rename: impl F
     let staged = (|| {
         let mut file = File::create(&tmp)?;
         file.write_all(bytes)?;
-        file.sync_all()?;
+        sync_file(&file)?;
         drop(file);
         before_rename()?;
         fs::rename(&tmp, path)
@@ -1016,6 +1020,42 @@ pub(crate) fn write_atomic_with(path: &Path, bytes: &[u8], before_rename: impl F
         let _ = handle.sync_all();
     }
     Ok(())
+}
+
+/// Flushes a file to disk. On macOS `File::sync_all` asks for `F_FULLFSYNC`, which an SMB share
+/// (and some other network or FUSE volumes) answers with `ENOTSUP` ("Operation not supported", os
+/// error 45): every write to a data folder on such a share would then fail. A volume that cannot do
+/// the full flush still gets a plain `fsync`, the strongest flush it offers. Found by the two-device
+/// sync spike (a `Kan-do-spike` folder on an SMB-mounted NAS share).
+fn sync_file(file: &File) -> io::Result<()> {
+    sync_file_with(file, File::sync_all)
+}
+
+fn sync_file_with(file: &File, full: impl FnOnce(&File) -> io::Result<()>) -> io::Result<()> {
+    match full(file) {
+        Err(error) if error.kind() == io::ErrorKind::Unsupported => fsync_plain(file),
+        other => other,
+    }
+}
+
+#[cfg(unix)]
+fn fsync_plain(file: &File) -> io::Result<()> {
+    use std::os::unix::io::AsRawFd;
+    loop {
+        // SAFETY: the descriptor belongs to `file`, which outlives the call.
+        if unsafe { libc::fsync(file.as_raw_fd()) } == 0 {
+            return Ok(());
+        }
+        let error = io::Error::last_os_error();
+        if error.kind() != io::ErrorKind::Interrupted {
+            return Err(error);
+        }
+    }
+}
+
+#[cfg(not(unix))]
+fn fsync_plain(file: &File) -> io::Result<()> {
+    file.sync_data()
 }
 
 fn save_location(config_dir: &Path, folder: &Path, device_id: &str) -> io::Result<()> {
@@ -2503,6 +2543,19 @@ mod tests {
         data.set("tasks-store", json!({ "tasks": [5] })).unwrap();
         let loaded = data.load();
         assert_eq!(loaded.envelope.unwrap()["stores"]["tasks-store"]["tasks"][0], 5);
+    }
+
+    #[test]
+    fn a_volume_without_full_fsync_still_writes() {
+        // An SMB share answers `F_FULLFSYNC` with ENOTSUP (os error 45 on macOS); the write must fall back to a plain fsync.
+        let dir = TempDir::new().unwrap();
+        let file = File::create(dir.path().join("x")).unwrap();
+        let unsupported = |_: &File| Err(io::Error::from(io::ErrorKind::Unsupported));
+        assert!(sync_file_with(&file, unsupported).is_ok());
+        let denied = |_: &File| Err(io::Error::from(io::ErrorKind::PermissionDenied));
+        assert_eq!(sync_file_with(&file, denied).unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+        // The real error: libc's ENOTSUP maps to `Unsupported`.
+        assert_eq!(io::Error::from_raw_os_error(libc::ENOTSUP).kind(), io::ErrorKind::Unsupported);
     }
 
     #[test]
