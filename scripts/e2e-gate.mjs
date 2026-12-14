@@ -54,6 +54,8 @@ import { INTEGRATION_BRANCH } from './sprint-base.mjs'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SPEC_SUFFIX = '.spec.ts'
 const SPEC_DIR = 'tests/e2e/'
+/** A throwaway spec (`.claude/rules/e2e.md`): gitignored, never in a PR, so the checkout guards never read it (#1243). */
+const TMP_SPEC = /^tmp-.*\.spec\.ts$/
 const HELPER_DIR = 'tests/e2e/helpers/'
 /**
  * Docs-only paths, like CI's `paths-ignore`: `docs/**`, `**\/*.md`, `.claude/**`; plus the Impeccable design-system
@@ -506,17 +508,18 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
   return result('targeted', reason, selected, unmapped, unknown, byText, mapped.textFailed)
 }
 
-/** Basenames of `tests/e2e/*.spec.ts` in a checkout. */
+/** Basenames of `tests/e2e/*.spec.ts` in a checkout, throwaway `tmp-*.spec.ts` left out (#1243). */
 export function listSpecs(root = ROOT) {
   return readdirSync(join(root, SPEC_DIR))
-    .filter(name => name.endsWith(SPEC_SUFFIX))
+    .filter(name => name.endsWith(SPEC_SUFFIX) && !TMP_SPEC.test(name))
     .map(name => name.slice(0, -SPEC_SUFFIX.length))
     .sort()
 }
 
 /**
  * Text of every `tests/e2e/*.spec.ts` and every `.ts` below `tests/e2e/helpers/` (subdirectories included) in a
- * checkout, keyed by repo-relative path. A missing directory reads as empty, so a docs-only PR never fails here.
+ * checkout, keyed by repo-relative path, throwaway `tmp-*.spec.ts` left out (#1243). A missing directory reads as empty,
+ * so a docs-only PR never fails here.
  */
 export function readE2eSources(root = ROOT) {
   /** @type {Record<string, string>} */
@@ -531,7 +534,7 @@ export function readE2eSources(root = ROOT) {
     for (const entry of entries) {
       if (entry.isDirectory()) {
         if (recursive) walk(`${dir}${entry.name}/`, recursive)
-      } else if (entry.name.endsWith('.ts')) {
+      } else if (entry.name.endsWith('.ts') && !(dir === SPEC_DIR && TMP_SPEC.test(entry.name))) {
         sources[`${dir}${entry.name}`] = readFileSync(join(root, dir, entry.name), 'utf8')
       }
     }

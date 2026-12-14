@@ -150,6 +150,7 @@ test.describe('Feedback screenshot (desktop, token with Contents)', () => {
   test('send uploads first, then creates the issue; the body names the uploaded path', async ({ page }) => {
     await toReviewWithShot(page)
     await page.getByTestId('feedback-send').click()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Danke, dein Feedback ist angelegt: #4711.').first()).toBeVisible()
 
     expect(await methods(page)).toEqual(['GET /git/ref/heads/feedback-assets', expect.stringMatching(/^PUT \/contents\/feedback\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.png$/), 'POST /issues'])
@@ -172,6 +173,7 @@ test.describe('Feedback screenshot (desktop, token with Contents)', () => {
     await page.evaluate(() => { (window as unknown as { __tauriStub: { assetsBranch: boolean } }).__tauriStub.assetsBranch = false })
     await toReviewWithShot(page)
     await page.getByTestId('feedback-send').click()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Danke, dein Feedback ist angelegt: #4711.').first()).toBeVisible()
     expect((await methods(page)).slice(0, 5)).toEqual([
       'GET /git/ref/heads/feedback-assets', 'POST /git/blobs', 'POST /git/trees', 'POST /git/commits', 'POST /git/refs',
@@ -187,6 +189,7 @@ test.describe('Feedback screenshot (desktop, token with Contents)', () => {
     await expect(page.getByTestId('feedback-problem')).toContainText('GitHub hat gerade Probleme')
     await setGithubMode(page, 'ok')
     await page.getByRole('button', { name: 'Erneut versuchen' }).click()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Danke, dein Feedback ist angelegt: #4711.').first()).toBeVisible()
     const all = await methods(page)
     expect(all.filter(m => m.startsWith('PUT '))).toHaveLength(1)
@@ -204,6 +207,7 @@ test.describe('Feedback screenshot (desktop, token with Contents)', () => {
     expect((await stubState(page)).clipboard).toEqual([]) // nothing leaves without the click
 
     await page.getByTestId('feedback-send').click()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Danke, dein Feedback ist angelegt: #4711.').first()).toBeVisible()
     const state = await stubState(page)
     expect(state.clipboard).toEqual([{ type: 'image/png', size: expect.any(Number) }])
@@ -223,6 +227,7 @@ test.describe('Feedback screenshot (desktop, token with Contents)', () => {
     await expect(page.getByTestId('feedback-review')).toBeVisible()
     await expect(page.getByTestId('feedback-body-preview')).not.toContainText('Screenshot')
     await page.getByTestId('feedback-send').click()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Danke, dein Feedback ist angelegt: #4711.').first()).toBeVisible()
     expect(await methods(page)).toEqual(['POST /issues'])
     void context
@@ -309,6 +314,7 @@ test.describe('Feedback screenshot (desktop, no token)', () => {
     await toReviewWithShot(page)
     await failOverToBrowserPath(page)
     await page.getByTestId('feedback-open-browser').click()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Das Bild konnte nicht in die Zwischenablage kopiert werden.').first()).toBeVisible()
     expect((await stubState(page)).openedUrls).toHaveLength(1)
   })

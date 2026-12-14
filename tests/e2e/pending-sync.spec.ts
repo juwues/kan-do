@@ -106,8 +106,10 @@ test.describe('pending-sync marker (#319)', () => {
 
     await blockNotion(page)
     await moveTo(page, TITLE, 'Wartet')
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     const toast = page.getByText('Notion ist gerade nicht erreichbar', { exact: true })
     await expect(toast).toBeVisible()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Deine Änderungen bleiben gespeichert und werden synchronisiert, sobald Notion wieder erreichbar ist.', { exact: true })).toBeVisible()
 
     // Later than the error handler's 3 s window for identical messages: a second failing action is a new report
@@ -118,6 +120,7 @@ test.describe('pending-sync marker (#319)', () => {
     await expect.poll(async () => (await storedTask(page, 'page-3'))?.pendingSync?.attempts ?? 0).toBeGreaterThan(0)
 
     expect(await page.evaluate(() => (window as unknown as { __unreachableToasts: number }).__unreachableToasts)).toBe(1)
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Fehler', { exact: true })).toHaveCount(0)
   })
 

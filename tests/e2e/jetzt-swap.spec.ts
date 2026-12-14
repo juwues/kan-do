@@ -40,6 +40,7 @@ const ids = (page: Page, column: 'open' | 'progress' | 'waiting' | 'done') =>
 const swapTarget = (page: Page) => page.locator('.task.task--swap-target')
 /** The toast card (includeHidden buttons: an open sheet aria-hides everything outside it, as in completion-undo.spec.ts) */
 const toast = (page: Page) =>
+  // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
   page.getByText('Aufgabe getauscht', { exact: true }).locator('xpath=ancestor::*[.//button[normalize-space()="Rückgängig"]][1]').last()
 const undoButton = (page: Page) => toast(page).getByRole('button', { name: 'Rückgängig', includeHidden: true })
 
@@ -178,6 +179,7 @@ test.describe('swap by keyboard and the task sheet (#162)', () => {
     await page.getByRole('option', { name: 'Jetzt', exact: true }).click()
 
     await expect(toast(page)).toContainText('„Dokumentation lesen“ läuft, „Review schreiben“ wartet')
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Verschieben nicht möglich')).toHaveCount(0)
     await expect(page.getByTestId('task-status-symbol')).toHaveAccessibleName('Status: Jetzt')
     await expect(page).toHaveURL(/\/tasks\/open-2/)
@@ -187,6 +189,7 @@ test.describe('swap by keyboard and the task sheet (#162)', () => {
     await page.goto(`${baseURL}/tasks/${DONE.id}`)
     await page.getByTestId('task-status-symbol').click()
     await page.getByRole('option', { name: 'Jetzt', exact: true }).click()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Verschieben nicht möglich').first()).toBeVisible()
     await expect(toast(page)).toHaveCount(0)
   })

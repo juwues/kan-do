@@ -675,6 +675,7 @@ test.describe('Task Detail View', () => {
 
     await expect(page.getByRole('dialog').getByText('test-task-1')).toHaveCount(0);
     await (await openTaskMenu(page, 'ID kopieren')).click();
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('ID kopiert', { exact: true })).toBeVisible();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('test-task-1');
   });

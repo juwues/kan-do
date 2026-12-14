@@ -529,6 +529,24 @@ describe('selectE2e', () => {
 const sfc = (template: string, script: string, style: string) =>
   `<template>\n${template}\n</template>\n\n<script setup lang="ts">\n${script}\n</script>\n\n<style scoped>\n${style}\n</style>\n`
 
+// #1243: a throwaway `tmp-*.spec.ts` (gitignored, never in a PR) must not trip the content guards below, which read every
+// spec in the checkout (a tmp spec with a 390 viewport and a `/ui` visit failed 8 of them).
+describe('throwaway tmp specs (#1243)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kando-tmp-specs-'))
+  mkdirSync(join(dir, 'tests/e2e/helpers'), { recursive: true })
+  for (const name of ['smoke', 'tmp-shot', 'tmpl-x', 'a-tmp-x']) writeFileSync(join(dir, `tests/e2e/${name}.spec.ts`), "test('x', () => {})\n")
+  writeFileSync(join(dir, 'tests/e2e/helpers/tmp-helper.ts'), 'export const a = 1\n')
+
+  it('leaves tmp-*.spec.ts out of listSpecs and keeps look-alikes', () => {
+    expect(listSpecs(dir)).toEqual(['a-tmp-x', 'smoke', 'tmpl-x'])
+  })
+
+  it('leaves tmp-*.spec.ts out of readE2eSources, helpers stay', () => {
+    expect(Object.keys(readE2eSources(dir)).sort()).toEqual(['tests/e2e/a-tmp-x.spec.ts', 'tests/e2e/helpers/tmp-helper.ts', 'tests/e2e/smoke.spec.ts', 'tests/e2e/tmpl-x.spec.ts'])
+    rmSync(dir, { recursive: true, force: true })
+  })
+})
+
 describe('specs that broke on main without the gate selecting them (#317)', () => {
   const pick = (files: string[]) =>
     selectE2e({
