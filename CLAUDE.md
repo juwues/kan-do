@@ -15,6 +15,9 @@ npm run test:e2e                                                      # Playwrig
 BASE_URL=http://localhost:3000 npm run test:e2e                       # against a running server instead; builds nothing
 npm run test:e2e -- tests/e2e/task-detail.spec.ts --reporter=list    # Single E2E test (bare `npx playwright test` needs `-c tests/e2e/playwright.config.ts`)
 
+# Screenshots (German, light, 1280 + 390) from a `shots:server` build
+npm run shots -- <seed|/route> --port <p>   # e.g. `local`, `/tasks/seed-open-2 --tab notes`; usage in scripts/shots.mjs
+
 # Quality
 npm run lint          # ESLint; `kan-do/no-taskstatus-truthiness`: `TaskStatus.Open` is 0, so compare a status explicitly, never `if (status)`
 npm run typecheck     # nuxt typecheck (run before merging)

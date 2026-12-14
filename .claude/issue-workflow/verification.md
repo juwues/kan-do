@@ -5,7 +5,7 @@
 
 The profile section holds the gate command, the E2E command, the gate tier command, the repeat-run command and the fast checks; this file adds the rules by kind of change.
 
-- production build only: the rendered design scan and visual baselines run through `PORT=<port> npm run test:e2e`; hit-area probes and before/after screenshots run on one fresh production build per state (`npm run shots:server -- prod --port <free>`). Never against `nuxt dev`: a worktree dev server keeps stale `app.config.ts`, CSS and composables and ignores reverts.
+- production build only: the rendered design scan and visual baselines run through `PORT=<port> npm run test:e2e`; hit-area probes and before/after screenshots run on one fresh production build per state (`npm run shots:server -- prod --port <free>`, then `npm run shots`). Never against `nuxt dev`: a worktree dev server keeps stale `app.config.ts`, CSS and composables and ignores reverts.
 - a new regression test must fail with the fix reverted. Check once: `git diff HEAD -- <src paths> > <scratchpad>/fix.patch && git apply -R <scratchpad>/fix.patch`, run the test, `git apply <scratchpad>/fix.patch`.
 - zsh does not word-split `$VAR`: list paths inline, or pass a list as `${=SPECS}` or an array.
 - never commit absolute `/tmp` or scratchpad paths (e.g. a debug `page.screenshot({ path })`)
