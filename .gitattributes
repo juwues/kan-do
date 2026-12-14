@@ -2,4 +2,6 @@
 # A file with in-place edits (a status table, a paragraph) would silently keep the stale and the new line.
 # tests/config/gitattributes-union.test.ts keeps this list honest.
 .claude/retro-log.md merge=union
+.claude/retro-size.md merge=union
+.claude/retro-archive.md merge=union
 # docs/design/redesign-plan.md is NOT listed: its change log is appended, but the status table and "Where we are" are edited in place.
