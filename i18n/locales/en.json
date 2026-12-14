@@ -1123,6 +1123,10 @@
       "label": "Show storage location on cards",
       "help": "An icon on each card shows where the task is stored. Only when your tasks come from more than one storage location."
     },
+    "eink": {
+      "label": "E-ink mode",
+      "help": "Less motion and stronger contrast, so Kan-do stays calm on an e-ink screen. Applies to this device only."
+    },
     "introHints": {
       "heading": "Quick guide",
       "label": "Getting-started hints",

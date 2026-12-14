@@ -1196,6 +1196,16 @@
     },
     {
       "paths": [
+        "utils/eink.ts",
+        "plugins/eink.client.ts"
+      ],
+      "specs": [
+        "eink",
+        "settings-tabs"
+      ]
+    },
+    {
+      "paths": [
         "pages/settings/github.vue",
         "composables/useGithubTokens*",
         "components/settings/GithubTokenRow.vue"

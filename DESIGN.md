@@ -199,6 +199,15 @@ One answer per state, on every control, whoever built it.
 | Card | its sheet one step darker (`--task-card-hover-bg`) on hover and while pressed, on touch too; it never moves and its shadow stays (owner, 2026-11-12) |
 | Drag | the card rises out of its resting pose (2 % larger, the 2 degree tilt, the in-hand shadow, 150 ms), neighbours make room in 200 ms, the drop glides 200 ms and the card is set down in 200 ms |
 
+### E-ink mode
+
+Agent-decided (the Android spike, `docs/features/android-boox-spike.md` decision 5; the user may veto): one display mode for e-ink screens (the Boox Go 10.3 build), same experience with two effects. An e-ink panel shows about 16 greys and redraws slowly, so a pale grey or tint vanishes, a shadow smears, a translucent veil is dithered noise and every motion is a ghosting flash.
+
+- **Motion off.** Everything that is instant under `prefers-reduced-motion` is instant: the one global rule of `main.css` is repeated under `html[data-eink]` (`assets/css/eink.css`), and every scripted check (`matchMedia('(prefers-reduced-motion: reduce)')`, in the app and in a library) answers "reduced", because `utils/eink.ts` rewrites that query while the mode is on. The spinner stays as a progress indicator but turns in four steps; the page-load bar is gone.
+- **Contrast.** An override layer of tokens under `html[data-eink]`, no new palette, the frozen primary untouched: text one or two steps deeper on the paper ramp (muted 700, dimmed 600, ink 950), lines at neutral 500 to 700, the canvas white and a fill inside a sheet a visible grey step (200 to 300), the shadow tokens drawn as solid lines (1 px for a card or sheet, 2 px for what floats), the scrim, the sheet fade, the primary wash and the Jetzt focus overlay (blurred and graded veil) replaced by solid fills or removed. Light only: the app has no dark mode.
+- **Switch.** On by default in the Android app (a Tauri webview whose user agent says Android); `?eink=1` and `?eink=0` anywhere, kept per device in `localStorage` `kando-eink`, never in the synced stores; the settings row ("E-Ink-Modus", "Darstellung") shows in the Android app and while the mode is on. `plugins/eink.client.ts` sets `html[data-eink]` before the app renders, so no animated UI is ever painted. Default mode is unchanged: the layer holds nothing outside the attribute.
+- **Known limits.** A status tint made by a utility class (`bg-error/10`, the soft red button) is not a token and stays pale; its text and icon carry the state. Colour hints (topic dots, the green progress fill) become greys: the number, the label and the position carry the meaning.
+
 ## Layout
 
 - **Sheets on a desk.** Everything entered or edited sits on a white sheet; a page is a column of sheets on the canvas (settings sections, statistics tiles) and a heading names each sheet. One concern is one sheet: its parts are separated inside the sheet by a hairline and a lower-level heading, never by a second sheet (owner, 2026-11-15, #333). Inside a sheet, type, space and hairlines group content. No card in a card.

@@ -861,6 +861,16 @@
     "note": "#804: the settings row label. On a hint the link is the verb phrase \"Hinweise ausschalten\" / \"Turn off hints\"; the section that lists their texts is \"Kurz erklärt\" / \"Quick guide\"."
   },
   {
+    "id": "eink-mode",
+    "concept": "The per-device display mode for e-ink screens: no motion and stronger contrast (the Boox Android build)",
+    "de": "E-Ink-Modus",
+    "en": "e-ink mode",
+    "avoidDe": [],
+    "avoidEn": [],
+    "status": "proposed",
+    "note": "The settings row in the sheet \"Darstellung\" / \"Appearance\". Not \"Kontrastmodus\": it also turns motion off. Kept on this device only (localStorage), never synced."
+  },
+  {
     "id": "display-size",
     "concept": "The setting that makes the whole interface larger or smaller in fixed steps (#845)",
     "de": "Größe der Anzeige",
