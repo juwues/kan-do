@@ -10,7 +10,7 @@
 - Not the question about time after midnight (`NewDayTimeNote`), not the pointer to yesterday's cards in an empty "Offen" (`BoardColumn`), and not a toast
 - Never a dialog: the app moves no card by itself, and skipping is the user's choice; it stays until it is answered or its day ends
 @responsibility
-- One neutral, persistent notice like NewDayTimeNote and the flat DataStorageNotice (a boxed, subtle UAlert as the theme draws it, `role="status"`, no call-site `:ui`): title (the board's state), description (what "Neuen Tag planen" does), two link actions with the notices' 44 px hit area on touch (`kando-notice-actions`), beside the text on desktop and below it on a phone
+- The app's flat notice (#1230): a neutral `UAlert` `variant="flat"` as the theme draws it, no outline, like NewDayTimeNote and DataStorageNotice (`role="status"`, no call-site `:ui`): title (the board's state), description (what "Neuen Tag planen" does), the sun icon, and the notice action pair from `noticeActions` ("Neuen Tag planen" soft, "Schließen" ghost); the actions keep the alert's `xs` height, 24 px on desktop (a 36 px pair would double the line), with the notices' 44 px hit area on touch (`kando-notice-actions`), beside the text on desktop and below it on a phone
 - "Neuen Tag planen" is the same action as the recap's button of that name: `useNewDay().freshStart()` (once per day) and the archive of the tasks done before today (#462, `useArchiveDoneTasks`), then the move to "Alle" (on "Alle" the place stays); one polite line says how many tasks lie under "Alle Aufgaben" now, through the board's live region (`usePlanMoves().announcement`); keyboard focus goes to the board region, never to `<body>`
 - "Schließen" hides the notice for the local day; it is back the next morning while something unfinished is still on the board
 - Not shown while the recap is open (its two buttons ask the same question), on a day that was started fresh, or on a day whose board had nothing unfinished; it comes with the day check (app start, return after an absence), never at midnight under the hands of someone working
@@ -21,7 +21,7 @@
     v-if="shown"
     v-bind="$attrs"
     role="status"
-    variant="subtle"
+    variant="flat"
     :orientation="isPhone ? 'vertical' : 'horizontal'"
     color="neutral"
     icon="i-ph-sun-horizon"
@@ -48,6 +48,7 @@ import { useIsPhone } from '~/composables/useIsDesktop'
 import { useTasksStore } from '~/store/tasks'
 import { useArchiveDoneTasks } from '~/composables/useArchiveDoneTasks'
 import { focusFirstAvailable } from '~/utils/focusRecovery'
+import { noticeActions } from '~/lib/noticeActions'
 
 defineOptions({ name: 'NewDayNote', inheritAttrs: false })
 
@@ -92,12 +93,9 @@ function close() {
   void focusBoard()
 }
 
-const actions = computed<ButtonProps[]>(() => {
-  const base = { color: 'neutral' as const, variant: 'link' as const }
-  return [
-    // The one action with a consequence reads as the link it is (forest green); "Schließen" stays quiet
-    { ...base, color: 'primary' as const, label: t('board.newDayNote.start'), onClick: start, 'data-testid': 'new-day-note-start' } as ButtonProps,
-    { ...base, label: t('board.newDayNote.close'), onClick: close, 'data-testid': 'new-day-note-close' } as ButtonProps,
-  ]
-})
+// The notice's action pair (#1230): the fresh start is the main action (soft), "Schließen" the quiet one (ghost)
+const actions = computed<ButtonProps[]>(() => noticeActions(
+  { label: t('board.newDayNote.start'), onClick: start, 'data-testid': 'new-day-note-start' } as ButtonProps,
+  { label: t('board.newDayNote.close'), onClick: close, 'data-testid': 'new-day-note-close' } as ButtonProps,
+))
 </script>

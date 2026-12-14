@@ -261,7 +261,8 @@
     width: var(--app-nav-pill-height);
     height: var(--app-nav-pill-height);
     border-radius: 9999px;
-    color: var(--ui-text-toned);
+    /* The quiet icon buttons' one grey at rest (#1233), the view settings icon's beside it; hover and open darken */
+    color: var(--ui-text-muted);
     transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
   }
 
