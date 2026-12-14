@@ -1201,7 +1201,7 @@
       "changeFolder": "Change folder…",
       "android": {
         "needsAccess": "Kan-do needs “All files access” so the data folder can be synced on this device. Open settings?",
-        "pathPrompt": "Path of the data folder"
+        "pathPrompt": "Path of the data folder (leave empty for {path})"
       },
       "chooseFolder": "Choose folder…",
       "reveal": "Show in Finder",

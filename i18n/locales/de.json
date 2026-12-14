@@ -1201,7 +1201,7 @@
       "changeFolder": "Ordner ändern…",
       "android": {
         "needsAccess": "Kan-do braucht „Zugriff auf alle Dateien“, damit der Datenordner auf dem Gerät abgeglichen werden kann. Einstellungen öffnen?",
-        "pathPrompt": "Pfad des Datenordners"
+        "pathPrompt": "Pfad des Datenordners (leer lassen für {path})"
       },
       "chooseFolder": "Ordner wählen…",
       "reveal": "Im Finder zeigen",

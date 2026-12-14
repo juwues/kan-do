@@ -61,6 +61,13 @@ describe('androidStorage', () => {
     expect(prompt.mock.calls[0]?.[1]).toBe('/storage/emulated/0/Other')
   })
 
+  it('takes the suggestion for an empty answer', () => {
+    prompt.mockReturnValueOnce('')
+    const b = bridge()
+    expect(pickAndroidFolder(b)).toBe(ANDROID_SHARED_FOLDER)
+    expect(b.ensureFolder).toHaveBeenCalledWith(ANDROID_SHARED_FOLDER)
+  })
+
   it('returns null when cancelled, relative or when the folder cannot be created', () => {
     prompt.mockReturnValueOnce(null)
     expect(pickAndroidFolder(bridge())).toBeNull()

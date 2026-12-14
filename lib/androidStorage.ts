@@ -25,16 +25,18 @@ export function androidStorageBridge(): StorageBridge | null {
 
 /**
  * The folder picker of the Android build. Without "All files access" it offers the system page and ends (null); the user
- * taps the button again on return. With it, the path is asked for and the folder created. Null when cancelled.
+ * taps the button again on return. With it, the path is asked for (empty takes the suggestion) and the folder created. Null when cancelled.
  */
 export function pickAndroidFolder(bridge: StorageBridge, current?: string): string | null {
   if (!bridge.hasAllFilesAccess()) {
     if (window.confirm(translate('settings.data.android.needsAccess'))) bridge.requestAllFilesAccess()
     return null
   }
-  const answer = window.prompt(translate('settings.data.android.pathPrompt'), current?.startsWith('/storage/') ? current : ANDROID_SHARED_FOLDER)
-  const path = answer?.trim().replace(/\/+$/, '')
-  if (!path) return null
+  // The Android prompt shows no preset value, so the suggestion is in the question and an empty answer takes it
+  const suggestion = current?.startsWith('/storage/') ? current : ANDROID_SHARED_FOLDER
+  const answer = window.prompt(translate('settings.data.android.pathPrompt', { path: suggestion }), suggestion)
+  if (answer === null) return null
+  const path = (answer.trim() || suggestion).replace(/\/+$/, '')
   if (!path.startsWith('/')) return null
   return bridge.ensureFolder(path) ? path : null
 }
