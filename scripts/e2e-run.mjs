@@ -20,7 +20,7 @@
  * Arguments pass through to `playwright test -c tests/e2e/playwright.config.ts`; the exit code is Playwright's.
  */
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { loadavg } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -134,14 +134,26 @@ export function liveRuns(common, probe = { alive, procStart }) {
   return live
 }
 
-/** The gate lock's owner line when the lock is held ('' for a lock without an owner file yet), else null. */
-export function gateHolder(common) {
-  if (!existsSync(join(common, LOCK_DIR))) return null
+/**
+ * The gate lock's owner line when a live gate holds the lock ('' for a lock without an owner file yet), else null. A stale
+ * lock (its owner pid gone or reused, or no owner file after a minute: a hook killed at its timeout) reads as free, as the
+ * hook's own `lock_stale` judges it; the run never removes it, the next gate takes it over (review of #1248).
+ * @param {string} common
+ * @param {{ alive: (pid: number) => boolean, procStart: (pid: number) => string, now?: () => number }} [probe]
+ */
+export function gateHolder(common, probe = { alive, procStart }) {
+  const lock = join(common, LOCK_DIR)
+  let ageMs
   try {
-    return readFileSync(join(common, LOCK_DIR, 'owner'), 'utf8').split('\n')[0] ?? ''
+    ageMs = (probe.now ?? Date.now)() - statSync(lock).mtimeMs
   } catch {
-    return ''
+    return null
   }
+  let line = ''
+  try {
+    line = readFileSync(join(lock, 'owner'), 'utf8').split('\n')[0] ?? ''
+  } catch { /* made, owner not written yet */ }
+  return entryStale(line, ageMs, probe) ? null : line
 }
 
 /** The holder line in words, as the hook prints it: `PR #55, head feedc0ffee12, 118 spec files, running for 10 min`. */

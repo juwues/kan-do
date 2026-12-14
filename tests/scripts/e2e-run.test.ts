@@ -26,7 +26,12 @@ afterEach(() => {
   for (const child of sleepers.splice(0)) child.kill()
 })
 const entries = (common: string) => (existsSync(join(common, RUNS_DIR)) ? readdirSync(join(common, RUNS_DIR)).sort() : [])
-const holdGate = (common: string, owner = `4242\tMon Jan  1 00:00:00 2024\t55\tfeedc0ffee1234567\t118\t${Math.floor(Date.now() / 1000) - 600}\n`) => {
+/** The gate lock, owned by default by a live process (a dead owner reads as a stale lock, which a run passes). */
+const holdGate = (common: string, owner?: string) => {
+  if (owner === undefined) {
+    const gate = live()
+    owner = `${gate.pid}\t${gate.started}\t55\tfeedc0ffee1234567\t118\t${Math.floor(Date.now() / 1000) - 600}\n`
+  }
   mkdirSync(join(common, LOCK_DIR))
   if (owner !== '') writeFileSync(join(common, LOCK_DIR, 'owner'), owner)
 }
@@ -78,10 +83,40 @@ describe('registered runs (#1240)', () => {
     expect(gateHolder(common)).toBeNull()
     holdGate(common, '')
     expect(gateHolder(common)).toBe('')
-    writeFileSync(join(common, LOCK_DIR, 'owner'), '1\tx\t55\tfeedc0ffee1234567\t118\t0\n')
-    expect(gateHolder(common)).toBe('1\tx\t55\tfeedc0ffee1234567\t118\t0')
+    const gate = live()
+    writeFileSync(join(common, LOCK_DIR, 'owner'), `${gate.pid}\t${gate.started}\t55\tfeedc0ffee1234567\t118\t0\n`)
+    expect(gateHolder(common)).toBe(`${gate.pid}\t${gate.started}\t55\tfeedc0ffee1234567\t118\t0`)
     expect(describeHolder('1\tx\t55\tfeedc0ffee1234567\t118\t600', 1200)).toBe('PR #55, head feedc0ffee12, 118 spec files, running for 10 min')
     expect(describeHolder('')).toBe('a gate run (no owner details yet)')
+  })
+
+  // Review of #1248: a hook killed at its timeout leaves its lock behind; the hook takes such a lock over (lock_stale), so a
+  // run must not wait on it either, or every run waits 30 min and ends in a false E2E SLOT BUSY.
+  it('reads a stale gate lock as free, as the hook does, and leaves it for the hook to take over', () => {
+    const owner = live()
+    const cases: [string, (common: string) => void, string | null][] = [
+      ['dead owner', common => holdGate(common, `999999\t${owner.started}\t55\tfeed\t3\t0\n`), null],
+      ['reused pid', common => holdGate(common, `${owner.pid}\tMon Jan  1 00:00:00 2024\t55\tfeed\t3\t0\n`), null],
+      ['old lock without owner file', (common) => {
+        holdGate(common, '')
+        const old = new Date(Date.now() - 120_000)
+        utimesSync(join(common, LOCK_DIR), old, old)
+      }, null],
+      ['live owner', common => holdGate(common, `${owner.pid}\t${owner.started}\t55\tfeed\t3\t0\n`), `${owner.pid}\t${owner.started}\t55\tfeed\t3\t0`],
+      ['young lock without owner file', common => holdGate(common, ''), ''],
+    ]
+    for (const [name, make, expected] of cases) {
+      const common = temp()
+      make(common)
+      expect(gateHolder(common), name).toBe(expected)
+      expect(existsSync(join(common, LOCK_DIR)), name).toBe(true) // never removed by a run
+    }
+  })
+
+  it('runs at once past a lock whose owner died (a hook killed at its timeout)', async () => {
+    const common = temp()
+    holdGate(common, '999999\tx\t55\tfeed\t3\t0\n')
+    expect(await acquire({ common, pid: 4711, started: 'x', worktree: '/wt', waitSeconds: 0, load: () => 1, sleep: async () => {}, log: () => {} })).toEqual({ ok: true })
   })
 })
 
@@ -222,7 +257,8 @@ describe('npm run test:e2e wrapper (#1240)', () => {
     const common = temp()
     const dir = temp()
     const cli = join(dir, 'cli.mjs')
-    writeFileSync(cli, "console.log('started'); process.on('SIGTERM', () => { console.log('got SIGTERM'); process.exit(143) }); setTimeout(() => {}, 60000)\n")
+    // the handler first, then the line the test waits for: printed first, a SIGTERM could land before the handler existed
+    writeFileSync(cli, "process.on('SIGTERM', () => { console.log('got SIGTERM'); process.exit(143) }); setTimeout(() => {}, 60000); console.log('started')\n")
     const child = spawn(process.execPath, [script], { env: { ...process.env, CI: '', E2E_SLOT_HOLDER: '', KANDO_E2E_SLOT_DIR: common, KANDO_E2E_RUN_CLI: cli, E2E_SLOT_LOAD_LIMIT: '100000' } })
     let out = ''
     const done = new Promise<number | null>(resolve => child.on('close', resolve))
