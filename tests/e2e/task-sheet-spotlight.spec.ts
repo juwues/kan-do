@@ -2,7 +2,7 @@
  * E2E: other task cards fade while the task sheet is open (issue #96).
  * Desktop slideover and mobile drawer, all columns, close paths, deep link, add route (draft card, #110).
  */
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard, buildBoardStore, buildTasksStore, SEED_TASKS } from './helpers/seed'
 import { emitDataStatus, installTauriStub } from './helpers/tauriStub'
 import { settleAnimations } from './helpers/settle'

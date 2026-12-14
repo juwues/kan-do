@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { atDaysAgo, dayKeyDaysAgo, seedLocalBoard, type SeedTask } from './helpers/seed'
 import { settleAnimations } from './helpers/settle'
 

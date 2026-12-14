@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from './helpers/test'
 import AxeBuilder from '@axe-core/playwright'
 import { DEFAULT_NOTION_SEED_CONFIG, seedLocalBoard, seedMixedBoard, seedNotionBoard, SEED_TASKS, type SeedTask } from './helpers/seed'
 import { openAddSheet } from './helpers/addSheet'
@@ -174,6 +174,7 @@ for (const { name, viewport, touch } of [
       expect(saved).toMatchObject({ source: 'local', status: 0, timeBoxSeconds: 1800 })
       expect(saved.topic).toBeTruthy()
       expect(saved.activity).toBeTruthy()
+      // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
       await expect(page.getByText('Aufgabe hinzugefügt', { exact: true }).first()).toBeVisible()
       await expect(page.getByText('Öffne die Aufgabendetails für Änderungen.')).toHaveCount(0) // one row since #665
       await expect(offen(page).locator(`.task-wrapper[data-task-id="${saved.id}"]`)).toBeFocused()
@@ -361,12 +362,14 @@ for (const { name, viewport, touch } of [
       await openCard(page)
       await page.keyboard.press('Escape')
       await expect(card(page)).toHaveCount(0)
+      // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
       await expect(page.getByText('Entwurf gelöscht')).toHaveCount(0)
 
       await openCard(page)
       await title(page).fill('Fast verloren')
       await page.keyboard.press('Escape')
       await expect(card(page)).toHaveCount(0)
+      // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
       await expect(page.getByText('Entwurf gelöscht').first()).toBeVisible()
       await page.getByRole('button', { name: 'Rückgängig' }).click()
       await expect(card(page)).toBeVisible()
@@ -461,6 +464,7 @@ test.describe('guided new card, toast on a short phone', () => {
     await title(page).fill('Toast mit Abstand')
     await page.keyboard.press('ControlOrMeta+Enter')
     await expect(card(page)).toHaveCount(0)
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Aufgabe hinzugefügt', { exact: true }).first()).toBeVisible()
     await expect.poll(async () => (await storedTask(page, 'Toast mit Abstand'))?.id).toBeTruthy()
     const saved = (await storedTask(page, 'Toast mit Abstand'))!

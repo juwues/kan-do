@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from './helpers/test'
 import { seedLocalBoard } from './helpers/seed'
 
 /** Toast card for a task title (includeHidden: an open sheet aria-hides everything outside it). */

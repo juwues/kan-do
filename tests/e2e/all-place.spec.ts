@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from './helpers/test'
 import { seedLocalBoard, type SeedTask } from './helpers/seed'
 import { dropSettled, edgeDwell, finger, hover, pickUp } from './helpers/dnd'
 import { dwell, settleAnimations } from './helpers/settle'
@@ -420,6 +420,7 @@ test.describe('The place "Alle" (#354), desktop', () => {
     await expect(add).toBeEnabled()
     await expect.poll(async () => (await titles())[0]).toContain('Aus der Karte')
     expect(await openIds(page)).toEqual(['open-1', 'open-2'])
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Aufgabe hinzugefügt', { exact: true })).toBeVisible()
     await expect(notPlanned(page).locator('.not-planned__card').first()).toBeFocused()
     await expect.poll(() => page.evaluate(() => {

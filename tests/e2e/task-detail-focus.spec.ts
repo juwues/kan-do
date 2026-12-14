@@ -3,7 +3,7 @@
  * Covers initial focus, focus trap, focus return, Escape vs inline edit,
  * close animation before navigation and reduced motion (issue #31).
  */
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard } from './helpers/seed'
 import { settleAnimations } from './helpers/settle'
 

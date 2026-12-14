@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test'
+import { test, expect, type BrowserContext, type Page } from './helpers/test'
 import AxeBuilder from '@axe-core/playwright'
 import { seedLocalBoard } from './helpers/seed'
 import { settleAnimations } from './helpers/settle'
@@ -8,6 +8,7 @@ import { installTauriStub } from './helpers/tauriStub'
 
 const LAST_SEEN = 'kando-last-seen-version'
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Was ist neu' })
+// eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
 const toast = (page: Page) => page.getByText('Aktualisiert auf Version 0.1.0', { exact: true })
 const toastButton = (page: Page) => page.getByRole('button', { name: 'Was ist neu' })
 const palette = (page: Page) => page.getByRole('dialog', { name: 'Befehlspalette' })
@@ -59,6 +60,7 @@ test.describe("What's new (desktop)", () => {
 
   test('shows the toast in English with ?lang=en', async ({ context, page }) => {
     await startDesktop(context, page, '0.0.0', '/tasks?lang=en')
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Updated to version 0.1.0', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: "What's new" }).click()
     const en = page.getByRole('dialog', { name: "What's new" })

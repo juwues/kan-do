@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test'
+import { test, expect, type BrowserContext, type Page } from './helpers/test'
 import { completeNotionWizard } from './helpers/notionWizard'
 import { closeMore, openMore, openSettings } from './helpers/appNav'
 import { closeView, openView } from './helpers/boardView'

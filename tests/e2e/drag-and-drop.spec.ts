@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator } from '@playwright/test';
+import { test, expect, type Page, type Locator } from './helpers/test';
 import { seedLocalBoard, type SeedTask as BoardSeedTask } from './helpers/seed';
 
 type SeedTask = {

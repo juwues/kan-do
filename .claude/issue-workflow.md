@@ -52,10 +52,8 @@ Nuxt UI MCP (`get-component-metadata`, `search-components`) or `.nuxt/ui/<compon
 
 ## Screenshots
 
-- tool: `playwright-cli` skill (no Chrome installed: a script with the repo's `playwright` chromium, CLAUDE.md "Testing"); seed first (`/tasks?seed=local`), then open the task sheet from the board or `goto /tasks/seed-open-1` (opens on Notiz; `/tasks/seed-open-2?seed=local` opens on Teilaufgaben in one goto); a detail URL without the seed step loses the seed
-- widths: 1280 and 390; light only
-- entry URL: `http://localhost:<port>/tasks?seed=local` (`?seed=dayclose` for the end-of-day dialog, `?seed=notion` with `npm run dev:e2e`; a seed switches the Jetzt focus overlay off, `&focus=1` shows it)
-- phone browser chrome, desktop-only pages, seeking animations, motion filmstrips, completion effects at 390px, WebKit, embedding shots: the partial
+- capture: `npm run shots -- <seed|/route>... --port <p>` against `npm run shots:server -- prod --port <p>` (German, light, 1280 and 390, space-free `/tmp/kd-shots-<worktree>/`, prints the paths; `--focus`, `--tab notes|subtasks`, `--variant <key>`; usage in `scripts/shots.mjs`); a seed word is `/tasks?seed=<word>`
+- other tools (`playwright-cli`, an own script) only for what it does not cover: the cases in the partial
 
 Full text: .claude/issue-workflow/screenshots.md (read when: a shot beyond the board or task sheet: phone browser chrome, desktop-only pages, motion, completion effects, WebKit; embedding shots in a PR or issue comment)
 
@@ -66,17 +64,17 @@ Full text: .claude/issue-workflow/prototype.md (read when: Design, building or c
 
 ## Pattern check
 
-Before a UI element is created or changed, the agent finds the existing Pattern for its user task and decides reuse, align or diverge alone (#586). The procedure loads with any UI file: `.claude/rules/ui-patterns.md` (also for ad-hoc edits outside the lanes).
+Before a UI element is created or changed, the agent finds the existing Pattern for its user task and decides reuse, align or diverge alone. The procedure loads with any UI file: `.claude/rules/ui-patterns.md` (also for ad-hoc edits outside the lanes).
 - record: one `Pattern: <job> → reused|aligned with|diverged from|new …` line per decision, or `Pattern: none (<why>)`; grammar in the rule file. Lane work puts the lines in the PR body (design: the variants comment and the `## UX decision` `**Patterns:**` line); ad-hoc work puts them in the final report. The user vetoes afterwards; nothing waits for them.
 - gate: `wf_pr_body_check` (`.claude/issue-workflow.sh`) blocks `gh pr create` when the diff touches `components/**/*.vue`, `pages/**/*.vue`, `layouts/**` or `app.vue` and the body has no valid `Pattern:` line. A `diverged from` line also needs `Rule candidate: #<n>` or `Rule candidate: none (<reason>)` (see "Design feedback").
 - reviewer: each new or changed component under `components/` has a line; spot-check one `reused` or `aligned with` claim against the named element.
 
 ## Design feedback
 
-A design reason from the user ("because…", "so that…") builds the design framework only through a proposal the user adopts (#587). Skill: `.claude/skills/design-rule`.
+A design reason from the user ("because…", "so that…") builds the design framework only through a proposal the user adopts. Skill: `.claude/skills/design-rule`.
 - channels: chat in any session, PR review and issue comments, prototype comments and decision answers, canvas threads (`.claude/ui-canvas.md`), and a `diverged from` reason from the Pattern check. A bare preference without a reason is applied and not turned into a rule.
-- flow: apply the request, challenge the reason (convention, `PRODUCT.md`, `DESIGN.md`), one verdict (`matches convention`, `conflicts`, `personal preference only`), propose. User in the session: the proposal is in the reply and the user adopts, declines or keeps it a one-off on the spot. Nobody there (orchestrated worker, PR): a `rule-candidate` issue, referenced from the PR as `Rule candidate: #<n>`; the user adopts later with "adopt #<n>".
-- writes: an agent never writes the rule before the user's explicit yes. A DESIGN.md named rule is already a one-way item under "Decisions": the user's adoption is that decision, so an orchestrated worker never makes it.
+- flow: apply the request, then the skill (challenge, verdict, proposal). User in the session: the proposal is in the reply. Nobody there (orchestrated worker, PR): a `rule-candidate` issue, referenced from the PR as `Rule candidate: #<n>`; the user adopts later with "adopt #<n>".
+- writes: an agent never writes the rule before the user's explicit yes. Adopting a DESIGN.md named rule is the one-way item under "Decisions", so an orchestrated worker never makes it.
 - list open proposals: `gh issue list --label rule-candidate`
 
 ## Canvas
@@ -91,24 +89,25 @@ Changes here are expensive or fragile; they raise the tech-check rating and get 
 - persisted data shape, `PERSISTED_KEYS`, desktop data file and its guard (`src-tauri/`)
 - the frozen `custom-forest` palette; DESIGN.md principles, named rules and tokens
 - anything that moves visual-regression baselines (`tests/e2e/snapshots/`)
-- E2E per risk area (#446): there is no full-suite tier per PR. `.claude/hooks/e2e-gate.json` maps each area above (and shared test and build infrastructure) to the specs that exercise it (`area` names the reason); a new risk area or a new file in one gets its `map` rule in the same PR (a guard test fails on an unmapped file). Specify names the specs at risk in the spec's "E2E at risk" line (also specs that measure geometry right after the changed action, e.g. a card moved by a sort glide, and, for a look on a component, the `tests/config` ratchets and e2e specs that pin it: `rg` the component name and its font size before choosing where the look lives, 15 min, #1099; 4 min, #1111); the builder lists them as `E2E-specs:`; the reviewer checks that line against the diff and adds what is missing
+- E2E per risk area: `.claude/hooks/e2e-gate.json` maps each area above (and shared test and build infrastructure) to the specs that exercise it; a new risk area or a new file in one gets its `map` rule in the same PR (a guard test fails on an unmapped file).
+- E2E at risk: Specify names the specs at risk in the spec's "E2E at risk" line, including specs that measure geometry right after the changed action (a card moved by a sort glide) and, for a look on a component, the `tests/config` ratchets and E2E specs that pin it (`rg` the component name and its font size before choosing where the look lives). The builder lists them as `E2E-specs:`; the reviewer checks that line against the diff and adds what is missing.
 
 ## Branches
 
 - name: `<type>/<n>-<kebab-slug>`, type `fix|feat|test|docs|chore`
-- `.claude/settings.json` allows `rm src-tauri/target`, its `ln -s` from the main checkout and `rm -rf dist` / `.e2e-build` / `tests/e2e/playwright-report` / `tests/e2e/test-results` without a prompt: one path per `rm` call, never chained with git (a chained or multi-path `rm` stops an unattended worker at a prompt)
-- `git push` runs the pre-push verify (2-3 min, over the 120 s Bash default): call it with `run_in_background` from the start (W334, 3rd seen)
+- `.claude/settings.json` allows `rm src-tauri/target`, its `ln -s` from the main checkout and `rm -rf dist` / `.e2e-build` / `tests/e2e/playwright-report` / `tests/e2e/test-results` without a prompt: one path per `rm` call, never chained with git (else an unattended worker stops at a prompt)
+- `git push` runs the pre-push verify (2-3 min, over the 120 s Bash default): call it with `run_in_background` from the start
 - a lone modified `package-lock.json` is Orca's setup `npm install` rewrite: `git checkout -- package-lock.json` before a rebase, never commit it.
-- a worktree made by hand (`git worktree add`, e.g. from a session that already sits in a worktree) gets no `node_modules`: `ln -s <main checkout>/node_modules node_modules`, then `npx nuxt prepare`; only worktrees the harness creates are linked (`worktree.symlinkDirectories`). An Orca worktree has its own real `node_modules` from the setup `npm install`: never link there (`ls -d node_modules` first).
+- a worktree made by hand (`git worktree add`) gets no `node_modules` (only harness worktrees are linked, `worktree.symlinkDirectories`): `ln -s <main checkout>/node_modules node_modules`, then `npx nuxt prepare`. An Orca worktree has its own real `node_modules` from the setup `npm install`: never link there (`ls -d node_modules` first).
 
 ## Verification
 
 Full text: .claude/issue-workflow/verification.md (read when: Build step 5, Specify sizing)
 - gate command: `npm run verify` (lint:ci, typecheck, vitest; the Stop hook runs the same)
-- E2E: `PORT=<free port> npm run test:e2e -- tests/e2e/<name>.spec.ts`, always the production build, never `nuxt dev`; list the specs you ran as `E2E-specs: a b c` (basenames) in the PR body; the selection check wants every gate-selected spec on that line, which the merge gate runs anyway: run only the specs at risk and say so on a separate `Ran locally:` line (W350, 3rd seen)
+- E2E: `PORT=<free port> npm run test:e2e -- tests/e2e/<name>.spec.ts`, always the production build, never `nuxt dev`. The PR body's `E2E-specs: a b c` line (basenames) names every spec the gate selects (the selection check refuses less), and the merge gate runs them anyway: run only the specs at risk and name them on a separate `Ran locally:` line
 - gate tier before READY: `gh pr view <pr> --json files,body,baseRefName,headRefOid | node scripts/e2e-gate.mjs`, run what its `tier` says (tiers: `.claude/rules/e2e-gate.md`)
 - repeat-run command: `PORT=<free> npx playwright test -c tests/e2e/playwright.config.ts <file> --repeat-each=<n> --retries=0 --workers=4` (`--workers=1` for timing), on a production build: 10 runs for a new timing test, 30 as the flake proof, result in the PR body
-- fast checks (seconds; Build runs them early and again before the PR): `npm run i18n:check`, `npm run design:detect`, `npx vitest run tests/config` (UI classes or components)
+- fast checks (seconds; Build runs them early and again before the PR): `npm run i18n:check`, `npm run design:detect`, `npx vitest run tests/config` (UI classes or components; `--changed` misses the ratchet tests)
 - in the partial, by kind of change: regression tests, build config, visual baselines, flakes, terms, DnD, motion, performance, spacing, Rust
 
 ## Pull requests
@@ -120,7 +119,7 @@ Full text: .claude/issue-workflow/verification.md (read when: Build step 5, Spec
 ## Decisions
 
 User decision 2026-10-30. Rule, labels and `~/.claude/agent-workflow/bin/decide.sh`: `~/.claude/agent-workflow/reference/decisions.md`.
-- one-way (a decision request, the issue parks): a Design round of a `needs-design` issue; changing a DESIGN.md principle, named rule or token other than the palette (detail that lives in code, such as timings, sizes or a component's exact look, is two-way: decide, record it in the issue and the component's doc block); deleting or rewriting existing user data (persisted state, Notion/Todoist/GitHub content); release or other outward-facing actions; weakening a verification gate (Stop hook, pre-merge E2E gate, release checks; #693); a held merge; low confidence on something expensive to undo
+- one-way (a decision request, the issue parks): a Design round of a `needs-design` issue; changing a DESIGN.md principle, named rule or token other than the palette (detail that lives in code, such as timings, sizes or a component's exact look, is two-way: decide, record it in the issue and the component's doc block); deleting or rewriting existing user data (persisted state, Notion/Todoist/GitHub content); release or other outward-facing actions; weakening a verification gate (Stop hook, pre-merge E2E gate, release checks); a held merge; low confidence on something expensive to undo
 - explicitly two-way (decide, record in `## Decisions` + `~/.claude/agent-workflow/bin/decide.sh record`, continue, merge): technical structure (e.g. a separate settings store vs. reusing a store); `custom-forest` palette changes (also recorded in DESIGN.md); integration changes that hit no one-way item; data model or persisted-shape changes, provided old persisted data still loads (migration or backward-compatible read, covered by a test); a scope change against the issue that the coordinator (standalone: the reviewer) agrees is reasonable
 - digest cap: 2h (`--cap 7200`, the script default)
 
@@ -140,5 +139,5 @@ Full text: .claude/issue-workflow/orchestration.md (read when: Orchestrate, the 
 
 ## Retro
 
-Running log `.claude/retro-log.md`. Context files, metric sources (`checks.tsv`), escapes and where edits land:
+Running log `.claude/retro-log.md` (sizes and archive beside it). Context files, metric sources (`checks.tsv`), escapes and where edits land:
 Full text: .claude/issue-workflow/retro.md (read when: Retro)

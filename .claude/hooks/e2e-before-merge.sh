@@ -8,7 +8,8 @@
 # tested once. Exit 2 blocks the merge and feeds the failure back to Claude. A run that exceeds its own
 # budget (E2E_GATE_BUDGET_SECONDS, default 1500 s, never past the hook timeout) also blocks, with result `timeout` in
 # checks.tsv (#415). One gate run per machine (#830): a second merge waits for the lock up to E2E_GATE_LOCK_WAIT_SECONDS
-# (default 300 s), then blocks with result `busy` without running. Each test that passed is recorded per head and spec list,
+# (default 300 s), then blocks with result `busy` without running; holding the lock, it also waits (same budget) for the
+# other `npm run test:e2e` runs of the machine slot to end (#1240). Each test that passed is recorded per head and spec list,
 # so a retry after a timeout or a failure runs only the spec files that have not passed yet.
 # The gate is this repository's: a merge that names another repository (-R/--repo, a PR URL, the REST path, GH_REPO) passes
 # untouched; origin's own PRs stay gated in every spelling, and a repository that is no literal OWNER/REPO fails closed (kd#205).
@@ -289,6 +290,43 @@ until take_lock; do
   announced=1
   sleep "$lock_poll"
 done
+# The machine slot (#1240): `npm run test:e2e` of workers, a release or the copy editor (scripts/e2e-run.mjs) registers in
+# kando-e2e-runs/<pid> BEFORE it looks at this lock, and waits while the lock is held. Holding the lock, the gate now waits
+# for the registered runs to end, inside the same lock wait: one side always sees the other, so they never overlap. An
+# entry whose PID is gone or now belongs to another process is stale and removed (an empty one after a minute).
+runs_dir="$common_dir/kando-e2e-runs"
+live_runs() { # one line per live run: pid, worktree, minutes
+  local f line pid started now wt epoch
+  for f in "$runs_dir"/*; do
+    [ -f "$f" ] || continue
+    case ${f##*/} in .*) continue ;; esac
+    line=$(head -1 "$f" 2>/dev/null)
+    pid=$(printf '%s' "$line" | cut -f1) started=$(printf '%s' "$line" | cut -f2)
+    if [ -z "$line" ] || ! [[ $pid =~ ^[1-9][0-9]*$ ]]; then
+      [ -n "$(find "$f" -maxdepth 0 -mmin +1 2>/dev/null)" ] && rm -f "$f"
+      [ -f "$f" ] && echo "an entry being written (${f##*/})"
+      continue
+    fi
+    if ! kill -0 "$pid" 2>/dev/null; then rm -f "$f"; continue; fi
+    now=$(proc_start "$pid")
+    if [ -n "$now" ] && [ -n "$started" ] && [ "$started" != - ] && [ "$now" != "$started" ]; then rm -f "$f"; continue; fi
+    wt=$(printf '%s' "$line" | cut -f3) epoch=$(printf '%s' "$line" | cut -f4)
+    case $epoch in '' | *[!0-9]*) epoch=$(date +%s) ;; esac
+    echo "pid $pid in ${wt:-?}, running for $((($(date +%s) - epoch) / 60)) min"
+  done
+}
+told_runs=0
+while runs=$(live_runs) && [ -n "$runs" ]; do
+  if [ $((SECONDS - wait_start)) -ge "$lock_wait" ]; then
+    release_lock
+    echo "e2e-before-merge: GATE BUSY: other E2E runs on this machine have not ended ($(printf '%s' "$runs" | paste -sd ';' - | sed 's/;/; /g'); $runs_dir). Waited $((SECONDS - wait_start)) s; no run started, nothing failed. Retry this merge when they end (one machine slot for E2E runs, #1240)." >&2
+    log_check e2e-gate "$sha" "$tier" "$nspecs" "$((SECONDS - wait_start))" busy -
+    exit 2
+  fi
+  [ "$told_runs" = 1 ] || echo "e2e-before-merge: holding the gate lock, waiting up to $((lock_wait - (SECONDS - wait_start))) s for other E2E runs to end ($(printf '%s' "$runs" | paste -sd ';' - | sed 's/;/; /g'))." >&2
+  told_runs=1
+  sleep "$lock_poll"
+done
 # the run that held the lock may have been this head's
 stamped && exit 0
 
@@ -340,7 +378,7 @@ left=$((HOOK_TIMEOUT - HOOK_MARGIN - SECONDS))
 [ "$budget" -gt "$left" ] && budget=$left
 SECONDS=0
 # macOS has no `timeout`: run the suite in its own process group (perl setpgrp) so the watchdog can stop the whole tree.
-perl -e 'setpgrp(0, 0); exec @ARGV' bash -c 'cd "$1" && E2E_GATE_PROGRESS=$4 PORT=$2 npm run test:e2e -- $3' _ "$wt" "$port" "$run_args" "$progress" >"$log" 2>&1 &
+perl -e 'setpgrp(0, 0); exec @ARGV' bash -c 'cd "$1" && E2E_SLOT_HOLDER=gate E2E_GATE_PROGRESS=$4 PORT=$2 npm run test:e2e -- $3' _ "$wt" "$port" "$run_args" "$progress" >"$log" 2>&1 &
 e2e_pid=$!
 timed_out=0
 while kill -0 "$e2e_pid" 2>/dev/null; do

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard, SEED_TASKS } from './helpers/seed'
 import { installTauriStub } from './helpers/tauriStub'
 import { openSettings } from './helpers/appNav'
@@ -36,7 +36,9 @@ test.describe('Hinweise zum Einstieg in the Board tab (#804)', () => {
     await hintsButton(page).click()
     await expect(hintsButton(page)).toHaveText('Erneut zeigen')
     // The toast confirms it and says where the intros are read
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Hinweise ausgeschaltet', { exact: true })).toBeVisible()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Du kannst sie jederzeit unter Einstellungen, Board nachlesen.', { exact: true })).toBeVisible()
     await expect.poll(async () => (await hintsRecord(page) as { on: boolean }).on).toBe(false)
 

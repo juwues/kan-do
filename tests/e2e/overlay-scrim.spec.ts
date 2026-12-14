@@ -2,7 +2,7 @@
  * E2E: overlay scrim (issue #127). Every modal and drawer overlay darkens the page by the shared
  * `--overlay-scrim`, the task sheet included (#419): its overlay covers the whole viewport on "Alle", Heute and Statistik.
  */
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard } from './helpers/seed'
 
 const overlay = (page: Page) => page.locator('[data-slot="overlay"]:visible')

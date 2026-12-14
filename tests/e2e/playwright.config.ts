@@ -5,6 +5,9 @@ import { defineConfig } from '@playwright/test'
 // If BASE_URL is provided, use it directly (assumes server is already running)
 const testPort = parseInt(process.env.PORT || '3000', 10)
 const baseURL = process.env.BASE_URL || `http://localhost:${testPort}`
+// The run's port names its artifact folders (#1243): Playwright empties `outputDir` when a run starts, so two runs in one
+// worktree that shared `test-results` deleted each other's traces (ENOENT). `BASE_URL` without `PORT` uses its own port.
+const artifactPort = process.env.PORT || new URL(baseURL).port || '3000'
 
 // Skip webServer if BASE_URL is explicitly provided (external server: any running server, e.g. `npm run dev:e2e`
 // for debugging against `nuxt dev`; without BASE_URL the suite builds and serves the production build, #541)
@@ -71,10 +74,10 @@ export default defineConfig({
   ],
   // Reporter configuration
   reporter: [
-    ['html', { outputFolder: 'playwright-report', open: 'never' }],
-    ['json', { outputFile: 'e2e-results.json' }],
+    ['html', { outputFolder: `playwright-report/${artifactPort}`, open: 'never' }],
+    ['json', { outputFile: `e2e-results-${artifactPort}.json` }],
     ['list'],
   ],
-  // Output directory for test artifacts
-  outputDir: 'test-results',
+  // Output directory for test artifacts, one per port (see `artifactPort`)
+  outputDir: `test-results/${artifactPort}`,
 })

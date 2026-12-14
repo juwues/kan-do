@@ -3,7 +3,7 @@
  * Same size, radius, title and ring as every other card; no grow animation and no pulsing halo. `data-current`
  * stays (the focus overlay measures it); the lamp itself is covered by focus-overlay.spec.ts.
  */
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard } from './helpers/seed'
 import { hover, pickUp } from './helpers/dnd'
 

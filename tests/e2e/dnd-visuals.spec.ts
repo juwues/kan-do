@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/test';
 import { hover, pickUp } from './helpers/dnd';
 
 test.describe('Drag and Drop Visuals (@dnd-kit/vue)', () => {

@@ -31,6 +31,9 @@ tests/e2e/playwright-report/*
 tests/e2e/test-results/*
 tests/e2e/screenshots/*
 tests/e2e/e2e-results.json
+tests/e2e/e2e-results-*.json
+# Throwaway specs (.claude/rules/e2e.md, #1243): never committed, the gate-map guard skips them
+tests/e2e/tmp-*.spec.ts
 test-results
 
 # Allow inspecting Playwright artifacts for debugging failing tests
@@ -75,3 +78,6 @@ impeccable-report.json
 # Cloudflare Worker (#502): local secrets and wrangler state
 .dev.vars
 .wrangler
+
+# E2E coverage parts and records (#1241, tests/e2e/helpers/test.ts)
+tests/e2e/coverage-parts/

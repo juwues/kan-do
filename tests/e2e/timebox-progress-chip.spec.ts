@@ -5,7 +5,7 @@
  * cards (the task sheet keeps its own). Time is seeded (`timeSpentSeconds`), never waited for; reads after the
  * spring poll, never one-shot.
  */
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from './helpers/test'
 import { carriedOverDays, seedLocalBoard, SEED_TASKS, type SeedTask } from './helpers/seed'
 import { hover, pickUp, showColumnPage } from './helpers/dnd'
 import { settleAnimations } from './helpers/settle'

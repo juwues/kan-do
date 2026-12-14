@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { elapse, elapseWindow, installClock, settleRequests } from './helpers/clock'
 import { seedLocalBoard, seedNotionBoard, SEED_TASKS, type SeedCarryOver, type SeedTask } from './helpers/seed'
 import { openTaskMenu } from './helpers/taskMenu'

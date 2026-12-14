@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/test';
 import { seedLocalBoard } from './helpers/seed';
 
 /** Statistik opens without a wait (#376): its route is preloaded in idle time, and a wait that remains shows a thin bar. */

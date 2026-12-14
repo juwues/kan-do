@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from './helpers/test'
 import { center } from './helpers/dnd'
 import { PHONE_FLOOR, undersizedControls } from './helpers/hitArea'
 import { settleAnimations } from './helpers/settle'
@@ -144,6 +144,7 @@ test.describe('the checklist in the task sheet', () => {
     // Delete acts at once; the toast brings the row back where it stood
     await list.getByRole('button', { name: '„Gliederung skizzieren“ löschen' }).click()
     await expect.poll(() => titles(list)).toEqual(['Ziele sammeln', 'Erste Fassung tippen'])
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Teilaufgabe gelöscht').first()).toBeVisible()
     // By role inside the sheet (#991): the toast renders in the open modal, so the accessibility tree has it
     await page.getByRole('dialog').getByRole('button', { name: 'Rückgängig' }).click()
@@ -175,6 +176,7 @@ test.describe('the checklist in the task sheet', () => {
     const undo = sheet.getByRole('button', { name: 'Rückgängig' })
     await tabTo(page, undo)
     await page.keyboard.press('Escape')
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Teilaufgabe gelöscht')).toHaveCount(0)
     await expect(sheet).toBeVisible()
 

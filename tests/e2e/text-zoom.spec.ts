@@ -4,7 +4,7 @@
  * (WCAG 1.4.4 / 1.4.10) that nothing overflows horizontally and the timebox
  * chip text (#388) stays inside its chip.
  */
-import { test, expect } from '@playwright/test'
+import { test, expect } from './helpers/test'
 import { seedLocalBoard } from './helpers/seed'
 
 const ZOOM_CSS = 'html { font-size: 200% !important; }'

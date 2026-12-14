@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import AxeBuilder from '@axe-core/playwright'
 import { seedLocalBoard } from './helpers/seed'
 import { openMore } from './helpers/appNav'
@@ -256,6 +256,7 @@ test.describe('Updates in the palette and at launch (desktop)', () => {
     await openBoard(page, { check: { status: 'up-to-date' } })
     await runCommand(page, 'Nach Updates suchen')
     // Nuxt UI repeats the title in a visually hidden live region.
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Du hast die neueste Version.').first()).toBeVisible()
     await expect(page).toHaveURL(/\/tasks$/)
   })
@@ -264,6 +265,7 @@ test.describe('Updates in the palette and at launch (desktop)', () => {
     await page.clock.install()
     await openBoard(page, { check: AVAILABLE })
     await page.clock.fastForward(11_000)
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Version 0.2.0 ist verfügbar').first()).toBeVisible()
     await page.getByRole('button', { name: 'Details' }).click()
     await expect(updateDialog(page)).toBeVisible()
@@ -299,7 +301,9 @@ test.describe('Updates in the palette and at launch (desktop)', () => {
       await openBoard(page, { check: { status } })
       await page.clock.fastForward(11_000)
       await expect.poll(async () => (await stubState(page)).calls.some(call => call.cmd === 'update_check')).toBe(true)
+      // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
       await expect(page.getByText('Version 0.2.0 ist verfügbar')).toHaveCount(0)
+      // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
       await expect(page.getByText('Du hast die neueste Version.')).toHaveCount(0)
     })
   }

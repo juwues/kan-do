@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { elapse, installClock } from './helpers/clock'
 import { seedLocalBoard, SEED_TASKS } from './helpers/seed'
 import { goToPlace, openSettings } from './helpers/appNav'

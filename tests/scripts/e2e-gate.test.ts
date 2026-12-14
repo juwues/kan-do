@@ -258,7 +258,7 @@ describe('selectE2e', () => {
     })
 
     it.each([
-      '.claude/hooks/e2e-gate.json', '.claude/hooks/e2e-before-merge.sh', '.claude/hooks/e2e-merge-parse.pl', 'scripts/e2e-gate.mjs',
+      '.claude/hooks/e2e-gate.json', '.claude/hooks/e2e-before-merge.sh', '.claude/hooks/e2e-merge-parse.pl', 'scripts/e2e-gate.mjs', 'scripts/e2e-coverage.mjs',
     ])('does not treat the gate file %s as docs-only: smoke plus its own spot-check set', (file) => {
       const result = select({ files: [file, 'docs/a.md'] })
       expect(result).toMatchObject({ tier: 'targeted', unmapped: [] })
@@ -528,6 +528,24 @@ describe('selectE2e', () => {
 
 const sfc = (template: string, script: string, style: string) =>
   `<template>\n${template}\n</template>\n\n<script setup lang="ts">\n${script}\n</script>\n\n<style scoped>\n${style}\n</style>\n`
+
+// #1243: a throwaway `tmp-*.spec.ts` (gitignored, never in a PR) must not trip the content guards below, which read every
+// spec in the checkout (a tmp spec with a 390 viewport and a `/ui` visit failed 8 of them).
+describe('throwaway tmp specs (#1243)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kando-tmp-specs-'))
+  mkdirSync(join(dir, 'tests/e2e/helpers'), { recursive: true })
+  for (const name of ['smoke', 'tmp-shot', 'tmpl-x', 'a-tmp-x']) writeFileSync(join(dir, `tests/e2e/${name}.spec.ts`), "test('x', () => {})\n")
+  writeFileSync(join(dir, 'tests/e2e/helpers/tmp-helper.ts'), 'export const a = 1\n')
+
+  it('leaves tmp-*.spec.ts out of listSpecs and keeps look-alikes', () => {
+    expect(listSpecs(dir)).toEqual(['a-tmp-x', 'smoke', 'tmpl-x'])
+  })
+
+  it('leaves tmp-*.spec.ts out of readE2eSources, helpers stay', () => {
+    expect(Object.keys(readE2eSources(dir)).sort()).toEqual(['tests/e2e/a-tmp-x.spec.ts', 'tests/e2e/helpers/tmp-helper.ts', 'tests/e2e/smoke.spec.ts', 'tests/e2e/tmpl-x.spec.ts'])
+    rmSync(dir, { recursive: true, force: true })
+  })
+})
 
 describe('specs that broke on main without the gate selecting them (#317)', () => {
   const pick = (files: string[]) =>
@@ -1167,7 +1185,7 @@ describe('progress of a gate run (#830)', () => {
 describe('gate CLI', () => {
   const run = (input: unknown, env: Record<string, string> = {}) => JSON.parse(
     execFileSync('node', [resolve(root, 'scripts/e2e-gate.mjs')], { input: JSON.stringify(input), encoding: 'utf8', env: { ...process.env, E2E_GATE: '', ...env } }),
-  ) as { tier: string, args: string[], specs: string[], byText: string[], reason: string, mode?: string }
+  ) as { tier: string, args: string[], specs: string[], byText: string[], reason: string, mode?: string, coverage?: unknown, unrecorded?: string[] }
 
   it('takes the gh JSON on stdin and prints the decision with the Playwright arguments', () => {
     const targeted = run({ files: [{ path: 'composables/useDataFolder.ts' }], body: '' })
@@ -1184,6 +1202,29 @@ describe('gate CLI', () => {
     expect(specFiles.length).toBeGreaterThan(0)
     expect(specFiles.length).toBeLessThan(existingSpecs.length)
     expect(run({ files: [{ path: 'docs/a.md' }], body: '' })).toMatchObject({ tier: 'skip', args: [] })
+  })
+
+  it('reads the coverage record the environment names, and says when there is none (#1241)', () => {
+    const off = run({ files: [{ path: 'store/tasks.ts' }], body: '' })
+    expect(off.reason).toMatch(/; no coverage record \(E2E_COVERAGE_RECORD=off\)$/)
+    expect(off.coverage).toBeNull()
+    const dir = mkdtempSync(join(tmpdir(), 'kd-gate-record-'))
+    try {
+      const head = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+      const offSpecs = off.specs
+      const extra = existingSpecs.find(name => !offSpecs.includes(name))!
+      const record = { version: 1, commit: head, runId: '77', createdAt: '', specs: [extra], partial: [], bundled: ['store/tasks.ts'], files: { 'store/tasks.ts': { [extra]: '1-5' } } }
+      writeFileSync(join(dir, 'record.json'), JSON.stringify(record))
+      // the head is its own base (also in CI's depth-1 checkout, which has no `origin/main`): the file has no hunk, so it
+      // counts at file level and the record's spec joins
+      const used = run({ files: [{ path: 'store/tasks.ts' }, { path: 'server/api/notion/tasks.get.ts' }], body: '', baseRefName: head, headRefOid: head }, { E2E_COVERAGE_RECORD: join(dir, 'record.json') })
+      expect(used.coverage).toEqual({ runId: '77', commit: head, specs: 1 })
+      expect(used.specs).toContain(extra)
+      expect(used.unrecorded).toEqual(['server/api/notion/tasks.get.ts'])
+      expect(used.reason).toMatch(/ \+ coverage$/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   it('runs the importers of a changed helper, read from the checkout', () => {
@@ -1551,5 +1592,94 @@ describe('label and testid selection (#525)', () => {
       const sha = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
       expect(changedTextStrings(sha, sha, root)(['i18n/locales/de.json'])).toEqual({ strings: [], failed: [] })
     })
+  })
+})
+
+describe('selectE2e with the coverage record (#1241)', () => {
+  /** A fake record lookup: each file names the specs that ran its changed lines; `unrecorded` files it does not know. */
+  const coverage = (byFile: Record<string, string[]>, extra: { note?: string, failed?: string[] } = {}) => {
+    const calls: string[][] = []
+    return {
+      calls,
+      input: {
+        runId: '900',
+        commit: 'c0ffee',
+        specsFor: (files: string[]) => {
+          calls.push(files)
+          return { specs: [...new Set(files.flatMap(file => byFile[file] ?? []))].sort(), unrecorded: files.filter(file => !(file in byFile)), fileLevel: [], ...extra }
+        },
+      },
+    }
+  }
+  const run = (files: string[], cov?: Parameters<typeof selectE2e>[0]['coverage'], more: Partial<Parameters<typeof selectE2e>[0]> = {}) => selectE2e({
+    files, config, existingSpecs, coverage: cov,
+    isStyleOnlyVueFile: () => ({ styleOnly: false, failed: false }),
+    specsImportingHelper: helpers => specsImportingHelpers(helpers, e2eSources), ...more,
+  })
+  const extra = existingSpecs.find(name => !run(['components/task/TaskCard.vue']).specs.includes(name))!
+
+  it('adds the specs that ran a changed line to the targeted selection and never drops one', () => {
+    const files = ['components/task/TaskCard.vue', 'store/tasks.ts', 'server/api/notion/tasks.get.ts']
+    const without = run(files)
+    const { input, calls } = coverage({ 'components/task/TaskCard.vue': [extra, 'smoke'], 'store/tasks.ts': [] })
+    const withRecord = run(files, input)
+    expect(withRecord.specs).toEqual([...new Set([...without.specs, extra])].sort())
+    expect(withRecord).toMatchObject({ tier: 'targeted', unrecorded: ['server/api/notion/tasks.get.ts'], coverage: { runId: '900', commit: 'c0ffee', specs: 1 } })
+    expect(withRecord.reason).toBe(`${without.reason} + coverage`)
+    expect(withRecord.key).not.toBe(without.key)
+    // only code files reach the record: docs, specs, helpers and other test files do not
+    expect(calls).toEqual([files])
+  })
+
+  it('keeps every spec of today for any input: the record only adds (superset over a sample of real files)', () => {
+    const sample = ['store/tasks.ts', 'app.config.ts', 'components/board/BoardColumn.vue', 'composables/useTaskSync.ts', 'lib/icons.ts', 'i18n/locales/de.json', 'pages/tasks.vue']
+    const empty = coverage({}).input
+    for (const file of sample) {
+      const without = run([file]).specs
+      expect(run([file], empty).specs, file).toEqual(without)
+      expect(run([file], coverage({ [file]: [extra] }).input).specs, file).toEqual(expect.arrayContaining(without))
+    }
+  })
+
+  it('names a missing record and the lookup notes in the reason, and selects as today', () => {
+    const without = run(['store/tasks.ts'])
+    const missing = run(['store/tasks.ts'], { missing: 'gh failed: offline' })
+    expect(missing).toMatchObject({ specs: without.specs, coverage: null, unrecorded: [], reason: `${without.reason}; no coverage record (gh failed: offline)` })
+    const noted = run(['store/tasks.ts'], coverage({ 'store/tasks.ts': [] }, { note: 'coverage: record commit unknown, file level', failed: ['x.ts'] }).input)
+    expect(noted.reason).toBe(`${without.reason}; coverage: record commit unknown, file level; coverage judge failed: x.ts`)
+    // not configured (the pure call of older callers): no note, no fields
+    expect(without).toMatchObject({ coverage: null, unrecorded: [] })
+    expect(without.reason).not.toMatch(/coverage/)
+  })
+
+  it('leaves the skip, style, doc-block and full tiers alone and never reads the record there', () => {
+    const { input, calls } = coverage({ 'assets/css/board.css': [extra], 'components/task/TaskCard.vue': [extra] })
+    expect(run(['docs/x.md'], input)).toMatchObject({ tier: 'skip', specs: [] })
+    expect(run(['assets/css/board.css'], input).specs).not.toContain(extra)
+    expect(run(['components/task/TaskCard.vue'], input, { isStyleOnlyVueFile: () => ({ styleOnly: true, failed: false }) }).specs).not.toContain(extra)
+    expect(run(['store/tasks.ts'], input, { env: { E2E_GATE: 'full' } })).toMatchObject({ tier: 'full', coverage: null })
+    expect(calls).toEqual([])
+  })
+
+  it('in the sprint tier, adds record specs except the ones the sprint defers', () => {
+    const deferred = 'visual-regression'
+    const { input } = coverage({ 'store/tasks.ts': [extra, deferred] })
+    const sprint = run(['store/tasks.ts'], input, { base: 'next' })
+    expect(sprint.tier).toBe('sprint')
+    expect(sprint.specs).toContain(extra)
+    expect(sprint.specs).not.toContain(deferred)
+    expect(sprint.reason).toMatch(/\+ coverage$/)
+  })
+
+  it('a record lookup that throws (a malformed record) is named in the reason and selects as today', () => {
+    const without = run(['store/tasks.ts'])
+    const broken = run(['store/tasks.ts'], { runId: '1', commit: 'c', specsFor: () => { throw new Error("bad line range 'x'") } })
+    expect(broken).toMatchObject({ specs: without.specs, reason: `${without.reason}; coverage failed: bad line range 'x'` })
+  })
+
+  it('drops a record spec that no longer exists', () => {
+    const result = run(['store/tasks.ts'], coverage({ 'store/tasks.ts': ['deleted-spec'] }).input)
+    expect(result.specs).not.toContain('deleted-spec')
+    expect(result.coverage).toMatchObject({ specs: 0 })
   })
 })

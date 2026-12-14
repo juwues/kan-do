@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard, SEED_TASKS, type SeedTask } from './helpers/seed'
 import { finger, showColumnPage } from './helpers/dnd'
 import { dwell, flushFrames } from './helpers/settle'

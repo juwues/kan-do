@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from './helpers/test'
 import { seedLocalBoard, type SeedTask } from './helpers/seed'
 import { pickUp, hover, edgeDwell, showColumnPage } from './helpers/dnd'
 
@@ -453,6 +453,7 @@ test.describe('A whole stack dropped into Erledigt (#150)', () => {
   // The undo toast: found by its title and its one action (the Nuxt UI toast markup has no stable hook)
   const undoButtons = (page: Page) => page.getByRole('button', { name: 'Rückgängig' })
   const stackToast = (page: Page) =>
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     page.getByText('3 Aufgaben erledigt', { exact: true }).locator('xpath=ancestor::*[.//button[normalize-space()="Rückgängig"]][1]')
   const stackIn = (page: Page, column: 'open' | 'waiting' | 'done') =>
     page.locator(`#column-${column}-list .task-stack[data-task-id="s1"]`)

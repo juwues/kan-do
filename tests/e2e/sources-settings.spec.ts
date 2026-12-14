@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard, seedMixedBoard } from './helpers/seed'
 import { completeNotionWizard } from './helpers/notionWizard'
 import { contrastRatio, type Rgb } from './helpers/contrast'

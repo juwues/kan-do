@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './helpers/test'
 import { fillerTasks, seedLocalBoard, seedNotionBoard, SEED_TASKS } from './helpers/seed'
 import { callTasksStore, fullTask } from './helpers/store'
 import { goToPlace, openDayClose } from './helpers/appNav'
@@ -308,7 +308,9 @@ test('"Hinweise ausschalten" on a hint turns all hints off: a toast says where t
 
   await expect(hint(page)).toHaveCount(0)
   await expect(page.getByTestId('intro-hint-host')).toHaveCount(0)
+  // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
   await expect(page.getByText('Hinweise ausgeschaltet', { exact: true })).toBeVisible()
+  // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
   await expect(page.getByText('Du kannst sie jederzeit unter Einstellungen, Board nachlesen.', { exact: true })).toBeVisible()
   await expect(page.locator('[data-task-sheet-return]')).toBeFocused()
   await expect.poll(async () => (await page.evaluate(() => JSON.parse(localStorage.getItem('settings-store') ?? '{}').introHints?.on))).toBe(false)
@@ -408,6 +410,7 @@ test('"Die Aufgaben des Tages planen" at 390: one line with the two links, "Hinw
   }
   await page.getByTestId('plan-note-off').click()
   await expect(planNote(page)).toHaveCount(0)
+  // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
   await expect(page.getByText('Hinweise ausgeschaltet', { exact: true })).toBeVisible()
   await expect.poll(async () => (await planRecord(page)).record?.on).toBe(false)
 })

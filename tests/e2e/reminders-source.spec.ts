@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedRemindersBoard, SEED_TASKS, dayKeyDaysAhead } from './helpers/seed'
 import { persistedStores, setRemindersStatus, setReminderCompleted, stubState, type TauriStubState } from './helpers/tauriStub'
 import { taskMenu } from './helpers/taskMenu'

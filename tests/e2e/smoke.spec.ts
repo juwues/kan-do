@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './helpers/test'
 
 // Minimal E2E smoke: app boots and an unseeded browser lands on the welcome page.
 // Uses dev server via webServer setting in playwright.config.ts

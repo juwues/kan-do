@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedMixedBoard, seedLocalBoard, DEFAULT_NOTION_SEED_CONFIG, MIXED_SEED_TASKS } from './helpers/seed'
 import { moreButton, resync } from './helpers/appNav'
 import { openAddSheet } from './helpers/addSheet'
@@ -208,6 +208,7 @@ test.describe('add form on a mixed board (#321)', () => {
     await submit(page)
     await refused
 
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText(/konnte nicht erstellt|nicht erstellt|Fehler/i).first()).toBeVisible()
     await expect(sheet(page).getByPlaceholder('Aufgabe benennen…')).toHaveValue('Wird abgelehnt')
     await expect(switchTrigger(page)).toBeEnabled()

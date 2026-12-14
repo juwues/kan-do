@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './helpers/test'
 
 /**
  * #525: the production build registers `server/error-handler.ts` (it keeps the URL query and the raw error out of the
