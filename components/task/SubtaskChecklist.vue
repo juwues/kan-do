@@ -101,7 +101,13 @@
       data-testid="subtask-suggest"
       @click="onSuggest"
     >
-      <span class="subtask-row__plus shrink-0" aria-hidden="true"><UIcon name="i-ph-sparkle" class="size-4" /></span>
+      <!-- The row's own leading content: while it loads the spinner takes the sparkle's place in the plus column (Nuxt UI would add its
+           spinner before it and push the label off the add row's axis) -->
+      <template #leading>
+        <span class="subtask-row__plus shrink-0" aria-hidden="true">
+          <UIcon :name="suggestPending ? appConfig.ui.icons.loading : 'i-ph-sparkle'" class="size-4" :class="{ 'animate-spin': suggestPending }" />
+        </span>
+      </template>
       <span class="subtask-add-cta__label truncate">{{ t('task.subtasks.suggestShort') }}</span>
     </UButton>
 
@@ -114,7 +120,7 @@ import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DragDropProvider } from '@dnd-kit/vue'
 import { isSortable } from '@dnd-kit/vue/sortable'
-import { useToast } from '#imports'
+import { useAppConfig, useToast } from '#imports'
 import SubtaskRow from '~/components/task/SubtaskRow.vue'
 import { useSubtasks } from '~/composables/useSubtasks'
 import { useSubtaskSuggestion } from '~/composables/useSubtaskSuggestion'
@@ -136,6 +142,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const toast = useToast()
+const appConfig = useAppConfig()
 const { rows, progress, add, toggle, rename, remove, move } = useSubtasks(() => props.taskId)
 
 const questionId = `subtask-question-${useId()}`

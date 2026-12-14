@@ -246,7 +246,7 @@ test.describe('Unterteilen with Apple Intelligence (#948), Mac app stub', () => 
   })
 
   test('the empty sub task tab offers the same suggestion: one request for both places, the steps become rows', async ({ page, context }) => {
-    const triage = await open(page, context, { availability: 'available', delayMs: 400 })
+    const triage = await open(page, context, { availability: 'available', delayMs: 1500 }) // long enough to read the loading row
     await page.getByRole('tab', { name: /^Teilaufgaben/ }).click()
     const empty = page.getByTestId('subtask-checklist')
     // The add row, then "Vorschlagen" as a second row directly under it (no separator), which keeps "Schritte vorschlagen" as its name (#1250)
@@ -267,9 +267,14 @@ test.describe('Unterteilen with Apple Intelligence (#948), Mac app stub', () => 
     await expect(empty.getByTestId('subtask-suggest')).toBeVisible()
 
     const suggest = empty.getByTestId('subtask-suggest')
+    const labelX = async () => (await suggest.locator('.subtask-add-cta__label').boundingBox())!.x
+    const restingX = await labelX()
     await suggest.click()
     // Loading here, and the question's "Unterteilen" waits on the same request: neither sends a second one
     await expect(suggest).toBeDisabled()
+    // The spinner takes the sparkle's place in the plus column: one icon, the label stays on the add row's axis
+    await expect(suggest.locator('.iconify, svg')).toHaveCount(1)
+    expect(await labelX()).toBeCloseTo(restingX, 0)
     await expect(triage.getByTestId('carry-over-split')).toBeDisabled()
 
     const list = page.getByTestId('subtask-checklist')
