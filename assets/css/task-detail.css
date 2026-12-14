@@ -307,12 +307,11 @@ button[data-slot='base'].task-property-value[aria-haspopup='listbox']:focus-visi
   touch-action: none;
 }
 
-/* The plus of the last row stands over the checkboxes: past the handle's place (a 32 px button, the row's gap, the label's inset) */
+/* The plus of the open field's row stands over the checkboxes, on the tab bar's left edge (the handle is in the gutter, #1251) */
 .subtask-row--add .subtask-row__plus {
   display: flex;
   flex-shrink: 0;
   justify-content: center;
-  margin-inline-start: 2.75rem;
 }
 
 /* The checkbox's label: its hit area */
@@ -363,7 +362,11 @@ button[data-slot='base'].task-property-value[aria-haspopup='listbox']:focus-visi
   justify-content: flex-start;
   gap: 0.5rem;
   min-height: 2.25rem;
-  padding-inline-start: 2.75rem; /* the plus over the checkboxes (a 32 px handle, the row's gap, the checkbox label's inset) */
+  /* Desktop: the plus stands over the checkboxes, on the tab bar's left edge (the handle is in the gutter, #1251); the button's box reaches
+     0.5 rem into the gutter so its hover fill and focus ring do not hug the plus */
+  width: calc(100% + 0.5rem);
+  margin-inline-start: -0.5rem;
+  padding-inline-start: 0.5rem;
   color: var(--ui-text-muted);
 }
 
@@ -376,7 +379,9 @@ button[data-slot='base'].task-property-value[aria-haspopup='listbox']:focus-visi
   /* At rest the plus stands in the checkbox's 44 px column too, past the handle's 44 px */
   .subtask-add-cta {
     gap: 0;
+    width: 100%;
     min-height: 2.75rem;
+    margin-inline-start: 0;
     padding-inline-start: 2.75rem;
   }
 
@@ -387,18 +392,28 @@ button[data-slot='base'].task-property-value[aria-haspopup='listbox']:focus-visi
   }
 }
 
-/* The empty slot (EmptyState variant slot, #1199) on the checklist's axes, unlayered like the add row: the dashed box stands where a
-   row's checkbox is (past the handle's place), the dashed outline starts a little left of it, as the field around a row's title does */
-.subtask-empty-slot {
-  padding-inline-start: calc(2.75rem - 0.5rem - 1px);
-}
+/* Desktop with a mouse (#1251): the handle takes no room in the row. It stands in the gutter left of the row, so a row's checkbox starts on the
+   tab bar's left edge, and shows with the row's hover and focus (`.subtask-row__quiet`). Unlayered: the width and padding of a square UButton
+   are utilities. A hovered child counts as hovering its parent, so the pointer may go from the row onto the handle. Phone and touch keep the
+   handle in the flow (the 44 px targets above). The tab body leaves 28 px for it (`TaskDetailContent`: its scroll box clips on x). */
+@media (--desktop) and (hover: hover) {
+  .subtask-row {
+    position: relative;
+  }
 
-@media (--phone), (hover: none) {
-  /* The checkbox's 44 px column (past the handle's 44 px): the box centred in it, the outline starting at the column's edge */
-  .subtask-empty-slot {
-    --empty-slot-gap: 0;
-    --empty-slot-inset: calc((2.75rem - 1rem) / 2 - 1px);
-    padding-inline-start: 2.75rem;
+  .subtask-row__handle {
+    position: absolute;
+    inset-inline-end: 100%;
+    top: 50%;
+    width: 1.5rem;
+    min-width: 1.5rem; /* the theme's `md:min-w-9` */
+    padding-inline: 0;
+    translate: 0 -50%;
+  }
+
+  /* The lifted row's fill reaches past the checkbox and the delete button, so they do not sit on its edge */
+  .subtask-row--dragging {
+    box-shadow: -0.5rem 0 0 var(--ui-bg-elevated), 0.5rem 0 0 var(--ui-bg-elevated);
   }
 }
 

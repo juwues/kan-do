@@ -11,12 +11,12 @@
 - Not a settings list row (ListRow)
 - Not the next step on the card (TaskCardNextStep)
 @responsibility
-- Order in the row and in the tab order: handle, checkbox, title, delete button
+- Order in the tab order: handle, checkbox, title, delete button. Desktop with a mouse: the handle takes no room in the row, it stands in the gutter left of it (so the checkbox starts on the tab bar's left edge) and the row's content is checkbox, title, delete button
 - The checkbox is named by the row's title; a ticked row stays where it is, its title struck and muted
 - The title is edited in place (InlineEditable, required: an empty title is not saved and the old one comes back)
 - Delete acts at once (the checklist shows the undo toast); the button is named "„{title}“ löschen"
 - Handle: drags the row with a pointer or a finger (`useSubtaskSortable`); with the keyboard Arrow up and Arrow down on it move the row one place (`step`), no lift and drop mode. It is named "„{title}“ verschieben"
-- Desktop with a mouse: handle and delete button show on hover and while anything in the row has focus (`.subtask-row__quiet`, task-detail.css), so the keyboard always reaches them. Phone width and touch: always visible, the row is 44 px high
+- Desktop with a mouse: handle (in the gutter) and delete button show on hover and while anything in the row has focus (`.subtask-row__quiet`, task-detail.css), so the keyboard always reaches them. Phone width and touch: the handle stays in the row's flow, both always visible, the row is 44 px high
 -->
 <template>
   <li
