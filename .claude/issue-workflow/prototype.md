@@ -13,6 +13,6 @@
   - one dev server per directory (Nuxt's dev lock): iterate on the coordinator's server read-only.
   - every round's check includes one real pointer click on the switcher (keys and URLs miss a dead pill).
   - a page reachable by two paths through a vue-router alias needs `navigateTo(..., { force: true })`, else the move is a silent redundant navigation.
-  - shoot every screenshot batch from a fresh server of the own worktree, `npm run shots:server -- prod --port <port>` (safe beside the coordinator's dev server; dev HMR serves stale CSS).
+  - shoot every screenshot batch from a fresh server of the own worktree, `npm run shots:server -- prod --port <port>` (safe beside the coordinator's dev server; dev HMR serves stale CSS), with `npm run shots -- local --variant <key> --port <port>`.
 - look (Build's Look comment, `ux-impact` issues): PR branches get no preview, so `Preview:` is the dev instance `https://kan-do-dev.julius-wuestefeld.de` (current `main`, behind Cloudflare Access, the user is logged in; `wf_deploy_check` reads its deploy check run) followed by `Path:`, marked "valid once merged and deployed". The Look is taken after Done, on the dev instance; production gets it with the next release.
 - data: local seed only; no Notion, Todoist or GitHub calls.

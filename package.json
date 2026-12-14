@@ -28,6 +28,7 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "shots:server": "node scripts/screenshot-server.mjs",
+    "shots": "node scripts/shots.mjs",
     "readme:shots": "node scripts/readme-shots.mjs",
     "preview:e2e": "E2E_NOTION_STUB=1 nuxt preview",
     "postinstall": "nuxt prepare",

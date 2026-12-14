@@ -52,9 +52,8 @@ Nuxt UI MCP (`get-component-metadata`, `search-components`) or `.nuxt/ui/<compon
 
 ## Screenshots
 
-- tool: `playwright-cli` skill; no Chrome, seeding and opening the task sheet as CLAUDE.md "Testing" says (`/tasks/seed-open-1` opens on Notiz; `/tasks/seed-open-2?seed=local` opens on Teilaufgaben in one goto)
-- widths: 1280 and 390; light only
-- entry URL: `http://localhost:<port>/tasks?seed=local` (`?seed=dayclose` for the end-of-day dialog, `?seed=notion` with `npm run dev:e2e`; a seed switches the Jetzt focus overlay off, `&focus=1` shows it)
+- capture: `npm run shots -- <seed|/route>... --port <p>` against `npm run shots:server -- prod --port <p>` (German, light, 1280 and 390, space-free `/tmp/kd-shots-<worktree>/`, prints the paths; `--focus`, `--tab notes|subtasks`, `--variant <key>`; usage in `scripts/shots.mjs`); a seed word is `/tasks?seed=<word>`
+- other tools (`playwright-cli`, an own script) only for what it does not cover: the cases in the partial
 
 Full text: .claude/issue-workflow/screenshots.md (read when: a shot beyond the board or task sheet: phone browser chrome, desktop-only pages, motion, completion effects, WebKit; embedding shots in a PR or issue comment)
 
