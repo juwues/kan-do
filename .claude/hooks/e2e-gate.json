@@ -610,6 +610,7 @@
         "lib/cssTime.ts",
         "components/board/NewDayNote.vue",
         "components/board/NewDayTimeNote.vue",
+        "lib/noticeActions.ts",
         "composables/useSwipeDeck.ts",
         "composables/useToday.ts",
         "utils/recapDay.ts"
@@ -619,6 +620,18 @@
         "day-close",
         "archive-feature",
         "modal-style"
+      ]
+    },
+    {
+      "area": "notice buttons (#1230, #1234): the soft main and ghost second action every notice takes from lib/noticeActions.ts (the new-day notes, the data-folder notice, the intro notes and the plan note)",
+      "paths": [
+        "lib/noticeActions.ts"
+      ],
+      "specs": [
+        "new-day-recap",
+        "data-settings",
+        "data-safety",
+        "intro-hints"
       ]
     },
     {
@@ -1180,6 +1193,16 @@
         "i18n",
         "command-palette",
         "visual-regression"
+      ]
+    },
+    {
+      "paths": [
+        "utils/eink.ts",
+        "plugins/eink.client.ts"
+      ],
+      "specs": [
+        "eink",
+        "settings-tabs"
       ]
     },
     {

@@ -236,11 +236,12 @@ describe('button ladder: theme (#552)', () => {
     expect(base(await theme())).toContain('max-md:min-h-11')
   })
 
-  it('writes the desktop height of every size that stays: md 36 (the primary\'s), lg the same line, the notice action xs 24', async () => {
+  it('writes the desktop height of every size that stays: md 36 (the primary\'s), lg the same line, the notice and toast action xs too (#1236)', async () => {
     const sizes = (await theme()).variants?.size
     expect(sizes?.md?.base).toMatch(/(^|\s)md:h-9(\s|$)/)
     expect(sizes?.lg?.base).toBe(sizes?.md?.base)
-    expect(sizes?.xs?.base).toMatch(/(^|\s)md:h-6(\s|$)/)
+    expect(sizes?.xs?.base).toMatch(/(^|\s)md:h-9(\s|$)/)
+    expect(sizes?.xs?.base).toContain('max-md:min-h-12')
   })
 
   it('lifts the default size to 48 px on a phone, like the former main action (#424)', async () => {
@@ -265,9 +266,8 @@ describe('button ladder: theme (#552)', () => {
     expect(base).not.toMatch(/(^|\s)text-xs(\s|$)/)
   })
 
-  it('leaves the notice action `xs` without a floor: the notice has its own phone rule', async () => {
-    const xs = (await theme()).compoundVariants?.find((c) => c.size === 'xs')
-    expect(xs?.class).toContain('max-md:min-h-0')
+  it('gives the notice and toast action `xs` no compound of its own: it keeps the 48 px phone line like every button (#1236)', async () => {
+    expect((await theme()).compoundVariants?.find((c) => c.size === 'xs')).toBeUndefined()
   })
 
   it('makes icon-only buttons 44 px wide on a phone and 36 px wide on desktop', async () => {

@@ -1732,7 +1732,7 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
       await expect(planNote(page)).toBeVisible()
     })
 
-    test('at 390 px the note is one line above the block with a close control, and it is gone for good after "Schließen"', async ({ page, context }) => {
+    test('at 390 px the note is one line above the block with a "Schließen" button, and it is gone for good after "Schließen"', async ({ page, context }) => {
       await seedNewDayBoard(context, { tasks: newDayBackTasks() })
       await page.setViewportSize({ width: 390, height: 844 })
       await page.goto('/tasks')
@@ -1740,7 +1740,7 @@ test.describe('A new day starts fresh on the user\'s click (#387)', () => {
       await settled(page)
       await goToPlace(page, 'Alle')
       await expect(planNote(page)).toHaveCount(1)
-      await expect(planNote(page)).toHaveText('Wähle aus, was heute dran ist. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.')
+      await expect(planNote(page)).toContainText('Wähle aus, was heute dran ist. Sobald du loslegen willst, wechsle in der Navigation zu „Heute“.')
       const close = page.getByTestId('plan-note-close')
       await expect(close).toHaveAccessibleName('Schließen')
       const [noteBox, button, panelBox] = [await planNote(page).boundingBox(), await close.boundingBox(), await block(page).boundingBox()]

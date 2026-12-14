@@ -58,13 +58,18 @@
   }
 }
 
-/* Toast actions: at least 44px tall on touch and phone widths (WCAG 2.5.8 target, 2.5.5 comfort).
-   Unlayered to win over the button size classes. */
+/* Toast actions: at least 44px on a touch screen at desktop width (WCAG 2.5.8 target, 2.5.5 comfort). On a phone the
+   button theme already makes them 48px (the `xs` of an alert or toast is the standard line, #1236): a 44px rule there
+   would cap it. Unlayered to win over the button size classes. */
 @media (pointer: coarse), (--phone) {
+  .kando-toast-actions :where(button, a) {
+    padding-inline: 1rem;
+  }
+}
+@media (pointer: coarse) and (--desktop) {
   .kando-toast-actions :where(button, a) {
     min-height: 2.75rem;
     min-width: 2.75rem;
-    padding-inline: 1rem;
   }
 }
 
@@ -79,8 +84,9 @@
   }
 }
 
-/* System notice actions ("Details", "Ausblenden", ...): 44px hit areas on touch and phone widths (#284). Unlayered to win over the button size classes. */
-@media (pointer: coarse), (--phone) {
+/* System notice actions ("Details", "Ausblenden", ...): 44px hit areas on a touch screen at desktop width (#284); on a
+   phone the button theme makes them 48px (#1236), which a 44px rule here would cap. Unlayered to win over the button size classes. */
+@media (pointer: coarse) and (--desktop) {
   .kando-notice-actions :where(button, a) {
     min-height: 2.75rem;
     min-width: 2.75rem;

@@ -551,7 +551,6 @@
       "deleted": "Teilaufgabe gelöscht",
       "add": "Teilaufgabe hinzufügen",
       "addPlaceholder": "Neue Teilaufgabe",
-      "slot": "Erster Schritt, darf winzig sein",
       "suggest": "Schritte vorschlagen",
       "suggestShort": "Vorschlagen",
       "allDone": "Alle Teilaufgaben sind erledigt. Ist die Aufgabe damit auch erledigt?",
@@ -1123,6 +1122,10 @@
     "sourceOnCard": {
       "label": "Speicherort auf Karten zeigen",
       "help": "Ein Symbol auf jeder Karte zeigt, wo die Aufgabe gespeichert ist. Nur wenn deine Aufgaben aus mehreren Speicherorten kommen."
+    },
+    "eink": {
+      "label": "E-Ink-Modus",
+      "help": "Weniger Bewegung und kräftigere Kontraste, damit Kan-do auf einem E-Ink-Bildschirm ruhig bleibt. Gilt nur für dieses Gerät."
     },
     "introHints": {
       "heading": "Kurz erklärt",

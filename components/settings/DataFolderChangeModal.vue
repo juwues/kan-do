@@ -31,7 +31,7 @@
         <UAlert
           v-if="blockedText"
           color="error"
-          variant="subtle"
+          variant="flat"
           icon="i-ph-x-circle"
           role="alert"
           :description="blockedText"
@@ -66,7 +66,7 @@
         <UAlert
           v-if="errorText"
           color="error"
-          variant="subtle"
+          variant="flat"
           icon="i-ph-x-circle"
           role="alert"
           :description="errorText"

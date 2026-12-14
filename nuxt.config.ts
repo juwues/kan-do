@@ -196,7 +196,7 @@ export default defineNuxtConfig({
   },
 
   // Global CSS
-  css: ['~/assets/css/main.css'],
+  css: ['~/assets/css/main.css', '~/assets/css/eink.css'],
 
   devtools: {
     enabled: false,

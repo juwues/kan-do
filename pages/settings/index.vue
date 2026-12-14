@@ -23,6 +23,7 @@
 - "Arbeitszeit pro Tag" (#306): a `SettingSelectRow` (`USelect`) under the Fokus row in the same sheet, hairline between the rows; "Automatisch" (the default: the day length is learned from tracked work) or 1-12 h in 30 min steps (`settingsStore.workingHoursMinutes`, minutes, null = automatic); the divider moves at once. Phone: label and help above, the select full width. Pattern: aligned with the Fokus switch row (label, help, control on the right)
 - "Hinweise zum Einstieg" (#804): the second sheet of the Board tab, `IntroHintsSheet` ("Kurz erklärt": the row that turns the intro hints off or on again, and the help with their texts); a sheet per concern (#333)
 - "Speicherort auf Karten zeigen" (#1129): the second row of "Darstellung", a `SettingSwitchRow` (`settingsStore.showSourceOnCard`, default off); on, cards show their source icon on a board with two or more storage locations. Always shown, so it is there before a second location is connected (#1129 D5)
+- "E-Ink-Modus": the third row of "Darstellung", a `SettingSwitchRow` (`utils/eink.ts`: on this device only, `localStorage` `kando-eink`, never the synced settings); on, motion is off and the contrast is stronger (DESIGN.md "E-ink mode"). The Android app starts with it on. The row shows only in the Android app and while the mode is on (`?eink=1`), so a plain desktop or web settings page is unchanged. Pattern: reused SettingSwitchRow
 - "Größe der Anzeige" (#845): the Board tab's second sheet, "Darstellung", with a first row: a `SettingSelectRow` with the steps of `lib/uiScale.ts` (80 to 125 %, 100 % marked as the standard; `settingsStore.uiScale`); the whole app changes size at once (`plugins/ui-scale.client.ts`). In the desktop app the help names the shortcuts (Cmd/Ctrl with + and -). Pattern: reused SettingSelectRow, which the Arbeitszeit row uses too
 - Known trade-off: the Board tab holds Fokus and Arbeitszeit in one sheet and the hints in a second, a sheet per concern (#333)
 - No visible page header (#670): the app bar's third segment reads "Einstellungen"; the layout keeps the title as an sr-only h1
@@ -114,6 +115,17 @@
               :help="t('settings.sourceOnCard.help')"
               :model-value="settingsStore.showSourceOnCard"
               @update:model-value="settingsStore.setShowSourceOnCard"
+            />
+            <!-- The e-ink display mode (utils/eink.ts): per device, kept in localStorage like the locale, never in the synced settings.
+                 Offered where it is at home: in the Android app and while the mode is on (`?eink=1` elsewhere); a plain desktop or web settings page stays as it was -->
+            <SettingSwitchRow
+              v-if="einkOffered"
+              id="eink-mode"
+              class="mt-6 border-t border-default pt-6"
+              :label="t('settings.eink.label')"
+              :help="t('settings.eink.help')"
+              :model-value="einkActive"
+              @update:model-value="setEink"
             />
           </PageSheet>
 
@@ -220,6 +232,7 @@ import { useSettingsStore } from '~/store/settings'
 import IntroHintsSheet from '~/components/settings/IntroHintsSheet.vue'
 import SettingSelectRow from '~/components/settings/SettingSelectRow.vue'
 import SettingSwitchRow from '~/components/settings/SettingSwitchRow.vue'
+import { einkActive, isAndroidApp, setEink } from '~/utils/eink'
 import { WORKING_MINUTES } from '~/lib/dayCapacity'
 import { DEFAULT_UI_SCALE, UI_SCALE_STEPS } from '~/lib/uiScale'
 import { formatPercent } from '~/utils/localeFormat'
@@ -246,6 +259,8 @@ definePageMeta({
 const { t, locale } = useI18n()
 const boardStore = useBoardStore()
 const settingsStore = useSettingsStore()
+/** Fixed at mount: the row stays while it is used to turn the mode off */
+const einkOffered = isAndroidApp() || einkActive.value
 const { connected, more } = useSourceList()
 /** The note of a row in "Eine App verbinden" that cannot be connected here */
 const MORE_STATE_KEYS: Record<Exclude<MoreSourceRow['state'], 'connectable'>, string> = {

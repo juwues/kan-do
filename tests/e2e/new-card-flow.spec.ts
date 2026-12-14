@@ -468,15 +468,18 @@ test.describe('guided new card, toast on a short phone', () => {
     await expect(page.getByText('Aufgabe hinzugefügt', { exact: true }).first()).toBeVisible()
     await expect.poll(async () => (await storedTask(page, 'Toast mit Abstand'))?.id).toBeTruthy()
     const saved = (await storedTask(page, 'Toast mit Abstand'))!
-    const toastBox = () => box(page.locator('[data-state="open"][data-swipe-direction], [role="status"]').filter({ hasText: 'Aufgabe hinzugefügt' }).first())
+    const toast = page.locator('[data-state="open"][data-swipe-direction], [role="status"]').filter({ hasText: 'Aufgabe hinzugefügt' }).first()
+    const toastBox = () => box(toast)
     const taskBox = () => box(offen(page).locator(`.task-wrapper[data-task-id="${saved.id}"]`))
-    // one row (title and Details): the description line wrapped it to three at 390 px, 150 px tall
-    expect((await toastBox()).height).toBeLessThan(80)
+    // one row (title and Details): the description line wrapped it to three at 390 px, 150 px tall. The row is as tall as the action
+    // (48 px on a phone, #1236) plus the toast's 16 px padding top and bottom, so the bound follows the action, not a fixed number
+    const action = await box(toast.getByRole('button', { name: 'Details' }))
+    expect((await toastBox()).height).toBeLessThan(action.height + 32 + 16)
     // the toast slides in and the page scrolls the saved card clear of it (smooth): the card ends up above the toast, not under it
     await expect.poll(async () => {
-      const [toast, task] = [await toastBox(), await taskBox()]
-      const overlap = Math.min(toast.y + toast.height, task.y + task.height) - Math.max(toast.y, task.y)
-      const overlapX = Math.min(toast.x + toast.width, task.x + task.width) - Math.max(toast.x, task.x)
+      const [tb, task] = [await toastBox(), await taskBox()]
+      const overlap = Math.min(tb.y + tb.height, task.y + task.height) - Math.max(tb.y, task.y)
+      const overlapX = Math.min(tb.x + tb.width, task.x + task.width) - Math.max(tb.x, task.x)
       return overlap > 0 && overlapX > 0
     }).toBe(false)
   })

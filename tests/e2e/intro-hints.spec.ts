@@ -335,7 +335,7 @@ test('"Erneut zeigen" in the settings brings the hints back: the welcome shows a
   await expect(hint(page)).toHaveAttribute('data-hint', 'welcome')
 })
 
-test('390px: the link "Hinweise ausschalten" is a 44 px target and the sheet stays clear of the app bar', async ({ context, page }) => {
+test('390px: the button "Hinweise ausschalten" is a 44 px target and the sheet stays clear of the app bar', async ({ context, page }) => {
   await page.setViewportSize(MOBILE)
   await seedLocalBoard(context, OPEN_ONLY, {}, undefined, { hints: true })
   await gotoBoard(page)
