@@ -15,6 +15,7 @@
  * Errors are one typed union shared with the adapter of slice 2 ({@link RemindersErrorName}); no platform text.
  */
 import { isTauri } from '~/utils/isTauri'
+import { isMobileApp } from '~/utils/mobileApp'
 
 /** The error names Rust's `RemindersError` serializes to. */
 export const REMINDERS_ERROR_NAMES = [
@@ -109,8 +110,11 @@ export interface SetCompletedArgs {
   allowedListIds: string[]
 }
 
-/** True where the bridge can exist at all (the desktop shell); the OS check is Rust's (`unsupported`). */
-export const remindersAvailable = (): boolean => isTauri()
+/**
+ * True where the bridge can exist at all (the desktop shell; not the Android or iOS app, whose Rust has no EventKit
+ * bridge); the OS check is Rust's (`unsupported`).
+ */
+export const remindersAvailable = (): boolean => isTauri() && !isMobileApp()
 
 let supportedProbe: Promise<boolean> | null = null
 
