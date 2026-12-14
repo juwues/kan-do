@@ -68,8 +68,8 @@ const HELPER_DIR = 'tests/e2e/helpers/'
  * sidecar (#494), which mirrors DESIGN.md and which neither the app nor an E2E spec reads.
  */
 const DOCS_ONLY = /^(docs\/|\.claude\/|\.impeccable\/design\.json$)|\.md$/
-/** The gate's own rules, hook and script (#446): they decide what every later PR runs, so they are never docs-only. */
-const GATE_FILES = /^(\.claude\/hooks\/e2e-[^/]+|scripts\/e2e-gate\.mjs)$/
+/** The gate's own rules, hook and scripts (#446; the coverage lookup, #1241): they decide what every later PR runs, so they are never docs-only. */
+const GATE_FILES = /^(\.claude\/hooks\/e2e-[^/]+|scripts\/e2e-(gate|coverage)\.mjs)$/
 /** Files below `docs/` the app reads at runtime (#486): the term registry feeds the live copy editor and its E2E spec, so they are never docs-only. */
 const RUNTIME_DOCS = /^docs\/copy\/terms[^/]*\.json$/
 /** @param {string} file */
@@ -482,7 +482,13 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
   function coverageFor(codeFiles, deferred, have) {
     if (!coverage) return { added: [], unrecorded: [], summary: null, notes: [] }
     if ('missing' in coverage) return { added: [], unrecorded: [], summary: null, notes: [`no coverage record (${coverage.missing})`] }
-    const found = coverage.specsFor(codeFiles)
+    let found
+    try {
+      found = coverage.specsFor(codeFiles)
+    } catch (error) {
+      // a malformed record must never stop the gate: select as without one and say so
+      return { added: [], unrecorded: [], summary: null, notes: [`coverage failed: ${error instanceof Error ? error.message : error}`] }
+    }
     const added = found.specs.filter(name => exists.has(name) && !deferred.has(name) && !have.has(name)).sort()
     const notes = [
       ...(found.note ? [found.note] : []),

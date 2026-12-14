@@ -258,7 +258,7 @@ describe('selectE2e', () => {
     })
 
     it.each([
-      '.claude/hooks/e2e-gate.json', '.claude/hooks/e2e-before-merge.sh', '.claude/hooks/e2e-merge-parse.pl', 'scripts/e2e-gate.mjs',
+      '.claude/hooks/e2e-gate.json', '.claude/hooks/e2e-before-merge.sh', '.claude/hooks/e2e-merge-parse.pl', 'scripts/e2e-gate.mjs', 'scripts/e2e-coverage.mjs',
     ])('does not treat the gate file %s as docs-only: smoke plus its own spot-check set', (file) => {
       const result = select({ files: [file, 'docs/a.md'] })
       expect(result).toMatchObject({ tier: 'targeted', unmapped: [] })
@@ -1668,6 +1668,12 @@ describe('selectE2e with the coverage record (#1241)', () => {
     expect(sprint.specs).toContain(extra)
     expect(sprint.specs).not.toContain(deferred)
     expect(sprint.reason).toMatch(/\+ coverage$/)
+  })
+
+  it('a record lookup that throws (a malformed record) is named in the reason and selects as today', () => {
+    const without = run(['store/tasks.ts'])
+    const broken = run(['store/tasks.ts'], { runId: '1', commit: 'c', specsFor: () => { throw new Error("bad line range 'x'") } })
+    expect(broken).toMatchObject({ specs: without.specs, reason: `${without.reason}; coverage failed: bad line range 'x'` })
   })
 
   it('drops a record spec that no longer exists', () => {

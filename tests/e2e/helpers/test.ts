@@ -10,7 +10,7 @@
 import { execFileSync } from 'node:child_process'
 import { basename, join, resolve } from 'node:path'
 import { test as base, type Browser, type BrowserContext, type Page } from '@playwright/test'
-import { chunkIndex, CoverageRecorder, executedFlags, executedLines, normalizeSource, writeJsonAtomic } from '../../../scripts/e2e-coverage.mjs'
+import { type chunkIndex, CoverageRecorder, executedFlags, executedLines, loadChunkIndex, normalizeSource, writeJsonAtomic } from '../../../scripts/e2e-coverage.mjs'
 
 export * from '@playwright/test'
 
@@ -29,9 +29,9 @@ class WorkerCoverage {
   private pages = new Set<Page>()
   private lines = new Map<string, { run: Set<number>, load: Set<number> }>()
   private failed = false
-  /** chunks read and chunks that had a source map, over the worker's life */
-  private seen = 0
+  /** chunks with a source map and chunks the server has none for (HTTP 404), over the worker's life */
   private mapped = 0
+  private unmapped = 0
 
   constructor(recorder: CoverageRecorder) {
     this.recorder = recorder
@@ -74,55 +74,64 @@ class WorkerCoverage {
     }
   }
 
-  /** Stops the page's coverage and maps it; a page the app closed itself cannot be read and marks the spec partial. */
+  /**
+   * Stops the page's coverage and maps it. Recording never fails a test: a page the app closed itself, a map that could
+   * not be fetched or read, any mapping error mark the spec partial instead.
+   */
   private async collect(page: Page) {
     if (!this.pages.delete(page)) return
-    let entries: Entry[]
     try {
-      entries = await page.coverage.stopJSCoverage()
+      const entries: Entry[] = await page.coverage.stopJSCoverage()
+      for (const entry of entries) {
+        if (!/\/_nuxt\/[^?#]+\.m?js(?:[?#]|$)/.test(entry.url) || !entry.source) continue
+        const index = await this.index(entry.url, entry.source)
+        if (index) executedLines(index, executedFlags(entry.source.length, entry.functions), this.lines)
+      }
     } catch {
       this.failed = true
-      return
-    }
-    for (const entry of entries) {
-      if (!/\/_nuxt\/[^?#]+\.m?js(?:[?#]|$)/.test(entry.url) || !entry.source) continue
-      this.seen++
-      const index = await this.index(entry.url, entry.source)
-      if (index) executedLines(index, executedFlags(entry.source.length, entry.functions), this.lines)
     }
   }
 
+  /** The chunk's index, fetched once per worker; a failed load is not cached, so a later test tries the chunk again. */
   private index(url: string, source: string): Promise<ChunkIndex | null> {
     let found = this.chunks.get(url)
     if (!found) {
-      found = (async () => {
-        const mapUrl = `${url.replace(/[?#].*$/, '')}.map`
-        const response = await fetch(mapUrl)
+      found = loadChunkIndex(url, source, { fetch, normalize: (path: string) => normalizeSource(path, ROOT) }).then((loaded) => {
+        if (loaded.error) {
+          this.chunks.delete(url)
+          this.failed = true
+          return null
+        }
         // a chunk of bundler runtime only (`import"#entry"`, the CommonJS interop helper) has no map: nothing of the repo in it
-        if (!response.ok) return null
-        this.mapped++
-        const index = chunkIndex(await response.json(), source, (path: string) => normalizeSource(path, ROOT))
-        for (const file of index.files) this.recorder.bundled.add(file)
-        return index
-      })()
+        if (!loaded.mapped) this.unmapped++
+        if (loaded.index) {
+          this.mapped++
+          for (const file of loaded.index.files) this.recorder.bundled.add(file)
+        }
+        return loaded.index
+      })
       this.chunks.set(url, found)
     }
     return found
   }
 
-  /** Ends the test: reads the pages still open and adds the lines to the spec. */
+  /** Ends the test: reads the pages still open and adds the lines to the spec; the per-test state is reset whatever happens. */
   async finish(spec: string, skipped: boolean) {
-    await Promise.all([...this.pages].map(page => this.collect(page)))
-    if (this.seen > 0 && this.mapped === 0) {
+    try {
+      await Promise.all([...this.pages].map(page => this.collect(page)))
+      if (!skipped) {
+        this.recorder.add(spec, this.lines)
+        if (this.failed) this.recorder.partial.add(spec)
+      }
+    } finally {
+      this.pages = new Set()
+      this.lines = new Map()
+      this.failed = false
+    }
+    // the server answered "no map" for chunks and had none at all: a build without E2E_COVERAGE=1 would record nothing
+    if (this.unmapped > 0 && this.mapped === 0) {
       throw new Error('E2E_COVERAGE=1, but no app chunk has a source map: the server must be a build made with E2E_COVERAGE=1 (scripts/e2e-server.mjs passes it to the build); a reused server or a BASE_URL built without it records nothing.')
     }
-    if (!skipped) {
-      this.recorder.add(spec, this.lines)
-      if (this.failed) this.recorder.partial.add(spec)
-    }
-    this.pages = new Set()
-    this.lines = new Map()
-    this.failed = false
   }
 }
 

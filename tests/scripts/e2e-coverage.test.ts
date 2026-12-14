@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { buildSync } from 'esbuild'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  changedLines, chunkIndex, compareMap, CoverageRecorder, coverageSelector, decodeMappings, driftTranslator, executedFlags, executedLines,
+  changedLines, chunkIndex, compareMap, loadChunkIndex, CoverageRecorder, coverageSelector, decodeMappings, driftTranslator, executedFlags, executedLines,
   FETCH_THROTTLE_MS, formatRanges, mergeParts, normalizeSource, parseRanges, PIN_MAX_AGE_MS, rangesHit, resolveRecord, specsForChanges,
 } from '../../scripts/e2e-coverage.mjs'
 
@@ -107,6 +107,21 @@ describe('recording: source maps and V8 ranges', () => {
       { ranges: [{ startOffset: 7, endOffset: 9, count: 0 }] },
     ])
     expect([...flags]).toEqual([2, 2, 2, 0, 1, 0, 2, 0, 0, 2])
+  })
+
+  it('loads the source map of a chunk without ever throwing: a missing map is no error, a failed fetch or a broken map is one', async () => {
+    const { code, map, normalize } = bundle()
+    const response = (status: number, body: string) => ({ ok: status >= 200 && status < 300, status, json: async () => JSON.parse(body) })
+    const load = (fetchMap: () => Promise<ReturnType<typeof response>>) => loadChunkIndex('http://x/_nuxt/a.js', code, { fetch: fetchMap, normalize })
+    const good = await load(async () => response(200, JSON.stringify(map)))
+    expect(good).toMatchObject({ mapped: true, error: null })
+    expect(good.index!.files.sort()).toEqual(['entry.ts', 'lib/math.ts'])
+    // a chunk of bundler runtime only has no map: nothing to record, nothing wrong
+    expect(await load(async () => response(404, ''))).toEqual({ index: null, mapped: false, error: null })
+    expect(await load(async () => { throw new Error('ECONNRESET') })).toEqual({ index: null, mapped: false, error: 'http://x/_nuxt/a.js.map: ECONNRESET' })
+    expect((await load(async () => response(500, ''))).error).toBe('http://x/_nuxt/a.js.map: HTTP 500')
+    expect((await load(async () => response(200, '{ not json'))).error).toMatch(/^http:\/\/x\/_nuxt\/a\.js\.map: /)
+    expect((await load(async () => response(200, JSON.stringify({ ...map, mappings: 'A!' })))).error).toMatch(/invalid source map character/)
   })
 
   it('normalises map sources to repo paths and drops node_modules, virtual modules, build output and missing files', () => {
@@ -218,6 +233,11 @@ describe('gate: changed lines -> specs', () => {
     '@@ -0,0 +1,3 @@',
   ].join('\n')
 
+  it('reads ---/+++ as file headers only before the first hunk: a removed "-- x" line is content', () => {
+    const text = ['diff --git a/q.sql b/q.sql', '--- a/q.sql', '+++ b/q.sql', '@@ -4,2 +4 @@', '--- a removed SQL comment', '-select 1', '+++ an added line that starts with ++'].join('\n')
+    expect([...changedLines(text)]).toEqual([['q.sql', { lines: [4, 5], neighbours: [], deleted: false, added: false }]])
+  })
+
   it('reads the base-side lines of a -U0 diff: a change its lines, an insertion its two neighbours, a deleted file as deleted', () => {
     const changes = changedLines(diff)
     expect(changes.get('lib/a.ts')).toEqual({ lines: [3, 4], neighbours: [10, 11, 1], deleted: false, added: false })
@@ -314,6 +334,31 @@ describe('gate: changed lines -> specs', () => {
     expect(unknown).toMatchObject({ fileLevel: ['a.ts'], note: 'coverage: record commit unknown, file level' })
     // no merge base: nothing selected, every file failed
     expect(coverageSelector(rec, 'no-such-branch', 'HEAD', dir)(['a.ts'])).toMatchObject({ specs: [], failed: ['a.ts'] })
+  })
+
+  it('reads a drift diff whose content lines look like file headers (`--- x`, `+++ x`) as content', () => {
+    const dir = tempDir()
+    const git = (...args: string[]) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim()
+    git('init', '-q', '-b', 'main')
+    git('config', 'user.email', 't@example.com')
+    git('config', 'user.name', 't')
+    const lines = Array.from({ length: 30 }, (_, i) => `line ${i + 1}`)
+    lines[1] = '-- a comment main removes'
+    writeFileSync(join(dir, 'a.ts'), lines.join('\n'))
+    git('add', '.')
+    git('commit', '-qm', 'record')
+    const recordCommit = git('rev-parse', 'HEAD')
+    // main drops record line 2 (diff: `--- a comment…`) and adds `++ x`, `++ y` on top (diff: `+++ x`): record line 20 is base line 21
+    const moved = ['++ x', '++ y', ...lines.filter((_, i) => i !== 1)]
+    writeFileSync(join(dir, 'a.ts'), moved.join('\n'))
+    git('commit', '-qam', 'main moves')
+    git('checkout', '-qb', 'pr')
+    const pr = [...moved]
+    pr[20] = 'line 20 changed by the PR'
+    writeFileSync(join(dir, 'a.ts'), pr.join('\n'))
+    git('commit', '-qam', 'pr')
+    const rec = { commit: recordCommit, bundled: ['a.ts'], files: { 'a.ts': { board: '20', sheet: '21' } } }
+    expect(coverageSelector(rec, 'main', 'HEAD', dir)(['a.ts'])).toMatchObject({ specs: ['board'], fileLevel: [], note: '' })
   })
 })
 

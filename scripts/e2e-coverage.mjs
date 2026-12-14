@@ -185,6 +185,27 @@ export function chunkIndex(map, code, normalize) {
   return { files, offsets: Int32Array.from(offsets), file: Int32Array.from(file), line: Int32Array.from(line) }
 }
 
+/**
+ * The index of one chunk from its source map at `<chunk url>.map` (#1241). Never throws: a chunk without a map (bundler
+ * runtime only, no repo source) is `{ index: null, mapped: false, error: null }`; a failed fetch, a non-404 HTTP error or
+ * a broken map is an `error` (the caller marks the spec partial and may retry the chunk for a later test).
+ * @param {string} url the chunk's URL as V8 reports it
+ * @param {string} source the chunk's text
+ * @param {{ fetch: (url: string) => Promise<{ ok: boolean, status: number, json: () => Promise<any> }>, normalize: (source: string) => string | null }} deps
+ * @returns {Promise<{ index: ReturnType<typeof chunkIndex> | null, mapped: boolean, error: string | null }>}
+ */
+export async function loadChunkIndex(url, source, { fetch, normalize }) {
+  const mapUrl = `${url.replace(/[?#].*$/, '')}.map`
+  try {
+    const response = await fetch(mapUrl)
+    if (response.status === 404) return { index: null, mapped: false, error: null }
+    if (!response.ok) return { index: null, mapped: false, error: `${mapUrl}: HTTP ${response.status}` }
+    return { index: chunkIndex(await response.json(), source, normalize), mapped: true, error: null }
+  } catch (error) {
+    return { index: null, mapped: false, error: `${mapUrl}: ${error instanceof Error ? error.message : error}` }
+  }
+}
+
 /** `executedFlags`: not executed, executed inside a function (run time), executed by the script's top level (load time). */
 export const NOT_RUN = 0
 export const RUN = 1
@@ -435,17 +456,20 @@ export function changedLines(diffText) {
   const out = new Map()
   let current = null
   let oldPath = null
+  // `---`/`+++` are headers only between `diff --git` and the first hunk; later a removed `-- x` line reads `--- x`
+  let inHeader = false
   for (const line of (diffText ?? '').split('\n')) {
     if (line.startsWith('diff --git ')) {
       current = null
       oldPath = null
+      inHeader = true
       continue
     }
-    if (line.startsWith('--- ')) {
+    if (inHeader && line.startsWith('--- ')) {
       oldPath = line === '--- /dev/null' ? null : line.slice(4).replace(/^a\//, '')
       continue
     }
-    if (line.startsWith('+++ ')) {
+    if (inHeader && line.startsWith('+++ ')) {
       const newPath = line === '+++ /dev/null' ? null : line.slice(4).replace(/^b\//, '')
       const path = newPath ?? oldPath
       if (!path) continue
@@ -454,6 +478,7 @@ export function changedLines(diffText) {
       continue
     }
     const hunk = /^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@/.exec(line)
+    if (hunk) inHeader = false
     if (hunk && current) {
       const start = Number(hunk[1])
       const count = hunk[2] === undefined ? 1 : Number(hunk[2])
@@ -583,7 +608,7 @@ export function coverageSelector(record, baseRef, head, root = ROOT) {
     let recordKnown = hasCommit(record.commit)
     if (!recordKnown) {
       try {
-        git('fetch', '--quiet', 'origin', record.commit)
+        execFileSync('git', ['-C', root, 'fetch', '--quiet', 'origin', record.commit], { stdio: 'ignore', timeout: 30_000 })
         recordKnown = hasCommit(record.commit)
       } catch {
         // stays unknown
@@ -596,6 +621,7 @@ export function coverageSelector(record, baseRef, head, root = ROOT) {
         const text = git('diff', '--no-color', '--no-renames', '-U0', record.commit, mergeBase, '--', ...files)
         let file = null
         let chunk = []
+        let inHeader = false
         const flush = () => {
           if (file) drift.set(file, chunk.join('\n'))
         }
@@ -604,9 +630,12 @@ export function coverageSelector(record, baseRef, head, root = ROOT) {
             flush()
             file = null
             chunk = []
+            inHeader = true
             continue
           }
-          if (line.startsWith('+++ ') || line.startsWith('--- ')) {
+          if (line.startsWith('@@')) inHeader = false
+          // headers come before the first hunk of a file; a content line `--- x` after it is not one
+          if (inHeader && (line.startsWith('+++ ') || line.startsWith('--- '))) {
             const path = line.slice(4).replace(/^[ab]\//, '')
             if (path !== '/dev/null') file = path
             continue
