@@ -4,6 +4,7 @@ paths:
   - "scripts/e2e-gate-reporter.mjs"
   - ".claude/hooks/e2e-*"
   - "scripts/e2e-server.mjs"
+  - "scripts/e2e-run.mjs"
   - "scripts/ci-e2e-plan.mjs"
 ---
 
@@ -15,5 +16,6 @@ The tiers (docs-only skip, style-only, doc-block-only `.vue`, smoke + mapped spe
 - A new spec that visits `/ui` goes into `docBlock.specs`, so a doc-block-only change runs it.
 - A rule whose specs measure geometry that a stylesheet alone can move (card width, gaps) gets `style: true`, so the style-only tier runs it too.
 - A spec that reaches `next` red was not selected: fix the `map`, never add a sprint-only list.
-- `GATE BUSY` (another merge holds the lock) failed nothing: retry the merge when that run ends.
+- `GATE BUSY` (another merge holds the lock, or other `npm run test:e2e` runs did not end within the lock wait) failed nothing: retry the merge when that run ends.
+- Machine slot (#1240): `npm run test:e2e` (`scripts/e2e-run.mjs`) registers in `<git common dir>/kando-e2e-runs/` before it looks at the gate lock and waits while it is held; the hook takes its lock, then waits for registered runs to drain. Keep that order on both sides (register-then-check, lock-then-check), or a run and a gate run can overlap.
 - `visual-regression.spec.ts` is skipped in CI (macOS baselines): a green CI run says nothing about it. A UI PR that moves visible pixels runs it on its own and commits the regenerated PNGs.
