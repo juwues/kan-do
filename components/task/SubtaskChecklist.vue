@@ -13,7 +13,7 @@
 - A sub task is never a card
 @responsibility
 - Reads and writes through `useSubtasks` (every change goes through `useTaskSync.editSubtasks`); holds no list of its own
-- Empty (#1250, replaces the dashed slot of #1199): the same add row a filled list shows, nothing else. Where "Unterteilen" is offered (`useSubtaskSuggestion`, #948 D2: Mac app, Apple Intelligence available), below it a separator labelled "oder" and one ghost row "Vorschlagen" ("Schritte vorschlagen" as its accessible name, the sparkle in the plus column): the same request as the carried-over question, loading on the row, the steps become rows and the first row's checkbox takes the focus; a failure toasts and gives the row its focus back. Both step aside while the add field is open, and go once there is a row
+- Empty (#1250, replaces the dashed slot of #1199): the same add row a filled list shows, nothing else. Where "Unterteilen" is offered (`useSubtaskSuggestion`, #948 D2: Mac app, Apple Intelligence available), directly below it (no separator, test round 3) a second ghost row "Vorschlagen" ("Schritte vorschlagen" as its accessible name, the sparkle in the plus column): the same request as the carried-over question, loading on the row, the steps become rows and the first row's checkbox takes the focus; a failure toasts and gives the row its focus back. Vorschlagen steps aside while the add field is open, and goes once there is a row
 - Rows (SubtaskRow) in a list named "Teilaufgaben"; a ticked row stays in place
 - Add row (test round 1: "a usual, common pattern, no soft button"): under a list, one quiet full-width row, a plus in the checkboxes' column and "Teilaufgabe hinzufügen" with its text starting at the same x as the row titles' text (test round 2: the label and the open field both sit past the title editor's inline padding), muted until hovered (a ghost button: no fill at rest). It opens the field in its place: Enter adds the typed title at the end and keeps the focus in the field; Escape drops the draft and closes it (the focus goes back to the row); leaving the field adds what was typed and closes it. A pasted text of several lines becomes one row per line (list marks cut off, `parseSubtaskLines`), a one-line paste is ordinary text
 - Delete: at once, with a toast "Teilaufgabe gelöscht" that offers "Rückgängig" (the row comes back where it stood)
@@ -88,24 +88,22 @@
       <span class="subtask-add-cta__label truncate">{{ t('task.subtasks.add') }}</span>
     </UButton>
 
-    <!-- Empty: the other way to the first steps, below the add row (#1250). Steps aside while the field is open -->
-    <template v-if="showSuggest">
-      <USeparator :label="t('task.subtasks.or')" class="subtask-or" data-testid="subtask-or" />
-      <UButton
-        ref="suggestButton"
-        class="subtask-add-cta"
-        color="neutral"
-        variant="ghost"
-        block
-        :loading="suggestPending"
-        :aria-label="t('task.subtasks.suggest')"
-        data-testid="subtask-suggest"
-        @click="onSuggest"
-      >
-        <span class="subtask-row__plus shrink-0" aria-hidden="true"><UIcon name="i-ph-sparkle" class="size-4" /></span>
-        <span class="subtask-add-cta__label truncate">{{ t('task.subtasks.suggestShort') }}</span>
-      </UButton>
-    </template>
+    <!-- Empty: the other way to the first steps, a second row right below the add row (#1250). Steps aside while the field is open -->
+    <UButton
+      v-if="showSuggest"
+      ref="suggestButton"
+      class="subtask-add-cta"
+      color="neutral"
+      variant="ghost"
+      block
+      :loading="suggestPending"
+      :aria-label="t('task.subtasks.suggest')"
+      data-testid="subtask-suggest"
+      @click="onSuggest"
+    >
+      <span class="subtask-row__plus shrink-0" aria-hidden="true"><UIcon name="i-ph-sparkle" class="size-4" /></span>
+      <span class="subtask-add-cta__label truncate">{{ t('task.subtasks.suggestShort') }}</span>
+    </UButton>
 
     <p class="sr-only" aria-live="polite" data-testid="subtask-live">{{ announcement }}</p>
   </section>
@@ -202,7 +200,7 @@ function onPaste(event: ClipboardEvent) {
 /** "Vorschlagen" (#948): the same request as the carried-over question's "Unterteilen", offered where that one is (D2) */
 const { canSplit: canSuggest, pending: suggestPending, split } = useSubtaskSuggestion(() => props.taskId)
 const suggestButton = ref<{ $el?: HTMLElement } | null>(null)
-/** The empty tab offers "oder Vorschlagen" under the add row: where suggesting is available, while no field is open (the click would race the blur) */
+/** The empty tab offers "Vorschlagen" as a second row under the add row: where suggesting is available, while no field is open (the click would race the blur) */
 const showSuggest = computed(() => rows.value.length === 0 && !adding.value && (canSuggest.value || suggestPending.value))
 /** The button is disabled while the model works, which drops its focus: the first new row takes it, a failure gives it back */
 async function onSuggest() {

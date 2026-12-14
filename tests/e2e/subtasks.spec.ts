@@ -69,9 +69,8 @@ test.describe('the checklist in the task sheet', () => {
     await expect(list.getByTestId('empty-state-slot')).toHaveCount(0)
     await expect(list.getByText('Erster Schritt')).toHaveCount(0)
     await expect(list.getByTestId('subtask-rows')).toHaveCount(0)
-    // The web build has no Apple Intelligence: no suggestion and no separator
+    // The web build has no Apple Intelligence: no suggestion row
     await expect(list.getByTestId('subtask-suggest')).toHaveCount(0)
-    await expect(list.getByTestId('subtask-or')).toHaveCount(0)
     await expect(page.getByTestId('subtask-tab-count')).toHaveCount(0)
 
     // Escape closes the field again and gives the focus back to the add row
