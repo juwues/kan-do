@@ -4,7 +4,9 @@ import type { IntegrationHealth, SourceHealth, SourceHealthMap } from '../types/
 import type { IntegrationSourceId, SourceId } from '../types/taskSource'
 import { classifySyncFailure, emptySourceHealthMap, healthNeedsWriteBack, normalizeIntegrationHealthState, sourceProblems } from '../lib/integrationHealth'
 import type { SourceProblem } from '../lib/integrationHealth'
+import type { ReadableSecretEntry } from '../lib/secrets'
 import { appStorage } from '../lib/dataStorage'
+import { useKeychainStatus } from '../composables/useKeychainStatus'
 
 /** What `healthOf` answers for Local: it has no upstream that can fail. */
 const LOCAL_HEALTH: SourceHealth = { status: 'healthy', lastError: null, lastSuccessfulSync: null }
@@ -19,6 +21,9 @@ function storedLastSyncTimestamp(): number | null {
     return null
   }
 }
+
+/** The secret entry holding an integration's token (Reminders has none: macOS holds its permission). */
+const TOKEN_ENTRY: Partial<Record<IntegrationSourceId, ReadableSecretEntry>> = { notion: 'notion-token', todoist: 'todoist-token' }
 
 /** Set by the deserializer while a stored blob in the old shape is read, consumed by `afterHydrate` right after. */
 let hydratedLegacyShape = false
@@ -92,6 +97,9 @@ export const useIntegrationHealthStore = defineStore('integrationHealth', () => 
     const before = sources.value[source].status
     const message = error instanceof Error ? error.message : String(error)
     const failure = classifySyncFailure(error)
+    // A token this device cannot reach (no secret store on Android, a locked Keychain) is not a broken connection: the
+    // card of the failure would be written into the data file other devices share. Stay as the file says.
+    if (failure === 'broken' && useKeychainStatus().unavailable.value.includes(TOKEN_ENTRY[source] as ReadableSecretEntry)) return before
     if (failure === 'offline') markOffline(source, message)
     else if (failure === 'broken') markBroken(source, message)
     else markDegraded(source, message)

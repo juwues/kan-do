@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useIntegrationHealthStore } from '../../store/integrationHealth'
+import { useKeychainStatus } from '../../composables/useKeychainStatus'
 
 describe('IntegrationHealth Store - per source (#318)', () => {
   beforeEach(() => {
@@ -60,5 +61,25 @@ describe('IntegrationHealth Store - per source (#318)', () => {
     const store = useIntegrationHealthStore()
     expect(store.statusOf('local')).toBe('healthy')
     expect(store.needsAttention('local')).toBe(false)
+  })
+  describe('a token this device cannot reach', () => {
+    const notConfigured = Object.assign(new Error('no token'), { name: 'SourceNotConfiguredError' })
+
+    it('does not mark the source broken (nothing of it reaches the shared data file)', () => {
+      useKeychainStatus().setUnavailable(['todoist-token'])
+      try {
+        const store = useIntegrationHealthStore()
+        store.recordFailure('todoist', notConfigured)
+        expect(store.statusOf('todoist')).toBe('unconfigured')
+      } finally {
+        useKeychainStatus().clearUnavailable()
+      }
+    })
+
+    it('still marks it broken when the token is only missing', () => {
+      const store = useIntegrationHealthStore()
+      store.recordFailure('todoist', notConfigured)
+      expect(store.statusOf('todoist')).toBe('broken')
+    })
   })
 })
