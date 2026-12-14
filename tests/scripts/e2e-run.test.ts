@@ -209,7 +209,7 @@ describe('npm run test:e2e wrapper (#1240)', () => {
   })
 
   it('takes no slot for the gate\'s own run and in CI', () => {
-    for (const env of [{ E2E_SLOT_HOLDER: 'gate' }, { CI: '1' }]) {
+    for (const env of [{ E2E_SLOT_HOLDER: 'gate' }, { CI: '1' }] as Record<string, string>[]) {
       const common = temp()
       holdGate(common) // the gate's own lock: its run must not wait on it
       const result = run(common, { ...env, E2E_SLOT_WAIT_SECONDS: '0' })

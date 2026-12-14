@@ -57,8 +57,7 @@ function readSources(root) {
 function toastCalls(text) {
   const calls = []
   const start = /\btoast\??\.add\(/g
-  let match
-  while ((match = start.exec(text)) !== null) {
+  while (start.exec(text) !== null) {
     let depth = 1
     let i = start.lastIndex
     let quote = ''
@@ -83,8 +82,7 @@ function toastCalls(text) {
 function toastKeys(call) {
   const keys = []
   const prop = /\b(?:title|description)\s*:\s*\$?(?:t|translate)\(/g
-  let match
-  while ((match = prop.exec(call)) !== null) {
+  while (prop.exec(call) !== null) {
     // the first argument: up to the first top-level comma or the closing parenthesis
     let depth = 0
     let i = prop.lastIndex
@@ -220,7 +218,7 @@ module.exports = {
         const arg = node.arguments[0]
         if (!arg) return
         cache ??= loadToastTexts()
-        let hit = false
+        let hit
         if (arg.type === 'Literal' && arg.regex) {
           let regex
           try {
