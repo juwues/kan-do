@@ -29,7 +29,9 @@
  */
 
 :root {
-  --app-bar-offset-top: 3.5rem;
+  /* The row plus the top safe area: on an iPad (the iOS app, viewport-fit=cover) the status bar sits over the page, so
+     the bar starts below it and everything that clears the bar clears both. 0 inset on the Mac and in a browser. */
+  --app-bar-offset-top: calc(3.5rem + env(safe-area-inset-top, 0px));
   /* How far the paper veil hangs below the desktop row (#615). Everything that must clear or follow the veil reads it:
      the sticky offset below. 0 on a phone: the veil rises. */
   --app-bar-veil-hang: 1.75rem;
@@ -49,7 +51,8 @@
    (#845, `--ui-scale` from plugins/ui-scale.client.ts): the pills stay on the lights' centre line. */
 @media (--desktop) {
   html[data-shell="desktop"] {
-    --app-bar-offset-top: calc(3.5rem / var(--ui-scale, 1));
+    /* + the top safe area: the iOS app carries this marker too, and an iPad's status bar sits over the page (0 on the Mac) */
+    --app-bar-offset-top: calc(3.5rem / var(--ui-scale, 1) + env(safe-area-inset-top, 0px));
   }
 }
 
@@ -83,6 +86,8 @@
     justify-content: center;
     align-items: center;
     height: var(--app-bar-offset-top);
+    /* The pills sit below the status bar (the inset is part of --app-bar-offset-top); the phone bar sets its own padding */
+    padding-top: env(safe-area-inset-top, 0px);
     /* The row is transparent and lets clicks through; only the pills take them */
     pointer-events: none;
   }

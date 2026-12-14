@@ -28,7 +28,8 @@
     z-index: var(--z-titlebar);
     overflow: hidden;
     container-type: inline-size; /* the scroller below reaches to the stage's edges: 100cqw is the column's width */
-    padding: calc(var(--app-bar-offset-top) + env(safe-area-inset-top, 0px) + 0.75rem) 1rem calc(var(--phone-bar-offset) + 0.75rem);
+    /* The bar's height already holds the top inset on a wider screen; a phone has no top bar, so the inset alone */
+    padding: calc(max(var(--app-bar-offset-top), env(safe-area-inset-top, 0px)) + 0.75rem) 1rem calc(var(--phone-bar-offset) + 0.75rem);
     animation: recap-stage-in var(--recap-enter-duration) var(--ease-emphasized) both;
   }
 

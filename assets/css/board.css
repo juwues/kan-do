@@ -45,10 +45,11 @@
   }
 
   /* Landscape phones are wider than the mobile breakpoint and keep this grid: with viewport-fit=cover
-     (#257) the notch and home indicator sit over the page, so the board pads by the insets (0 on desktop browsers). */
+     (#257) the notch and home indicator sit over the page, so the board pads by the insets (0 on desktop browsers). The
+     top inset is in the app bar above it (--app-bar-offset-top, app-nav.css). */
   @media (--desktop) {
     :where(.board) {
-      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+      padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
       /* The completion burst (#692) flies up to ~310 px sideways past a card; in the right-hand column at the narrowest
          desktop width that grew the page sideways (a scrollbar while it plays). Clip the x axis at the board edge, like
          .board-container does on mobile; y stays visible (a drag shadow below the last card, and the burst never grew
