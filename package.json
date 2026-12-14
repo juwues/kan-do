@@ -65,6 +65,7 @@
     "desktop:check": "node scripts/tauri-dev-check.mjs",
     "tauri:build": "~/.cargo/bin/cargo tauri build",
     "tauri:bundle": "~/.cargo/bin/cargo tauri bundle",
+    "android:build": "bash scripts/android-build.sh",
     "next:install": "node scripts/next-install.mjs",
     "test:e2e": "node scripts/e2e-run.mjs"
   },
