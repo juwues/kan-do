@@ -622,6 +622,18 @@
       ]
     },
     {
+      "area": "notice buttons (#1230, #1234): the soft main and ghost second action every notice takes from lib/noticeActions.ts (the new-day notes, the data-folder notice, the intro notes and the plan note)",
+      "paths": [
+        "lib/noticeActions.ts"
+      ],
+      "specs": [
+        "new-day-recap",
+        "data-settings",
+        "data-safety",
+        "intro-hints"
+      ]
+    },
+    {
       "area": "archive of done tasks (useArchiveDoneTasks, #475): the batch archive and its undo window touch the Yesterday note, the day close and every source of a mixed board (#493)",
       "paths": [
         "composables/useArchiveDoneTasks.ts"

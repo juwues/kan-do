@@ -3,7 +3,7 @@
  * #1230: a notice's action pair. The main action is soft, every further one ghost, both neutral, whatever the call site passes.
  */
 import { describe, expect, it } from 'vitest'
-import { noticeActions } from '~/lib/noticeActions'
+import { NOTICE_MAIN, NOTICE_QUIET, noticeActions } from '~/lib/noticeActions'
 
 describe('noticeActions (#1230)', () => {
   it('makes the first action soft and the others ghost, all neutral', () => {
@@ -25,5 +25,10 @@ describe('noticeActions (#1230)', () => {
 
   it('a lone action is the soft main action', () => {
     expect(noticeActions({ label: 'Details' })).toEqual([{ label: 'Details', color: 'neutral', variant: 'soft' }])
+  })
+
+  it('names the two looks once for a notice that places its own buttons (#1234)', () => {
+    expect(NOTICE_MAIN).toEqual({ color: 'neutral', variant: 'soft' })
+    expect(NOTICE_QUIET).toEqual({ color: 'neutral', variant: 'ghost' })
   })
 })

@@ -10,7 +10,7 @@
 - Not the notice that offers the fresh start (`NewDayNote`) and not a blocking dialog: unanswered, the time stays as recorded and the question ends with its day
 - Never asked for a stretch under a minute
 @responsibility
-- Same pattern as NewDayNote (#1230): the app's flat notice, a neutral `UAlert` `variant="flat"` without an outline, `role="status"`, no call-site `:ui`, the notice action pair from `noticeActions` ("Zeit abziehen" soft, "Zeit behalten" ghost) at the alert's `xs` height (24 px on desktop) with the notices' 44 px hit area on touch (`kando-notice-actions`), beside the text on desktop and below it on a phone
+- Same pattern as NewDayNote (#1230): the app's flat notice, a neutral `UAlert` `variant="flat"` without an outline, `role="status"`, no call-site `:ui`, the notice action pair from `noticeActions` ("Zeit abziehen" soft, "Zeit behalten" ghost) at the standard button height (36 px, 48 px on a phone; the alert's `xs` is that line) with the notices' 44 px touch floor (`kando-notice-actions`), beside the text on desktop and below it on a phone
 - The title carries the duration (whole minutes), the task's title is the first line of the description and is masked in feedback screenshots (`data-private`)
 - "Zeit abziehen" takes the time off the task and out of the Statistik work sessions once, never below zero; "Zeit behalten" leaves everything as recorded; both end the question and say so in one polite line through the board's live region (`usePlanMoves().announcement`)
 - Held back while a card is dragged, so the board never shifts under it

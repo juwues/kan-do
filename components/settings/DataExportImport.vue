@@ -34,7 +34,7 @@
     <UAlert
       v-if="errorText"
       color="error"
-      variant="subtle"
+      variant="flat"
       icon="i-ph-x-circle"
       role="alert"
       :description="errorText"

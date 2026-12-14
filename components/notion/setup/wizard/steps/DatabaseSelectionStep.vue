@@ -39,7 +39,7 @@
         <LoadingLine v-else-if="loading" class="min-h-(--field-h)">{{ t('notion.database.loading') }}</LoadingLine>
       
         <!-- Show error state -->
-        <UAlert v-else-if="error" color="error" variant="subtle" icon="i-ph-warning-circle" :title="error" :description="t('notion.database.errorHint')" />
+        <UAlert v-else-if="error" color="error" variant="flat" icon="i-ph-warning-circle" :title="error" :description="t('notion.database.errorHint')" />
       
         <!-- Show empty state -->
         <div v-else class="text-toned">
