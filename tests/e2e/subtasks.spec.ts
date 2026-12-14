@@ -58,30 +58,31 @@ async function stepSettled(task: Locator) {
 }
 
 test.describe('the checklist in the task sheet', () => {
-  test('empty: the dashed slot is the add button; it opens the field, Enter adds a row and the focus stays in the field', async ({ context, page }) => {
+  test('empty: the same add row as a filled list; it opens the field, Enter adds a row and the focus stays in the field', async ({ context, page }) => {
     await seedLocalBoard(context)
     const list = await openChecklist(page, 'seed-open-2')
-    const empty = list.getByTestId('subtask-empty')
-    // Nothing but the slot: its hint as the visible text, the add verb as its name; no icon, no sentence, no subline
-    await expect(empty.getByRole('button')).toHaveCount(1)
-    await expect(empty.getByTestId('empty-state-slot')).toHaveText('Erster Schritt, darf winzig sein')
-    await expect(empty.getByTestId('empty-state-slot')).toHaveAccessibleName('Teilaufgabe hinzufügen')
-    await expect(empty.getByTestId('empty-state-sentence')).toHaveCount(0)
-    await expect(empty.getByTestId('empty-state-subline')).toHaveCount(0)
-    await expect(empty.locator('svg, [class*="i-ph"]')).toHaveCount(0)
-    // The web build has no Apple Intelligence: no suggestion
+    // Nothing but the add row (#1250): no dashed slot, no sentence, no hint
+    const open = list.getByTestId('subtask-add-open')
+    await expect(list.getByRole('button')).toHaveCount(1)
+    await expect(open).toHaveText('Teilaufgabe hinzufügen')
+    await expect(open).toHaveAccessibleName('Teilaufgabe hinzufügen')
+    await expect(list.getByTestId('empty-state-slot')).toHaveCount(0)
+    await expect(list.getByText('Erster Schritt')).toHaveCount(0)
+    await expect(list.getByTestId('subtask-rows')).toHaveCount(0)
+    // The web build has no Apple Intelligence: no suggestion and no separator
     await expect(list.getByTestId('subtask-suggest')).toHaveCount(0)
+    await expect(list.getByTestId('subtask-or')).toHaveCount(0)
     await expect(page.getByTestId('subtask-tab-count')).toHaveCount(0)
 
-    // Escape closes the field again and gives the focus back to the slot
-    await empty.getByRole('button', { name: 'Teilaufgabe hinzufügen' }).click()
+    // Escape closes the field again and gives the focus back to the add row
+    await open.click()
     const add = list.getByRole('textbox', { name: 'Teilaufgabe hinzufügen' })
     await expect(add).toBeFocused()
-    await expect(empty).toHaveCount(0)
+    await expect(open).toHaveCount(0)
     await page.keyboard.press('Escape')
-    await expect(list.getByTestId('empty-state-slot')).toBeFocused()
+    await expect(open).toBeFocused()
 
-    await list.getByTestId('empty-state-slot').click()
+    await open.click()
     await add.fill('Kapitel 1 lesen')
     await add.press('Enter')
     await expect(add).toBeFocused()
@@ -91,7 +92,6 @@ test.describe('the checklist in the task sheet', () => {
     // An empty Enter adds nothing
     await page.keyboard.press('Enter')
 
-    await expect(list.getByTestId('subtask-empty')).toHaveCount(0)
     await expect(list.getByRole('list', { name: 'Teilaufgaben' }).getByRole('listitem')).toHaveCount(2)
     await expect.poll(() => storedRows(page, 'seed-open-2')).toEqual([['Kapitel 1 lesen', false], ['Notizen machen', false]])
     await expect(page.getByTestId('subtask-tab-count')).toContainText('0/2')
@@ -101,7 +101,7 @@ test.describe('the checklist in the task sheet', () => {
   test('a pasted list becomes one row per line with the list marks cut off; a one-line paste is ordinary text', async ({ context, page }) => {
     await seedLocalBoard(context)
     const list = await openChecklist(page, 'seed-open-2')
-    await list.getByTestId('empty-state-slot').click()
+    await list.getByTestId('subtask-add-open').click()
     const add = list.getByRole('textbox', { name: 'Teilaufgabe hinzufügen' })
     await add.focus()
     const paste = (text: string) => add.evaluate((input, value) => {
@@ -226,6 +226,38 @@ test.describe('the checklist in the task sheet', () => {
     await expect.poll(() => storedRows(page, 'seed-open-1').then((stored) => stored.map(([title]) => title))).toEqual(['Gliederung skizzieren', 'Erste Fassung schreiben', 'Ziele sammeln'])
     await expect(list).toBeVisible()
     await expect(list.getByTestId('subtask-live')).toHaveText('„Ziele sammeln“ steht jetzt an Position 3 von 3.')
+  })
+
+  test('desktop: the checkbox starts on the tab bar\'s left edge; the handle stands in the gutter and shows on hover and on focus (#1251)', async ({ context, page }) => {
+    await seedLocalBoard(context, withRows())
+    const list = await openChecklist(page)
+    const tabs = (await page.getByTestId('task-detail-tabs').getByRole('tablist').boundingBox())!
+    const row = list.getByTestId('subtask-row').first()
+    const handle = row.getByTestId('subtask-handle')
+    const x = async (target: Locator) => (await target.boundingBox())!.x
+
+    // At rest and hovered: the checkbox and the add row's plus on the tab bar's edge, the handle left of the row, shown only with the row
+    await expect(handle).toHaveCSS('opacity', '0')
+    expect(await x(row.getByTestId('subtask-check'))).toBeCloseTo(tabs.x, 0)
+    expect(await x(list.locator('.subtask-add-cta .subtask-row__plus'))).toBeCloseTo(tabs.x, 0)
+    await row.hover()
+    await expect(handle).toHaveCSS('opacity', '1')
+    const box = (await handle.boundingBox())!
+    expect(box.x + box.width).toBeCloseTo((await row.boundingBox())!.x, 0)
+    expect(box.x).toBeGreaterThanOrEqual(tabs.x - 28 + 3)
+    expect(await x(row.getByTestId('subtask-check'))).toBeCloseTo(tabs.x, 0)
+    // The pointer may go on to the handle itself
+    await handle.hover()
+    await expect(handle).toHaveCSS('opacity', '1')
+
+    // Keyboard: the handle is the row's first stop and shows with its focus
+    await page.mouse.move(0, 0)
+    await expect(handle).toHaveCSS('opacity', '0')
+    await handle.focus()
+    await expect(handle).toHaveCSS('opacity', '1')
+    // The open add field stays on the same axis
+    await list.getByTestId('subtask-add-open').click()
+    expect(await x(list.locator('.subtask-row--add .subtask-row__plus'))).toBeCloseTo(tabs.x, 0)
   })
 
   test('all ticked: the sheet asks whether the task is done; nothing completes by itself; the button marks it done', async ({ context, page }) => {
@@ -487,6 +519,10 @@ test.describe('at 390px', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await expect(list.getByTestId('subtask-handle').first()).toHaveCSS('opacity', '1')
     await expect(list.getByTestId('subtask-delete').first()).toHaveCSS('opacity', '1')
+    // The handle stays in the row's flow on a phone (#1251): inside the list, in front of the checkbox
+    const handleBox = (await list.getByTestId('subtask-handle').first().boundingBox())!
+    expect(handleBox.x).toBeGreaterThanOrEqual((await list.boundingBox())!.x - 0.5)
+    expect(handleBox.x + handleBox.width).toBeLessThanOrEqual((await list.getByTestId('subtask-check').first().boundingBox())!.x + 0.5)
     for (const row of await list.getByTestId('subtask-row').all()) {
       expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(PHONE_FLOOR)
     }

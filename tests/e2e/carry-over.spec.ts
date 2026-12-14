@@ -241,17 +241,26 @@ test.describe('Unterteilen with Apple Intelligence (#948), Mac app stub', () => 
     await expect(triage.getByRole('button')).toHaveText(['Ja, behalten', 'Nein, löschen'])
     // Nor in the empty sub task tab
     await page.getByRole('tab', { name: /^Teilaufgaben/ }).click()
-    await expect(page.getByTestId('empty-state-slot')).toBeVisible()
+    await expect(page.getByTestId('subtask-add-open')).toBeVisible()
     await expect(page.getByTestId('subtask-suggest')).toHaveCount(0)
+    await expect(page.getByTestId('subtask-or')).toHaveCount(0)
   })
 
   test('the empty sub task tab offers the same suggestion: one request for both places, the steps become rows', async ({ page, context }) => {
     const triage = await open(page, context, { availability: 'available', delayMs: 400 })
     await page.getByRole('tab', { name: /^Teilaufgaben/ }).click()
-    const empty = page.getByTestId('subtask-empty')
-    // The slot (its hint as text) and the small "Vorschlagen" beside it, which keeps "Schritte vorschlagen" as its name
-    await expect(empty.getByRole('button')).toHaveText(['Erster Schritt, darf winzig sein', 'Vorschlagen'])
+    const empty = page.getByTestId('subtask-checklist')
+    // The add row, then the separator "oder" and "Vorschlagen" under it, which keeps "Schritte vorschlagen" as its name (#1250)
+    await expect(empty.getByRole('button')).toHaveText(['Teilaufgabe hinzufügen', 'Vorschlagen'])
+    await expect(empty.getByTestId('subtask-or')).toHaveText('oder')
     await expect(empty.getByRole('button', { name: 'Schritte vorschlagen' })).toBeVisible()
+
+    // While the add field is open the suggestion steps aside, and it comes back with the closed field
+    await empty.getByTestId('subtask-add-open').click()
+    await expect(empty.getByTestId('subtask-suggest')).toHaveCount(0)
+    await expect(empty.getByTestId('subtask-or')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(empty.getByTestId('subtask-suggest')).toBeVisible()
 
     const suggest = empty.getByTestId('subtask-suggest')
     await suggest.click()

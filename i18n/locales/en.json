@@ -551,7 +551,7 @@
       "deleted": "Subtask deleted",
       "add": "Add subtask",
       "addPlaceholder": "New subtask",
-      "slot": "First step, can be tiny",
+      "or": "or",
       "suggest": "Suggest steps",
       "suggestShort": "Suggest",
       "allDone": "All subtasks are done. Is the task done too?",
