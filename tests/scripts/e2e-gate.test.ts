@@ -1215,8 +1215,9 @@ describe('gate CLI', () => {
       const extra = existingSpecs.find(name => !offSpecs.includes(name))!
       const record = { version: 1, commit: head, runId: '77', createdAt: '', specs: [extra], partial: [], bundled: ['store/tasks.ts'], files: { 'store/tasks.ts': { [extra]: '1-5' } } }
       writeFileSync(join(dir, 'record.json'), JSON.stringify(record))
-      // the head is the merge base: the file has no hunk, so it counts at file level and the record's spec joins
-      const used = run({ files: [{ path: 'store/tasks.ts' }, { path: 'server/api/notion/tasks.get.ts' }], body: '', headRefOid: head }, { E2E_COVERAGE_RECORD: join(dir, 'record.json') })
+      // the head is its own base (also in CI's depth-1 checkout, which has no `origin/main`): the file has no hunk, so it
+      // counts at file level and the record's spec joins
+      const used = run({ files: [{ path: 'store/tasks.ts' }, { path: 'server/api/notion/tasks.get.ts' }], body: '', baseRefName: head, headRefOid: head }, { E2E_COVERAGE_RECORD: join(dir, 'record.json') })
       expect(used.coverage).toEqual({ runId: '77', commit: head, specs: 1 })
       expect(used.specs).toContain(extra)
       expect(used.unrecorded).toEqual(['server/api/notion/tasks.get.ts'])
