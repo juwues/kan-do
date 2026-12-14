@@ -33,6 +33,10 @@ const copyEditor = isDev || process.env.KANDO_COPY_EDITOR === '1' || isDevInstan
 // E2E build (#541): `scripts/e2e-server.mjs` sets this to a directory of its own, so the Playwright build never writes
 // `.nuxt` (a dev server or typecheck may be using it) or `.output` (`npm run generate` for Tauri). Unset for every other command.
 const e2eBuildDir = process.env.KANDO_E2E_BUILD_DIR
+// E2E coverage build (#1241): `E2E_COVERAGE=1` adds hidden client source maps (no `sourceMappingURL` comment), which
+// the coverage fixture (tests/e2e/helpers/test.ts) fetches next to the chunks to map executed code to source lines.
+// Only an E2E build sets it; every other build is unchanged.
+const e2eCoverage = !!e2eBuildDir && process.env.E2E_COVERAGE === '1'
 
 // The public web instance (#742, ADR 021 "Local-only"): the Cloudflare build. It offers no Notion (`__PUBLIC_CLOUD__`)
 // and scans in none of these server files (globs relative to `server/`), so no code on it reads a Notion token.
@@ -66,6 +70,7 @@ function uiManifest() {
 
 export default defineNuxtConfig({
   ...(e2eBuildDir ? { buildDir: `${e2eBuildDir}/nuxt` } : {}),
+  ...(e2eCoverage ? { sourcemap: { client: 'hidden' as const, server: false } } : {}),
 
   // Dev-only pages (#65): `/ui` and `/error-test` exist only in `nuxt dev` and the E2E build (lib/devPages.ts). The
   // hook runs at build time, so a production build carries neither the routes nor the page code.

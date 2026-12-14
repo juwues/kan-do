@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from './helpers/test'
 import { elapseWindow, GAP_CLOSE_MS, installClock, UNDO_WINDOW_MS } from './helpers/clock'
 import { seedLocalBoard, type SeedTask } from './helpers/seed'
 import { focusUntilActive } from './helpers/settle'

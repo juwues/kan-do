@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedMixedBoard, fillerTasks, MIXED_SEED_TASKS, type SeedTask } from './helpers/seed'
 
 /**

@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test'
+import { test, expect, type BrowserContext, type Page } from './helpers/test'
 import { SEED_TASKS, seedLocalBoard, type SeedTask } from './helpers/seed'
 import { emitTauriEvent, installTauriStub, stubState } from './helpers/tauriStub'
 import { openSettings } from './helpers/appNav'

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/test';
 import { seedLocalBoard } from './helpers/seed';
 import { expectContrast } from './helpers/contrast';
 import { settleAnimations } from './helpers/settle';

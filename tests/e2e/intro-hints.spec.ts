@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './helpers/test'
 import { fillerTasks, seedLocalBoard, seedNotionBoard, SEED_TASKS } from './helpers/seed'
 import { callTasksStore, fullTask } from './helpers/store'
 import { goToPlace, openDayClose } from './helpers/appNav'

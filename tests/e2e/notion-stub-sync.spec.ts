@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedNotionBoard, DEFAULT_NOTION_SEED_CONFIG } from './helpers/seed'
 import { NOTION_STUB_API_KEY } from './helpers/constants'
 import recordedSelectSource from '../fixtures/notion/recorded/select/data-source.json' with { type: 'json' }

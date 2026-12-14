@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test'
+import { test, expect, type BrowserContext, type Page } from './helpers/test'
 import { elapse, installClock, NUDGE_COUNTDOWN_MS } from './helpers/clock'
 import { seedLocalBoard, type SeedTask } from './helpers/seed'
 import { pickUp, hover, finger, activeColumnPage, dropSettled } from './helpers/dnd'

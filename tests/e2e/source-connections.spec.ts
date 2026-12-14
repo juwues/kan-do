@@ -1,4 +1,4 @@
-import { test, expect, type Page, type BrowserContext } from '@playwright/test'
+import { test, expect, type Page, type BrowserContext } from './helpers/test'
 import { seedMixedBoard, fillerTasks, buildBoardStore, buildTasksStore, DEFAULT_NOTION_SEED_CONFIG, notionStubSessionToken, SEED_TASKS } from './helpers/seed'
 import { goToPlace, openSettings, sourceAction } from './helpers/appNav'
 

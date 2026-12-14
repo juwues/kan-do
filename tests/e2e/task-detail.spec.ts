@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from './helpers/test';
 import AxeBuilder from '@axe-core/playwright';
 import { carriedOverDays, seedLocalBoard, type SeedTask } from './helpers/seed';
 import { settleAnimations } from './helpers/settle';

@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext } from '@playwright/test'
+import { test, expect, type BrowserContext } from './helpers/test'
 import { moreButton, openSettings, sourceAction } from './helpers/appNav'
 import { NOTION_STUB_API_KEY } from './helpers/constants'
 import { notionStubSessionToken, seedLocalBoard } from './helpers/seed'

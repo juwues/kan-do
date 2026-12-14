@@ -78,3 +78,6 @@ impeccable-report.json
 # Cloudflare Worker (#502): local secrets and wrangler state
 .dev.vars
 .wrangler
+
+# E2E coverage parts and records (#1241, tests/e2e/helpers/test.ts)
+tests/e2e/coverage-parts/

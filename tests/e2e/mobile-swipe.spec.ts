@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './helpers/test';
 import { pinClock, pinnedNow } from './helpers/clock';
 import { SEED_TASKS, seedLocalBoard } from './helpers/seed';
 import { finger, showColumnPage, activeColumnPage } from './helpers/dnd';

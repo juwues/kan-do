@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test'
-import type { BrowserContext, Page } from '@playwright/test'
+import { test, expect } from './helpers/test'
+import type { BrowserContext, Page } from './helpers/test'
 import { openAddSheet } from './helpers/addSheet'
 import { chooseInMore, openMore, openSettings } from './helpers/appNav'
 import { showColumnPage } from './helpers/dnd'

@@ -80,6 +80,7 @@ describe('forcesFull', () => {
     '.github/workflows/release.yml',
     'scripts/ci-e2e-plan.mjs',
     'scripts/e2e-gate.mjs',
+    'scripts/e2e-coverage.mjs',
     'scripts/sprint-base.mjs',
     'scripts/release/e2e.mjs',
     'scripts/e2e-server.mjs',

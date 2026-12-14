@@ -23,7 +23,7 @@
  * by that glyph offset. Box geometry is identical in both modes. The gate and `npm run release` use the build only.
  */
 
-import { test, expect, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test'
+import { test, expect, type BrowserContext, type Locator, type Page, type Route } from './helpers/test'
 import { showColumnPage } from './helpers/dnd'
 import { moreButton, openDayClose, openMore } from './helpers/appNav'
 import { installClock, pinnedNow } from './helpers/clock'

@@ -1,7 +1,7 @@
 /**
  * Wide-screen board layout (#122): column tracks are capped at --board-column-max and centred.
  */
-import { test, expect } from '@playwright/test'
+import { test, expect } from './helpers/test'
 import { seedLocalBoard } from './helpers/seed'
 
 test.beforeEach(async ({ context }) => {

@@ -34,7 +34,7 @@ Helpers carry their own docs (`tests/e2e/helpers/`: `seed.ts`, `clock.ts`, `appN
 
 ## A new spec
 
-Prefer extending a mapped spec over a new file (a new file needs its `map` entry; a 390 spec its place in the app-shell rule of `.claude/hooks/e2e-gate.json`). A throwaway spec (a screenshot, or a Playwright-only proof such as CPU throttling that needs `tests/e2e` as `testDir`) is named `tmp-<x>.spec.ts`: git ignores it and the gate-map guard skips it (#1243), so it may stay while you work; any other name is a real spec and needs its `map` entry. Artifacts go to `test-results/<port>/` and `playwright-report/<port>/`, so runs on different ports never wipe each other's traces.
+A spec imports `test` and `expect` from `./helpers/test` (ESLint refuses `@playwright/test` there, #1241). Prefer extending a mapped spec over a new file (a new file needs its `map` entry; a 390 spec its place in the app-shell rule of `.claude/hooks/e2e-gate.json`). A throwaway spec (a screenshot, or a Playwright-only proof such as CPU throttling that needs `tests/e2e` as `testDir`) is named `tmp-<x>.spec.ts`: git ignores it and the gate-map guard skips it (#1243), so it may stay while you work; any other name is a real spec and needs its `map` entry. Artifacts go to `test-results/<port>/` and `playwright-report/<port>/`, so runs on different ports never wipe each other's traces.
 
 ## Seed modes
 

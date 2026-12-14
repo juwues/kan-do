@@ -124,12 +124,52 @@ jobs:
           cache: npm
       - run: npm ci
       # visual-regression.spec.ts self-skips when CI is set (baselines are macOS-rendered). SPECS is empty for the full suite.
+      # A push to `main` records the spec-to-source coverage (#1241, scripts/e2e-coverage.mjs): `E2E_COVERAGE=1` builds
+      # with hidden source maps and every worker writes a part file; `coverage-record` below joins the shards' parts.
       - run: npm run test:e2e -- $SPECS --shard=${{ matrix.shard }}/${{ needs.plan.outputs.total }}
         env:
           SPECS: ${{ needs.plan.outputs.specs }}
+          E2E_COVERAGE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.tier == 'full' && '1' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report-${{ matrix.shard }}
           path: tests/e2e/playwright-report
           retention-days: 7
+      # A red shard still recorded what its tests executed; `coverage-record` decides whether every shard delivered.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.tier == 'full' }}
+        with:
+          name: e2e-coverage-part-${{ matrix.shard }}
+          path: tests/e2e/coverage-parts
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # The spec-to-source record of a push to `main` (#1241): joins every shard's coverage parts into the artifact
+  # `e2e-coverage`, which the pre-merge gate fetches (`scripts/e2e-coverage.mjs fetch`) to add every spec that executed a
+  # changed line. `merge --shards` refuses a missing shard, so a partial run publishes nothing and the gate keeps the
+  # previous record.
+  coverage-record:
+    needs: [plan, e2e]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.tier == 'full' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: e2e-coverage-part-*
+          path: coverage-parts
+          merge-multiple: true
+      - run: node scripts/e2e-coverage.mjs merge --shards "$SHARDS" --run-id "$GITHUB_RUN_ID" -o e2e-coverage/e2e-coverage.json coverage-parts
+        env:
+          SHARDS: ${{ needs.plan.outputs.total }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-coverage
+          path: e2e-coverage/e2e-coverage.json
+          if-no-files-found: error
+          retention-days: 30
