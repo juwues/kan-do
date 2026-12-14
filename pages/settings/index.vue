@@ -72,7 +72,7 @@
               />
             </div>
             <!-- The floating Now window (#383): a desktop-only window, so the row is not there on the web -->
-            <div v-if="isDesktop" class="flex items-center gap-4 border-t border-default py-6" data-testid="floating-now-setting">
+            <div v-if="hasDesktopWindow" class="flex items-center gap-4 border-t border-default py-6" data-testid="floating-now-setting">
               <div class="min-w-0 flex-1">
                 <label id="floating-now-label" class="block text-default" for="floating-now-switch">{{ t('settings.floatingNow.label') }}</label>
                 <p id="floating-now-help" class="text-body text-muted">{{ t('settings.floatingNow.help') }}</p>
@@ -271,6 +271,8 @@ const MORE_STATE_KEYS: Record<Exclude<MoreSourceRow['state'], 'connectable'>, st
 
 // The Keychain and updater pages exist on desktop only.
 const isDesktop = isTauri()
+// The Android build is a Tauri webview too, but has no floating Now window, updater or Keychain page
+const hasDesktopWindow = isDesktop && !isAndroidApp()
 const dataFolder = useDataFolder()
 const dataStatus = dataFolder.status
 
@@ -322,7 +324,7 @@ const uiScaleHelp = computed(() =>
 const manageLinks = computed(() => [
   { to: '/settings/topics', icon: 'i-ph-tag', label: t('settings.subpages.topics.label'), description: t('settings.subpages.topics.description') },
   { to: '/settings/data', icon: 'i-ph-database', label: t('settings.subpages.data.label'), description: t(isDesktop ? 'settings.subpages.data.descriptionDesktop' : 'settings.subpages.data.descriptionWeb') },
-  ...(isDesktop
+  ...(hasDesktopWindow
     ? [
         { to: '/settings/updates', icon: 'i-ph-arrow-circle-up', label: t('settings.subpages.updates.label'), description: t('settings.subpages.updates.description') },
         { to: '/settings/github', icon: 'i-ph-key', label: t('settings.subpages.github.label'), description: t('settings.subpages.github.description') },

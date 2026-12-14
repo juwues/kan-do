@@ -187,6 +187,7 @@ import { useIntegrationHealthStore } from '~/store/integrationHealth'
 import { integrationLabel, repairRouteOf } from '~/lib/taskSources'
 import type { SourceProblem } from '~/lib/integrationHealth'
 import { isTauri } from '~/utils/isTauri'
+import { isAndroidApp } from '~/utils/eink'
 import { BREAKPOINT_QUERIES } from '~/lib/breakpoints';
 import { sourceCompound } from '~/utils/sourceCompound'
 
@@ -227,8 +228,8 @@ const health = useIntegrationHealthStore()
 const { resync, lastSyncText, isLoading } = useManualSync()
 const { count: trashCount } = useTrash()
 
-/** App-Update exists only in the desktop app (same predicate as middleware/desktop-only.ts) */
-const isDesktopApp = isTauri()
+/** App-Update exists only in the desktop app (same predicate as middleware/desktop-only.ts); the Android build has no updater */
+const isDesktopApp = isTauri() && !isAndroidApp()
 
 /** Phone layout has no keyboard: the palette row is desktop only (same query as AppNav) */
 const isPhone = useMediaQuery(BREAKPOINT_QUERIES.phone)

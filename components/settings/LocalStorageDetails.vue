@@ -38,7 +38,7 @@
       <UButton v-if="!choosesBelow" ref="changeButton" variant="soft" color="neutral" data-testid="data-folder-change" @click="onChangeFolder">
         {{ t('settings.data.changeFolder') }}
       </UButton>
-      <UButton variant="ghost" color="neutral" icon="i-ph-folder-open" :class="choosesBelow ? '' : 'max-sm:-ms-2'" data-testid="data-folder-reveal" @click="onReveal">
+      <UButton v-if="!isAndroid" variant="ghost" color="neutral" icon="i-ph-folder-open" :class="choosesBelow ? '' : 'max-sm:-ms-2'" data-testid="data-folder-reveal" @click="onReveal">
         {{ t('settings.data.reveal') }}
       </UButton>
     </div>
@@ -84,10 +84,13 @@ import { openConflict } from '~/composables/useDataConflictFlow';
 import { useDataFolder, type FolderChoice } from '~/composables/useDataFolder';
 import { useLocaleFormat } from '~/composables/useLocaleFormat';
 import { middleEllipsis } from '~/utils/middleEllipsis';
+import { isAndroidApp } from '~/utils/eink';
 
 defineOptions({ name: 'LocalStorageDetails' });
 
 const { t } = useI18n();
+/** No file manager to reveal the folder in: the "Im Finder zeigen" button does nothing on Android */
+const isAndroid = isAndroidApp();
 const { formatDateTime } = useLocaleFormat();
 const dataFolder = useDataFolder();
 const { state, status, conflictCopies } = dataFolder;

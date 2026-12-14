@@ -13,6 +13,7 @@ import { useKeychainStatus } from '~/composables/useKeychainStatus'
 import { useNotionConfigStore } from '~/store/notionConfig'
 import { useBoardStore } from '~/store/board'
 import { isOverlayWindow } from '~/lib/overlayWindow'
+import { isAndroidApp } from '~/utils/eink'
 
 export default defineNuxtPlugin({
   name: 'secrets',
@@ -50,7 +51,8 @@ export default defineNuxtPlugin({
 
     useKeychainStatus().setUnavailable(result.unavailable)
 
-    if (result.failed) {
+    // The Android build has no Keychain by design (no token store): the tokens are marked unavailable above, nothing to tell.
+    if (result.failed && !isAndroidApp()) {
       // One calm notice per start; the toast needs the mounted app.
       nuxtApp.hook('app:mounted', () => {
         nuxtApp.vueApp.runWithContext(() => {

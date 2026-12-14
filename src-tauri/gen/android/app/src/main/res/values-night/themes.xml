@@ -1,6 +1,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Theme.app" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
+        <!-- Native dialogs (the folder-path prompt, a confirm) in the app's forest green instead of Material purple -->
+        <item name="colorPrimary">#2B6A47</item>
+        <item name="colorAccent">#2B6A47</item>
     </style>
 </resources>

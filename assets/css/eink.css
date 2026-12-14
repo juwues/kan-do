@@ -114,3 +114,10 @@ html[data-eink] .focus-overlay__tint,
 html[data-eink] .focus-overlay__blur {
   display: none;
 }
+
+/* The welcome, recap and day-close photo is a mid-grey dither on the panel and carries no information: the paper layer under
+ * it (`bg-page`) stays, so the brand and the sheet sit on plain white. */
+html[data-eink] .welcome-photo,
+html[data-eink] .recap-stage__photo img {
+  display: none;
+}
