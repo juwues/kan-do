@@ -16,7 +16,7 @@
 - The pane is a labelled group (`role="group"`, named by the current step, or `pane-label`); after a step change focus moves to it (`preventScroll`), the DOM order is rail, pane, footer
 - Pane height: `usePaneHeight` eases it to its content in 300 ms (`MOTION.slowMs`, `MOTION.emphasized`) when a step changes or content grows or shrinks; a step change also slides the pane 14 px sideways (forward from the right, back mirrored) and fades it in; all instant under `prefers-reduced-motion`; nothing animates on the first mount
 - Footer (`footer-actions`, #611): one cluster at the right edge, Zurück soft first (`setup-back`, only with `back-label`), Weiter solid last (`next-test-id`, default `setup-next`); on a phone the two share the row (48 px) and size to their labels (`flex-auto`, so "Zurück zur Auswahl" never wraps), a lone button fills it. `loading` puts Weiter in its loading state and leaves the pane at its height
-- `error`: a subtle `UAlert` at the end of the pane (`role="alert"`); `done`: the beat replaces rail, pane and footer at the height the shell had (`role="status"`, focused)
+- `error`: a flat `UAlert` at the end of the pane (`role="alert"`); `done`: the beat replaces rail, pane and footer at the height the shell had (`role="status"`, focused)
 - Copy: Weiter, Zurück and the rail's labels default to the existing generic keys (`notion.modal.next`, `common.back`, `notion.modal.stepsLabel`, `notion.modal.stepDone`); a flow passes its own where the wording differs ("Zurück zur Auswahl")
 - Pattern: step progress via SetupRail; footer cluster per DESIGN.md "Trigger an action" (#611); step back aligned with BackButton (arrow, label rule, test id), soft in the footer instead of ghost above the title; new shell the three setup flows adopt (slices 2, 3, 5 of #607)
 -->
@@ -65,7 +65,7 @@
                   class="mt-4"
                   role="alert"
                   color="error"
-                  variant="subtle"
+                  variant="flat"
                   icon="i-ph-warning"
                   :description="error"
                   :data-testid="errorTestId ?? 'setup-error'"
@@ -118,7 +118,7 @@ const props = withDefaults(defineProps<{
   nextDisabled?: boolean
   /** Weiter shows its loading state; the pane keeps its height */
   loading?: boolean
-  /** A failure of the step: a subtle alert at the end of the pane */
+  /** A failure of the step: a flat alert at the end of the pane */
   error?: string | null
   errorTestId?: string
   /** The done beat replaces rail, pane and footer */

@@ -41,7 +41,7 @@
         <UAlert
           v-if="plan && plan.unsyncedCount > 0"
           color="warning"
-          variant="subtle"
+          variant="flat"
           icon="i-ph-warning"
           :title="t('sources.disconnect.unsyncedTitle')"
           :description="canSync
@@ -53,7 +53,7 @@
         <UAlert
           v-if="failure"
           color="error"
-          variant="subtle"
+          variant="flat"
           icon="i-ph-x-circle"
           role="alert"
           :title="failure === 'credentials' ? t('sources.disconnect.credentialsFailedTitle') : t('sources.disconnect.syncFailedTitle')"

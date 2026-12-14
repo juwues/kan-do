@@ -61,7 +61,7 @@
       <UAlert
         v-if="row.rejected && entry === 'github-feedback'"
         color="error"
-        variant="subtle"
+        variant="flat"
         icon="i-ph-warning-circle"
         role="status"
         :description="t('settings.github.rejectedLine')"
@@ -70,7 +70,7 @@
       <UAlert
         v-if="problemText"
         :color="isOfflineProblem ? 'neutral' : 'error'"
-        variant="subtle"
+        variant="flat"
         :icon="isOfflineProblem ? 'i-ph-info' : 'i-ph-warning-circle'"
         :role="isOfflineProblem ? 'status' : 'alert'"
         :description="problemText"
@@ -90,7 +90,7 @@
         <UAlert
           v-if="probeText"
           :color="row.upload === 'allowed' ? 'success' : 'warning'"
-          variant="subtle"
+          variant="flat"
           class="w-auto"
           :icon="row.upload === 'allowed' ? 'i-ph-check-circle' : 'i-ph-warning-circle'"
           role="status"
@@ -115,7 +115,7 @@
           <span class="font-mono text-muted" aria-hidden="true">{{ masked }}</span>
           <span class="sr-only">{{ t('settings.github.savedAria', { last4: row.last4 ?? '' }) }}</span>
         </p>
-        <UAlert color="error" variant="subtle" icon="i-ph-warning-circle" role="status" :description="t('settings.github.rejectedLine')" />
+        <UAlert color="error" variant="flat" icon="i-ph-warning-circle" role="status" :description="t('settings.github.rejectedLine')" />
       </template>
       <form class="flex flex-wrap items-start gap-2 sm:flex-nowrap" @submit.prevent="onSave">
         <UFormField

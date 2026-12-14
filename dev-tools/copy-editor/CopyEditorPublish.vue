@@ -28,7 +28,7 @@
       <p v-for="line in progress.notes" :key="line" class="text-muted">{{ line }}</p>
     </div>
 
-    <UAlert v-if="errors.length" color="error" variant="subtle" :ui="{ root: 'text-error-800', description: 'opacity-100' }" icon="i-ph-warning-circle" title="Not published, your edits are kept" data-testid="copy-editor-error">
+    <UAlert v-if="errors.length" color="error" variant="flat" :ui="{ root: 'text-error-800', description: 'opacity-100' }" icon="i-ph-warning-circle" title="Not published, your edits are kept" data-testid="copy-editor-error">
       <template #description>
         <p v-for="line in errors" :key="line" class="whitespace-pre-wrap">{{ line }}</p>
       </template>
@@ -52,7 +52,7 @@
       </li>
     </ul>
 
-    <UAlert v-if="result && result.landed === 'main'" color="success" variant="subtle" :ui="{ root: 'text-success-800', description: 'opacity-100' }" icon="i-ph-check-circle" :title="`Published ${result.edits} ${result.edits === 1 ? 'edit' : 'edits'} on main (${result.commit?.slice(0, 7)})`" data-testid="copy-editor-done">
+    <UAlert v-if="result && result.landed === 'main'" color="success" variant="flat" :ui="{ root: 'text-success-800', description: 'opacity-100' }" icon="i-ph-check-circle" :title="`Published ${result.edits} ${result.edits === 1 ? 'edit' : 'edits'} on main (${result.commit?.slice(0, 7)})`" data-testid="copy-editor-done">
       <template #description>
         <p>{{ result.files }} files in the commit; the tests follow the new copy.</p>
         <p v-if="result.followUp.rewritten.length">{{ result.followUp.rewritten.length }} tests and snapshots rewritten.</p>
@@ -62,7 +62,7 @@
       </template>
     </UAlert>
 
-    <UAlert v-else-if="result" color="warning" variant="subtle" :ui="{ root: 'text-warning-800', description: 'opacity-100' }" icon="i-ph-git-pull-request" :title="`Not on main: the &quot;${result.failure?.stage}&quot; step failed, a PR waits for you`" data-testid="copy-editor-done">
+    <UAlert v-else-if="result" color="warning" variant="flat" :ui="{ root: 'text-warning-800', description: 'opacity-100' }" icon="i-ph-git-pull-request" :title="`Not on main: the &quot;${result.failure?.stage}&quot; step failed, a PR waits for you`" data-testid="copy-editor-done">
       <template #description>
         <a v-if="result.prUrl" :href="result.prUrl" target="_blank" rel="noopener" class="underline">{{ result.prUrl }}</a>
         <p v-else>Branch {{ result.branch }}</p>

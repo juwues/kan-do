@@ -50,12 +50,12 @@
       </template>
     </div>
 
-    <UAlert v-if="check.blocking.length" color="error" variant="subtle" :ui="{ root: 'text-error-800', description: 'opacity-100' }" icon="i-ph-warning-circle" title="Cannot save" data-testid="copy-editor-blocking">
+    <UAlert v-if="check.blocking.length" color="error" variant="flat" :ui="{ root: 'text-error-800', description: 'opacity-100' }" icon="i-ph-warning-circle" title="Cannot save" data-testid="copy-editor-blocking">
       <template #description>
         <ul class="list-disc pl-4"><li v-for="message in check.blocking" :key="message">{{ message }}</li></ul>
       </template>
     </UAlert>
-    <UAlert v-if="check.warnings.length" color="warning" variant="subtle" icon="i-ph-warning" title="Heads up" data-testid="copy-editor-warning">
+    <UAlert v-if="check.warnings.length" color="warning" variant="flat" icon="i-ph-warning" title="Heads up" data-testid="copy-editor-warning">
       <template #description>
         <ul class="list-disc pl-4"><li v-for="message in check.warnings" :key="message">{{ message }}</li></ul>
       </template>

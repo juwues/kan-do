@@ -467,9 +467,11 @@ export default defineAppConfig({
     // listed exception with a reason (tests/config/button-ladder.test.ts `SMALLER_BY_DESIGN`). Looks: solid (the one main action), soft (a neutral action that stands on its own, and the one
     // main action of a row), ghost (every further action in a row, card, menu or toolbar, every icon-only button), link.
     // `sm`, `xl`, `outline` and `subtle` are Nuxt UI's and stay in the merged theme (a theme cannot delete a key) but are
-    // unused: tests/config/button-ladder.test.ts fails on them, the `/ui` entry leaves them out (`only`). `xs` is 24 px and exists only for the
-    // actions Nuxt UI renders in an alert or toast (`size="xs"`, no template sets it); it takes the 14 px text step of the
-    // notice beside it, not Nuxt UI's 12 px (#377); `data-compact` (#1099) is the one shorter button on desktop (28 px, the same 14 px label, 44 px on a phone), the column's sort menu trigger; those actions keep their own 44 px phone rule (`.kando-notice-actions`, `.kando-toast-actions` in mobile-nav.css, #284).
+    // unused: tests/config/button-ladder.test.ts fails on them, the `/ui` entry leaves them out (`only`). `xs` exists only for the
+    // actions Nuxt UI renders in an alert or toast (`size="xs"`, no template sets it) and is the `md` line, 36 px (48 on a phone):
+    // a notice or toast action has the standard height (user, 2026-12-14, #1236; reverses #377 D1); `.kando-notice-actions` and
+    // `.kando-toast-actions` (mobile-nav.css, #284) keep their 44 px touch floor under it. `data-compact` (#1099) is the one shorter
+    // button on desktop (28 px, the same 14 px label, 44 px on a phone), the column's sort menu trigger.
     // On a phone every labelled button is 48 px high, icon-only ones 44 x 44 (the heights above apply from `md` up, so a label that wraps grows the button on a phone),
     // so no surface applies `.touch-target` by hand. Nuxt UI internals follow the floor, measured at 390 px (#552):
     // calendar header and its Löschen / Heute 44, modal close 44 x 44. The ladder covers buttons only: `USelect` and
@@ -490,7 +492,9 @@ export default defineAppConfig({
       },
       variants: {
         size: {
-          xs: { base: 'md:h-6 py-0.5 text-sm' },
+          // `xs` is the size Nuxt UI sets on the actions of an alert or toast (no template sets it): the same line as `md`, so a
+          // notice or toast action has the standard height (user, 2026-12-14, #1236: a smaller action reads as a pill; reverses #377 D1)
+          xs: { base: 'md:h-9 max-md:min-h-12 px-3 py-1.5 gap-1.5 text-sm', leadingIcon: 'size-5', trailingIcon: 'size-5' },
           // One height for every button, the primary's (#424, DESIGN.md "The One Height Rule"): 36 px, 48 px on a phone.
           // `lg` is the same line: Nuxt UI components that pass a size down still land on it, no call site names it.
           md: { base: 'md:h-9 max-md:min-h-12 px-3 text-sm' },
@@ -512,8 +516,6 @@ export default defineAppConfig({
         },
         // A solid primary or error button keeps the wide rectangle even with a short label ("Weiter", "OK"): 96 px (#424)
         { color: ['primary', 'error'], variant: 'solid', square: false, class: 'min-w-24 justify-center' },
-        // `xs` is the action of an alert or toast: no floor here, the notice's own 44 px rule applies on a phone
-        { size: 'xs', class: 'max-md:min-h-0' },
         // Icon-only buttons: 44 x 44 on a phone, 36 x 36 on desktop (the one height), the icon centred at both (#1130: on desktop
         // the icon sat at the start of the 36 px box, 6 px left and 10 px right, the off-centre close X of the task sheet)
         { square: true, class: 'max-md:min-h-11 max-md:min-w-11 justify-center md:min-w-9' },
@@ -665,7 +667,7 @@ export default defineAppConfig({
         // a line high instead of a box, the title in the text colour. Trash note, data storage notice, the two new-day notes. It stays
         // off a sheet that already is the box (`DataResetSection` keeps icon and text, no card in a card). Optional parts (#1230): a
         // title above the description, the icon, and an action pair: Nuxt UI renders `actions` as `UButton`s from the call site's
-        // props, so their look (main soft, the rest ghost, at the alert's `xs`) comes from `noticeActions` (lib/noticeActions.ts).
+        // props, so their look (main soft, the rest ghost, at the standard 36 px height of the alert's `xs`) comes from `noticeActions` (lib/noticeActions.ts).
         variant: { flat: { root: 'py-3', title: 'text-default' } }
       },
       // Role text on the role's wash: the default 500 step measures 1.8 to 4.1:1 (#353, #368, #74, kd#123)

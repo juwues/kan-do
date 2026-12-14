@@ -82,7 +82,7 @@
       <UAlert
         v-if="captureFailure"
         color="error"
-        variant="subtle"
+        variant="flat"
         icon="i-ph-x-circle"
         role="alert"
         :description="captureFailure === 'too_large' ? t('feedback.screenshot.tooLarge') : t('feedback.screenshot.failed')"
