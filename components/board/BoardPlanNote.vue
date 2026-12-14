@@ -13,25 +13,25 @@
 @responsibility
 - Shown while the note is due, the place "Alle" shows and nothing is planned for today yet (no Offen, Jetzt or Wartet card): it gives way to the first planned card and is back if that card is taken off again. The column face also steps aside while a card is dragged (the column shows its drop slot)
 - `column` (desktop): plain text on the canvas, no box and no button (#741: one highlighted area on the page, the block): the arrow the sentence speaks of (the glyph of a card's "Für heute einplanen"), the title and one muted sentence, centred in a reading measure of 18 rem
-- `line` (phone): one muted line with a close control (a ghost icon button named "Schließen", 44 px target), in the `lead` slot of a BoardNotPlannedGroup, so its text starts on the cards' left edge and the control ends on their right one (two lines at 390 px)
-- Answered by its close control or when the place changes from "Alle" to "Heute" while the note is due (the user went on; a page off the board such as Statistik is no answer, the note returns with "Alle"): both write the persisted flag, so it never returns, also after a restart. Opening a task sheet under `/all/:id` does not leave "Alle". Nothing is written to a connection and no task changes
-- A user of the intro hints (a record exists, #803) gets the hint's rules: shown on any visit to "Alle" with tasks to pick (not only after "Neuen Tag planen"), silent while the hints are off, on the quiet day and while a board notice is up, a day counted once it was on screen (page visible and window focused), ended on the third unanswered day or by a card planned into Offen or Jetzt. For such a user both faces are a sheet of note paper (IntroNote, #853: the look every intro note shares) with the title in the display face, the text (a phone: only the sentence about "Heute") and the overlay's controls, the quiet link "Hinweise ausschalten" and the button "Schließen" (which also keeps the rest of the day quiet); it waits behind the welcome note, and a welcome on "Alle" that already said it answers it. A user without a record keeps the plain faces above unchanged (desktop without a button, the phone's icon control)
-- `role="status"` on both faces; keyboard focus goes to the board region when the close control removes the focused button, never to `<body>`
+- `line` (phone): one muted line with the text button "Schließen" (soft, the notice's main action, #1235: no icon X) under it at the end, in the `lead` slot of a BoardNotPlannedGroup, so the text starts on the cards' left edge and the button ends on their right one (the sentence over two lines at 390 px)
+- Answered by its close button or when the place changes from "Alle" to "Heute" while the note is due (the user went on; a page off the board such as Statistik is no answer, the note returns with "Alle"): both write the persisted flag, so it never returns, also after a restart. Opening a task sheet under `/all/:id` does not leave "Alle". Nothing is written to a connection and no task changes
+- A user of the intro hints (a record exists, #803) gets the hint's rules: shown on any visit to "Alle" with tasks to pick (not only after "Neuen Tag planen"), silent while the hints are off, on the quiet day and while a board notice is up, a day counted once it was on screen (page visible and window focused), ended on the third unanswered day or by a card planned into Offen or Jetzt. For such a user both faces are a sheet of note paper (IntroNote, #853: the look every intro note shares) with the title in the display face, the text (a phone: only the sentence about "Heute") and the overlay's controls, the ghost button "Hinweise ausschalten" and the soft main button "Schließen" (which also keeps the rest of the day quiet); it waits behind the welcome note, and a welcome on "Alle" that already said it answers it. A user without a record keeps the plain faces above unchanged (desktop without a button, the phone's "Schließen" button)
+- `role="status"` on both faces; keyboard focus goes to the board region when the close button removes the focused button, never to `<body>`
 -->
 <template>
   <!-- A user of the hints (#853): the note paper every intro note shares, where the picked tasks land -->
   <div v-if="shown && hintMode && face === 'column'" class="mt-2 text-left" role="status" data-testid="plan-note">
     <IntroNote :icon="ICONS.goOn" :title="t('board.planNote.title')" :text="t('board.planNote.description')">
-      <UButton color="neutral" variant="link" data-testid="plan-note-off" @click="turnOffHints">{{ t('board.introHint.off') }}</UButton>
-      <UButton color="neutral" variant="soft" data-testid="plan-note-close" @click="close">{{ t('board.introHint.close') }}</UButton>
+      <UButton v-bind="NOTICE_QUIET" data-testid="plan-note-off" @click="turnOffHints">{{ t('board.introHint.off') }}</UButton>
+      <UButton v-bind="NOTICE_MAIN" data-testid="plan-note-close" @click="close">{{ t('board.introHint.close') }}</UButton>
     </IntroNote>
   </div>
   <BoardNotPlannedGroup v-else-if="shown && hintMode" class="mt-2 mb-4" data-testid="plan-note-host">
     <template #lead>
       <div role="status" data-testid="plan-note">
         <IntroNote :icon="ICONS.goOn" :title="t('board.planNote.title')" :text="t('board.planNote.phoneText')">
-          <UButton color="neutral" variant="link" data-testid="plan-note-off" @click="turnOffHints">{{ t('board.introHint.off') }}</UButton>
-          <UButton color="neutral" variant="soft" data-testid="plan-note-close" @click="close">{{ t('board.introHint.close') }}</UButton>
+          <UButton v-bind="NOTICE_QUIET" data-testid="plan-note-off" @click="turnOffHints">{{ t('board.introHint.off') }}</UButton>
+          <UButton v-bind="NOTICE_MAIN" data-testid="plan-note-close" @click="close">{{ t('board.introHint.close') }}</UButton>
         </IntroNote>
       </div>
     </template>
@@ -45,19 +45,9 @@
   <!-- The group gives the line the measure of the cards below; a phone keeps the cards' inset -->
   <BoardNotPlannedGroup v-else-if="shown" class="mt-2 mb-4" data-testid="plan-note-host">
     <template #lead>
-      <div class="flex items-start gap-2" role="status" data-testid="plan-note">
-        <!-- pt-1: the line's first row is centred on the 2 rem close control -->
-        <p class="min-w-0 flex-1 pt-1 text-body text-muted">{{ t('board.planNote.line') }}</p>
-        <UButton
-          color="neutral"
-          variant="ghost"
-          square
-          :icon="ICONS.close"
-          :aria-label="t('board.planNote.close')"
-          class="shrink-0"
-          data-testid="plan-note-close"
-          @click="close"
-        />
+      <div class="flex flex-col items-end gap-1" role="status" data-testid="plan-note">
+        <p class="self-stretch text-body text-muted">{{ t('board.planNote.line') }}</p>
+        <UButton v-bind="NOTICE_MAIN" data-testid="plan-note-close" @click="close">{{ t('board.planNote.close') }}</UButton>
       </div>
     </template>
   </BoardNotPlannedGroup>
@@ -82,6 +72,7 @@ import { useIsPhone } from '~/composables/useIsDesktop'
 import { useTasksStore } from '~/store/tasks'
 import { focusFirstAvailable } from '~/utils/focusRecovery'
 import { ICONS } from '~/lib/icons'
+import { NOTICE_MAIN, NOTICE_QUIET } from '~/lib/noticeActions'
 
 defineOptions({ name: 'BoardPlanNote' })
 

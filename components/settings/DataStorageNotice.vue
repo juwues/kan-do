@@ -15,7 +15,7 @@
   for a late iCloud upload in any state (uploading, pending, error: one copy, the data is safe locally); error colour for write-failed and an unavailable folder
 - `role="status"` so the change is announced politely
 - The cloud notice is held back (or kept) while a board drag runs, so it never shifts the board under a dragged card
-- "Details" link to /settings/data (hidden on that page); "Ausblenden" on the cloud notice only; "Lösen" for a conflict; "Erneut versuchen" for an
+- The notice action pair of `lib/noticeActions.ts`: the first action is the soft main one, "Ausblenden" a ghost button: "Details" to /settings/data (hidden on that page); "Ausblenden" on the cloud notice only; "Lösen" for a conflict; "Erneut versuchen" for an
   unavailable folder
 - Hosts `DataConflictModal` and opens it once when a conflict appears
 -->
@@ -44,11 +44,12 @@ import { useI18n } from 'vue-i18n';
 import { conflictOpen, openConflict, useConflictAutoOpen } from '~/composables/useDataConflictFlow';
 import { useDataFolder } from '~/composables/useDataFolder';
 import { useHeldWhileDragging } from '~/composables/useHeldWhileDragging';
+import { noticeActions } from '~/lib/noticeActions';
 
 defineOptions({ name: 'DataStorageNotice', inheritAttrs: false });
 
 interface Props {
-  /** The "Details" link; off on the page it points to. */
+  /** The "Details" action; off on the page it points to. */
   showDetails?: boolean;
 }
 
@@ -106,19 +107,19 @@ async function onRetry() {
   }
 }
 
+// The notice action pair (#1234): the first action is the main one (soft), "Ausblenden" the quiet one (ghost)
 const actions = computed(() => {
-  const base = { color: 'neutral' as const, variant: 'link' as const };
   if (status.value === 'conflict') {
-    return [{ ...base, label: t('settings.data.notice.resolve'), onClick: openConflict }];
+    return noticeActions({ label: t('settings.data.notice.resolve'), onClick: openConflict });
   }
   if (status.value === 'folder-unavailable') {
-    return [{ ...base, label: t('settings.data.notice.retry'), loading: retrying.value, onClick: onRetry }];
+    return noticeActions({ label: t('settings.data.notice.retry'), loading: retrying.value, onClick: onRetry });
   }
   const list: ButtonProps[] = [];
-  if (props.showDetails) list.push({ ...base, label: t('settings.data.notice.details'), to: '/settings?tab=sources' });
+  if (props.showDetails) list.push({ label: t('settings.data.notice.details'), to: '/settings?tab=sources' });
   // Only when the cloud notice is on screen AND still live: while a drag holds it, `dismissCloudNotice` would
   // hide a notice the user has not seen yet, so the action waits for the drop.
-  if (isCloudNotice.value && cloudNotice.value !== null) list.push({ ...base, label: t('settings.data.notice.hide'), onClick: dismissCloudNotice });
-  return list.length > 0 ? list : undefined;
+  if (isCloudNotice.value && cloudNotice.value !== null) list.push({ label: t('settings.data.notice.hide'), onClick: dismissCloudNotice });
+  return list.length > 0 ? noticeActions(list[0]!, ...list.slice(1)) : undefined;
 });
 </script>
