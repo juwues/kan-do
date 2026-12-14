@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedMixedBoard, DEFAULT_NOTION_SEED_CONFIG, MIXED_SEED_TASKS, enableSourceOnCard } from './helpers/seed'
 import { closeView, openView } from './helpers/boardView'
 import { closeMore, goToPlace, moreButton, openDayClose, openMore, openSettings, sourceAction } from './helpers/appNav'

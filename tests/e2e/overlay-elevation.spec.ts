@@ -3,7 +3,7 @@
  * day close is a stage since #480, neither a modal),
  * and so does a menu: no overlay keeps Nuxt UI's stock shadow in Tailwind's black.
  */
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard } from './helpers/seed'
 import { showColumnPage } from './helpers/dnd'
 import { openMore, morePanel } from './helpers/appNav'

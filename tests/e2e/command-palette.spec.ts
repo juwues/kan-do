@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard, seedNotionBoard } from './helpers/seed'
 import { moreButton, morePanel } from './helpers/appNav'
 import { installTauriStub } from './helpers/tauriStub'

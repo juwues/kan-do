@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { completeNotionWizard } from './helpers/notionWizard'
 import { expectContrast } from './helpers/contrast'
 import { moreButton, openSettings } from './helpers/appNav'

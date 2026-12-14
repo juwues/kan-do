@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { goToPlace, openSettings } from './helpers/appNav'
 import { REMINDERS_SEED_LISTS, remindersSeedReminders, seedRemindersBoard } from './helpers/seed'
 import { installTauriStub, persistedStores, setRemindersListsFailing, setRemindersStatus, stubState, type RemindersAccess, type TauriStubState } from './helpers/tauriStub'

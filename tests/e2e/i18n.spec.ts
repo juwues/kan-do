@@ -6,7 +6,7 @@
  * the `kando-locale` key and is safe to run on every navigation.
  */
 
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard } from './helpers/seed'
 
 const EN_HEADERS = ['Open', 'Now', 'Waiting', 'Done']

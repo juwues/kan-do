@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { buildBoardStore, buildTasksStore, SEED_TASKS, seedLocalBoard, seedNewDayBoard } from './helpers/seed'
 import { emitTauriEvent, installTauriStub, stubState } from './helpers/tauriStub'
 

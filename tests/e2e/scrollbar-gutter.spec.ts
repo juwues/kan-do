@@ -7,7 +7,7 @@
  * Like `scrollbar-shift.spec.ts` (#580, the scroll-lock case) this launches with real scroll bars and forces a
  * classic one (`helpers/layoutShift.ts`); headless Chromium would otherwise hide it and pass without the fix.
  */
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard, fillerTasks, SEED_TASKS, type SeedTask } from './helpers/seed'
 import { goToPlace, openDayClose, waitForNavIdle } from './helpers/appNav'
 import { forceClassicScrollbar, tagElements, boxes, moved } from './helpers/layoutShift'

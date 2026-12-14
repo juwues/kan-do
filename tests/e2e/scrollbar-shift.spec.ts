@@ -11,7 +11,7 @@
  * With a classic bar the page also reserves its gutter (#669, `kando-classic-scrollbar`): the lock then removes nothing
  * and the same zero-shift holds, which is what these cases assert.
  */
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard, fillerTasks, SEED_TASKS } from './helpers/seed'
 import { openDayClose } from './helpers/appNav'
 import { showColumnPage } from './helpers/dnd'

@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator } from '@playwright/test'
+import { test, expect, type Page, type Locator } from './helpers/test'
 import { elapse, elapseWindow, installClock, settleRequests } from './helpers/clock'
 import { seedMixedBoard, MIXED_SEED_TASKS } from './helpers/seed'
 import { openTaskMenu } from './helpers/taskMenu'

@@ -244,7 +244,15 @@ export default withNuxt([
     // The stack block below repeats these selectors (flat config replaces the option list per block).
     files: ['tests/e2e/**/*.spec.ts'],
     rules: {
-      'no-restricted-syntax': ['error', ...E2E_DND_SELECTORS, ...E2E_DND_HELPER_SELECTORS, ...E2E_NETWORKIDLE_SELECTORS]
+      'no-restricted-syntax': ['error', ...E2E_DND_SELECTORS, ...E2E_DND_HELPER_SELECTORS, ...E2E_NETWORKIDLE_SELECTORS],
+      // #1241: a spec's `test` comes from helpers/test.ts, whose fixture records the spec-to-source coverage the gate selects from
+      'no-restricted-imports': ['error', {
+        paths: [{
+          name: '@playwright/test',
+          importNames: ['test'],
+          message: "Import test (and expect) from './helpers/test': its fixture records the E2E coverage the pre-merge gate selects specs from (#1241)."
+        }]
+      }]
     }
   },
   {

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './helpers/test';
 import { seedLocalBoard, SEED_TASKS } from './helpers/seed';
 import { focusUntilActive, flushFrames } from './helpers/settle';
 import { installClock, elapseWindow } from './helpers/clock';

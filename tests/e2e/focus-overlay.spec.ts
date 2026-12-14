@@ -5,7 +5,7 @@
  * The idle returns (2.5 s mouse, 4 s key, 8 s touch) run on the page clock (#543): `expectOn` jumps past them with
  * `elapse` instead of waiting, and the clock is never paused (touch specs; a frozen `Date.now()` is the #488 trap).
  */
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { elapse, FOCUS_KEY_IDLE_MS, FOCUS_MOUSE_IDLE_MS, FOCUS_RETURN_DELAY_MS, FOCUS_TOUCH_IDLE_MS, installClock } from './helpers/clock'
 import { SEED_TASKS, fillerTasks, seedLocalBoard, seedMixedBoard } from './helpers/seed'
 import { hover, pickUp, showColumnPage } from './helpers/dnd'

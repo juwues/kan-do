@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './helpers/test'
 import { seedLocalBoard, seedNotionBoard } from './helpers/seed'
 import { installTauriStub } from './helpers/tauriStub'
 import { openSettings } from './helpers/appNav'

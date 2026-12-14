@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard } from './helpers/seed'
 import { installTauriStub, setReminderDue, setRemindersStatus, stubState } from './helpers/tauriStub'
 import { dropSettled, hover, pickUp } from './helpers/dnd'

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedMixedBoard, seedLocalBoard, DEFAULT_NOTION_SEED_CONFIG, MIXED_SEED_TASKS } from './helpers/seed'
 import { moreButton, resync } from './helpers/appNav'
 import { openAddSheet } from './helpers/addSheet'

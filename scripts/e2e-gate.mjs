@@ -27,6 +27,11 @@
  * `map` rule flagged `style: true` adds that rule's specs (#971: card geometry, a CSS-only card-width change moves what
  * those specs measure); the style tier honours the `E2E-specs:` line. (The `fast` testing mode and its tier are gone, #962.)
  *
+ * Coverage record (#1241, `scripts/e2e-coverage.mjs`): the CLI reads the spec-to-source record of `main`'s full CI run (pinned
+ * per PR head) and the targeted and sprint tiers add every spec that executed a changed line of a code file (`coverage` input,
+ * `unrecorded` and `coverage` in the decision). It only adds: the map, the smoke set and every rule above still select what they
+ * did. No record (offline, no artifact, `E2E_COVERAGE_RECORD=off`): the selection is the map's and `reason` says why.
+ *
  * Sprint tier (#955, widened by #1159, the user's decisions of 2026-12-01 and 2026-12-12, limited to `next`): a PR whose base is the
  * sprint integration branch (`INTEGRATION_BRANCH` of `scripts/sprint-base.mjs`) gets tier `sprint` = the targeted selection above
  * (smoke set + `map` rules + helper importers + label/testid matches + touched specs + the `E2E-specs:` line, measured against `next`)
@@ -48,6 +53,7 @@ import { cpus, loadavg } from 'node:os'
 import { dirname, join, matchesGlob, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { commonDir, coverageSelector, resolveRecord } from './e2e-coverage.mjs'
 import { e2eArgs, FULL_KEY, parseSummary, stampKey } from './release/e2e.mjs'
 import { INTEGRATION_BRANCH } from './sprint-base.mjs'
 
@@ -349,26 +355,34 @@ export function vueChangeKind(before, after) {
  *   changedStrings?: (files: string[]) => { strings: string[], failed: string[] },
  *   specsMentioning?: (strings: string[]) => string[],
  *   isStyleOnlyVueFile?: (file: string) => { styleOnly: boolean, docOnly?: boolean, docChanged?: boolean, failed: boolean },
+ *   coverage?: { specsFor: (files: string[]) => { specs: string[], unrecorded: string[], fileLevel?: string[], failed?: string[], note?: string }, runId: string | null, commit: string } | { missing: string },
  * }} input `files` null/empty = the list could not be resolved, `filesComplete` = the caller paged it fully (100+ files are no truncation guess then); `isStyleOnlyVueFile` judges a changed `.vue`
  *   file from the diff against the merge base (default: never style-only; `docOnly` = only its leading doc block changed, `docChanged` = that block changed next to a style change, #1207); a file whose judgement `failed`
  *   (git could not read a side, #380) is named in the `reason` of a non-style decision; `changedStrings` reads the
  *   labels and test ids the diff changed (#525, default none) and `specsMentioning` finds the specs that name one
- *   `base` is the PR's base branch (`baseRefName`, default `main`); the integration branch selects the sprint tier (#955)
- * @returns {{ tier: 'skip' | 'style' | 'full' | 'targeted' | 'sprint', reason: string, specs: string[], unmapped: string[], unknown: string[], byText: string[], key: string }}
+ *   `base` is the PR's base branch (`baseRefName`, default `main`); the integration branch selects the sprint tier (#955);
+ *   `coverage` is the spec-to-source record (#1241, `scripts/e2e-coverage.mjs`): `specsFor` returns the specs that executed a
+ *   changed line, added to the targeted and sprint selections (never replacing anything); `{ missing }` names why there is
+ *   none (noted in `reason`); absent = not configured (no note)
+ * @returns {{ tier: 'skip' | 'style' | 'full' | 'targeted' | 'sprint', reason: string, specs: string[], unmapped: string[], unknown: string[], byText: string[], unrecorded: string[], coverage: { runId: string | null, commit: string, specs: number } | null, key: string }}
  */
-export function selectE2e({ files, filesComplete = false, body = '', config, existingSpecs, env = {}, base = 'main', isStyleOnlyVueFile = () => ({ styleOnly: false, failed: false }), specsImportingHelper = () => [], changedStrings = () => ({ strings: [], failed: [] }), specsMentioning: findByText = () => [] }) {
+export function selectE2e({ files, filesComplete = false, body = '', config, existingSpecs, env = {}, base = 'main', isStyleOnlyVueFile = () => ({ styleOnly: false, failed: false }), specsImportingHelper = () => [], changedStrings = () => ({ strings: [], failed: [] }), specsMentioning: findByText = () => [], coverage }) {
   const exists = new Set(existingSpecs)
   /** @type {string[]} changed `.vue` files whose judgement failed */
   const failed = []
-  const result = (tier, reason, specs = [], unmapped = [], unknown = [], byText = [], textFailed = []) => {
+  const result = (tier, reason, specs = [], unmapped = [], unknown = [], byText = [], textFailed = [], covered = null) => {
     const notes = tier === 'style' ? [] : [
       ...(failed.length > 0 ? [`style judge failed: ${failed.join(', ')}`] : []),
       ...(textFailed.length > 0 ? [`text judge failed: ${textFailed.join(', ')}`] : []),
+      ...(covered?.notes ?? []),
     ]
     return {
       tier,
       reason: [reason, ...notes].join('; '),
-      specs, unmapped, unknown, byText, key: tier === 'full' ? FULL_KEY : stampKey(specs),
+      specs, unmapped, unknown, byText,
+      unrecorded: covered?.unrecorded ?? [],
+      coverage: covered?.summary ?? null,
+      key: tier === 'full' ? FULL_KEY : stampKey(specs),
     }
   }
 
@@ -455,8 +469,26 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
     const named = bodySpecNames(body)
     const unknown = [...new Set(named.filter(name => !exists.has(name)))]
     for (const name of named) specs.add(name)
+    // The spec-to-source record (#1241): every spec that executed a changed line joins; nothing above is dropped.
+    const covered = coverageFor(files.filter(file => !isDocsOnly(file) && !isDocFile(file) && specName(file) === null && !file.startsWith('tests/')), deferred, specs)
+    for (const name of covered.added) specs.add(name)
     // A deleted spec (touched but gone) or a stale map entry is dropped, never run.
-    return { selected: [...specs].filter(name => exists.has(name)).sort(), unmapped, unknown, byText, textFailed: text.failed }
+    return { selected: [...specs].filter(name => exists.has(name)).sort(), unmapped, unknown, byText, textFailed: text.failed, covered }
+  }
+  /**
+   * The record's specs for the code files of the selection (#1241): `added` = existing, not deferred specs that the
+   * selection so far (`have`) lacks; `summary` goes into the decision, `notes` into its reason.
+   */
+  function coverageFor(codeFiles, deferred, have) {
+    if (!coverage) return { added: [], unrecorded: [], summary: null, notes: [] }
+    if ('missing' in coverage) return { added: [], unrecorded: [], summary: null, notes: [`no coverage record (${coverage.missing})`] }
+    const found = coverage.specsFor(codeFiles)
+    const added = found.specs.filter(name => exists.has(name) && !deferred.has(name) && !have.has(name)).sort()
+    const notes = [
+      ...(found.note ? [found.note] : []),
+      ...((found.failed ?? []).length > 0 ? [`coverage judge failed: ${found.failed.join(', ')}`] : []),
+    ]
+    return { added, unrecorded: found.unrecorded, summary: { runId: coverage.runId, commit: coverage.commit, specs: added.length }, notes }
   }
 
   // Sprint tier (#955, #1159): a PR into the integration branch gets the targeted selection against that branch, without the
@@ -468,7 +500,7 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
       // the specs the sprint defers (D2 of #1159): the rendered scan and ARIA snapshots (`design`) and the screenshots (`visual`), also when a map rule names them;
       // the specs that render `/ui` (`docBlock.specs`, incl. `ui-catalog`) are behaviour specs of the catalog page and its manifest, a map rule keeps them
       const sprint = collectMapped(config.smoke, new Set([...(config.design?.specs ?? []), ...(config.visual?.specs ?? [])].filter(name => !(config.docBlock?.specs ?? []).includes(name))))
-      return result('sprint', `sprint (base ${INTEGRATION_BRANCH}): smoke + mapped + touched specs${sprint.byText.length > 0 ? ' + label/testid match' : ''}`, sprint.selected, sprint.unmapped, sprint.unknown, sprint.byText, sprint.textFailed)
+      return result('sprint', `sprint (base ${INTEGRATION_BRANCH}): smoke + mapped + touched specs${sprint.byText.length > 0 ? ' + label/testid match' : ''}${sprint.covered.added.length > 0 ? ' + coverage' : ''}`, sprint.selected, sprint.unmapped, sprint.unknown, sprint.byText, sprint.textFailed, sprint.covered)
     }
     const named = bodySpecNames(body)
     const unknown = [...new Set(named.filter(name => !exists.has(name)))]
@@ -503,9 +535,9 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
     return result('targeted', `style-only + ${parts.length > 0 ? parts.join(' + ') : 'touched specs'}`, picked, [], unknown)
   }
   const mapped = collectMapped([...config.smoke, ...designSpecs(files.filter(file => !isDocFile(file))), ...docSpecs])
-  const { selected, unmapped, unknown, byText } = mapped
-  const reason = byText.length > 0 ? 'smoke + mapped + touched specs + label/testid match' : 'smoke + mapped + touched specs'
-  return result('targeted', reason, selected, unmapped, unknown, byText, mapped.textFailed)
+  const { selected, unmapped, unknown, byText, covered } = mapped
+  const reason = `smoke + mapped + touched specs${byText.length > 0 ? ' + label/testid match' : ''}${covered.added.length > 0 ? ' + coverage' : ''}`
+  return result('targeted', reason, selected, unmapped, unknown, byText, mapped.textFailed, covered)
 }
 
 /** Basenames of `tests/e2e/*.spec.ts` in a checkout, throwaway `tmp-*.spec.ts` left out (#1243). */
@@ -689,6 +721,22 @@ export function resumeArgs(decision, passed, reporter = '') {
   return { done, rest, args }
 }
 
+/**
+ * The coverage input of the CLI (#1241): the record pinned to the PR head, else the newest of `main` (`resolveRecord`).
+ * Only read when the decision can use it (not for `E2E_GATE=full` or an unresolved list); never throws.
+ * @param {ReturnType<typeof parsePr>} parsed
+ */
+function gateCoverage(parsed) {
+  if (process.env.E2E_GATE === 'full' || !parsed.files || parsed.files.length === 0) return undefined
+  try {
+    const { record, runId, cause } = resolveRecord({ head: parsed.headRefOid, cacheDir: join(commonDir(ROOT), 'e2e-coverage'), env: process.env })
+    if (!record) return { missing: cause }
+    return { specsFor: coverageSelector(record, parsed.baseRefName, parsed.headRefOid, ROOT), runId, commit: record.commit }
+  } catch (error) {
+    return { missing: `coverage failed: ${error instanceof Error ? error.message : error}` }
+  }
+}
+
 function readStdin() {
   return new Promise((resolve) => {
     let data = ''
@@ -729,7 +777,7 @@ async function main() {
   const specsImportingHelper = helpers => specsImportingHelpers(helpers, sources)
   const changedStrings = changedTextStrings(parsed.baseRefName, parsed.headRefOid)
   const findByText = strings => specsMentioning(strings, sources)
-  const decision = selectE2e({ ...parsed, base: parsed.baseRefName, config, existingSpecs, env: process.env, isStyleOnlyVueFile, specsImportingHelper, changedStrings, specsMentioning: findByText })
+  const decision = selectE2e({ ...parsed, base: parsed.baseRefName, config, existingSpecs, env: process.env, isStyleOnlyVueFile, specsImportingHelper, changedStrings, specsMentioning: findByText, coverage: gateCoverage(parsed) })
   const files = decision.tier === 'full' ? [] : decision.specs.map(name => `tests/e2e/${name}${SPEC_SUFFIX}`)
   const args = decision.tier === 'skip' || decision.tier === 'style' ? [] : e2eArgs({ files, load: loadavg()[0], cpus: cpus().length })
   console.log(JSON.stringify({ ...decision, args }))

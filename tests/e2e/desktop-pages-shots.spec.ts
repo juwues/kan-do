@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { seedLocalBoard } from './helpers/seed'

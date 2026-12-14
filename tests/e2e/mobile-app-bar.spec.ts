@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './helpers/test';
 import { fillerTasks, seedLocalBoard, SEED_TASKS } from './helpers/seed';
 import { activeColumnPage, finger, pickUp, showColumnPage } from './helpers/dnd';
 import { appNav, dayCloseCta, moreButton, openMore } from './helpers/appNav';

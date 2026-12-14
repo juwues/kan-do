@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import AxeBuilder from '@axe-core/playwright'
 import { buildBoardStore, buildTasksStore, SEED_TASKS } from './helpers/seed'
 import { settleAnimations } from './helpers/settle'

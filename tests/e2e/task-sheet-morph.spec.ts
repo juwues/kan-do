@@ -3,7 +3,7 @@
  * Placement around the card, the clamp to the window, the grow and the fold (sampled per frame), no origin card,
  * reduced motion. The layout inside the sheet is asserted in task-detail.spec.ts; the ARIA shape in state-structure.spec.ts.
  */
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard } from './helpers/seed'
 import { settleAnimations } from './helpers/settle'
 

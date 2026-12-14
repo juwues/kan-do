@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from './helpers/test'
 import { center } from './helpers/dnd'
 import { PHONE_FLOOR, undersizedControls } from './helpers/hitArea'
 import { settleAnimations } from './helpers/settle'

@@ -7,6 +7,7 @@
  *   - `skip` and `style` without specs  -> no E2E job (`run=false`)
  *   - `targeted` / `style` with specs   -> the listed specs over `ceil(specs / SPECS_PER_SHARD)` shards, at most `MAX_SHARDS`
  *   - `full`, an unreadable decision, any event other than `pull_request` -> everything over `MAX_SHARDS` shards
+ * The gate runs without the coverage record of #1241 (`E2E_COVERAGE_RECORD=off`): map-only, named in the reason.
  * `forcesFull(files)` marks a PR that changes what decides or runs the tests (workflow, this script, the gate, the E2E
  * server, the Playwright config, `package.json`, the lockfile): such a PR runs the whole suite. `.claude/hooks/e2e-*`
  * cannot be covered: CI's `paths-ignore` keeps `.claude/**` out of the workflow, as before.
@@ -83,7 +84,8 @@ function gateDecision(env) {
   const mergeBase = git('merge-base', `origin/${base}`, head)
   const files = git('diff', '--name-only', mergeBase, head).split('\n').filter(Boolean)
   const stdin = JSON.stringify({ files, filesComplete: true, body: env.PR_BODY ?? '', baseRefName: base, headRefOid: head })
-  const gateEnv = { ...env, ...(forcesFull(files) ? { E2E_GATE: 'full' } : {}) }
+  // No coverage record in CI (#1241): the runner has no gh login for other runs' artifacts; the selection is the map's (reason `no coverage record`).
+  const gateEnv = { ...env, E2E_COVERAGE_RECORD: 'off', ...(forcesFull(files) ? { E2E_GATE: 'full' } : {}) }
   const out = execFileSync('node', [join(ROOT, 'scripts/e2e-gate.mjs')], { input: stdin, encoding: 'utf8', env: gateEnv, maxBuffer: 64 * 1024 * 1024 })
   return JSON.parse(out)
 }

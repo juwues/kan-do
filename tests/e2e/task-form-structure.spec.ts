@@ -9,7 +9,7 @@
  *  - The add sheet title uses the display font (DESIGN.md "Type")
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/test';
 import { seedLocalBoard, seedNotionBoard, DEFAULT_NOTION_SEED_CONFIG, type SeedTask } from './helpers/seed';
 
 const SEED: SeedTask[] = [

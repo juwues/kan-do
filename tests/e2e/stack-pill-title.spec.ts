@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './helpers/test'
 import { LONG_TITLE, LONG_TITLE_3_LINE, longTitleStackSeed, seedLocalBoard } from './helpers/seed'
 import { settleAnimations } from './helpers/settle'
 

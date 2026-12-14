@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator } from '@playwright/test';
+import { test, expect, type Page, type Locator } from './helpers/test';
 import { seedLocalBoard, SEED_TASKS, type SeedTask } from './helpers/seed';
 import { hover, pickUp, showColumnPage, dropSettled } from './helpers/dnd';
 import { settleAnimations } from './helpers/settle';

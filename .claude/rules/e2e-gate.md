@@ -6,12 +6,15 @@ paths:
   - "scripts/e2e-server.mjs"
   - "scripts/e2e-run.mjs"
   - "scripts/ci-e2e-plan.mjs"
+  - "scripts/e2e-coverage.mjs"
+  - "tests/e2e/helpers/test.ts"
 ---
 
 # Pre-merge E2E gate
 
 The tiers (docs-only skip, style-only, doc-block-only `.vue`, smoke + mapped specs, sprint, `E2E_GATE=full` as the only whole-suite switch) are in the header of `scripts/e2e-gate.mjs` and the `$comment` of `.claude/hooks/e2e-gate.json`; repo scoping, the machine-wide lock and the resume of a failed run are in `.claude/hooks/e2e-before-merge.sh` and its tests (`tests/scripts/e2e-before-merge-hook.*.test.ts`). `tests/scripts/e2e-gate.test.ts` holds the map coverage, the risk flags and the card geometry rule; `tests/scripts/ci-e2e-plan.test.ts` holds the output shape (`tier`, `specs`) CI reuses (`scripts/ci-e2e-plan.mjs`).
 
+- Coverage record (#1241): every push to `main` records which source lines each spec executes (artifact `e2e-coverage`, `scripts/e2e-coverage.mjs` header); the gate adds the specs that ran a changed line to the map's selection, never fewer. Specs import `test` from `./helpers/test` (ESLint), whose fixture records under `E2E_COVERAGE=1`. Unit tests run with `E2E_COVERAGE_RECORD=off` (`tests/setup/e2e-coverage-env.ts`).
 - A new `map` rule is `risk: true` when its area is in the profile's "Risk areas" (a marker; the test checks it).
 - A new spec that visits `/ui` goes into `docBlock.specs`, so a doc-block-only change runs it.
 - A rule whose specs measure geometry that a stylesheet alone can move (card width, gaps) gets `style: true`, so the style-only tier runs it too.

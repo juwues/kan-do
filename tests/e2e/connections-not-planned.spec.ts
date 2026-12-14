@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext, type Page, type Request } from '@playwright/test'
+import { test, expect, type BrowserContext, type Page, type Request } from './helpers/test'
 import stubSchema from '../fixtures/notion/database-schema.json' with { type: 'json' }
 import { buildSettingsStore, buildTasksStore, seedNotionBoard, DEFAULT_NOTION_SEED_CONFIG, type SeedTask } from './helpers/seed'
 import { goToPlace } from './helpers/appNav'
