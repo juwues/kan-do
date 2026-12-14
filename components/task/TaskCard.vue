@@ -545,14 +545,13 @@ const openDetails = (event: MouseEvent) => {
    belongs to the drag); a mouse desktop never shows it. A `ghost` button by the ladder (an icon-only button is ghost,
    kd#177) that wears the neutral soft fill (`--fill-on-canvas`, the owner's soft style); no main action stands beside it.
    The 28 px is outside the 32/36 button ladder on purpose (the owner's call); the target is what keeps it usable. Look, size and
-   target: the button theme's `data-round="sm"` (#602); only placement and the muted glyph are here. */
+   target and the muted glyph (#1233): the button theme's `data-round="sm"` (#602); only placement is here. */
 .task-menu-btn {
   display: none;
   position: absolute;
   top: 0.375rem;
   right: 0.375rem;
   z-index: 10;
-  color: var(--ui-text-muted);
 }
 
 @media (--phone), (hover: none) {

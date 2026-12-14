@@ -17,6 +17,7 @@ export default {
     '- Text goes into `description` (and `title` when a second line helps)',
     '- A system notice with actions is `orientation="horizontal"` (DataStorageNotice)',
     '- The flat note, one quiet line above the content (the trash note, DataStorageNotice), is `variant="flat"`: the subtle alert without its ring, a line high; never `ring-0` or `py-3` at the call site',
+    '- The flat notice may add a `title` above the description, an `icon` and an action pair (NewDayNote, NewDayTimeNote): pass `:actions="noticeActions(main, second)"` (`lib/noticeActions.ts`), the main action soft and the second ghost at the alert\'s `xs` height; never set their `variant` or `color` at the call site',
   ].join('\n'),
   avoid: [
     '- Not for a field\'s own error (`UFormField` `error`)',
@@ -34,6 +35,7 @@ export default {
     { id: 'failure', label: 'failure line (subtle error)', props: { color: 'error', variant: 'subtle', icon: 'i-ph-x-circle', role: 'alert', description: { $t: 'feedback.screenshot.failed' } } },
     { id: 'title-description', label: 'title and description', props: { color: 'warning', variant: 'subtle', icon: 'i-ph-warning', title: { $t: 'sync.warning.title' }, description: { $t: 'settings.data.backups.loadFailed' } } },
     { id: 'flat-note', label: 'flat note (quiet line above the content)', props: { color: 'neutral', variant: 'flat', icon: 'i-ph-info', description: { $t: 'settings.data.backups.loadFailed' } } },
+    { id: 'flat-actions', label: 'flat notice with title, description and an action pair (main soft, second ghost)', props: { color: 'neutral', variant: 'flat', orientation: 'horizontal', icon: 'i-ph-sun-horizon', title: { $t: 'board.newDayNote.title' }, description: { $t: 'board.newDayNote.description' }, actions: [{ label: { $t: 'board.newDayNote.start' }, color: 'neutral', variant: 'soft', size: 'xs' }, { label: { $t: 'board.newDayNote.close' }, color: 'neutral', variant: 'ghost', size: 'xs' }] } },
     { id: 'actions', label: 'with actions and close', props: { color: 'warning', variant: 'subtle', orientation: 'horizontal', icon: 'i-ph-warning', title: { $t: 'sync.warning.title' }, close: true, actions: [{ label: { $t: 'common.close' }, color: 'neutral', variant: 'link', size: 'xs' }] } },
   ],
   states: [

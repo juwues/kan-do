@@ -609,6 +609,7 @@
         "lib/cssTime.ts",
         "components/board/NewDayNote.vue",
         "components/board/NewDayTimeNote.vue",
+        "lib/noticeActions.ts",
         "composables/useSwipeDeck.ts",
         "composables/useToday.ts",
         "utils/recapDay.ts"
