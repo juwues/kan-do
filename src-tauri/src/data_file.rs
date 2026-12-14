@@ -1065,6 +1065,36 @@ fn save_location(config_dir: &Path, folder: &Path, device_id: &str) -> io::Resul
     write_atomic(&config_dir.join(LOCATION_FILE), &bytes)
 }
 
+/// The app container's root and the path inside it, for a path under an iOS app container
+/// (`.../Containers/Data/Application/<UUID>/<rest>`); `None` for any other path.
+fn split_app_container(path: &Path) -> Option<(PathBuf, PathBuf)> {
+    let parts: Vec<_> = path.components().collect();
+    let at = parts.windows(3).position(|w| {
+        w[0].as_os_str() == "Containers" && w[1].as_os_str() == "Data" && w[2].as_os_str() == "Application"
+    })?;
+    let uuid = at + 3;
+    if uuid >= parts.len() {
+        return None;
+    }
+    let root: PathBuf = parts[..=uuid].iter().collect();
+    let rest: PathBuf = parts[uuid + 1..].iter().collect();
+    Some((root, rest))
+}
+
+/// iOS gives the app a new container path on every install and update (docs/features/ios-spike.md), so the absolute
+/// folder in `data-location.json` points into the old, gone container. A stored folder that no longer exists and lay in
+/// an app container is taken as the same place inside the current one (the container of `default_folder`). Any other
+/// folder, and one that still exists, stays as stored.
+fn follow_moved_container(stored: &Path, default_folder: &Path) -> PathBuf {
+    if stored.exists() {
+        return stored.to_path_buf();
+    }
+    match (split_app_container(stored), split_app_container(default_folder)) {
+        (Some((old_root, rest)), Some((root, _))) if old_root != root => root.join(rest),
+        _ => stored.to_path_buf(),
+    }
+}
+
 /// What `data-location.json` holds. `Unreadable` is not a first run: the pointer exists but cannot
 /// be trusted, so nothing may be imported or written until the user picks a folder.
 enum LocationState {
@@ -1276,6 +1306,9 @@ impl DataFile {
             LocationState::Found(location) => {
                 inner.location_saved = true;
                 inner.folder = PathBuf::from(location.folder);
+                if cfg!(target_os = "ios") {
+                    inner.folder = follow_moved_container(&inner.folder, &shared.cfg.default_folder);
+                }
                 inner.device_id = location.device_id;
             }
             LocationState::Absent => {
@@ -2972,5 +3005,34 @@ mod tests {
         let data = fixture.data_file(FAST);
         assert_eq!(data.set("", json!(1)), Err(DataError::Invalid));
         assert_eq!(data.set(&"k".repeat(MAX_KEY_LEN + 1), json!(1)), Err(DataError::Invalid));
+    }
+
+    #[test]
+    fn a_stored_folder_in_a_gone_ios_container_follows_the_current_container() {
+        let stored = Path::new("/private/var/mobile/Containers/Data/Application/OLD-UUID/Documents");
+        let default = Path::new("/private/var/mobile/Containers/Data/Application/NEW-UUID/Documents");
+        assert_eq!(
+            follow_moved_container(stored, default),
+            PathBuf::from("/private/var/mobile/Containers/Data/Application/NEW-UUID/Documents")
+        );
+        let nested = Path::new("/private/var/mobile/Containers/Data/Application/OLD-UUID/Documents/Kan-do");
+        assert_eq!(
+            follow_moved_container(nested, default),
+            PathBuf::from("/private/var/mobile/Containers/Data/Application/NEW-UUID/Documents/Kan-do")
+        );
+    }
+
+    #[test]
+    fn a_folder_outside_an_app_container_or_still_present_stays_as_stored() {
+        let default = Path::new("/private/var/mobile/Containers/Data/Application/NEW-UUID/Documents");
+        let elsewhere = Path::new("/Volumes/nas/Kan-do");
+        assert_eq!(follow_moved_container(elsewhere, default), elsewhere.to_path_buf());
+        let dir = TempDir::new().unwrap();
+        assert_eq!(follow_moved_container(dir.path(), default), dir.path().to_path_buf());
+        // A default outside a container (macOS) never rewrites a stored path
+        let mac_default = Path::new("/Users/me/Library/Application Support/io.github.jaylouiz.kan-do");
+        let stored = Path::new("/private/var/mobile/Containers/Data/Application/OLD-UUID/Documents");
+        assert_eq!(follow_moved_container(stored, mac_default), stored.to_path_buf());
+        assert_eq!(split_app_container(Path::new("/x/Containers/Data/Application")), None);
     }
 }
