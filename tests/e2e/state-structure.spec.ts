@@ -877,6 +877,17 @@ test.describe('Unterteilen with Apple Intelligence (#948), Mac app stub', () => 
     await expect(page.getByTestId('subtask-suggest')).toBeVisible()
     await expect(page.getByTestId('subtask-checklist')).toMatchAriaSnapshot({ name: 'subtasks-empty-suggest-1280.aria.yml' })
   })
+
+  test('the empty tab at 390: the add row, then "Vorschlagen" with its full name, no separator (#1250)', async ({ context, page }) => {
+    await page.setViewportSize(MOBILE)
+    await installTauriStub(context, { appleIntelligence: { availability: 'available' } })
+    await seedLocalBoard(context)
+    await page.goto('/tasks/seed-open-2')
+    await page.getByRole('tab', { name: /^Teilaufgaben/ }).click()
+    await expect(page.getByTestId('subtask-suggest')).toBeVisible()
+    await settleAnimations(page)
+    await expect(page.getByTestId('subtask-checklist')).toMatchAriaSnapshot({ name: 'subtasks-empty-suggest-390.aria.yml' })
+  })
 })
 
 test.describe('Notion sub-items as sub tasks (#949)', () => {
