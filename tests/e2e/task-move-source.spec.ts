@@ -268,6 +268,7 @@ test.describe('Move a task between sources (#322)', () => {
     await moveViaContextMenu(page, TITLE, 'Notion')
     await elapseWindow(page)
     await expect(toastText(page, 'Verschieben fehlgeschlagen')).toBeVisible()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('„Lokal: Einkauf planen“ bleibt in Lokal.', { exact: true })).toBeVisible()
     await expect.poll(async () => (await storedTask(page, 'local-open-1'))?.source).toBe('local')
     expect(await storedTask(page, 'local-open-1')).toMatchObject({ externalId: null })
@@ -291,6 +292,7 @@ test.describe('Move a task between sources (#322)', () => {
     await expect.poll(async () => (await storedTask(page, 'local-open-1'))?.pendingSync?.attempts).toBeGreaterThanOrEqual(1)
 
     await expect(card(page, TITLE).locator(CLOUD)).toBeVisible()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Verschieben fehlgeschlagen')).toHaveCount(0)
     expect(await storedTask(page, 'local-open-1')).toMatchObject({ source: 'notion', externalId: null, pendingMove: { fromSource: 'local' } })
     // While the move is unfinished the entry is disabled with its reason

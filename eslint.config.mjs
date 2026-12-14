@@ -37,6 +37,14 @@ const E2E_NETWORKIDLE_SELECTORS = [
   }
 ]
 
+// The project's own rules (eslint-rules/), one plugin object: flat config refuses two different objects under one name.
+const kanDoPlugin = {
+  rules: {
+    'no-taskstatus-truthiness': require('./eslint-rules/no-taskstatus-truthiness.cjs'),
+    'no-page-wide-toast-text': require('./eslint-rules/no-page-wide-toast-text.cjs')
+  }
+}
+
 /**
  * Create a custom plugin for documentation standards
  */
@@ -215,8 +223,14 @@ export default withNuxt([
     // TaskStatus is a numeric enum and Open is 0 (#435): no truthiness check on a status value. Untyped name-based
     // custom rule (a typed one costs ~+80% lint time here); see the rule's header for the trade-off.
     files: ['**/*.ts', '**/*.vue'],
-    plugins: { 'kan-do': { rules: { 'no-taskstatus-truthiness': require('./eslint-rules/no-taskstatus-truthiness.cjs') } } },
+    plugins: { 'kan-do': kanDoPlugin },
     rules: { 'kan-do/no-taskstatus-truthiness': 'error' }
+  },
+  {
+    // E2E (#1243): toast text is asserted inside the toast list, never page-wide (Nuxt UI's hidden live-region copy).
+    // Toast texts are read from the toast.add calls and the locales at lint time; older specs carry `baseline #1243` disables.
+    files: ['tests/e2e/**/*.ts'],
+    rules: { 'kan-do/no-page-wide-toast-text': 'error' }
   },
   {
     // E2E drag-and-drop: page.mouse only (see E2E_DND_SELECTORS above)

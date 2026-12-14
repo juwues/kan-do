@@ -74,6 +74,7 @@ test.describe('Feedback (web)', () => {
 
     await sendViaRelay(page)
     await expect(dialog(page)).toBeHidden()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Danke, dein Feedback ist angekommen.', { exact: true })).toBeVisible()
     expect(reports).toHaveLength(1)
     expect(reports[0]!.title).toBe('Karte wird abgeschnitten')
@@ -360,6 +361,7 @@ test.describe('Feedback (desktop)', () => {
     await expect(preview).toContainText('Konzept ausarbeiten')
 
     await page.getByTestId('feedback-send').click()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Danke, dein Feedback ist angelegt: #4711.').first()).toBeVisible()
     await expect(dialog(page)).toBeHidden()
 
@@ -398,6 +400,7 @@ test.describe('Feedback (desktop)', () => {
 
     await setGithubMode(page, 'ok')
     await page.getByRole('button', { name: 'Erneut versuchen' }).click()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Danke, dein Feedback ist angelegt: #4711.').first()).toBeVisible()
   })
 
@@ -510,6 +513,7 @@ test.describe('Feedback without a token (desktop)', () => {
     const shown = await page.getByTestId('feedback-body-preview').textContent()
     await sendViaRelay(page)
     await expect(dialog(page)).toBeHidden()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('Danke, dein Feedback ist angekommen.', { exact: true })).toBeVisible()
     expect(reports).toHaveLength(1)
     expect(reports[0]!.title).toBe('Titel mit Ümläut & Zeichen')
@@ -534,6 +538,7 @@ test.describe('Feedback without a token (desktop)', () => {
 
     await page.getByTestId('feedback-open-browser').click()
     await expect(dialog(page)).toBeHidden()
+    // eslint-disable-next-line kan-do/no-page-wide-toast-text -- baseline #1243
     await expect(page.getByText('GitHub ist im Browser geöffnet. Sende das Feedback dort ab.', { exact: true })).toBeVisible()
     const state = await stubState(page)
     expect(state.openedUrls).toHaveLength(1)
