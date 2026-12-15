@@ -1207,6 +1207,17 @@
     },
     {
       "paths": [
+        "utils/mobileApp.ts"
+      ],
+      "specs": [
+        "eink",
+        "settings-tabs",
+        "data-settings",
+        "desktop-pages-shots"
+      ]
+    },
+    {
+      "paths": [
         "pages/settings/github.vue",
         "composables/useGithubTokens*",
         "components/settings/GithubTokenRow.vue"

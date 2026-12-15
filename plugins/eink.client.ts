@@ -5,7 +5,8 @@
  * so setting `html[data-eink]` here is before the first paint of any app UI.
  */
 import { isOverlayWindow } from '~/lib/overlayWindow'
-import { EINK_QUERY_PARAM, applyEink, isAndroidApp, readStoredEink, resolveEink, writeStoredEink } from '~/utils/eink'
+import { EINK_QUERY_PARAM, applyEink, readStoredEink, resolveEink, writeStoredEink } from '~/utils/eink'
+import { isAndroidApp } from '~/utils/mobileApp'
 
 export default defineNuxtPlugin({
   name: 'eink',

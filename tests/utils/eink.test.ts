@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { EINK_STORAGE_KEY, isAndroidApp, resolveEink, rewriteMotionQuery } from '~/utils/eink'
+import { EINK_STORAGE_KEY, resolveEink, rewriteMotionQuery } from '~/utils/eink'
 
 // The e-ink display mode switch (DESIGN.md "E-ink mode"): query > stored > Android app > off, the root attribute and the
 // `matchMedia` answer. The look itself is assets/css/eink.css (tests/e2e/eink.spec.ts).
@@ -23,23 +23,6 @@ describe('resolveEink', () => {
   it('ignores any other value', () => {
     expect(resolveEink({ queryParam: 'yes', stored: 'true' })).toEqual({ enabled: false, persist: false })
     expect(resolveEink({ queryParam: '', android: true })).toEqual({ enabled: true, persist: false })
-  })
-})
-
-describe('isAndroidApp', () => {
-  const setAgent = (ua: string) => vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(ua)
-  afterEach(() => {
-    vi.restoreAllMocks()
-    delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
-  })
-
-  it('needs both the Tauri webview and an Android user agent', () => {
-    setAgent('Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36')
-    expect(isAndroidApp()).toBe(false) // a phone's browser on the web build
-    ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
-    expect(isAndroidApp()).toBe(true)
-    setAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15')
-    expect(isAndroidApp()).toBe(false) // the Mac app
   })
 })
 
