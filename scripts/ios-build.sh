@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Builds the iOS app (iPhone + iPad, docs/features/ios-spike.md):
 #   npm run ios:build              -> simulator app (arm64, debug), installed and started on a booted simulator if any
-#   npm run ios:build -- --device  -> signed device build (release, development signing), installed on the plugged-in
-#                                     iPhone/iPad if one is connected; needs APPLE_DEVELOPMENT_TEAM (Xcode > Settings >
+#   npm run ios:build -- --device  -> signed device build (release, development signing), installed on the physical
+#                                     iPhone/iPad that is connected or paired and available (scripts/ios-pick-device.awk;
+#                                     none: says so and leaves the IPA); needs APPLE_DEVELOPMENT_TEAM (Xcode > Settings >
 #                                     Accounts; the one-time device registration: ios-spike.md "Build and run")
 # Toolchain and env: scripts/ios-env.sh.
 set -euo pipefail
@@ -16,12 +17,20 @@ if [ "${1:-}" = "--device" ]; then
   # A free Personal Team can only sign development builds; Tauri's default export is App Store Connect.
   cargo tauri ios build --target aarch64 --export-method debugging --ci "$@"
   IPA=src-tauri/gen/apple/build/arm64/kan-do.ipa
-  DEVICE=$(xcrun devicectl list devices 2>/dev/null | awk '/physical/ && / connected/ { for (i = 1; i <= NF; i++) if ($i == "(UDID)") print $(i - 1) }' | head -1)
+  DEVICES=$(xcrun devicectl list devices 2>/dev/null || true)
+  DEVICE=$(printf '%s\n' "$DEVICES" | awk -f scripts/ios-pick-device.awk | head -1)
   if [ -z "$DEVICE" ]; then
-    echo "IPA: $PWD/$IPA (no device connected, not installed)"
+    {
+      echo "IPA: $PWD/$IPA"
+      echo "NOT INSTALLED: no physical iPhone/iPad is connected or paired and available (xcrun devicectl list devices)."
+      echo "Real devices devicectl lists (a simulator never counts):"
+      printf '%s\n' "$DEVICES" | awk '/\(UDID\)/ && !/simulated/ { gsub(/  +/, " "); print "  " $0 }'
+      echo "Unlock the phone and plug it in or join its network, then run this again (the IPA is built)."
+    } >&2
     exit 0
   fi
   PAYLOAD=$(mktemp -d)
+  trap 'rm -rf "$PAYLOAD"' EXIT
   unzip -q "$IPA" -d "$PAYLOAD"
   xcrun devicectl device install app --device "$DEVICE" "$PAYLOAD/Payload/kan-do.app"
   rm -rf "$PAYLOAD"

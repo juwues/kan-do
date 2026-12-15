@@ -55,9 +55,12 @@ export type CatalogHost = 'board'
 export type CatalogStage = 'menu' | 'window'
 export const CATALOG_STAGES: readonly CatalogStage[] = ['menu', 'window']
 
-/** The skeleton a menu-stage example sits on: a card, a sheet or column header, a trigger button (the default) or a list row. Muted bars, no text. */
-export type CatalogGround = 'card' | 'header' | 'trigger' | 'row'
-export const CATALOG_GROUNDS: readonly CatalogGround[] = ['card', 'header', 'trigger', 'row']
+/**
+ * The skeleton a menu-stage example sits on: a card, a sheet or column header, a trigger button (the default) or a list row. Muted bars, no text.
+ * `card-tap` is a card that opens its menu as a tap on a real card does (`TaskCardContextMenu`'s reduced list, #1303): it asks the opener the menu hands to its cards.
+ */
+export type CatalogGround = 'card' | 'card-tap' | 'header' | 'trigger' | 'row'
+export const CATALOG_GROUNDS: readonly CatalogGround[] = ['card', 'card-tap', 'header', 'trigger', 'row']
 
 /**
  * How a stage opens its overlay: `open` (default) passes `open: true` and keeps it (the overlay's own `update:open` false is ignored, #1154 D6);

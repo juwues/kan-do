@@ -184,6 +184,11 @@ describe('catalog entries (#66)', () => {
       expect(entryProblems(menuPath, noStage, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('no menu stage')]))
       const unknown = { ...menu, variants: [{ id: 'actions', ground: 'floor' }] } as unknown as CatalogEntry
       expect(entryProblems(menuPath, unknown, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('unknown ground "floor"')]))
+      // the tap card (#1303) is a menu-stage ground like the others
+      const tap = { ...menu, variants: [{ id: 'actions', ground: 'card-tap' }] } as CatalogEntry
+      expect(entryProblems(menuPath, tap, manifest).filter(problem => problem.includes('ground'))).toEqual([])
+      const tapOnWindow = { ...dialog, variants: [{ id: 'md', ground: 'card-tap' }] } as CatalogEntry
+      expect(entryProblems(windowPath, tapOnWindow, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('no menu stage')]))
     })
 
     it('rejects the stage-only fields without a stage and the old open and trigger fields on one', () => {

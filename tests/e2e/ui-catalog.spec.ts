@@ -508,7 +508,7 @@ test.describe('/ui overlays on a sample stage', () => {
   for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['390', { width: 390, height: 844 }]] as const) {
     test(`${label}: a context menu and a dialog open inside their stage, in the sheet; the page keeps its scroll and pointer`, async ({ page }) => {
       await openCatalog(page, 'c=TaskCardContextMenu', viewport)
-      for (const id of ['open', 'done']) await expectContained(page, `TaskCardContextMenu:variant:${id}`)
+      for (const id of ['open', 'done', 'tap']) await expectContained(page, `TaskCardContextMenu:variant:${id}`)
       await expectPageFree(page)
       await openCatalog(page, 'c=AppDialog', viewport)
       for (const id of ['sm', 'md', 'lg']) await expectContained(page, `AppDialog:variant:${id}`)
@@ -521,6 +521,25 @@ test.describe('/ui overlays on a sample stage', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
     })
   }
+
+  test('the tap example of the card menu opens the reduced list, the right-click examples the full one (#1303)', async ({ page }) => {
+    await openCatalog(page, 'c=TaskCardContextMenu')
+    const items = async (id: string) => {
+      const stage = stageOf(page, `TaskCardContextMenu:variant:${id}`)
+      await expect(stage).toHaveAttribute('data-kd-stage-open', '')
+      return stage.locator('[data-kd-stage-portal] [role="menuitem"]').allInnerTexts()
+    }
+    const tap = await items('tap')
+    expect(tap.some(label => label.includes('Details öffnen'))).toBe(true)
+    expect(tap.some(label => label.includes('Jetzt'))).toBe(true)
+    expect(tap.some(label => label.includes('Priorität'))).toBe(false)
+    expect(tap.some(label => label.includes('Titel kopieren'))).toBe(false)
+    for (const id of ['open', 'done']) {
+      const full = await items(id)
+      expect(full.some(label => label.includes('Priorität'))).toBe(true)
+      expect(full.length).toBeGreaterThan(tap.length)
+    }
+  })
 
   test('a menu item and a dialog button close the overlay without acting; it opens again after a beat', async ({ page }) => {
     await openCatalog(page, 'c=TaskCardContextMenu')
