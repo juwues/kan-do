@@ -15,8 +15,10 @@
  * styles. Day-sensitive flows pin the page clock to `FIXED_NOW` and seed relative to it. These are macOS pixels; the
  * platform-independent CI coverage of the same surfaces is the `/ui` style fingerprint (epic #58, decision D3).
  *
- * Updating baselines (intentional UI change): `PORT=<free port> npm run test:e2e -- tests/e2e/visual-regression.spec.ts --update-snapshots` (a PORT that serves nothing: `reuseExistingServer` would otherwise record from a dev server on :3000)
- * and commit the updated PNGs in tests/e2e/snapshots/. The run is against the production build (#540, #541; production
+ * Updating baselines (intentional UI change): `VR_EXACT=1 PORT=<free port> npm run test:e2e -- tests/e2e/visual-regression.spec.ts --update-snapshots` (a PORT that serves nothing: `reuseExistingServer` would otherwise record from a dev server on :3000)
+ * and commit the updated PNGs in tests/e2e/snapshots/. `VR_EXACT=1` compares at 0 px, so the re-record also rewrites a
+ * baseline that drifted under the 50 px budget (#1258); without it `--update-snapshots` keeps those. Every shot gets
+ * `screenshot.css` (the Jetzt timer bar's fill edge held still). The run is against the production build (#540, #541; production
  * is what ships), so never pass a `BASE_URL` that points at `nuxt dev`.
  * `nuxt dev` rasterises the 12 px `text-xs` labels (the yesterday note's "Gesehen" button, the task sheet's
  * property labels, the Mehr panel) about 1 px lower, so a run against the dev server can fail a few of these shots
@@ -315,22 +317,18 @@ async function dragTo(page: Page, source: Locator, tx: number, ty: number) {
  * comparison and asserted geometrically instead (centred horizontally on the target column);
  * everything else (placeholder, ghost, WIP column, neighbours) stays pixel-compared.
  *
- * The Jetzt card's timer bar runs on the real clock (#352) and its fill edge snaps to a whole pixel, so the edge moves one
- * pixel about a second after the page loaded: a baseline recorded in the first second differs from a shot taken later
- * (a loaded machine, #1257: 24 px, enough to push a snapshot past `maxDiffPixels`). A shot whose Jetzt bar is not the
- * subject passes `maskTimerBar` and the bar is masked.
+ * The Jetzt card's timer bar runs on the real clock (#352); `screenshot.css` (every shot, #1258) holds its fill edge still,
+ * so no shot masks it (#1257 masked it here).
  */
 async function expectDragScreenshot(
   page: Page,
   name: string,
   target: { x: number; width: number },
-  options: { maskTimerBar?: boolean } = {},
 ) {
   const preview = (await page.locator('.kando-dnd-preview').boundingBox())!
   expect(preview.x + preview.width / 2).toBeCloseTo(target.x + target.width / 2, -1)
   const hide = await page.addStyleTag({ content: 'html .kando-dnd-preview { display: none !important; }' })
-  const mask = options.maskTimerBar ? [page.locator('#column-progress [role="progressbar"]')] : []
-  await expect(page).toHaveScreenshot(name, { animations: 'disabled', mask })
+  await expect(page).toHaveScreenshot(name, { animations: 'disabled' })
   await hide.evaluate((el) => el.remove())
 }
 
@@ -353,7 +351,7 @@ test('board: empty column ghost while dragging over it', async ({ page, context 
   const source = page.locator('#column-open-list .task-wrapper[data-task-id="vr-open-1"]')
   const target = (await page.locator('#column-waiting').boundingBox())!
   await dragTo(page, source, target.x + target.width / 2, target.y + 160)
-  await expectDragScreenshot(page, 'column-empty-ghost.png', target, { maskTimerBar: true })
+  await expectDragScreenshot(page, 'column-empty-ghost.png', target)
   await page.mouse.up()
 })
 

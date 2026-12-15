@@ -30,8 +30,13 @@ export default defineConfig({
   expect: {
     timeout: 10_000,
     toHaveScreenshot: {
-      maxDiffPixels: 50,
+      // `VR_EXACT=1` compares at 0 px (#1258): a baseline that drifted under the budget (40 px of stale button ink) passes
+      // the default run and fails only when one more small edge moves. Re-record and the hardening check run with it, so
+      // `--update-snapshots` (mode `changed`) rewrites those too; the default run keeps the budget for machine noise.
+      maxDiffPixels: process.env.VR_EXACT === '1' ? 0 : 50,
       threshold: 0.05,
+      // One stylesheet for every shot (#1258): pins what moves with the real clock (the Jetzt timer bar's fill edge)
+      stylePath: resolve(import.meta.dirname, 'screenshot.css'),
     },
   },
   snapshotPathTemplate: 'snapshots/{testFilePath}/{arg}{ext}',

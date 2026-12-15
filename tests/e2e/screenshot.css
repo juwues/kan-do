@@ -1,0 +1,15 @@
+/*
+ * Applied to every `toHaveScreenshot` (playwright.config.ts `expect.toHaveScreenshot.stylePath`, #1258); never part of the app.
+ *
+ * The Jetzt card's timer bar runs on the real clock (#352): its fill is the share of the timebox that is left, `--chip-p`,
+ * which shrinks 1/36 % per second of a 1 h timebox, and the anti-aliased fill edge changes a column of pixels as it moves,
+ * so a shot depended on how long its test took (#1257: 24 px on a loaded machine). Rounded up to a whole percent, the
+ * drawn edge stays put for about 34 s after the seed's whole-percent share (the seeds leave 1800 of 3600 s), longer than
+ * any shot takes, and the bar stays visible. The 0.05 % taken off first keeps a share of exactly 50 % from rounding to
+ * 51 % on a float error (the percentages resolve to pixels before the rounding).
+ * Only the running bar (`chip--now`): a resting chip's share does not move, and a bar without a timebox draws no fill.
+ * `!important` outweighs the component's scoped `.chip__fill[data-v-…]` rule.
+ */
+.chip--now:not(.chip--boxless) .chip__fill {
+  width: round(up, calc(var(--chip-p) - 0.05%), 1%) !important;
+}
