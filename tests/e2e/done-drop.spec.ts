@@ -314,6 +314,7 @@ test.describe('Faster than planned (#295)', () => {
     await expect(card(page, RUNNING.id)).toBeVisible()
     await card(page, RUNNING.id).focus()
     await page.keyboard.press('ControlOrMeta+k')
+    await expect(page.getByRole('dialog', { name: 'Befehlspalette' }).getByRole('textbox')).toBeFocused()
     await page.keyboard.type('erledigt')
     await page.keyboard.press('Enter')
     const layer = page.locator('.task-confirm')
@@ -589,6 +590,7 @@ test.describe('Done check spring (#611)', () => {
     await gotoBoard(page)
     await card(page, OPEN.id).focus()
     await page.keyboard.press('ControlOrMeta+k')
+    await expect(page.getByRole('dialog', { name: 'Befehlspalette' }).getByRole('textbox')).toBeFocused()
     await page.keyboard.type('erledigt')
     await page.keyboard.press('Enter')
 
@@ -606,6 +608,7 @@ test.describe('Done check spring (#611)', () => {
     await gotoBoard(page)
     await card(page, OPEN.id).focus()
     await page.keyboard.press('ControlOrMeta+k')
+    await expect(page.getByRole('dialog', { name: 'Befehlspalette' }).getByRole('textbox')).toBeFocused()
     await page.keyboard.type('erledigt')
     await page.keyboard.press('Enter')
 

@@ -14,6 +14,7 @@ const heading = (page: Page, text: string) => page.getByRole('heading', { name: 
 
 async function enterMode(page: Page) {
   await page.keyboard.press('Control+k')
+  await expect(page.getByRole('dialog', { name: 'Befehlspalette' }).getByRole('textbox')).toBeFocused()
   await page.keyboard.type('Edit UI copy')
   await page.getByRole('option', { name: /Edit UI copy: text selection mode/ }).click()
   await expect(bar(page)).toBeVisible()
