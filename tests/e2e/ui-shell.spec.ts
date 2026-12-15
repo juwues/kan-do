@@ -1,5 +1,6 @@
 import { test, expect, type Page } from './helpers/test'
 import AxeBuilder from '@axe-core/playwright'
+import { expectCatalogReady } from './helpers/catalog'
 
 /**
  * The dev-only `/ui` catalog shell (#65): served by the E2E build (scripts/e2e-server.mjs sets KANDO_UI_CATALOG) and by
@@ -32,7 +33,7 @@ const READY_SIZE_BUDGET = { elements: 39_000, openStages: 93, listeners: 16_500 
 test.describe('/ui catalog shell', () => {
   // #1183: the one-page view's time to ready grew with every sample PR (6.1 s, 8.6 s, 10.3 s) and went red on `main` only once it crossed
   // the 10 s wait. This fails well before, on the page's size (counts that a loaded machine does not change, #1208), so the next growth
-  // shows in the PR that causes it. The ready time is logged as information, not asserted: CI's runner is the slow machine, the 10 s wait guards it.
+  // shows in the PR that causes it. The ready time is logged as information, not asserted: CI's runner is the slow machine, the ready wait of `helpers/catalog.ts` (30 s) guards it.
   test('the one-page view stays within its size budget (#1183, #1208)', async ({ page }) => {
     test.setTimeout(60_000)
     const client = await page.context().newCDPSession(page)
@@ -66,8 +67,10 @@ test.describe('/ui catalog shell', () => {
   })
 
   test('lists the Tokens part from the real sources, each token with its value and definition', async ({ page }) => {
-    // the one-page view holds every token group at once
+    // the one-page view holds every token group at once; it takes up to ~10 s to get ready on CI (#1293)
+    test.slow()
     await page.goto('/ui?v=all')
+    await expectCatalogReady(page)
     await expect(page.locator('[data-kd-ui-catalog]')).toBeVisible()
     await expect(page.getByRole('heading', { level: 1, name: 'UI catalog' })).toHaveCount(1)
     await expect(page.getByRole('main')).toHaveCount(1)
@@ -113,7 +116,7 @@ test.describe('/ui catalog shell', () => {
   test('the overview shows the kit and the feature parts as tiles; the sidebar opens a group from the keyboard (kd#127)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/ui')
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     await expect(page.getByRole('heading', { level: 2, name: 'Overview' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 3, name: 'Kit', exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { level: 3, name: 'Feature parts', exact: true })).toBeVisible()
@@ -157,7 +160,7 @@ test.describe('/ui catalog shell', () => {
   test('the overview counts the rows with a live sample and marks the rest on the tile and in the sidebar, never by colour alone (#1155)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/ui')
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     const line = page.locator('[data-kd-coverage]')
     await expect(line).toHaveText(/^\d+ of \d+ with a live sample$/)
     const [covered, total] = (await line.innerText()).match(/\d+/g)!.map(Number) as [number, number]
@@ -191,7 +194,7 @@ test.describe('/ui catalog shell', () => {
   test('the coverage line links to the rows without a live sample: one view of just those tiles, linkable and back-able (#1172)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/ui')
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     const link = page.locator('[data-kd-gaps-link]')
     const gaps = Number((await link.innerText()).match(/\d+/)![0])
     // the count in the link is the number of tiles that carry the marker on the overview
@@ -220,7 +223,7 @@ test.describe('/ui catalog shell', () => {
   test('an overlay tile shows the open overlay itself, pinned and cropped by the tile, never a word for it (#1154)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/ui?v=kit.overlay')
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     for (const name of ['TaskCardContextMenu', 'AppDialog', 'UPopover']) {
       const tile = page.locator(`[data-kd-tile="${name}"]`)
       const content = tile.locator('[data-kd-preview] [data-kd-stage-portal] [data-slot="content"]').first()
@@ -233,7 +236,7 @@ test.describe('/ui catalog shell', () => {
     }
     // an overlay that renders inline when mounted (the palette, the topic editor's panel) shows that panel, not an empty picture
     await page.goto('/ui')
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     for (const name of ['UCommandPalette', 'TopicEditorHost']) {
       const panel = page.locator(`[data-kd-tile="${name}"] [data-kd-preview] [data-kd-stage-inline]`).locator('> *').first()
       await panel.scrollIntoViewIfNeeded()
@@ -246,7 +249,7 @@ test.describe('/ui catalog shell', () => {
   test('a component page opens its branch on load; the sidebar folds to a rail and stays folded on the next page (#1150)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/ui?c=StatsTile')
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     const sidebar = page.getByRole('complementary')
     const nav = sidebar.getByRole('navigation', { name: 'Catalog' })
     await expect(nav.getByRole('link', { name: 'StatsTile', exact: true })).toHaveAttribute('aria-current', 'page')
@@ -285,7 +288,7 @@ test.describe('/ui catalog shell', () => {
     await page.setViewportSize({ width: 1280, height: 900 })
     // the last row of the largest group (Board, A to Z): far below the sidebar's fold without the scroll
     await page.goto('/ui?c=TaskDraftCard')
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     const nav = page.getByRole('complementary').getByRole('navigation', { name: 'Catalog' })
     const inView = (name: string) => nav.evaluate((box, label) => {
       const row = [...box.querySelectorAll('a')].find(link => link.textContent?.trim().startsWith(label))
@@ -337,7 +340,7 @@ test.describe('/ui catalog shell', () => {
   test('quick results at the field never change the page; arrows and Enter open a hit, Esc closes, `/` focuses (#1153)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/ui?c=UButton')
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     const search = page.getByRole('combobox', { name: 'Search components and tokens' })
     const panel = page.getByRole('listbox', { name: 'Search results' })
     await page.locator('body').press('/')
@@ -388,7 +391,7 @@ test.describe('/ui catalog shell', () => {
   test('"Show all" opens the results page: its own address, the only marked place, reload and Back work; a token name finds its group (#1153)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/ui?c=UButton')
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     const search = page.getByRole('combobox', { name: 'Search components and tokens' })
     await search.fill('menu')
     const showAll = page.getByRole('option', { name: /^Show all \d+ results for “menu”/ })
@@ -402,7 +405,7 @@ test.describe('/ui catalog shell', () => {
     await expect(nav.getByRole('link', { name: 'Results: menu' })).toHaveAttribute('aria-current', 'page')
 
     await page.reload()
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     await expect(page.getByRole('heading', { level: 2, name: 'Results: menu' })).toBeVisible()
     await page.goBack()
     await expect(page).toHaveURL(/c=UButton/)
@@ -410,7 +413,7 @@ test.describe('/ui catalog shell', () => {
 
     // the page has the quick panel's groups, best first; no category headings (#1192)
     await page.goto('/ui?q=menu')
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     await expect(page.getByRole('main').getByRole('heading', { level: 3 }).first()).toHaveText(/^Kit/)
 
     // a task phrase finds components by their texts; the page lists them in the order of the panel
@@ -421,7 +424,7 @@ test.describe('/ui catalog shell', () => {
     const quickOrder = (await kitHits.locator('span:first-child').allTextContents()).map(name => name.trim())
     expect(quickOrder.length).toBeGreaterThan(0)
     await page.goto('/ui?q=confirm a destructive action')
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     const kitSection = page.getByRole('region', { name: /^Kit/ })
     await expect(kitSection.locator('[data-kd-tile]').first()).toBeVisible()
     const pageOrder = await kitSection.locator('[data-kd-tile]').evaluateAll(tiles => tiles.map(tile => tile.getAttribute('data-kd-tile')))
@@ -429,7 +432,7 @@ test.describe('/ui catalog shell', () => {
 
     // "button" leads with UButton
     await page.goto('/ui?q=button')
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     await expect(page.getByRole('region', { name: /^Kit/ }).locator('[data-kd-tile]').first()).toHaveAttribute('data-kd-tile', 'UButton')
 
     // a token name finds the section that lists it
@@ -442,7 +445,7 @@ test.describe('/ui catalog shell', () => {
   test('on a phone the tree opens in a drawer from the menu button, closes after a choice and hands the focus back (#1150)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/ui')
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     await expect(page.getByRole('complementary')).toBeHidden()
     // the search placeholder fits the phone field (#1153 known issue: it was cut)
     const search = page.getByRole('combobox', { name: 'Search components and tokens' })
@@ -492,7 +495,7 @@ test.describe('/ui catalog shell', () => {
       test(`${label}, ${view}: no serious or critical axe violation and no horizontal scroll`, async ({ page }) => {
         await page.setViewportSize(viewport)
         await page.goto(url)
-        await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+        await expectCatalogReady(page)
         // resolved colours are read after mount: wait for the first role ramp to paint
         if (view === 'tokens') await expect(page.locator('#tokens-roles ~ div ul li ul li').first()).toBeVisible()
         // The samples and tile previews are the app's own components (judged by a11y.spec.ts); the chrome of the page is held to AA
@@ -505,10 +508,11 @@ test.describe('/ui catalog shell', () => {
 
   for (const [view, url] of [['overview', '/ui'], ['tokens', '/ui?v=tokens'], ['a component', '/ui?c=StatsTrendBars'], ['one page', '/ui?v=all'], ['a menu on a stage', '/ui?c=TaskCardContextMenu'], ['dialogs on a stage', '/ui?c=AppDialog']] as const) {
     test(`${view}: every link of the chrome is at least 24 px high and wide (target size, whatever sits next to it)`, async ({ page }) => {
+      if (url.includes('v=all')) test.slow() // the one-page view's ready wait is 30 s (#1293)
       // axe's target-size passes a smaller link when nothing is near it, which made the rule depend on layout timing and font rendering
       await page.setViewportSize({ width: 1280, height: 800 })
       await page.goto(url)
-      await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+      await expectCatalogReady(page)
       const small = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('[data-kd-ui-catalog] a'))
         .filter(link => !link.closest('[data-kd-sample], [data-kd-preview]'))
         .map(link => ({ link, box: link.getBoundingClientRect() }))
@@ -518,11 +522,12 @@ test.describe('/ui catalog shell', () => {
     })
 
     test(`${view}: the page stays where it was loaded and the sticky header covers no link of the chrome (kd#152)`, async ({ page }) => {
+      if (url.includes('v=all')) test.slow() // the one-page view's ready wait is 30 s (#1293)
       // A sample that brings itself into view on mount (TaskDraftCard, the add slot's draft) slid the overview ~2860 px down;
       // the header then lay over the link that stood there, and axe's target-size saw it or not depending on when it ran
       await page.setViewportSize({ width: 1280, height: 800 })
       await page.goto(url)
-      await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+      await expectCatalogReady(page)
       // 60 frames: a smooth scroll that a sample starts on mount shows within the first few
       const farthest = await page.evaluate(() => new Promise<number>((resolve) => {
         let max = window.scrollY
