@@ -138,11 +138,24 @@ html[data-shell="desktop"] * {
 }
 
 /* iOS app (#1270): a scroller inside the page (a column, a sheet, a dialog) bounces at its ends, as a native iOS list does;
-   `contain` keeps the bounce and still stops chaining into the page behind. The root (html, body) keeps `none` above, so
-   the app bar and the frame never rubber-band. The marker is set by `plugins/desktop-shell.client.ts`; the Mac app and
-   Android (the e-ink build) keep `none`. `[data-scroll-chain-y]` is left out: it keeps `auto` (below). */
+   `contain` keeps the bounce and still stops chaining into the page behind. On the phone pages the root (html, body) keeps
+   `none` above, so the app bar and the frame never rubber-band (tablet width: the next rule). The marker is set by
+   `plugins/desktop-shell.client.ts`; the Mac app and Android (the e-ink build) keep `none`. `[data-scroll-chain-y]` is left
+   out: it keeps `auto` (below). */
 html[data-shell="desktop"][data-platform="ios"] body *:not([data-scroll-chain-y]) {
   overscroll-behavior: contain;
+}
+
+/* iOS app, tablet width (#1300): the columns are not scrollers there (`overflow: visible`), the document is the only scroll
+   view, and with the root at `none` (above) the whole iPad board stopped dead at its ends. The root bounces here instead: the
+   page rubber-bands, so the sticky app bar and the column feet move with it (user's choice, #1300 D1). The phone pages keep
+   `none` on the root (their columns bounce, the bar never moves, #1270 D1). Needs the specificity of the marker: the rules
+   above also match `html` and `body`. Both are set so they never differ (WebKit reads the root element's value). */
+@media (--desktop) {
+  html[data-shell="desktop"][data-platform="ios"],
+  html[data-shell="desktop"][data-platform="ios"] body {
+    overscroll-behavior: auto;
+  }
 }
 
 /* iOS app, phone pages (#1287): WebKit builds a native scroll view, and with it the bounce, only for a scroller whose content
