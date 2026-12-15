@@ -521,8 +521,10 @@ test.describe('phone and tablet, touch', () => {
     // swallowed: nothing opened under the finger
     await elapse(page, 600) // past the swallow window
     await expect(page).toHaveURL(/\/tasks$/)
-    // the next tap works normally
+    // the next tap works normally: it opens the card menu (#1267)
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(page.getByRole('menu')).toBeVisible()
+    await page.getByRole('menuitem', { name: 'Details öffnen' }).tap()
     await expect(page).toHaveURL(/\/tasks\/seed-waiting-1/)
   })
 
@@ -538,7 +540,13 @@ test.describe('phone and tablet, touch', () => {
     expect(await isOn(page)).toBe(true)
     const card = (await page.locator('#column-progress .task[data-current]').boundingBox())!
     await page.touchscreen.tap(card.x + card.width / 2, card.y + card.height / 2)
-    // the card tap acts normally (opens the sheet), which turns the overlay off by itself
+    // the card tap acts normally: the card menu (#1267) opens above the overlay, its details item opens the sheet, which
+    // turns the overlay off by itself
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeVisible()
+    const m = (await menu.boundingBox())!
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[role="menu"]') !== null, { x: m.x + m.width / 2, y: m.y + m.height / 2 })).toBe(true)
+    await page.getByRole('menuitem', { name: 'Details öffnen' }).tap()
     await expect(page).toHaveURL(/\/tasks\/seed-progress-1/)
   })
 

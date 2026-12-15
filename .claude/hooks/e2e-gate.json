@@ -936,7 +936,7 @@
         "utils/sheetPlacement.ts"
       ],
       "specs": [
-        "card-menu-button",
+        "card-tap-menu",
         "task-detail-focus",
         "task-sheet-spotlight",
         "task-sheet-morph",
@@ -1308,7 +1308,7 @@
         "stack-dnd",
         "stack-double-click",
         "stack-fast-double-click",
-        "card-menu-button",
+        "card-tap-menu",
         "stack-mobile",
         "stack-motion",
         "stack-pill-title",

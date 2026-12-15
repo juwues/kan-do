@@ -12,7 +12,7 @@
 @responsibility
 - Status (#797): a task that waits and is off today shows its "Wartet" badge in the card's foot (TaskCard `statusBadge`); an Offen task shows none
 - Card: TaskCard as the board shows it (the source icon by the board's one rule: two or more sources, #609); a click, a tap or Enter on the focused card opens its sheet (`open`)
-- Card menu (#1129): `TaskCardContextMenu` around the card, as on a board card: right-click, the Menu key or Shift+F10 on the focused card; "Für heute einplanen" is among its quick actions. No corner menu button (`corner-button` off): on a phone and a touch-only device the corner holds the pick arrow, and the card's sheet has the actions there (#1129 D4)
+- Card menu (#1129): `TaskCardContextMenu` around the card, as on a board card: right-click, the Menu key or Shift+F10 on the focused card; "Für heute einplanen" is among its quick actions. A touch tap on a phone or touch-only device opens the reduced card menu, as on a board card (#1267 D1b); the corner holds the pick arrow
 - Pick: a round button ("Für heute einplanen", named with the task's title; `pick`). Soft primary look (#467, not the solid button: One Lamp Rule). In the card's top right corner (#469 D2), on a phone and a touch-only device only: desktop with a pointer has none, the drag and the card menu plan there (user, #1129). A press on it never starts a drag
 - Drag (#355): the `li` is a dnd-kit sortable of the group `NOT_PLANNED_GROUP` that accepts only itself, so the cards of this side never make room for one another; the card box is the handle (pointer, touch hold, Space). dnd-kit moves the `li` into Offen's list while it previews a slot there; `useBoardDndKit` puts it back before it stores anything
 - Named for assistive tech like a board card: role=group, the task's title, the board's role description
@@ -33,7 +33,7 @@
       :aria-roledescription="t('board.dnd.roleDescription')"
       @keydown.enter.self="openFromKey"
     >
-      <TaskCardContextMenu :task="task" :corner-button="false">
+      <TaskCardContextMenu :task="task">
         <TaskCard :task="task" corner-room status-badge @open="(id: string) => emit('open', id)" />
       </TaskCardContextMenu>
     </div>
@@ -148,7 +148,7 @@ function openFromKey(event: KeyboardEvent) {
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The pick button in the card's top right corner (#469 D2), where a board card has its menu button (TaskCard: 28 px round,
+/* The pick button in the card's top right corner (#469 D2), where a board card had its menu button until #1267 (28 px round,
    6 px from the edges), with the 44 px target around it on a phone. #467's soft look; at rest quiet on desktop (below). */
 .not-planned__pick {
   position: absolute;

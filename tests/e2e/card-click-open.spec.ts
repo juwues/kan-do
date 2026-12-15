@@ -239,7 +239,7 @@ test.describe('Card click opens (kd#25): stacks', () => {
 test.describe('Card click opens (kd#25): touch', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  test('a tap opens the sheet and the card has no hover lift', async ({ context, page }) => {
+  test('a tap opens the card menu, its details item the sheet, and the card has no hover lift', async ({ context, page }) => {
     await seedLocalBoard(context, PLAIN)
     await page.goto('/tasks')
     await showColumnPage(page, 0) // the board opens on Jetzt while a task sits there (kd#191)
@@ -252,7 +252,9 @@ test.describe('Card click opens (kd#25): touch', () => {
     await face(page, 'p1').hover()
     await flushFrames(page)
     expect(await shadow()).toBe(rest)
+    // a tap opens the card menu (#1267); its "Details öffnen" opens the sheet
     await face(page, 'p1').tap()
+    await page.getByRole('menuitem', { name: 'Details öffnen' }).tap()
     await page.waitForURL(/\/tasks\/p1/)
   })
 })
