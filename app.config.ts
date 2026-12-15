@@ -97,6 +97,8 @@ const alertFlatCompounds = [
 // are sparse; menus and dialogs use `--ease-standard` both ways; the scrim and the side sheet arrive on `--ease-emphasized` and leave on `--ease-standard`. Written out in full: Tailwind finds a class only as a whole string.
 const MENU_MOTION = 'data-[state=open]:animate-[menu-in_var(--duration-fast)_var(--ease-standard)] data-[state=closed]:animate-[menu-out_var(--duration-fast)_var(--ease-standard)]'
 const TOOLTIP_MOTION = 'data-[state=delayed-open]:animate-[menu-in_var(--duration-fast)_var(--ease-standard)] data-[state=closed]:animate-[menu-out_var(--duration-fast)_var(--ease-standard)]'
+// The tallest a bottom drawer gets (#1271); written out in full for Tailwind. `dvh`: the visible screen, not under a phone's browser bar.
+const DRAWER_MAX_HEIGHT = 'max-h-[85dvh]'
 const SCRIM_MOTION = 'data-[state=open]:animate-[fade-in_var(--duration-base)_var(--ease-emphasized)] data-[state=closed]:animate-[fade-out_var(--duration-base)_var(--ease-standard)]'
 const DIALOG_MOTION = 'data-[state=open]:animate-[scale-in_var(--duration-base)_var(--ease-standard)] data-[state=closed]:animate-[scale-out_var(--duration-base)_var(--ease-standard)]'
 const SIDE_MOTION = {
@@ -246,7 +248,11 @@ export default defineAppConfig({
         content: 'z-(--z-overlay) bg-elevated',
         title: 'font-display text-lg font-medium tracking-display',
         description: 'text-body',
-      }
+      },
+      // A bottom drawer stops at 85 % of the screen (#1271): the library's 96 % left ~4 % above it, so a tall task sheet put its
+      // grabber under the status bar, hard to see and to grab. The dimmed page stays visible above the edge; the body scrolls.
+      // One value for every drawer (the nested topic editor keeps its lower own cap, `TopicEditorHost`).
+      compoundVariants: [{ direction: 'bottom' as const, class: { content: DRAWER_MAX_HEIGHT } }]
     },
     // Menus, popovers and toasts are sheets: the 16 px radius (`rounded-lg`) and the warm overlay shadow replace Nuxt UI's `shadow-lg` in Tailwind's black
     // (DESIGN.md "Elevation"). A tooltip is a label, not a sheet: its ring is enough.

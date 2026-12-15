@@ -1060,8 +1060,10 @@ test.describe('Task Detail View', () => {
           return top;
         });
         expect(scrolled, 'the long note scrolls the drawer').toBeGreaterThan(200);
-        await expect.poll(async () => (await tabList.boundingBox())!.y, 'the tab list sticks at the top of the drawer, not scrolled out').toBeLessThan(120);
-        expect((await tabList.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+        // Measured from the drawer's own top: the drawer stops at 85 % of the screen (#1271), so its top is no longer near the screen's
+        const drawerTop = async () => (await page.locator('[data-vaul-drawer]').first().boundingBox())!.y;
+        await expect.poll(async () => (await tabList.boundingBox())!.y - (await drawerTop()), 'the tab list sticks at the top of the drawer, not scrolled out').toBeLessThan(120);
+        expect((await tabList.boundingBox())!.y).toBeGreaterThanOrEqual(await drawerTop());
       });
     });
 
