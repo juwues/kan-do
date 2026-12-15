@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { merge, restMerge, hook } from '../helpers/e2eBeforeMergeHook'
+import { merge, restMerge, hook, restBin } from '../helpers/e2eBeforeMergeHook'
 
 // Split from one file so Vitest runs the parts in parallel (#1127); shared setup: tests/helpers/e2eBeforeMergeHook.ts.
 // Commands that only look like a merge pass untouched.
@@ -69,6 +69,13 @@ describe('e2e-before-merge hook matcher', () => {
   ])('ignores %j', (command) => {
     const result = hook(command)
     expect(result.stderr).not.toContain('cannot resolve the PR head SHA')
+    expect(result.status).toBe(0)
+  })
+
+  // A PR merged by another hand while the session waited: its worktree may be gone, a gate run would only fail.
+  it('lets an already merged PR through without a gate run', () => {
+    const result = hook('gh pr merge 13', restBin)
+    expect(result.stderr).toContain('already merged')
     expect(result.status).toBe(0)
   })
 })

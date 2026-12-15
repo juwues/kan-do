@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse hook (matcher: Bash): blocks the zero-exception commands that used to be prose in CLAUDE.md (#387).
+# PreToolUse hook (matcher: Bash|Monitor, both carry a `command`): blocks the zero-exception commands that used to be prose in CLAUDE.md (#387).
 # Exit 2 with a one-line reason that names the allowed alternative; everything else exits 0 untouched.
 #   - `pkill` of nuxt                  -> stop your own server by its port's PID
 #   - `tauri dev` with the real app identity (npm run tauri:dev, cargo tauri dev, tauri dev) -> sandbox recipe

@@ -46,7 +46,7 @@ $out"
   fi
 
   local js=()
-  for f in "$@"; do case "$f" in *.vue | *.ts | *.mjs | *.js) js+=("$f") ;; esac; done
+  for f in "$@"; do case "$f" in *.vue | *.ts | *.mjs | *.cjs | *.js) js+=("$f") ;; esac; done
   # Call the local binary directly: npx adds ~1s of resolution per edit.
   eslint=node_modules/.bin/eslint
   if [ ${#js[@]} -gt 0 ] && [ -x "$eslint" ] && ! out=$("$eslint" --fix --quiet --no-warn-ignored "${js[@]}" 2>&1); then
