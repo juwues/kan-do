@@ -70,6 +70,20 @@ test.describe('phone (390px, touch)', () => {
     await expect.poll(() => bg(OPEN.id)).not.toBe(pressed)
   })
 
+  // #1298: an open menu keeps its list; only an open picks it (a touch screen with a pointer: iPad)
+  test('a right-click while the tap menu is open leaves its items as they are', async ({ page }) => {
+    const box = (await face(page, OPEN.id).boundingBox())!
+    await page.touchscreen.tap(box.x + 60, box.y + box.height / 2)
+    await expect(menu(page)).toBeVisible()
+    await expect(items(page)).toHaveCount(6)
+    // a real right-click on the card itself: a contextmenu event the wrapper sees while the menu is open
+    await face(page, OPEN.id).evaluate((el, at) => {
+      el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: at.x, clientY: at.y }))
+    }, { x: box.x + 60, y: box.y + box.height / 2 })
+    await expect(menu(page).getByRole('menuitem', { name: 'Jetzt starten' })).toHaveCount(0)
+    await expect(items(page)).toHaveCount(6)
+  })
+
   test('a Jetzt card offers the other columns and no planning command; an Erledigt card neither', async ({ page }) => {
     await showColumnPage(page, 1)
     await face(page, PROGRESS.id).tap()

@@ -841,7 +841,7 @@ async function pageAtRest(page: Page) {
 }
 async function swipe(page: Page, direction: 'left' | 'right') {
   const touch = finger(await page.context().newCDPSession(page), page)
-  // Below the cards: a touch that starts on a card's corner button is the button's, never a swipe
+  // Below the cards: a touch that starts on a card (a tap opens its menu, #1267) is never a swipe
   await touch.start(direction === 'left' ? 300 : 90, 560)
   await touch.moveTo(direction === 'left' ? 80 : 310, 570, 12)
   await touch.end()

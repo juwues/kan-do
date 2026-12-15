@@ -197,8 +197,6 @@ describe('catalog entries (#66)', () => {
         expect.stringContaining('drop `open`'),
         expect.stringContaining('drop `trigger`'),
       ]))
-      const corner = { ...menu, variants: [{ id: 'actions', at: 'corner' }] } as CatalogEntry
-      expect(entryProblems(menuPath, corner, manifest)).toEqual(expect.arrayContaining([expect.stringContaining('does not open by contextmenu')]))
     })
 
     it('scrollEnd belongs to a window stage (#1165)', () => {

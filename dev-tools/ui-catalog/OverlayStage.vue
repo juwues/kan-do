@@ -7,7 +7,7 @@
 @responsibility
 - Provide Nuxt UI's portal target (`portalTargetInjectionKey`) with an element inside the stage, so every overlay below renders inside the sample's `data-kd-sample` wrapper (the scroll guard and the axe exclude cover it), never in <body>; the cast mounts only once that element exists
 - Wrap the overlay in a `UTheme` with the stage defaults of `stageTheme.ts` (not modal, no auto-focus, no outside dismissal, menus placed by their anchor alone). A component that passes such a prop itself keeps its own value (UTheme defaults only fill what is not passed): the page-wide guard of `stageGuard.ts` covers the outside dismissal for those, and a context menu is pinned by the stage
-- Open the overlay as the entry says (`opens`): pass `open: true` and keep it (`open`: a close the overlay asks for itself, `update:open` false, is not taken: a tooltip closes when another one opens, a menu when its trigger is pressed, and the stage's examples stay open side by side), dispatch the synthetic right-click a context menu opens from at the ground (`contextmenu`, from the corner button with `at: 'corner'`), or render it as is and close on `close` (`mount`)
+- Open the overlay as the entry says (`opens`): pass `open: true` and keep it (`open`: a close the overlay asks for itself, `update:open` false, is not taken: a tooltip closes when another one opens, a menu when its trigger is pressed, and the stage's examples stay open side by side), dispatch the synthetic right-click a context menu opens from at the ground (`contextmenu`), or render it as is and close on `close` (`mount`)
 - Keep it inert (D3): a click (also from Enter or Space) on a button, link, menu item or list option inside the stage never reaches the component's handler: it closes the example, which reopens after `REOPEN_MS`; Escape inside the stage does the same and closes nothing else; typing, choosing a radio or checkbox and hover still work
 - Show a render error of its example inside the stage (`role="alert"`) and keep the example closed; the rest of the page renders on
 - Never take the page's focus: focus that lands inside the stage without a pointer press, a key inside it or a Tab is handed back (an overlay that focuses itself on mount, ResponsiveOverlay's drawer); that `focusin` stops at the stage (#1181): reka runs one page scan per open layer for every `focusin` that reaches the document, which made the one-page view's time to ready grow with the square of the stages
@@ -62,13 +62,11 @@ const props = withDefaults(defineProps<{
   /** The breakpoint the overlays below render at: desktop (modal, slideover) or phone (drawer). */
   desktop?: boolean
   opens?: CatalogOpens
-  /** `contextmenu`: open from the ground's corner button instead of its first line. */
-  at?: 'corner'
   /** The overview tile: the overlay alone, pinned top left, no ground, scrim or observers. */
   tile?: boolean
   /** Scroll the overlay's body to its end once it is open (#1165): the point of the example lies below the fold of a tall dialog. */
   scrollEnd?: boolean
-}>(), { desktop: true, opens: 'open', at: undefined, tile: false, scrollEnd: false })
+}>(), { desktop: true, opens: 'open', tile: false, scrollEnd: false })
 
 defineSlots<{
   default(props: { bind: Record<string, unknown> }): unknown
@@ -178,11 +176,10 @@ function openContextMenu() {
   const ground = groundEl()
   const frame = root.value?.getBoundingClientRect()
   if (!ground || !frame) return
-  const anchor = props.at === 'corner' ? ground.querySelector<HTMLElement>('[data-kd-stage-anchor]') ?? ground : ground
-  const rect = anchor.getBoundingClientRect()
-  // The same points TaskCardContextMenu uses: the corner button's bottom right, or the card's first line (its keyboard path)
-  let x = props.at === 'corner' ? rect.right : rect.left + 24
-  const y = props.at === 'corner' ? rect.bottom + 4 : rect.top + Math.min(rect.height, 48) / 2
+  const rect = ground.getBoundingClientRect()
+  // The same point TaskCardContextMenu uses on its keyboard path: the card's first line
+  let x = rect.left + 24
+  const y = rect.top + Math.min(rect.height, 48) / 2
   // The stage is the menu's boundary: a menu wider than the room right of the point opens further left
   const width = contentEl()?.getBoundingClientRect().width ?? 0
   if (width && !props.tile) x = Math.max(frame.left + OFFSET, Math.min(x, frame.right - OFFSET - width))

@@ -21,7 +21,7 @@
         v-if="preview && component && resolved?.entry.stage"
         :component="component" :sample-key="`${row.name}:${preview.group}:${preview.example.id}`" :props="preview.example.props" :host="resolved.entry.host"
         :demo-tasks="preview.example.demoTasks" :fixture="preview.example.fixture ? resolved.fixtures[preview.example.fixture] : undefined"
-        :stage="resolved.entry.stage" :opens="resolved.entry.opens" :theme="resolved.entry.theme" :ground="preview.example.ground" :at="preview.example.at" :slots="preview.example.slots" :actions="preview.example.actions"
+        :stage="resolved.entry.stage" :opens="resolved.entry.opens" :theme="resolved.entry.theme" :ground="preview.example.ground" :slots="preview.example.slots" :actions="preview.example.actions"
         preview
       />
       <div v-else-if="preview && component" class="pointer-events-none flex max-h-full max-w-full" :class="resolved?.entry.hostWide ? 'self-start' : 'items-center justify-center'">

@@ -508,7 +508,7 @@ test.describe('/ui overlays on a sample stage', () => {
   for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['390', { width: 390, height: 844 }]] as const) {
     test(`${label}: a context menu and a dialog open inside their stage, in the sheet; the page keeps its scroll and pointer`, async ({ page }) => {
       await openCatalog(page, 'c=TaskCardContextMenu', viewport)
-      for (const id of ['open', 'done', 'touch']) await expectContained(page, `TaskCardContextMenu:variant:${id}`)
+      for (const id of ['open', 'done']) await expectContained(page, `TaskCardContextMenu:variant:${id}`)
       await expectPageFree(page)
       await openCatalog(page, 'c=AppDialog', viewport)
       for (const id of ['sm', 'md', 'lg']) await expectContained(page, `AppDialog:variant:${id}`)

@@ -99,8 +99,6 @@ export interface CatalogExample {
   trigger?: boolean
   /** Menu stage: the skeleton under the menu (default `trigger`); the default slot of the component is that skeleton. */
   ground?: CatalogGround
-  /** Menu stage, `opens: 'contextmenu'`: where the menu opens on the ground; `corner` = from the corner button (touch), else the first line of the card. */
-  at?: 'corner'
   /** Stage: text of named slots (`body`, `content`, `description`), shown as one paragraph each. */
   slots?: Record<string, string | I18nRef>
   /** Stage: the buttons of the `footer` slot, in order; the last one is the primary action. */

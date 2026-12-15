@@ -24,13 +24,13 @@
     :data-kd-state="state || undefined"
     @click.capture="onClickCapture"
   >
-    <UiCatalogOverlayStage v-if="stage" v-slot="{ bind }" :kind="stage" :desktop="stageDesktop" :opens="opens" :at="at" :tile="preview" :scroll-end="scrollEnd">
+    <UiCatalogOverlayStage v-if="stage" v-slot="{ bind }" :kind="stage" :desktop="stageDesktop" :opens="opens" :tile="preview" :scroll-end="scrollEnd">
       <HostScope v-slot="{ tasksFor }" :host="host">
         <FixtureScope v-slot="{ fixtureProps }" :fixture="fixture" :context="fixtureContext">
           <div data-kd-stage-inline :class="stage === 'menu' && opens === 'mount' && !host ? 'w-96 max-w-full overflow-hidden rounded-lg bg-default shadow-lg ring-1 ring-default' : 'contents'">
             <component :is="component" v-bind="{ ...resolvedProps, ...stageContent, ...(demoTasks ? { tasks: tasksFor(demoTasks) } : {}), ...fixtureProps, ...castBind(bind) }">
               <template v-if="stage === 'menu' && opens !== 'mount'" #default>
-                <UiCatalogSkeleton :kind="ground ?? 'trigger'" :corner="at === 'corner'" />
+                <UiCatalogSkeleton :kind="ground ?? 'trigger'" />
               </template>
               <template v-for="(text, name) in resolvedSlots" :key="name" #[name]>
                 <p class="text-sm text-default" :class="{ 'max-w-64 p-4': name === 'content' }">{{ text }}</p>
@@ -108,7 +108,6 @@ const props = defineProps<{
   stage?: CatalogStage
   opens?: CatalogOpens
   ground?: CatalogGround
-  at?: 'corner'
   slots?: Record<string, string | I18nRef>
   actions?: (string | I18nRef)[]
   /** The example's `scrollEnd`: the stage scrolls the overlay's body to its end once it is open. */

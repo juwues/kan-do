@@ -7,7 +7,7 @@
 @responsibility
 - Show the shape of the ground, never its content: the overlay is the one real thing on its stage (D1 "1B": the user chose a skeleton under menus over a real card)
 - A page's first card is `data-kd-stage-candidate`: the element the element picker's sample outlines (#1165); `bare` leaves the header's room empty for an app bar that brings its own
-- Mark the ground `data-kd-stage-ground`; a card's corner button (the touch path of TaskCardContextMenu) is `data-kd-stage-anchor`
+- Mark the ground `data-kd-stage-ground`
 - Semantic tokens only (bars `bg-accented`, cards `bg-default` with the cards' resting shadow); light only; `aria-hidden`
 -->
 <template>
@@ -38,7 +38,6 @@
     <span class="h-2 w-1/3 rounded-full bg-muted" />
     <span class="h-2 w-4/5 rounded-full bg-accented" />
     <span class="h-2 w-2/5 rounded-full bg-muted" />
-    <span v-if="corner" class="absolute top-1.5 right-1.5 flex size-7 items-center justify-center gap-0.5 rounded-full bg-accented" data-kd-stage-anchor><span v-for="dot in 3" :key="dot" class="size-1 rounded-full bg-default" /></span>
   </div>
 
   <div v-else-if="kind === 'header'" class="flex h-8 w-75 max-w-full items-center justify-between gap-3" aria-hidden="true" data-kd-stage-ground>
@@ -63,11 +62,9 @@ withDefaults(defineProps<{
   kind: 'page' | 'card' | 'header' | 'trigger' | 'row'
   /** `page`: the desktop board (three columns) or the phone page (one). */
   desktop?: boolean
-  /** `card`: show the corner button the touch menu opens from. */
-  corner?: boolean
   /** `page`: no header of its own, only room for it: the app bar of a sample sits there (#1165). */
   bare?: boolean
-}>(), { desktop: true, corner: false, bare: false })
+}>(), { desktop: true, bare: false })
 
 /** Cards per column of the skeleton page: a full Offen, one in Jetzt, two waiting. */
 const CARDS = [4, 1, 2]
