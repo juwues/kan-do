@@ -571,7 +571,7 @@ describe('specs that broke on main without the gate selecting them (#317)', () =
 
 // #955: a PR into the sprint integration branch `next` gets the light sprint tier; a PR into `main` exactly the tiers above.
 describe('selectE2e sprint tier (#955, #1159)', () => {
-  const gate = (input: { files: string[] | null, base?: string, body?: string, env?: Record<string, string>, styleOnlyVue?: string[], strings?: string[] }) =>
+  const gate = (input: { files: string[] | null, base?: string, body?: string, env?: Record<string, string>, styleOnlyVue?: string[], strings?: string[], sources?: Record<string, string> }) =>
     selectE2e({
       files: input.files,
       body: input.body,
@@ -582,7 +582,7 @@ describe('selectE2e sprint tier (#955, #1159)', () => {
       isStyleOnlyVueFile: file => ({ styleOnly: (input.styleOnlyVue ?? []).includes(file), failed: false }),
       specsImportingHelper: helpers => specsImportingHelpers(helpers, e2eSources),
       changedStrings: () => ({ strings: input.strings ?? ['Offen'], failed: [] }),
-      specsMentioning: strings => specsMentioning(strings, e2eSources),
+      specsMentioning: strings => specsMentioning(strings, input.sources ?? e2eSources),
     })
   const risky = ['store/tasks.ts', 'components/board/ColumnDropZone.vue', 'tests/e2e/day-close.spec.ts']
 
@@ -653,7 +653,15 @@ describe('selectE2e sprint tier (#955, #1159)', () => {
   it('leaves the deferred design and visual specs out of the label/testid match in the sprint tier, keeps the others and the targeted tier', () => {
     const files = ['components/board/ColumnDropZone.vue']
     const strings = ['new-day-note']
-    const sprint = gate({ files, base: 'next', strings })
+    // an inline fixture, so the test does not follow the contents of the real specs
+    const sources = {
+      'tests/e2e/visual-regression.spec.ts': "getByTestId('new-day-note') getByTestId('board-focus-overlay')",
+      'tests/e2e/design-detect.spec.ts': "getByTestId('new-day-note')",
+      'tests/e2e/state-structure.spec.ts': "getByTestId('new-day-note')",
+      'tests/e2e/new-day-recap.spec.ts': "getByTestId('new-day-note')",
+      'tests/e2e/day-close.spec.ts': "getByTestId('new-day-note')",
+    }
+    const sprint = gate({ files, base: 'next', strings, sources })
     // the sources of the string name deferred specs and behaviour specs alike
     expect(sprint.byText).toEqual(expect.arrayContaining(['new-day-recap', 'day-close']))
     for (const name of ['visual-regression', 'design-detect', 'state-structure']) {
@@ -663,10 +671,10 @@ describe('selectE2e sprint tier (#955, #1159)', () => {
     expect(sprint.specs).toEqual(expect.arrayContaining(sprint.byText))
     expect(sprint.reason).toContain('label/testid match')
     // a touched, named or baseline-owning deferred spec still runs
-    expect(gate({ files: [...files, 'tests/e2e/visual-regression.spec.ts'], base: 'next', strings }).specs).toContain('visual-regression')
-    expect(gate({ files, base: 'next', strings, body: 'E2E-specs: visual-regression\n' }).specs).toContain('visual-regression')
+    expect(gate({ files: [...files, 'tests/e2e/visual-regression.spec.ts'], base: 'next', strings, sources }).specs).toContain('visual-regression')
+    expect(gate({ files, base: 'next', strings, sources, body: 'E2E-specs: visual-regression\n' }).specs).toContain('visual-regression')
     // only a deferred spec names the string: nothing is added and no label/testid match is reported
-    const onlyDeferred = gate({ files, base: 'next', strings: ['board-focus-overlay'] })
+    const onlyDeferred = gate({ files, base: 'next', strings: ['board-focus-overlay'], sources })
     expect(onlyDeferred.byText).toEqual([])
     expect(onlyDeferred.specs).not.toContain('visual-regression')
     expect(onlyDeferred.reason).not.toContain('label/testid match')
@@ -677,7 +685,7 @@ describe('selectE2e sprint tier (#955, #1159)', () => {
       existingSpecs,
       specsImportingHelper: helpers => specsImportingHelpers(helpers, e2eSources),
       changedStrings: () => ({ strings, failed: [] }),
-      specsMentioning: names => specsMentioning(names, e2eSources),
+      specsMentioning: names => specsMentioning(names, sources),
     })
     expect(main.tier).toBe('targeted')
     expect(main.byText).toEqual(expect.arrayContaining(['visual-regression', 'design-detect', 'state-structure']))
