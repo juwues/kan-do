@@ -5,7 +5,7 @@
  * or pen tap lands on it at phone width or on a device without hover (`tapOpensCardMenu`). A card without a menu around
  * it (a trash entry, the add-sheet draft, a static-mode card, the drag preview) injects nothing and keeps opening the sheet.
  */
-import type { InjectionKey } from 'vue'
+import type { InjectionKey, Ref } from 'vue'
 import { BREAKPOINT_QUERIES } from '~/lib/breakpoints'
 
 export interface TaskCardMenuPoint { x: number, y: number }
@@ -13,6 +13,9 @@ export interface TaskCardMenuPoint { x: number, y: number }
 export type OpenTaskCardMenu = (point: TaskCardMenuPoint) => void
 
 export const TASK_CARD_MENU_KEY: InjectionKey<OpenTaskCardMenu | null> = Symbol('task-card-menu')
+
+/** Whether the card's menu is open: the card keeps its pressed tone meanwhile, so the menu reads as its own */
+export const TASK_CARD_MENU_OPEN_KEY: InjectionKey<Readonly<Ref<boolean>>> = Symbol('task-card-menu-open')
 
 /** Where the ⋯ corner button of #296 showed: phone width or a device without hover (no right-click there) */
 export const TAP_MENU_MEDIA = `${BREAKPOINT_QUERIES.phone}, (hover: none)`

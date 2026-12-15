@@ -16,7 +16,9 @@
 - Tap menu (#1267): a touch or pen tap on the card at phone width or on a device without hover opens the reduced list
   (`useTaskContextMenu.reducedMenuItems`: one move per other column, the planning command, "Details öffnen", Delete) at the
   tap point instead of the sheet; the card asks through the opener it injects (`lib/taskCardMenu.ts`). Right-click, the
-  Menu key and Shift+F10 open the full list. It replaces the corner menu button of #296
+  Menu key and Shift+F10 open the full list. It replaces the corner menu button of #296. While the menu is open the card
+  keeps its pressed tone (`TASK_CARD_MENU_OPEN_KEY`), so the menu reads as that card's (#1267 design review)
+- Placement: at the pointer, flipped and shifted inside the viewport with 8 px to spare (`prioritizePosition`)
 - Handles custom timebox modal
 - Delegates task operations to composables
 - Touch: a press-and-hold opens nothing (it belongs to the drag), nor does a swipe (no click); a drag that starts while the menu is open closes it at once
@@ -93,11 +95,11 @@
 
 <script setup lang="ts">
 import AppDialog from '~/components/ui/AppDialog.vue';
-import { ref, computed, toRef, watch, nextTick, onMounted, onBeforeUnmount, provide } from "vue";
+import { ref, computed, toRef, watch, nextTick, onMounted, onBeforeUnmount, provide, readonly } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Task } from "~/types/task";
 import { useTaskContextMenu } from "~/composables/useTaskContextMenu";
-import { TASK_CARD_MENU_KEY, type TaskCardMenuPoint } from "~/lib/taskCardMenu";
+import { TASK_CARD_MENU_KEY, TASK_CARD_MENU_OPEN_KEY, type TaskCardMenuPoint } from "~/lib/taskCardMenu";
 import { useBoardDragState } from "~/composables/useBoardDragState";
 import { findCardElement, neighbourCardId } from "~/utils/neighbourCard";
 import { focusFirstAvailable } from "~/utils/focusRecovery";
@@ -275,6 +277,7 @@ function openFromTap(point: TaskCardMenuPoint) {
   setTimeout(() => { if (!isOpen.value) menuOpener = null; }, 500);
 }
 provide(TASK_CARD_MENU_KEY, openFromTap);
+provide(TASK_CARD_MENU_OPEN_KEY, readonly(isOpen));
 
 onMounted(() => {
   cardEl = wrapperEl.value?.closest<HTMLElement>(".task-wrapper, .not-planned__card") ?? null;

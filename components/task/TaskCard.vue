@@ -36,7 +36,8 @@
 - Tap menu (#1267, replaces the corner menu button of #296): inside a `TaskCardContextMenu` (it provides the opener,
   `lib/taskCardMenu.ts`) a touch or pen tap at phone width or on a device without hover opens the reduced card menu at the
   tap point instead of the sheet; "Details öffnen" in it opens the sheet. A mouse click, Enter and a card without a menu
-  around it open the sheet as before. The card has no menu button: title and topic use the full width
+  around it open the sheet as before. The card has no menu button: title and topic use the full width. While its menu is
+  open (any opener) the card keeps the pressed tone (`task--menu-open`)
 - Opens the task sheet on a click (kd#25; Enter via SortableTaskWrapper; a phone tap: the card menu, above); its sheet
   turns one step darker (`--task-card-hover-bg`) under a hovering pointer and while pressed, on touch too; it never
   moves and its shadow stays (kd#225, replaces the 2 px lift of kd#181); a collapsed stack's cards never open
@@ -62,7 +63,7 @@
 <template>
   <UCard
     class="task"
-    :class="[taskClass, { muted, 'task--draft': draft, 'task--confirming': isConfirming, 'task--celebrating': burstPlaying, 'task--nudged': isNudged, 'task--readonly': readonly, 'task--swap-target': isSwapTarget, 'task--returning': isTaskReturning(task.id), 'task--no-topic': !task.topic }]"
+    :class="[taskClass, { muted, 'task--draft': draft, 'task--confirming': isConfirming, 'task--celebrating': burstPlaying, 'task--nudged': isNudged, 'task--readonly': readonly, 'task--swap-target': isSwapTarget, 'task--returning': isTaskReturning(task.id), 'task--no-topic': !task.topic, 'task--menu-open': isMenuOpen }]"
     :data-task-id="readonly ? undefined : task.id"
     :style="isTaskReturning(task.id) ? { '--return-room': `${returningRoom(task.id)}px` } : undefined"
     :data-current="isCurrent ? '' : undefined"
@@ -219,7 +220,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onBeforeUnmount, inject } from "vue";
-import { TASK_CARD_MENU_KEY, tapOpensCardMenu } from "~/lib/taskCardMenu";
+import { TASK_CARD_MENU_KEY, TASK_CARD_MENU_OPEN_KEY, tapOpensCardMenu } from "~/lib/taskCardMenu";
 import { TaskStatus } from "~/types/taskStatus";
 import type { Task } from "~/types/task";
 import { useI18n } from "vue-i18n";
@@ -297,6 +298,9 @@ const taskClass = computed(computeTaskClass);
 
 /** The tap menu's opener (#1267): provided by TaskCardContextMenu around this card */
 const openCardMenu = inject(TASK_CARD_MENU_KEY, null);
+/** The card's menu is open: the card keeps its pressed tone, so the menu reads as this card's */
+const cardMenuOpen = inject(TASK_CARD_MENU_OPEN_KEY, null);
+const isMenuOpen = computed(() => cardMenuOpen?.value === true);
 /** The pointer of the last press on the card: a touch or pen tap opens the menu (#1267); WebKit's click is no PointerEvent */
 let lastPointerType = "mouse";
 function rememberPointer(event: PointerEvent) {
@@ -584,14 +588,14 @@ const openDetails = (event: MouseEvent) => {
    and under a finger, the same answer every control gives. It does not move and its shadow stays: a card that
    shifted under the pointer made the board feel loose (owner, 2026-11-12, replaces the 2 px lift of kd#181).
    Not on a trash entry or the add-sheet draft, not while a drag runs (dnd.css owns the dragged look). A collapsed
-   stack answers as one (TaskStack). Press is outside the hover query so a tap on a phone shows it too. */
+   stack answers as one (TaskStack). Press is outside the hover query (a phone tap shows it); it stays while the menu is open. */
 @media (hover: hover) {
   .board:not(.dragging) .task:not(.task--readonly, .task--draft, .kando-dnd-placeholder, .stacked-task):hover {
     background-color: var(--task-card-hover-bg);
   }
 }
 
-.board:not(.dragging) .task:not(.task--readonly, .task--draft, .kando-dnd-placeholder, .stacked-task):active {
+.board:not(.dragging) .task:is(:active, .task--menu-open):not(.task--readonly, .task--draft, .kando-dnd-placeholder, .stacked-task) {
   background-color: var(--task-card-hover-bg);
 }
 

@@ -60,6 +60,14 @@ test.describe('phone (390px, touch)', () => {
     expect(page.url()).not.toContain(`/tasks/${OPEN.id}`)
     await expect(sheet(page)).toHaveCount(0)
     await expect(page.locator('.board.dragging')).toHaveCount(0)
+    // the tapped card keeps its pressed tone while its menu is open, its neighbour does not
+    const bg = (id: string) => face(page, id).evaluate(el => getComputedStyle(el).backgroundColor)
+    const pressed = await page.evaluate(() => { const probe = document.createElement('i'); probe.style.background = 'var(--task-card-hover-bg)'; document.body.append(probe); const out = getComputedStyle(probe).backgroundColor; probe.remove(); return out })
+    await expect.poll(() => bg(OPEN.id)).toBe(pressed)
+    expect(await bg(OTHER.id)).not.toBe(pressed)
+    await page.keyboard.press('Escape')
+    await expect(menu(page)).toHaveCount(0)
+    await expect.poll(() => bg(OPEN.id)).not.toBe(pressed)
   })
 
   test('a Jetzt card offers the other columns and no planning command; an Erledigt card neither', async ({ page }) => {
