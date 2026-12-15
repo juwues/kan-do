@@ -109,8 +109,8 @@ export function preflight({ root, home, image, noPull, noStart, profile = 'defau
     const start = ['colima', ...colimaStartArgs(profile)].join(' ')
     if (noStart) return { ok: false, reason: `${label} is stopped (\`${start}\`, then retry, runs it)` }
     log(`e2e-linux: starting ${label}; this run stops it again at the end`)
-    if (!run('colima', colimaStartArgs(profile)).ok) return { ok: false, reason: '`colima start` failed' }
-    started = true
+    started = true // also when the start fails: a VM can boot and then fail its provisioning
+    if (!run('colima', colimaStartArgs(profile)).ok) return { ok: false, reason: '`colima start` failed', started }
     if (!run('docker', ['info']).ok) return { ok: false, reason: 'the docker daemon does not answer after `colima start`', started }
   }
   let pulled = false
@@ -153,11 +153,13 @@ export const runnerExit = code => (code === UNAVAILABLE_EXIT ? 1 : code)
  * @param {(cmd: string, args: string[]) => { ok: boolean, out?: string }} run
  * @param {(line: string) => void} [log]
  * @param {string} [profile] the colima profile this run started
+ * @param {boolean} [unreachableIsIdle] a docker daemon that does not answer counts as no other run (a VM killed
+ *   mid-start has no socket yet); only a daemon that lists a Linux container keeps the VM up
  * @returns {boolean} whether it stopped the VM
  */
-export function stopColima(run, log = () => {}, profile = 'default') {
+export function stopColima(run, log = () => {}, profile = 'default', unreachableIsIdle = false) {
   const others = run('docker', ['ps', '-q', '--filter', `name=${containerName('')}`])
-  if (!others.ok || (others.out ?? '').trim() !== '') {
+  if ((!others.ok && !unreachableIsIdle) || (others.out ?? '').trim() !== '') {
     log('e2e-linux: colima stays running (another Linux run uses it, or docker did not answer)')
     return false
   }
@@ -240,7 +242,7 @@ async function main() {
   }
   if (argv[0] === '--stop-vm') {
     // The gate's safety net after it killed a run mid-start or mid-pull: the dedicated VM only, and only when idle.
-    if (profile !== 'default') stopColima(runCommand, line => console.error(line), profile)
+    if (profile !== 'default') stopColima(runCommand, line => console.error(line), profile, true)
     return
   }
   if (argv[0] === '--forward') {
@@ -253,7 +255,7 @@ async function main() {
   if (!check.ok) {
     console.error(`E2E LINUX UNAVAILABLE: ${check.reason}. Nothing ran (#1242).`)
     // A VM this run started must not stay up because the pull after it failed or was cut off (#1281 review).
-    if (check.started) stopColima(runCommand, line => console.error(line), profile)
+    if (check.started) stopColima(runCommand, line => console.error(line), profile, profile !== 'default')
     process.exit(UNAVAILABLE_EXIT)
   }
 

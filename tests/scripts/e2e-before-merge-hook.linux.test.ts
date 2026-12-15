@@ -50,7 +50,8 @@ const setup = (body: string, o: { oldRunner?: boolean } = {}) => {
   ].join('\n'))
   writeFileSync(join(bin, 'npm'), fakeNpm)
   // docker and colima never reach the real VM: they only log (an empty `docker ps`, so the VM counts as idle)
-  writeFileSync(join(bin, 'docker'), '#!/bin/sh\necho "docker $*" >> "$FAKE_NPM_LOG"\nexit 0\n')
+  // `docker info` answers only with FAKE_VM_UP=1 (the dedicated VM was already running before the Linux phase)
+  writeFileSync(join(bin, 'docker'), '#!/bin/sh\necho "docker $*" >> "$FAKE_NPM_LOG"\n[ "$1" = info ] && [ -z "$FAKE_VM_UP" ] && exit 1\nexit 0\n')
   writeFileSync(join(bin, 'colima'), '#!/bin/sh\necho "colima $*" >> "$FAKE_NPM_LOG"\nexit 0\n')
   chmodSync(join(bin, 'docker'), 0o755)
   chmodSync(join(bin, 'colima'), 0o755)
@@ -61,7 +62,7 @@ const setup = (body: string, o: { oldRunner?: boolean } = {}) => {
   const run = (env: Record<string, string> = {}) => spawnSync('bash', [resolve(root, '.claude/hooks/e2e-before-merge.sh')], {
     input: JSON.stringify({ tool_input: { command: 'gh pr merge 77 --merge' } }),
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_PROJECT_DIR: dir, GH_REPO: 'o/r', E2E_GATE: '', E2E_GATE_RUN_SETTLE_SECONDS: '0', FAKE_NPM_LOG: npmLog, ...env },
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_PROJECT_DIR: dir, GH_REPO: 'o/r', E2E_GATE: '', E2E_LINUX_PROFILE: '', FAKE_VM_UP: '', E2E_GATE_RUN_SETTLE_SECONDS: '0', FAKE_NPM_LOG: npmLog, ...env },
   })
   const calls = () => (existsSync(npmLog) ? readFileSync(npmLog, 'utf8').trim().split('\n') : [])
   const vmCalls = () => calls().filter(call => call.startsWith('colima ') || call.startsWith('docker '))
@@ -161,6 +162,13 @@ describe('e2e-before-merge hook: the Linux phase (#1242)', () => {
     expect(result.stderr).toContain('E2E failed in Linux Chromium only')
     expect(t.passStamps()).toEqual([])
     expect(t.rows('e2e-linux').at(-1)?.[6]).toBe('fail')
+  }, 30_000)
+
+  it('leaves a dedicated VM that was already running when the Linux phase timed out', () => {
+    const t = setup('E2E-specs: scrollbar-gutter')
+    const result = t.run({ FAKE_LINUX: 'sleep', E2E_GATE_LINUX_BUDGET_SECONDS: '1', FAKE_VM_UP: '1' })
+    expect(result.status).toBe(2)
+    expect(t.vmCalls().filter(call => call.startsWith('colima'))).toEqual([])
   }, 30_000)
 
   it('blocks when the Linux phase outruns its own budget, and keeps the macOS pass', () => {

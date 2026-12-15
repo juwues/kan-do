@@ -111,7 +111,7 @@ describe('e2e-linux preflight', () => {
 
   it('refuses when colima is missing, its start fails, or docker still does not answer after it', () => {
     expect(check({ failing: ['docker info', 'colima version'] }).result).toEqual({ ok: false, reason: expect.stringContaining('colima is not installed') })
-    expect(check({ failing: ['docker info', 'colima start'] }).result).toEqual({ ok: false, reason: expect.stringContaining('`colima start` failed') })
+    expect(check({ failing: ['docker info', 'colima start'] }).result).toMatchObject({ ok: false, reason: expect.stringContaining('`colima start` failed') })
     expect(check({ failing: ['docker info', 'docker info after start'] }).result).toMatchObject({ ok: false, reason: expect.stringContaining('after `colima start`') })
   })
 
@@ -187,7 +187,17 @@ describe('e2e-linux dedicated colima profile (#1281)', () => {
   it('names the profile when the gate may not start it, and when its start fails', () => {
     const stopped = check({ failing: ['docker info'], noStart: true, profile: 'kando-e2e' })
     expect(stopped.result).toEqual({ ok: false, reason: expect.stringContaining('colima profile kando-e2e is stopped') })
-    expect(check({ failing: ['docker info', ['colima', ...START].join(' ')], profile: 'kando-e2e' }).result).toEqual({ ok: false, reason: expect.stringContaining('`colima start` failed') })
+    // a start that fails may have booted the VM: the caller stops it
+    expect(check({ failing: ['docker info', ['colima', ...START].join(' ')], profile: 'kando-e2e' }).result).toEqual({ ok: false, reason: expect.stringContaining('`colima start` failed'), started: true })
+  })
+
+  it('stops a VM killed mid-start (no docker socket yet) when asked to, but never one with a Linux container', () => {
+    const ps = `docker ps -q --filter name=${containerName('')}`
+    const silent = fakeRun([ps])
+    expect(stopColima(silent.run, () => {}, 'kando-e2e', true)).toBe(true)
+    expect(silent.calls).toContain('colima stop --profile kando-e2e')
+    const busy = fakeRun([], { [ps]: 'abc123\n' })
+    expect(stopColima(busy.run, () => {}, 'kando-e2e', true)).toBe(false)
   })
 
   it('stops the dedicated VM by its profile, never the default one', () => {
