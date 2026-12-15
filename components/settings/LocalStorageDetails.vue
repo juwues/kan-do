@@ -13,7 +13,7 @@
 @responsibility
 - Show the folder (middle-ellipsised, full path in the tooltip), last-saved time and schema version; for an iCloud folder one muted line with the upload state (#271)
 - "Ordner ändern…" opens the native picker, then DataFolderChangeModal; focus returns to the button
-- Every non-ok state: one sentence (error colour only for a failure, the raw error line) and its actions (start fresh, retry, resolve, choose folder)
+- Every non-ok state: one sentence (error colour only for a failure, the raw error line) and its actions (start fresh, retry, resolve, choose folder; the iOS app offers no folder choice in any state)
 - Sync-client conflict copies on a healthy file: one muted line pointing to the copies on /settings/data
 - Starts with `DataStorageNotice` (no "Details" link here), which also hosts the conflict modal
 -->
@@ -65,7 +65,7 @@
         <UButton v-if="status === 'read-only-corrupt'" to="/settings/data" variant="soft" color="neutral" data-testid="data-folder-backups">
           {{ t('settings.data.backups.open') }}
         </UButton>
-        <UButton v-if="status !== 'conflict'" ref="chooseButton" variant="soft" color="neutral" data-testid="data-folder-choose" @click="onChangeFolder">
+        <UButton v-if="status !== 'conflict' && !isIOS" ref="chooseButton" variant="soft" color="neutral" data-testid="data-folder-choose" @click="onChangeFolder">
           {{ t('settings.data.chooseFolder') }}
         </UButton>
       </div>
