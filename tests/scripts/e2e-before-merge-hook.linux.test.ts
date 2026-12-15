@@ -70,7 +70,7 @@ describe('e2e-before-merge hook: the Linux phase (#1242)', () => {
     expect(result.status, result.stderr).toBe(0)
     expect(t.macCalls()).toHaveLength(1)
     expect(t.linuxCalls()).toHaveLength(1)
-    const linux = t.linuxCalls()[0]
+    const linux = t.linuxCalls()[0] ?? ''
     expect(linux).toContain('--no-pull')
     expect(linux).toContain('--no-start')
     expect(linux.split(' ').filter(arg => arg.endsWith('.spec.ts'))).toEqual(['tests/e2e/scrollbar-gutter.spec.ts'])
