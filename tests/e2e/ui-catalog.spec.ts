@@ -189,13 +189,17 @@ test.describe('/ui component page: wayfinding, API and behaviour (#1194, #1195, 
     await expect(page).toHaveURL(/c=TopicEditorHost/)
   })
 
-  test('a feature part without an entry links the screen it lives on; one with an entry names it under Lives on (#1194)', async ({ page }) => {
+  test('a feature part without an entry links the screen it lives on; one with an entry names it under Lives on (#1194)', async ({ page, context }) => {
+    // A board first (#1256): on a fresh profile `/tasks` redirects to `/welcome`, and `toHaveURL` passed only while it polled before that redirect.
+    await seedLocalBoard(context)
     await openCatalog(page, 'c=BoardNotPlanned')
     const note = page.locator('#component-BoardNotPlanned').getByTestId('catalog-no-entry')
     await expect(note).toContainText('No isolated preview: see it on /tasks')
     await expect(page.locator('#component-BoardNotPlanned [data-kd-lives-on]')).toHaveCount(0)
-    await note.getByRole('link', { name: '/tasks' }).click()
-    await expect(page).toHaveURL(/\/tasks/)
+    const link = note.getByRole('link', { name: '/tasks' })
+    await expect(link).toHaveAttribute('href', '/tasks')
+    await link.click()
+    await expect(page).toHaveURL(/\/tasks$/)
   })
 
   test('the one-page view keeps the plain parts: no jump row, API, Behaviour or Used-in disclosure (its ready time has a budget)', async ({ page }) => {

@@ -111,12 +111,50 @@ export function e2eRefusal({ failed, code }) {
 /** One-minute load average above which the release's full E2E suite is not started (load-sensitive specs fail at 50-70 although they pass alone). */
 export const RELEASE_LOAD_LIMIT = 30
 
+/** How long the release waits for the load to fall before it refuses (seconds): verify's own load decays within about a minute, outside load does not (#1255). */
+export const RELEASE_LOAD_WAIT_SECONDS = 180
+
+/** Seconds between two load readings while the release waits. */
+export const RELEASE_LOAD_POLL_SECONDS = 5
+
 /**
  * The refusal when the machine is too busy for the release's full E2E run, or null. `RELEASE_IGNORE_LOAD=1` overrides it.
  * @param {number} load one-minute load average
  * @param {string} [ignore] value of `RELEASE_IGNORE_LOAD`
+ * @param {number} [waited] seconds the release already waited for the load to fall
  */
-export function loadRefusal(load, ignore) {
+export function loadRefusal(load, ignore, waited = 0) {
   if (ignore === '1' || load <= RELEASE_LOAD_LIMIT) return null
-  return `Release paused: machine load is ${load.toFixed(0)} (limit ${RELEASE_LOAD_LIMIT}); the full E2E suite fails load-sensitive specs at that load. Let running workers or E2E runs finish and rerun, or set RELEASE_IGNORE_LOAD=1; nothing was committed, pushed or uploaded`
+  const after = waited > 0 ? ` after waiting ${Math.round(waited)} s for it to fall` : ''
+  return `Release paused: machine load is ${load.toFixed(0)}${after} (limit ${RELEASE_LOAD_LIMIT}); the full E2E suite fails load-sensitive specs at that load. Let running workers or E2E runs finish and rerun, or set RELEASE_IGNORE_LOAD=1; nothing was committed, pushed or uploaded`
+}
+
+/**
+ * The load check of the release's full E2E run (#1255). It runs right after `npm run verify`, whose own load still sits in the
+ * one-minute average, so the first reading alone cannot tell verify's load from a real outside load. Verify's load decays within
+ * about a minute, an outside load stays: read again until the load is at or below the limit, refuse only when it is still above
+ * it when the window ends. `RELEASE_IGNORE_LOAD=1` skips the check without a reading.
+ * @param {object} o
+ * @param {() => number} o.load one-minute load average
+ * @param {(seconds: number) => Promise<void>} o.sleep
+ * @param {string} [o.ignore] value of `RELEASE_IGNORE_LOAD`
+ * @param {number} [o.limit]
+ * @param {number} [o.windowSeconds] longest wait for the load to fall
+ * @param {number} [o.pollSeconds]
+ * @param {(line: string) => void} [o.log]
+ * @returns {Promise<string | null>} the refusal, or null to go on
+ */
+export async function awaitQuietLoad({ load, sleep, ignore, limit = RELEASE_LOAD_LIMIT, windowSeconds = RELEASE_LOAD_WAIT_SECONDS, pollSeconds = RELEASE_LOAD_POLL_SECONDS, log = () => {} }) {
+  if (ignore === '1') return null
+  let now = load()
+  if (now <= limit) return null
+  log(`Machine load is ${now.toFixed(0)} (limit ${limit}); waiting up to ${windowSeconds} s for it to fall (verify's own load decays; outside load does not).`)
+  let waited = 0
+  while (now > limit && waited < windowSeconds) {
+    const step = Math.min(pollSeconds, windowSeconds - waited)
+    await sleep(step)
+    waited += step
+    now = load()
+  }
+  return loadRefusal(now, ignore, waited)
 }
