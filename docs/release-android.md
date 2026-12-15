@@ -9,10 +9,10 @@ One command builds the arm64 APK on your Mac, signs it with **your release key**
 1. **Create the keystore.** It holds the key every Android release is signed with; keep it outside the repository:
    ```bash
    mkdir -p ~/.android
-   keytool -genkeypair -v -storetype PKCS12 -keystore ~/.android/kan-do-release.keystore \
+   /opt/homebrew/opt/openjdk@17/bin/keytool -genkeypair -v -storetype PKCS12 -keystore ~/.android/kan-do-release.keystore \
      -alias kan-do -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Kan-do, O=Kan-do, C=DE"
    ```
-   `keytool` asks for a password twice (choose a strong one; the key uses the same password as the keystore). `keytool` ships with the JDK that `scripts/android-env.sh` uses (`/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home/bin/keytool`, or `brew install openjdk@17` first).
+   `keytool` asks for a password twice (choose a strong one; the key uses the same password as the keystore). `keytool` ships with the Homebrew JDK that `scripts/android-env.sh` uses; it is keg-only, so call it by its full path (a bare `keytool` hits the macOS stub, "Unable to locate a Java Runtime"; `brew install openjdk@17` if missing).
 2. **Store the password in the Keychain** (the release script reads it from there; it is never printed or written to disk):
    ```bash
    security add-generic-password -a "$USER" -s kan-do-android-keystore-password -w   # prompts for the password
@@ -21,7 +21,7 @@ One command builds the arm64 APK on your Mac, signs it with **your release key**
 3. **Back the keystore up a second time** (the file and its password, in a password manager or an encrypted disk image). **If the key is lost, there are no more updates:** Android only installs an APK over an installed app when both are signed with the same key. You would have to uninstall the app on every device and install a new build signed with a new key (your data file in the sync folder survives, [see below](#what-an-uninstall-keeps)). There is no recovery, and nobody else can create the same key.
 4. **Check the key** (and note the fingerprint; every release page prints the same digest):
    ```bash
-   keytool -list -v -keystore ~/.android/kan-do-release.keystore -alias kan-do | grep SHA256
+   /opt/homebrew/opt/openjdk@17/bin/keytool -list -v -keystore ~/.android/kan-do-release.keystore -alias kan-do | grep SHA256
    ```
 5. **Toolchain and GitHub:** the Android build needs what `scripts/android-env.sh` lists (JDK 17, Android SDK with build-tools and NDK, the Rust Android target) and `gh auth login` (an account with push access to `juwues/kan-do`). The preflight checks for `apksigner`, `zipalign`, `aapt2` and `keytool`.
 
