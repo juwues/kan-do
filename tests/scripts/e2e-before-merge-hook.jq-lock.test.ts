@@ -184,6 +184,35 @@ describe('e2e-before-merge hook: gate lock and progress (#830)', () => {
     expect(entry?.timeout).toBe(Number(/^HOOK_TIMEOUT=(\d+)$/m.exec(hookText)?.[1]))
   })
 
+  // #1283: a full run on 2 workers (load-halved) takes about 25 min and outgrew 1500 s; every phase at its default must fit
+  // under the hook timeout, or the hook time left cuts the Linux phase (and a killed hook would not block at all).
+  it('fits the lock wait, the macOS run on 2 workers and the Linux phase under the hook timeout at their defaults', () => {
+    const hookText = readFileSync(join(root, '.claude/hooks/e2e-before-merge.sh'), 'utf8')
+    const num = (re: RegExp) => Number(re.exec(hookText)?.[1])
+    const timeout = num(/^HOOK_TIMEOUT=(\d+)$/m)
+    const margin = num(/^HOOK_MARGIN=(\d+)$/m)
+    const lockWait = num(/E2E_GATE_LOCK_WAIT_SECONDS:-(\d+)\}/)
+    const budget = num(/E2E_GATE_BUDGET_SECONDS:-(\d+)\}/)
+    const linux = num(/E2E_GATE_LINUX_BUDGET_SECONDS:-(\d+)\}/)
+    expect([timeout, margin, lockWait, budget, linux].every(Number.isFinite)).toBe(true)
+    // the slowest full run measured: 2 workers, 24.6 min (1478 s) on 2026-12-12 with 2132 tests; 2154 tests did not fit 1500 s
+    expect(budget).toBeGreaterThanOrEqual(2400)
+    expect(lockWait + budget + linux + margin).toBeLessThanOrEqual(timeout)
+  })
+
+  it('picks the workers when the run starts and says which (#1283)', () => {
+    const t = setup()
+    const loaded = t.run({ E2E_GATE_RUN_LOAD: '9999' })
+    expect(loaded.status, loaded.stderr).toBe(0)
+    expect(t.npmCalls()[0]).toContain('--workers=2')
+    expect(loaded.stderr).toMatch(/workers: 2 \(load 9999\.0 > \d+ cpus\)/)
+    const quiet = setup()
+    const result = quiet.run({ E2E_GATE_RUN_LOAD: '0' })
+    expect(result.status, result.stderr).toBe(0)
+    expect(quiet.npmCalls()[0]).not.toContain('--workers')
+    expect(result.stderr).toMatch(/workers: default \(load 0\.0 <= \d+ cpus\)/)
+  }, 30_000)
+
   it('runs with the progress reporter, stamps the head, removes its progress and releases the lock', () => {
     const t = setup()
     const result = t.run()

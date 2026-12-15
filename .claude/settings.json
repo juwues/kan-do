@@ -100,7 +100,7 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/e2e-before-merge.sh",
-            "timeout": 1800,
+            "timeout": 3600,
             "statusMessage": "Running E2E before merge (cached per PR head SHA)..."
           }
         ]

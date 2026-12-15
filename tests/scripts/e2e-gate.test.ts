@@ -9,7 +9,7 @@ import {
   specsMentioning, testIdStrings, docBlockChanged, vueChangeKind, vueStyleJudge,
 } from '../../scripts/e2e-gate.mjs'
 import {
-  awaitQuietLoad, dirtyOutside, e2eArgs, e2eRefusal, findFreePort, loadRefusal, parseSummary, satisfyingStamps, stampKey, stampPath,
+  awaitQuietLoad, dirtyOutside, e2eArgs, e2eRefusal, findFreePort, loadRefusal, parseSummary, satisfyingStamps, stampKey, stampPath, workerArgs,
 } from '../../scripts/release/e2e.mjs'
 
 // The pre-merge gate (#355): pure tier selection, stamp keys, the run arguments and a guard that keeps the
@@ -1086,6 +1086,9 @@ describe('stamps and run arguments', () => {
     expect(e2eArgs()).toEqual(['--reporter=line', '--retries=1'])
     expect(e2eArgs({ files: ['tests/e2e/a.spec.ts'], load: 4, cpus: 10 })).toEqual(['--reporter=line', '--retries=1', 'tests/e2e/a.spec.ts'])
     expect(e2eArgs({ load: 12, cpus: 10 })).toEqual(['--reporter=line', '--retries=1', '--workers=2'])
+    // the one rule both the decision (e2eArgs) and the run start (resumeArgs, #1283) use
+    expect(workerArgs({ load: 10, cpus: 10 })).toEqual([])
+    expect(workerArgs({ load: 10.1, cpus: 10 })).toEqual(['--workers=2'])
   })
 
   it('reads the failing and flaky counts of a line reporter log', () => {
@@ -1225,6 +1228,57 @@ describe('progress of a gate run (#830)', () => {
     const full = { specs: ['a', 'b'], args: ['--reporter=line', '--retries=1'] }
     expect(resumeArgs(full, []).args).toEqual(['--reporter=line', '--retries=1'])
     expect(resumeArgs(full, ['a']).args).toEqual(['--reporter=line', '--retries=1', 'tests/e2e/b.spec.ts'])
+  })
+
+  // #1283: the decision is made before the lock wait and the slot drain, while other E2E runs still load the machine; the
+  // run starts later. A load read then halved the workers of runs that started on a quiet Mac (25 min instead of 12).
+  describe('the worker count at run start (#1283)', () => {
+    const quiet = { specs: ['a', 'b', 'c'], args: ['--reporter=line', '--retries=1', 'tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts', 'tests/e2e/c.spec.ts'] }
+
+    it('drops the halved workers of a decision made under load when the machine is quiet at run start', () => {
+      expect(resumeArgs(decision, [], '', { load: 3, cpus: 12 })).toMatchObject({
+        args: ['--reporter=line', '--retries=1', 'tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts', 'tests/e2e/c.spec.ts'],
+        workers: 'default (load 3.0 <= 12 cpus)',
+      })
+      // at the CPU count it is not loaded yet, the same rule as e2eArgs
+      expect(resumeArgs(decision, [], '', { load: 12, cpus: 12 }).args).not.toContain('--workers=2')
+    })
+
+    it('halves the workers of a quiet decision when the machine is loaded at run start', () => {
+      expect(resumeArgs(quiet, [], '/r/rep.mjs', { load: 14.25, cpus: 12 })).toMatchObject({
+        args: ['--reporter=line,/r/rep.mjs', '--retries=1', '--workers=2', 'tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts', 'tests/e2e/c.spec.ts'],
+        workers: '2 (load 14.3 > 12 cpus)',
+      })
+    })
+
+    it('applies the same rule to a resumed run and to the whole suite of a full tier', () => {
+      expect(resumeArgs(decision, ['b'], '', { load: 1, cpus: 12 }).args).toEqual(['--reporter=line', '--retries=1', 'tests/e2e/a.spec.ts', 'tests/e2e/c.spec.ts'])
+      expect(resumeArgs(quiet, ['a'], '', { load: 40, cpus: 12 }).args).toEqual(['--reporter=line', '--retries=1', '--workers=2', 'tests/e2e/b.spec.ts', 'tests/e2e/c.spec.ts'])
+      const full = { specs: ['a', 'b'], args: ['--reporter=line', '--retries=1', '--workers=2'] }
+      expect(resumeArgs(full, [], '', { load: 0.5, cpus: 12 }).args).toEqual(['--reporter=line', '--retries=1'])
+      expect(resumeArgs({ ...full, args: ['--reporter=line', '--retries=1'] }, [], '', { load: 99, cpus: 12 }).args).toEqual(['--reporter=line', '--retries=1', '--workers=2'])
+    })
+
+    it('never changes the spec list or the retries, only the worker flag', () => {
+      for (const load of [0, 12, 13, 80]) {
+        const { args, done, rest } = resumeArgs(decision, ['c'], '', { load, cpus: 12 })
+        expect(args.filter(arg => arg.endsWith('.spec.ts'))).toEqual(['tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts'])
+        expect(args).toContain('--retries=1')
+        expect({ done, rest }).toEqual({ done: ['c'], rest: ['a', 'b'] })
+      }
+    })
+
+    it('CLI: decides with the load at run start (E2E_GATE_RUN_LOAD is the test seam for it)', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'kando-gate-progress-'))
+      const cli = (input: object, load: string) => JSON.parse(execFileSync('node', [resolve(root, 'scripts/e2e-gate.mjs'), 'run-args', join(dir, 'none.progress')], {
+        input: JSON.stringify(input), encoding: 'utf8', env: { ...process.env, E2E_GATE_RUN_LOAD: load },
+      }))
+      expect(cli(decision, '0').args).not.toContain('--workers=2')
+      expect(cli(decision, '0').workers).toMatch(/^default \(load 0\.0 <= \d+ cpus\)$/)
+      expect(cli(quiet, '9999').args).toContain('--workers=2')
+      expect(cli(quiet, '9999').workers).toMatch(/^2 \(load 9999\.0 > \d+ cpus\)$/)
+      rmSync(dir, { recursive: true })
+    })
   })
 
   it('leaves nothing to run when every spec file passed (the hook must not start the whole suite then)', () => {

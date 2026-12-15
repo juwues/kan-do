@@ -49,7 +49,16 @@ export function satisfyingStamps(commonDir, sha, key) {
  * @param {{ files?: string[], load?: number, cpus?: number }} [options] spec files; none = the full suite
  */
 export function e2eArgs({ files = [], load = 0, cpus = Infinity } = {}) {
-  return ['--reporter=line', '--retries=1', ...(load > cpus ? ['--workers=2'] : []), ...files]
+  return ['--reporter=line', '--retries=1', ...workerArgs({ load, cpus }), ...files]
+}
+
+/**
+ * The worker flag of a run: two workers when the 1-minute load average exceeds the CPU count, else Playwright's default.
+ * The gate decides it again when its run starts (#1283, `resumeArgs`), after the lock wait and the slot drain.
+ * @param {{ load?: number, cpus?: number }} [options]
+ */
+export function workerArgs({ load = 0, cpus = Infinity } = {}) {
+  return load > cpus ? ['--workers=2'] : []
 }
 
 /** Strips ANSI colour codes from reporter output. */
