@@ -232,7 +232,8 @@ import { useSettingsStore } from '~/store/settings'
 import IntroHintsSheet from '~/components/settings/IntroHintsSheet.vue'
 import SettingSelectRow from '~/components/settings/SettingSelectRow.vue'
 import SettingSwitchRow from '~/components/settings/SettingSwitchRow.vue'
-import { einkActive, isAndroidApp, setEink } from '~/utils/eink'
+import { einkActive, setEink } from '~/utils/eink'
+import { isAndroidApp, isMobileApp } from '~/utils/mobileApp'
 import { WORKING_MINUTES } from '~/lib/dayCapacity'
 import { DEFAULT_UI_SCALE, UI_SCALE_STEPS } from '~/lib/uiScale'
 import { formatPercent } from '~/utils/localeFormat'
@@ -271,8 +272,8 @@ const MORE_STATE_KEYS: Record<Exclude<MoreSourceRow['state'], 'connectable'>, st
 
 // The Keychain and updater pages exist on desktop only.
 const isDesktop = isTauri()
-// The Android build is a Tauri webview too, but has no floating Now window, updater or Keychain page
-const hasDesktopWindow = isDesktop && !isAndroidApp()
+// The Android and iOS builds are Tauri webviews too, but have no floating Now window, updater or Keychain page
+const hasDesktopWindow = isDesktop && !isMobileApp()
 const dataFolder = useDataFolder()
 const dataStatus = dataFolder.status
 

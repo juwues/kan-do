@@ -67,6 +67,7 @@
     "tauri:bundle": "~/.cargo/bin/cargo tauri bundle",
     "android:build": "bash scripts/android-build.sh",
     "android:release": "node scripts/android-release.mjs",
+    "ios:build": "bash scripts/ios-build.sh",
     "next:install": "node scripts/next-install.mjs",
     "test:e2e": "node scripts/e2e-run.mjs"
   },

@@ -13,7 +13,7 @@
 @responsibility
 - Show the folder (middle-ellipsised, full path in the tooltip), last-saved time and schema version; for an iCloud folder one muted line with the upload state (#271)
 - "Ordner ändern…" opens the native picker, then DataFolderChangeModal; focus returns to the button
-- Every non-ok state: one sentence (error colour only for a failure, the raw error line) and its actions (start fresh, retry, resolve, choose folder)
+- Every non-ok state: one sentence (error colour only for a failure, the raw error line) and its actions (start fresh, retry, resolve, choose folder; the iOS app offers no folder choice in any state)
 - Sync-client conflict copies on a healthy file: one muted line pointing to the copies on /settings/data
 - Starts with `DataStorageNotice` (no "Details" link here), which also hosts the conflict modal
 -->
@@ -35,10 +35,10 @@
     </p>
     <div class="flex flex-wrap gap-2">
       <!-- A problem that already offers "Ordner wählen…" below is the only folder button (no two of the same job) -->
-      <UButton v-if="!choosesBelow" ref="changeButton" variant="soft" color="neutral" data-testid="data-folder-change" @click="onChangeFolder">
+      <UButton v-if="!choosesBelow && !isIOS" ref="changeButton" variant="soft" color="neutral" data-testid="data-folder-change" @click="onChangeFolder">
         {{ t('settings.data.changeFolder') }}
       </UButton>
-      <UButton v-if="!isAndroid" variant="ghost" color="neutral" icon="i-ph-folder-open" :class="choosesBelow ? '' : 'max-sm:-ms-2'" data-testid="data-folder-reveal" @click="onReveal">
+      <UButton v-if="!isMobile" variant="ghost" color="neutral" icon="i-ph-folder-open" :class="choosesBelow ? '' : 'max-sm:-ms-2'" data-testid="data-folder-reveal" @click="onReveal">
         {{ t('settings.data.reveal') }}
       </UButton>
     </div>
@@ -65,7 +65,7 @@
         <UButton v-if="status === 'read-only-corrupt'" to="/settings/data" variant="soft" color="neutral" data-testid="data-folder-backups">
           {{ t('settings.data.backups.open') }}
         </UButton>
-        <UButton v-if="status !== 'conflict'" ref="chooseButton" variant="soft" color="neutral" data-testid="data-folder-choose" @click="onChangeFolder">
+        <UButton v-if="status !== 'conflict' && !isIOS" ref="chooseButton" variant="soft" color="neutral" data-testid="data-folder-choose" @click="onChangeFolder">
           {{ t('settings.data.chooseFolder') }}
         </UButton>
       </div>
@@ -84,13 +84,18 @@ import { openConflict } from '~/composables/useDataConflictFlow';
 import { useDataFolder, type FolderChoice } from '~/composables/useDataFolder';
 import { useLocaleFormat } from '~/composables/useLocaleFormat';
 import { middleEllipsis } from '~/utils/middleEllipsis';
-import { isAndroidApp } from '~/utils/eink';
+import { isIOSApp, isMobileApp } from '~/utils/mobileApp';
 
 defineOptions({ name: 'LocalStorageDetails' });
 
 const { t } = useI18n();
-/** No file manager to reveal the folder in: the "Im Finder zeigen" button does nothing on Android */
-const isAndroid = isAndroidApp();
+/** No Finder to reveal the folder in: the "Im Finder zeigen" button does nothing on Android and iOS */
+const isMobile = isMobileApp();
+/**
+ * iOS keeps the data file in the app's Documents folder (visible in the Files app): a folder picked elsewhere needs a
+ * security-scoped bookmark Rust does not hold yet (docs/features/ios-spike.md), so there is no folder to change to.
+ */
+const isIOS = isIOSApp();
 const { formatDateTime } = useLocaleFormat();
 const dataFolder = useDataFolder();
 const { state, status, conflictCopies } = dataFolder;

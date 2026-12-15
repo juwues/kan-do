@@ -1,0 +1,6 @@
+{
+  "identifier": "io.github.jaylouiz.kando",
+  "bundle": {
+    "createUpdaterArtifacts": false
+  }
+}

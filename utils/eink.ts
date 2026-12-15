@@ -14,7 +14,6 @@
  * the app (and in a library) answers "reduced" without being edited.
  */
 import { ref } from 'vue'
-import { isTauri } from '~/utils/isTauri'
 
 export const EINK_STORAGE_KEY = 'kando-eink'
 export const EINK_QUERY_PARAM = 'eink'
@@ -42,12 +41,6 @@ export function resolveEink({ queryParam, stored, android }: EinkResolutionInput
   const fromStore = asChoice(stored)
   if (fromStore !== null) return { enabled: fromStore, persist: false }
   return { enabled: android === true, persist: false }
-}
-
-/** The Android app: Tauri's webview on Android (the Boox build). A phone's browser on the web build is not it. */
-export function isAndroidApp(): boolean {
-  if (typeof navigator === 'undefined') return false
-  return isTauri() && /Android/i.test(navigator.userAgent)
 }
 
 /** What the media query rewrite substitutes: a query that always matches and one that never does. */

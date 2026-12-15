@@ -53,6 +53,15 @@ pub(crate) fn sandbox_pill_capture() -> bool {
   sandbox_background() && background_requested(std::env::var_os("KANDO_SANDBOX_PILL_CAPTURE").as_deref())
 }
 
+/// Tells the webview which build it runs in (`window.__KANDO_PLATFORM__`, read by `utils/mobileApp.ts`) before any page
+/// script: `macos`, `android` or `ios`. The user agent cannot: WKWebView on an iPad asks for desktop pages and says
+/// "Macintosh" (docs/features/ios-spike.md). No commands, so no capability.
+fn platform_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+  tauri::plugin::Builder::new("kando-platform")
+    .js_init_script(format!("window.__KANDO_PLATFORM__ = {:?};", std::env::consts::OS))
+    .build()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   let builder = tauri::Builder::default();
@@ -111,6 +120,7 @@ pub fn run() {
     .plugin(tauri_plugin_http::init())
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_dialog::init())
+    .plugin(platform_plugin())
     .invoke_handler(tauri::generate_handler![
       secrets::secret_set,
       secrets::secret_delete,

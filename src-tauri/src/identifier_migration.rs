@@ -440,6 +440,11 @@ fn log_secrets(outcome: &SecretsOutcome) {
 pub fn run(app: &tauri::AppHandle) -> Dirs {
     use tauri::Manager;
     let config_dir = app.path().app_config_dir().expect("app config dir");
+    // iOS: the app's Documents folder, which the Files app shows ("On My iPhone > kan-do", `UIFileSharingEnabled` in
+    // `src-tauri/Info.ios.plist`), so the data file can be seen, copied and backed up (docs/features/ios-spike.md).
+    #[cfg(target_os = "ios")]
+    let default_folder = app.path().document_dir().expect("documents dir");
+    #[cfg(not(target_os = "ios"))]
     let default_folder = app.path().app_data_dir().expect("app data dir");
     let identifier = app.config().identifier.clone();
     run_gated(cfg!(debug_assertions), &identifier, &config_dir, &default_folder, native_backends)
