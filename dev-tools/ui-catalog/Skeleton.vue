@@ -8,6 +8,7 @@
 - Show the shape of the ground, never its content: the overlay is the one real thing on its stage (D1 "1B": the user chose a skeleton under menus over a real card)
 - A page's first card is `data-kd-stage-candidate`: the element the element picker's sample outlines (#1165); `bare` leaves the header's room empty for an app bar that brings its own
 - Mark the ground `data-kd-stage-ground`
+- `card-tap` (#1303): the card skeleton opens the menu around it the way a tap on a real card does: stands in the menu's `.task-wrapper` (`UiCatalogSample` gives its cast that class: the menu resolves its card from an ancestor) and answers the stage's synthetic `contextmenu` by calling the opener the menu provides to its cards (`TASK_CARD_MENU_KEY`) at that point, so `TaskCardContextMenu` shows its reduced tap list; without a menu around it, the event goes on as any other
 - Semantic tokens only (bars `bg-accented`, cards `bg-default` with the cards' resting shadow); light only; `aria-hidden`
 -->
 <template>
@@ -34,7 +35,7 @@
     </div>
   </div>
 
-  <div v-else-if="kind === 'card'" class="relative flex h-24 w-75 max-w-full flex-col justify-center gap-2 rounded-2xl bg-default p-4 shadow-(--shadow-task)" aria-hidden="true" data-kd-stage-ground>
+  <div v-else-if="kind === 'card' || kind === 'card-tap'" class="relative flex h-24 w-75 max-w-full flex-col justify-center gap-2 rounded-2xl bg-default p-4 shadow-(--shadow-task)" aria-hidden="true" data-kd-stage-ground @contextmenu.capture="kind === 'card-tap' && onTap($event)">
     <span class="h-2 w-1/3 rounded-full bg-muted" />
     <span class="h-2 w-4/5 rounded-full bg-accented" />
     <span class="h-2 w-2/5 rounded-full bg-muted" />
@@ -56,15 +57,29 @@
 </template>
 
 <script setup lang="ts">
+import { inject } from 'vue'
+import type { CatalogGround } from '~/catalog/types'
+import { TASK_CARD_MENU_KEY } from '~/lib/taskCardMenu'
+
 defineOptions({ name: 'UiCatalogSkeleton' })
 
 withDefaults(defineProps<{
-  kind: 'page' | 'card' | 'header' | 'trigger' | 'row'
+  kind: 'page' | CatalogGround
   /** `page`: the desktop board (three columns) or the phone page (one). */
   desktop?: boolean
   /** `page`: no header of its own, only room for it: the app bar of a sample sits there (#1165). */
   bare?: boolean
 }>(), { desktop: true, bare: false })
+
+/** `card-tap`: the menu around the card (when there is one) opens at the point of the stage's right-click, as for a tap. */
+const openCardMenu = inject(TASK_CARD_MENU_KEY, null)
+
+function onTap(event: MouseEvent) {
+  if (!openCardMenu) return
+  event.preventDefault()
+  event.stopPropagation()
+  openCardMenu({ x: event.clientX, y: event.clientY })
+}
 
 /** Cards per column of the skeleton page: a full Offen, one in Jetzt, two waiting. */
 const CARDS = [4, 1, 2]

@@ -10,7 +10,7 @@
 - Mark the samples of a state with `data-kd-state` (a content case has none, #1197); `focus` ones: the spec focuses them before it records (a focus ring exists only while focused)
 - Entries with a `host` render inside it (UiCatalogBoardHost: throwaway Pinia with the demo board, #77) and receive the `tasks` of `demoTasks`; `hostWide` (#1163) makes its frame as wide as the sheet
 - A `fixture` runs inside the sample (and its host), so it reads and seeds the sample's own stores; its props go over the entry's
-- An entry with `stage` (#1154) renders inside UiCatalogOverlayStage, open (an example's own `content` merged over the stage's defaults): a menu gets its skeleton ground as its default slot (the anchor it opens at), `slots` fill named slots with one paragraph each, `actions` fill the footer with buttons (the last one primary); the stage's breakpoint is the viewport choice (390 px: the phone form), else the window's
+- An entry with `stage` (#1154) renders inside UiCatalogOverlayStage, open (an example's own `content` merged over the stage's defaults): a menu gets its skeleton ground as its default slot (the anchor it opens at; the `card-tap` ground's cast is the card's `.task-wrapper`, #1303), `slots` fill named slots with one paragraph each, `actions` fill the footer with buttons (the last one primary); the stage's breakpoint is the viewport choice (390 px: the phone form), else the window's
 - An example with `scene: 'card-layer'` (#1155) renders the component as a layer over a fixture card (UiCatalogCardLayerScene); `replay` marks it `data-kd-motion` instead of `data-kd-sample` (no resting look to fingerprint) and adds a Replay button that mounts the host and the fixture again, so the animation plays from its start
 - `inertActions` (#1162): a click (also from Enter or Space) on a button, link or popup trigger inside the sample never reaches its handler (a popup would portal to <body>, #1165), so a block whose handler reaches app state beyond its fixture stays a look; focus and hover stay
 - Resolve `{ $t: key }` copy with the active app locale, so the language toggle switches the sample copy and nothing else
@@ -27,7 +27,7 @@
     <UiCatalogOverlayStage v-if="stage" v-slot="{ bind }" :kind="stage" :desktop="stageDesktop" :opens="opens" :tile="preview" :scroll-end="scrollEnd">
       <HostScope v-slot="{ tasksFor }" :host="host">
         <FixtureScope v-slot="{ fixtureProps }" :fixture="fixture" :context="fixtureContext">
-          <div data-kd-stage-inline :class="stage === 'menu' && opens === 'mount' && !host ? 'w-96 max-w-full overflow-hidden rounded-lg bg-default shadow-lg ring-1 ring-default' : 'contents'">
+          <div data-kd-stage-inline :class="[stage === 'menu' && opens === 'mount' && !host ? 'w-96 max-w-full overflow-hidden rounded-lg bg-default shadow-lg ring-1 ring-default' : 'contents', { 'task-wrapper': ground === 'card-tap' }]">
             <component :is="component" v-bind="{ ...resolvedProps, ...stageContent, ...(demoTasks ? { tasks: tasksFor(demoTasks) } : {}), ...fixtureProps, ...castBind(bind) }">
               <template v-if="stage === 'menu' && opens !== 'mount'" #default>
                 <UiCatalogSkeleton :kind="ground ?? 'trigger'" />
