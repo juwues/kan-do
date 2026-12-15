@@ -28,10 +28,18 @@
 -->
 <template>
   <div
-    :class="['column-header', { 'waiting-header': isWaiting, empty: isEmpty, 'column-header--marked': marker !== undefined }]"
+    :class="['column-header', { 'waiting-header': isWaiting, empty: isEmpty, '[--add-gap-floor:-0.25rem]': marker !== undefined }]"
     class="@container relative flex items-center justify-center"
   >
-    <div class="column-header__title" :class="{ 'column-header__title--pair': showAdd && $slots.sort }">
+    <!-- `--row-room`: what the button row needs right of the title, its buttons and their gutter to the column edge (one button
+         48 px). Sort and add together (#1266 D4): 84 px, 96 px on a phone; where a narrow column has less (the 800 px window,
+         "Für heute") the title gives way to the left by just the missing room, so the pair keeps its gutter (#968) -->
+    <div
+      class="column-header__title"
+      :class="showAdd && $slots.sort
+        ? 'translate-x-[min(0px,calc((100cqw-100%)/2-var(--row-room)-var(--add-gap-floor,0.25rem)))] [--row-room:5.25rem] max-md:[--row-room:6rem]'
+        : '[--row-room:3rem]'"
+    >
       <h2
         class="font-display"
         :aria-label="titleSuffix ? title + titleSuffix : undefined"
@@ -275,29 +283,8 @@ const isWaiting = computed(() => props.status === TaskStatus.Waiting);
 
   /* Add button (#248, beside the title #941). The title box is the positioning parent: the row hangs 0.75rem right of its
      last letter, out of the flow, so the title stays centred in the header whatever the button does. */
-  /* A marked headline's stroke padding is air: the row's gap may go 0.25 rem under it at narrow widths (#968) */
-  .column-header--marked {
-    --add-gap-floor: -0.25rem;
-  }
-
   .column-header__title {
     position: relative;
-    /* The room the button row needs right of the title: the buttons and their gutter to the column edge (one button 48 px) */
-    --row-room: 3rem;
-  }
-
-  /* Sort and add together (#1266): two 32 px buttons 4 px apart and a 16 px gutter on desktop, two 44 px ones on a phone.
-     Where a narrow column cannot hold them beside the centred title (the 800 px window, "Für heute"), the title gives way
-     to the left by just the missing room, so the pair keeps its gutter to the window edge (#968); with room, no shift. */
-  .column-header__title--pair {
-    --row-room: 5.25rem;
-    translate: min(0px, calc((100cqw - 100%) / 2 - var(--row-room) - var(--add-gap-floor, 0.25rem))) 0;
-  }
-
-  @media (--phone) {
-    .column-header__title--pair {
-      --row-room: 6rem;
-    }
   }
 
   .column-header__add-row {
