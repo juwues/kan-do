@@ -62,18 +62,37 @@ test('?eink=0 switches it off again', async ({ page }) => {
 
 test('opens the task sheet in place, with no slide', async ({ page }) => {
   await page.goto('/tasks?eink=1')
+  await expect(page.locator('.task').first()).toBeVisible()
+  // The sheet's scripted fades (`TaskMorphShell`, `fill: both`) are cancelled by `settle()` as soon as they end, so sampling
+  // `getAnimations()` after the open is a race (#1289): record every `animate()` call from before the click instead
+  await page.evaluate(() => {
+    const calls: { duration: number, transform: boolean }[] = []
+    ;(window as unknown as { __animateCalls: typeof calls }).__animateCalls = calls
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (keyframes: Keyframe[], options?: number | KeyframeAnimationOptions) {
+      calls.push({
+        duration: typeof options === 'number' ? options : Number(options?.duration ?? 0),
+        transform: Array.isArray(keyframes) && keyframes.some(k => 'transform' in k),
+      })
+      return animate.call(this, keyframes, options)
+    }
+  })
   await page.locator('.task-wrapper').first().click()
   await expect(page).toHaveURL(/\/tasks\/[^/]+$/)
   const sheet = page.getByRole('dialog').first()
   await expect(sheet).toBeVisible()
-  // No slide: no transform on the sheet, and every finite animation that is left is an instant one. They are sampled while the
-  // sheet opens, before `settle()` cancels the scripted ones (`fill: both`), so the sample is a race by design (#1289): the CSS
-  // override of eink.css gives 0.01 ms (it also cuts the translateY of `task-detail-fade-in`), the sheet's own scripted
-  // reduced fade (`SHEET_MOTION.reducedMs`, opacity only) 1 ms. The grow it replaces runs 340 ms.
-  const running = await page.evaluate(() => document.getAnimations()
-    .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+  const calls = () => page.evaluate(() => (window as unknown as { __animateCalls: { duration: number, transform: boolean }[] }).__animateCalls)
+  // No slide: the open plays the reduced-motion fade only (scrim and panel, opacity, `SHEET_MOTION.reducedMs` = 1 ms), never
+  // the 340 ms grow with its transform
+  await expect.poll(async () => (await calls()).length).toBeGreaterThan(0)
+  const played = await calls()
+  expect(played.every(c => c.duration <= 1)).toBe(true)
+  expect(played.some(c => c.transform)).toBe(false)
+  // The CSS side: the override of eink.css leaves a hundredth of a millisecond, also on `task-detail-fade-in` (it has a translateY)
+  const css = await page.evaluate(() => document.getAnimations()
+    .filter(a => (a instanceof CSSAnimation || a instanceof CSSTransition) && a.effect?.getComputedTiming().iterations !== Infinity)
     .map(a => a.effect?.getComputedTiming().duration as number))
-  expect(running.every(d => d <= 1)).toBe(true)
+  expect(css.every(d => d <= 0.01)).toBe(true)
   expect(await sheet.evaluate(el => getComputedStyle(el).transform)).toBe('none')
 })
 
