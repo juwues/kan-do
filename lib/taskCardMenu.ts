@@ -17,7 +17,7 @@ export const TASK_CARD_MENU_KEY: InjectionKey<OpenTaskCardMenu | null> = Symbol(
 /** Whether the card's menu is open: the card keeps its pressed tone meanwhile, so the menu reads as its own */
 export const TASK_CARD_MENU_OPEN_KEY: InjectionKey<Readonly<Ref<boolean>>> = Symbol('task-card-menu-open')
 
-/** Where the ⋯ corner button of #296 showed: phone width or a device without hover (no right-click there) */
+/** Where a tap opens the card menu: phone width or a device without hover (no right-click there) */
 export const TAP_MENU_MEDIA = `${BREAKPOINT_QUERIES.phone}, (hover: none)`
 
 /**

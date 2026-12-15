@@ -21,7 +21,7 @@ export default {
   ].join('\n'),
   avoid: [
     '- Not for navigation between places (AppNav, tabs)',
-    '- Not for right-click or the corner button on a card (TaskCardContextMenu)',
+    '- Not for a right-click or tap menu on a card (TaskCardContextMenu)',
     '- Not for one action (a `UButton`)',
     '- Not inside a drawer that has no menu primitive (NewCardFlow keeps plain buttons)',
   ].join('\n'),

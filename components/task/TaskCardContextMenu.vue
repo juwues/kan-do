@@ -162,7 +162,7 @@ const NEVER_MS = 2 ** 31 - 1;
 
 const lastPointerType = ref<string>("mouse");
 
-/** The tap menu shows the reduced list (#1267); set by every open from the event that opens it, so it never flips while the menu closes */
+/** The tap menu shows the reduced list (#1267); set only by an open, from the event that opens it, so it never flips while the menu is open or closes */
 const reduced = ref(false);
 /** The synthetic contextmenu events dispatched for a tap on the card (#1267) */
 const tapEvents = new WeakSet<Event>();
@@ -177,12 +177,10 @@ function handleWrapperPointerDown(event: PointerEvent) {
  * - Touch / pen: stop propagation: a press-and-hold belongs to the drag (#296), a tap on the card opens the menu (#1267).
  */
 function handleContextMenu(event: MouseEvent) {
-  if (keyboardEvents.has(event)) {
-    // our own key or tap event: the tap opens the reduced list
-    reduced.value = tapEvents.has(event);
-    return;
-  }
-  reduced.value = false;
+  // An open menu keeps its list (#1298): only an open picks it, so a contextmenu event while it shows never swaps its items
+  if (!isOpen.value) reduced.value = keyboardEvents.has(event) && tapEvents.has(event);
+  // our own key or tap event: past the touch guard
+  if (keyboardEvents.has(event)) return;
   if (lastPointerType.value !== "mouse") {
     // Android fires one after a hold: reka skips a prevented event, so a hold opens nothing
     event.preventDefault();

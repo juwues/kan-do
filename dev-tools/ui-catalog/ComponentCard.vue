@@ -168,7 +168,7 @@
               <UiCatalogSample
                 :component="component" :sample-key="`${row.name}:${part.group}:${example.id}`" :state="example.state" :props="example.props" :slot-text="example.slot" :open="example.open" :trigger="example.trigger"
                 :host="entry.host" :host-wide="entry.hostWide" :demo-tasks="example.demoTasks" :fixture="fixtureOf(example.fixture)" :scene="example.scene" :replay="example.replay" :inert-actions="entry.inertActions"
-                :stage="entry.stage" :opens="entry.opens" :theme="entry.theme" :ground="example.ground" :at="example.at" :slots="example.slots" :actions="example.actions" :scroll-end="example.scrollEnd" :viewport="viewport"
+                :stage="entry.stage" :opens="entry.opens" :theme="entry.theme" :ground="example.ground" :slots="example.slots" :actions="example.actions" :scroll-end="example.scrollEnd" :viewport="viewport"
               />
               <UiCatalogSampleCode v-if="headingLevel === 2" :label="`${row.name} ${example.label ?? example.name}`" :code="() => sampleCode(row.name, example, codeContext)" />
             </li>
