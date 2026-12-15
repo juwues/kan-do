@@ -346,7 +346,7 @@ export function vueChangeKind(before, after) {
  * @param {{
  *   files: string[] | null | undefined,
  *   body?: string,
- *   config: { smoke: string[], docBlock?: { specs: string[] }, map: { paths: string[], specs: string[], risk?: boolean, style?: boolean }[], design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] } },
+ *   config: { smoke: string[], docBlock?: { specs: string[] }, map: { paths: string[], specs: string[], risk?: boolean, style?: boolean }[], design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] }, linux?: { specs: string[] } },
  *   existingSpecs: string[],
  *   filesComplete?: boolean,
  *   env?: Record<string, string | undefined>,
@@ -364,7 +364,9 @@ export function vueChangeKind(before, after) {
  *   `coverage` is the spec-to-source record (#1241, `scripts/e2e-coverage.mjs`): `specsFor` returns the specs that executed a
  *   changed line, added to the targeted and sprint selections (never replacing anything); `{ missing }` names why there is
  *   none (noted in `reason`); absent = not configured (no note)
- * @returns {{ tier: 'skip' | 'style' | 'full' | 'targeted' | 'sprint', reason: string, specs: string[], unmapped: string[], unknown: string[], byText: string[], unrecorded: string[], coverage: { runId: string | null, commit: string, specs: number } | null, key: string }}
+ *   The decision's `linux` (#1242) is the part of `specs` on `config.linux.specs`: the hook runs them again in Linux Chromium
+ *   (`scripts/e2e-linux.mjs`) after the macOS run passed; every list spec for `full`, none for `skip` or a style tier without specs
+ * @returns {{ tier: 'skip' | 'style' | 'full' | 'targeted' | 'sprint', reason: string, specs: string[], unmapped: string[], unknown: string[], byText: string[], unrecorded: string[], coverage: { runId: string | null, commit: string, specs: number } | null, linux: string[], key: string }}
  */
 export function selectE2e({ files, filesComplete = false, body = '', config, existingSpecs, env = {}, base = 'main', isStyleOnlyVueFile = () => ({ styleOnly: false, failed: false }), specsImportingHelper = () => [], changedStrings = () => ({ strings: [], failed: [] }), specsMentioning: findByText = () => [], coverage }) {
   const exists = new Set(existingSpecs)
@@ -382,6 +384,7 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
       specs, unmapped, unknown, byText,
       unrecorded: covered?.unrecorded ?? [],
       coverage: covered?.summary ?? null,
+      linux: (config.linux?.specs ?? []).filter(name => specs.includes(name)).sort(),
       key: tier === 'full' ? FULL_KEY : stampKey(specs),
     }
   }

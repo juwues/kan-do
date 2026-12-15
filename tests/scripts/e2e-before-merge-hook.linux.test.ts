@@ -1,0 +1,139 @@
+// @vitest-environment node
+import { execFileSync, spawnSync } from 'node:child_process'
+import { chmodSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { root, ledger } from '../helpers/e2eBeforeMergeHook'
+
+// The Linux phase of the pre-merge gate (#1242): after the macOS run passed, the selected specs on `linux.specs` of
+// e2e-gate.json run again through `npm run test:e2e:linux`. A checkout with one commit poses as the PR head, a fake gh answers
+// for it (its body names the specs), and a fake npm plays both runs: `run test:e2e` passes or fails by FAKE_NPM,
+// `run test:e2e:linux` by FAKE_LINUX (pass, fail, unavailable = the runner's exit 69, sleep).
+const fakeNpm = [
+  '#!/bin/bash',
+  'echo "$*" >> "$FAKE_NPM_LOG"',
+  'if [ "$2" = test:e2e:linux ]; then',
+  '  case $FAKE_LINUX in',
+  '    fail) echo "  1 failed"; exit 1 ;;',
+  '    unavailable) echo "E2E LINUX UNAVAILABLE: colima is stopped (\\`colima start\\`, then retry, runs it). Nothing ran (#1242)." >&2; exit 69 ;;',
+  '    sleep) sleep 60 ;;',
+  '  esac',
+  '  exit 0',
+  'fi',
+  'case $FAKE_NPM in fail) exit 1 ;; esac',
+  '',
+].join('\n')
+
+const setup = (body: string) => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'kando-hook-linux-')))
+  const git = (...args: string[]) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim()
+  git('init', '-q')
+  git('remote', 'add', 'origin', 'https://github.com/o/r.git')
+  cpSync(join(root, 'scripts'), join(dir, 'scripts'), { recursive: true })
+  for (const entry of ['.claude', 'tests', 'package.json', 'node_modules']) symlinkSync(join(root, entry), join(dir, entry))
+  git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', `head ${dir}`)
+  const sha = git('rev-parse', 'HEAD')
+  const bin = mkdtempSync(join(tmpdir(), 'kando-hook-linux-bin-'))
+  writeFileSync(join(bin, 'gh'), [
+    '#!/bin/sh',
+    'case "$*" in',
+    '  *pulls/77/files*) echo scripts/e2e-gate.mjs ;;',
+    `  *pulls/77*) echo '{"head":{"sha":"${sha}"},"base":{"ref":"main"},"body":"${body}"}' ;;`,
+    '  *) exit 1 ;;',
+    'esac',
+    '',
+  ].join('\n'))
+  writeFileSync(join(bin, 'npm'), fakeNpm)
+  chmodSync(join(bin, 'gh'), 0o755)
+  chmodSync(join(bin, 'npm'), 0o755)
+  const npmLog = join(bin, 'npm.log')
+  const stampDir = join(dir, '.git', 'kando-e2e-pass')
+  const run = (env: Record<string, string> = {}) => spawnSync('bash', [resolve(root, '.claude/hooks/e2e-before-merge.sh')], {
+    input: JSON.stringify({ tool_input: { command: 'gh pr merge 77 --merge' } }),
+    encoding: 'utf8',
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_PROJECT_DIR: dir, GH_REPO: 'o/r', E2E_GATE: '', FAKE_NPM_LOG: npmLog, ...env },
+  })
+  const calls = () => (existsSync(npmLog) ? readFileSync(npmLog, 'utf8').trim().split('\n') : [])
+  const linuxCalls = () => calls().filter(call => call.startsWith('run test:e2e:linux'))
+  const macCalls = () => calls().filter(call => call.startsWith('run test:e2e '))
+  const stamps = () => (existsSync(stampDir) ? readdirSync(stampDir).filter(name => name.startsWith(`${sha}.`)) : [])
+  const passStamps = () => stamps().filter(name => !name.endsWith('.progress') && !name.endsWith('.macos'))
+  const rows = (hook: string) => readFileSync(ledger, 'utf8').split('\n').filter(row => row.includes(sha)).map(row => row.split('\t')).filter(row => row[1] === hook)
+  return { run, linuxCalls, macCalls, stamps, passStamps, rows }
+}
+
+describe('e2e-before-merge hook: the Linux phase (#1242)', () => {
+  it('runs the selected list specs in Linux after the macOS run passed, without starting colima or pulling, then stamps', () => {
+    const t = setup('E2E-specs: scrollbar-gutter')
+    const result = t.run()
+    expect(result.status, result.stderr).toBe(0)
+    expect(t.macCalls()).toHaveLength(1)
+    expect(t.linuxCalls()).toHaveLength(1)
+    const linux = t.linuxCalls()[0]
+    expect(linux).toContain('--no-pull')
+    expect(linux).toContain('--no-start')
+    expect(linux.split(' ').filter(arg => arg.endsWith('.spec.ts'))).toEqual(['tests/e2e/scrollbar-gutter.spec.ts'])
+    expect(result.stderr).toContain('Linux phase (#1242): 1 spec files')
+    expect(t.passStamps()).toHaveLength(1)
+    expect(t.stamps().filter(name => name.endsWith('.macos'))).toEqual([])
+    expect(t.rows('e2e-linux').at(-1)?.slice(4, 5)).toEqual(['1'])
+    expect(t.rows('e2e-linux').at(-1)?.[6]).toBe('pass')
+  }, 30_000)
+
+  it('runs no Linux phase when no selected spec is on the list', () => {
+    const t = setup('Gate change.')
+    const result = t.run()
+    expect(result.status, result.stderr).toBe(0)
+    expect(t.macCalls()).toHaveLength(1)
+    expect(t.linuxCalls()).toEqual([])
+    expect(t.passStamps()).toHaveLength(1)
+  }, 30_000)
+
+  it('runs no Linux phase when the macOS run fails', () => {
+    const t = setup('E2E-specs: scrollbar-gutter')
+    const result = t.run({ FAKE_NPM: 'fail' })
+    expect(result.status).toBe(2)
+    expect(t.linuxCalls()).toEqual([])
+    expect(t.passStamps()).toEqual([])
+  }, 30_000)
+
+  it('blocks on a Linux failure, keeps the macOS pass, and a retry runs only the Linux phase', () => {
+    const t = setup('E2E-specs: scrollbar-gutter')
+    const failed = t.run({ FAKE_LINUX: 'fail' })
+    expect(failed.status).toBe(2)
+    expect(failed.stderr).toContain('E2E failed in Linux Chromium only (the macOS run passed)')
+    expect(t.passStamps()).toEqual([])
+    expect(t.stamps().filter(name => name.endsWith('.macos'))).toHaveLength(1)
+    expect(t.rows('e2e-linux').at(-1)?.[6]).toBe('fail')
+    const retry = t.run()
+    expect(retry.status, retry.stderr).toBe(0)
+    expect(retry.stderr).toContain('the macOS run already passed')
+    expect(t.macCalls()).toHaveLength(1)
+    expect(t.linuxCalls()).toHaveLength(2)
+    expect(t.passStamps()).toHaveLength(1)
+    expect(t.stamps().filter(name => name.endsWith('.macos'))).toEqual([])
+    // a third call finds the stamp and runs nothing
+    expect(t.run().status).toBe(0)
+    expect(t.linuxCalls()).toHaveLength(2)
+  }, 60_000)
+
+  it('skips the Linux phase with a notice when the runtime is unavailable, and the merge goes on', () => {
+    const t = setup('E2E-specs: scrollbar-gutter')
+    const result = t.run({ FAKE_LINUX: 'unavailable' })
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.stderr).toContain('Linux phase skipped: colima is stopped')
+    expect(t.passStamps()).toHaveLength(1)
+    expect(t.rows('e2e-linux').at(-1)?.[6]).toBe('skipped')
+  }, 30_000)
+
+  it('blocks when the Linux phase outruns its own budget, and keeps the macOS pass', () => {
+    const t = setup('E2E-specs: scrollbar-gutter')
+    const result = t.run({ FAKE_LINUX: 'sleep', E2E_GATE_LINUX_BUDGET_SECONDS: '1' })
+    expect(result.status).toBe(2)
+    expect(result.stderr).toContain('E2E LINUX TIMEOUT')
+    expect(t.passStamps()).toEqual([])
+    expect(t.stamps().filter(name => name.endsWith('.macos'))).toHaveLength(1)
+    expect(t.rows('e2e-linux').at(-1)?.[6]).toBe('timeout')
+  }, 30_000)
+})

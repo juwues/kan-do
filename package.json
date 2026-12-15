@@ -69,7 +69,8 @@
     "android:release": "node scripts/android-release.mjs",
     "ios:build": "bash scripts/ios-build.sh",
     "next:install": "node scripts/next-install.mjs",
-    "test:e2e": "node scripts/e2e-run.mjs"
+    "test:e2e": "node scripts/e2e-run.mjs",
+    "test:e2e:linux": "node scripts/e2e-linux.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
