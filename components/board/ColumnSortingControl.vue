@@ -12,7 +12,7 @@
 @responsibility
 - A round icon button (#1266): the button theme's `data-round="md"`, neutral ghost `square`, the look of the header's add button (32 px, 44 px on a phone); it rests on the quiet icon buttons' grey (`text-muted`) and darkens to `text-default` on hover, press and while its menu is open (DESIGN.md "The One Grey for Quiet Icon Buttons Rule"), no call-site colour
 - Shown at rest, no hover reveal (#1266 D1); `away` (fewer than two cards) fades it out of sight, the tab order and the reader's tree with its place kept, so the add button after it never moves
-- One sort icon whatever the field (#1266 D2); the dot (UChip, primary) shows while the column sorts otherwise than its own default (`isDefaultSorting`: Offen manual, Wartet longest wait, Erledigt first completed), and the accessible name, which is also the tooltip, says the active sort and, with the dot, that it is changed
+- One sort icon whatever the field (#1266 D2); the dot (UChip, primary, at the icon's corner, not inset, so it never covers the up arrow's head) shows while the column sorts otherwise than its own default (`isDefaultSorting`: Offen manual, Wartet longest wait, Erledigt first completed), and the accessible name, which is also the tooltip, says the active sort and, with the dot, that it is changed
 - List the sort options for the column's status, mark the active one; emit `change` (field, direction)
 -->
 <template>
@@ -38,7 +38,7 @@
           :inert="away || undefined"
           :aria-label="label"
         >
-          <UChip :show="changed" color="primary" size="md" inset>
+          <UChip :show="changed" color="primary" size="md">
             <UIcon name="i-ph-arrows-down-up" class="size-5" aria-hidden="true" />
           </UChip>
         </UButton>

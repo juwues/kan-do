@@ -443,9 +443,11 @@ test.describe('The place "Alle" (#354), desktop', () => {
         const r = document.createRange(); r.selectNodeContents(el.firstChild!)
         const b = r.getBoundingClientRect(); return { left: b.left, right: b.right, mid: b.top + b.height / 2 }
       })
+      // The row's first button is the gap's measure: Offen's sort button stands before its add button (#1266)
+      const first = (await header.locator('.column-header__add-row button').first().boundingBox())!
       const box = (await header.getByTestId(button).boundingBox())!
-      expect(box.x - range.right).toBeGreaterThan(8)
-      expect(box.x - range.right).toBeLessThan(24)
+      expect(first.x - range.right).toBeGreaterThan(8)
+      expect(first.x - range.right).toBeLessThan(24)
       expect(Math.abs(box.y + box.height / 2 - range.mid)).toBeLessThan(8)
       const hb = (await header.boundingBox())!
       expect(Math.abs((range.left + range.right) / 2 - (hb.x + hb.width / 2))).toBeLessThan(3)
@@ -476,8 +478,10 @@ test.describe('The place "Alle" (#354), desktop', () => {
         return r.getBoundingClientRect().right
       })
       const box = (await header.getByTestId(button).boundingBox())!
+      const first = (await header.locator('.column-header__add-row button').first().boundingBox())!
       expect(box.x + box.width).toBeLessThanOrEqual(800 - 16)
-      expect(box.x - letters).toBeGreaterThanOrEqual(4)
+      // Sort and add together: the title gives way to the left rather than the pair touching it (#1266)
+      expect(first.x - letters).toBeGreaterThanOrEqual(4)
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(800)
   })

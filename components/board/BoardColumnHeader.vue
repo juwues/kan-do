@@ -22,16 +22,16 @@
   disabled, so the header never shifts. `addButtonEl()` lets the column return focus after a cancel. Same look as the
   stack header's close button (ghost UButton, `--fill-on-canvas` fill by CSS, 32px, 44px on touch); the glyph rests on the quiet icon
   buttons' grey (`text-muted`, the button theme's icon-only ghost rule, #1231) and darkens on hover
-- `sort` slot (#1266): the column's round sort button (`ColumnSortingControl`), in the same row before the add button, 4 px apart; with both the row's gap to the title gives way one button earlier, so the two keep the same gutter to the window edge
+- `sort` slot (#1266): the column's round sort button (`ColumnSortingControl`), in the same row before the add button, 4 px apart; with both the row needs 84 px (96 px on a phone) right of the title; where a narrow column has less (the 800 px window, "Für heute"), the title gives way to the left by just the missing room, so the pair keeps its 16 px gutter to the window edge (#968), and stays centred wherever the room is there (#1266 D4)
 - `addAway` (#609): the button fades out for `--duration-base` (200 ms) and (`opacity-0`, the transition is the button's own) and is `inert` (out of the tab order, the pointer and the reader's tree), keeping its box, so the title never shifts and the fade back in is the same. "Alle Aufgaben" sets it while its empty note offers "Aufgabe erstellen"; none under reduced motion
 - `titleSuffix` (#660): Wartet's "?" while the column is empty. A zero-width inline-block after the word, so the title box and its centring never change when it comes or goes; the heading's `aria-label` keeps the name "Wartet?"
 -->
 <template>
   <div
-    :class="['column-header', { 'waiting-header': isWaiting, empty: isEmpty, '[--add-gap-floor:-0.25rem]': marker !== undefined }]"
+    :class="['column-header', { 'waiting-header': isWaiting, empty: isEmpty, 'column-header--marked': marker !== undefined }]"
     class="@container relative flex items-center justify-center"
   >
-    <div class="column-header__title">
+    <div class="column-header__title" :class="{ 'column-header__title--pair': showAdd && $slots.sort }">
       <h2
         class="font-display"
         :aria-label="titleSuffix ? title + titleSuffix : undefined"
@@ -44,8 +44,7 @@
       <!-- The title row's buttons (#941, #1266): the sort button first, then the add button; they hang right of the title, out of the flow -->
       <div
         v-if="showAdd || $slots.sort"
-        class="column-header__add-row gap-1"
-        :class="showAdd && $slots.sort ? 'ml-[clamp(var(--add-gap-floor,0.25rem),calc((100cqw-100%)/2-6rem),0.75rem)]' : 'ml-[clamp(var(--add-gap-floor,0.25rem),calc((100cqw-100%)/2-3rem),0.75rem)]'"
+        class="column-header__add-row ml-[clamp(var(--add-gap-floor,0.25rem),calc((100cqw-100%)/2-var(--row-room)),0.75rem)] gap-1"
       >
         <slot name="sort" />
         <UTooltip v-if="showAdd" :open="tipOpen" :text="t('board.addTask')" :disabled="isPhone" @update:open="onTipOpen">
@@ -276,8 +275,29 @@ const isWaiting = computed(() => props.status === TaskStatus.Waiting);
 
   /* Add button (#248, beside the title #941). The title box is the positioning parent: the row hangs 0.75rem right of its
      last letter, out of the flow, so the title stays centred in the header whatever the button does. */
+  /* A marked headline's stroke padding is air: the row's gap may go 0.25 rem under it at narrow widths (#968) */
+  .column-header--marked {
+    --add-gap-floor: -0.25rem;
+  }
+
   .column-header__title {
     position: relative;
+    /* The room the button row needs right of the title: the buttons and their gutter to the column edge (one button 48 px) */
+    --row-room: 3rem;
+  }
+
+  /* Sort and add together (#1266): two 32 px buttons 4 px apart and a 16 px gutter on desktop, two 44 px ones on a phone.
+     Where a narrow column cannot hold them beside the centred title (the 800 px window, "Für heute"), the title gives way
+     to the left by just the missing room, so the pair keeps its gutter to the window edge (#968); with room, no shift. */
+  .column-header__title--pair {
+    --row-room: 5.25rem;
+    translate: min(0px, calc((100cqw - 100%) / 2 - var(--row-room) - var(--add-gap-floor, 0.25rem))) 0;
+  }
+
+  @media (--phone) {
+    .column-header__title--pair {
+      --row-room: 6rem;
+    }
   }
 
   .column-header__add-row {
