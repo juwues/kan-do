@@ -3,7 +3,7 @@
  * Desktop slideover and mobile drawer, all columns, close paths, deep link, add route (draft card, #110).
  */
 import { test, expect, type Page } from './helpers/test'
-import { seedLocalBoard, buildBoardStore, buildTasksStore, SEED_TASKS } from './helpers/seed'
+import { seedLocalBoard, buildBoardStore, buildTasksStore, SEED_TASKS, LONG_TITLE } from './helpers/seed'
 import { emitDataStatus, installTauriStub } from './helpers/tauriStub'
 import { settleAnimations } from './helpers/settle'
 
@@ -185,4 +185,32 @@ test('reduced motion: stack fade is instant', async ({ page, context }) => {
   const duration = await page.locator('.task-stack[data-stack-key="Backend"]')
     .evaluate(el => getComputedStyle(el).transitionDuration)
   expect(duration.split(',').every(d => parseFloat(d) === 0)).toBe(true)
+})
+
+test.describe('the phone drawer stops below the top of the screen (#1271)', () => {
+  test.use({ viewport: { width: 390, height: 700 } })
+
+  test('a long title and note never lift the drawer above 15 % of the screen, and the body scrolls', async ({ page, context }) => {
+    const long = Array.from({ length: 60 }, (_, i) => `Zeile ${i + 1} der langen Notiz.`).join('\n')
+    const task = { ...SEED_TASKS[0]!, id: 'long-1', title: LONG_TITLE, notes: long }
+    await seedLocalBoard(context, [task, ...SEED_TASKS.slice(1)])
+    await page.goto('/tasks/long-1')
+    const drawer = page.locator('[data-vaul-drawer]')
+    await expect(drawer).toBeVisible()
+    await expect.poll(async () => (await drawer.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual(700 * 0.15 - 1)
+    const box = (await drawer.boundingBox())!
+    expect(box.y + box.height).toBeCloseTo(700, 0)
+    // The content that no longer fits scrolls inside the drawer, not past it
+    const scrolls = await drawer.evaluate(el => [...el.querySelectorAll<HTMLElement>('*')].some(n => n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflowY === 'auto'))
+    expect(scrolls).toBe(true)
+  })
+
+  test('a sheet shorter than the cap keeps its natural height', async ({ page, context }) => {
+    await page.setViewportSize({ width: 390, height: 1100 })
+    await seedLocalBoard(context)
+    await page.goto('/tasks/seed-open-1')
+    const drawer = page.locator('[data-vaul-drawer]')
+    await expect(drawer).toBeVisible()
+    await expect.poll(async () => (await drawer.boundingBox())?.height ?? 0).toBeLessThan(1100 * 0.85 - 1)
+  })
 })

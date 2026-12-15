@@ -117,3 +117,13 @@ describe('the app bar problem dot takes the 700 step (#599, WCAG 1.4.11)', () =>
     expect(src).toMatch(/const ROLE_FILL = \{[^}]*warning: 'bg-warning-700'/)
   })
 })
+
+describe('a bottom drawer stops at 85 % of the screen (#1271)', () => {
+  it('the drawer theme caps the bottom direction once, in the theme and not per drawer', () => {
+    expect(config).toMatch(/const DRAWER_MAX_HEIGHT = 'max-h-\[85dvh\]'/)
+    expect(themeBlock('drawer')).toMatch(/compoundVariants: \[\{ direction: 'bottom' as const, class: \{ content: DRAWER_MAX_HEIGHT \} \}\]/)
+    for (const path of vueFiles(join(root, 'components'))) {
+      expect(readFileSync(path, 'utf8'), path).not.toMatch(/max-h-\[9\d%\]/)
+    }
+  })
+})
