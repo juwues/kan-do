@@ -147,6 +147,38 @@ test.describe('Desktop shell marker (#614)', () => {
           expect(await overscroll(page, selector), selector).toBe('contain')
         }
       })
+
+      test('every column page overflows by 1 px, so a short one gets a native scroller and bounces too (#1287)', async ({ page }) => {
+        await page.goto('/tasks')
+        await expect(page.locator('html')).toHaveAttribute('data-platform', 'ios')
+        await expect(page.locator('#column-open-list .task-wrapper').first()).toBeVisible()
+        for (const selector of ['#column-not-planned', '#column-open', '.column-group-mid', '#column-done']) {
+          const page_ = page.locator(selector)
+          // The scrollable overflow is the page's own height plus the inert 1 px box, never more
+          await expect.poll(() => page_.evaluate(el => el.scrollHeight - Math.max(el.clientHeight, el.getBoundingClientRect().height)), selector)
+            .toBeGreaterThanOrEqual(1)
+          const after = await page_.evaluate((el) => {
+            const style = getComputedStyle(el, '::after')
+            return { position: style.position, height: style.height, pointerEvents: style.pointerEvents, content: style.content }
+          })
+          expect(after, selector).toEqual({ position: 'absolute', height: '1px', pointerEvents: 'none', content: '""' })
+          // The box is placed against the page itself: every page is a containing block ("Alle Aufgaben" is absolute, the rest relative)
+          expect(['relative', 'absolute'], selector).toContain(await page_.evaluate(el => getComputedStyle(el).position))
+        }
+      })
+    })
+  })
+
+  test.describe('phone, no iOS marker (#1287)', () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+
+    test('the web, the Mac app and Android pages get no 1 px overflow box', async ({ context, page }) => {
+      await seedLocalBoard(context)
+      await page.goto('/tasks')
+      await expect(page.locator('#column-open-list .task-wrapper').first()).toBeVisible()
+      for (const selector of ['#column-not-planned', '#column-open', '.column-group-mid', '#column-done']) {
+        expect(await page.locator(selector).evaluate(el => getComputedStyle(el, '::after').content), selector).toBe('none')
+      }
     })
   })
 

@@ -7,11 +7,11 @@
  * lower part of the page (#665): the card lands at its sort place, which can be where the toast appears.
  */
 
-/** The closest ancestor that scrolls vertically (the Offen / Jetzt page on a phone) */
+/** The closest ancestor that scrolls vertically (the Offen / Jetzt page on a phone); the 1 px of overflow the iOS app adds to a short page (#1287) is no scroll */
 function scrollParent(el: HTMLElement): HTMLElement | null {
   for (let parent = el.parentElement; parent; parent = parent.parentElement) {
     const overflowY = getComputedStyle(parent).overflowY
-    if ((overflowY === 'auto' || overflowY === 'scroll') && parent.scrollHeight > parent.clientHeight) return parent
+    if ((overflowY === 'auto' || overflowY === 'scroll') && parent.scrollHeight > parent.clientHeight + 1) return parent
   }
   return null
 }
