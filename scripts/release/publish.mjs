@@ -7,6 +7,7 @@
  * so installed apps never see a half-published release; publishing the draft creates the tag.
  */
 import { assetNames, REPO } from './manifest.mjs'
+import { BUMP_FILES } from './preflight.mjs'
 
 /**
  * @typedef {{ id: string, title: string, cmd: string, args: string[] }} Step
@@ -38,7 +39,7 @@ export function uploadSteps({ version, sha, stageDir, notesFile, needsCommit, ne
       id: 'stage',
       title: 'Stage the version bump',
       cmd: 'git',
-      args: ['add', 'package.json', 'package-lock.json', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock'],
+      args: ['add', ...BUMP_FILES],
     })
     steps.push({ id: 'commit', title: 'Commit the version bump', cmd: 'git', args: ['commit', '-m', commitMessage(version)] })
   }

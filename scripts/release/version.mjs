@@ -17,6 +17,10 @@ export const VERSION_FILES = {
   packageLock: 'package-lock.json',
   tauriConf: 'src-tauri/tauri.conf.json',
   cargoToml: 'src-tauri/Cargo.toml',
+  // The iOS project carries its own copy (`npm run ios:build` rewrites Info.plist from tauri.conf.json, #1274).
+  // Android has none: its versionName/versionCode come from the generated, untracked `tauri.properties`.
+  iosProjectYml: 'src-tauri/gen/apple/project.yml',
+  iosInfoPlist: 'src-tauri/gen/apple/app_iOS/Info.plist',
 }
 
 /** Plain `X.Y.Z` only: no `v` prefix, pre-release or build metadata. */
@@ -56,6 +60,28 @@ export function readCargoVersion(text) {
   return CARGO_PACKAGE_VERSION.exec(text)?.[2] ?? null
 }
 
+/** `CFBundleShortVersionString` and `CFBundleVersion` in the XcodeGen spec; the value may be quoted. */
+const YML_SHORT_VERSION = /(^[ \t]*CFBundleShortVersionString:[ \t]*"?)([^"\s#]*)("?)/m
+const YML_BUNDLE_VERSION = /(^[ \t]*CFBundleVersion:[ \t]*"?)([^"\s#]*)("?)/m
+/** The same two keys in Info.plist: `<key>…</key><string>X.Y.Z</string>`. */
+const PLIST_SHORT_VERSION = /(<key>CFBundleShortVersionString<\/key>\s*<string>)([^<]*)(<\/string>)/
+const PLIST_BUNDLE_VERSION = /(<key>CFBundleVersion<\/key>\s*<string>)([^<]*)(<\/string>)/
+
+/** Both iOS version fields, or null when they are missing or disagree. */
+function readPair(text, short, bundle) {
+  const a = short.exec(text)?.[2] ?? null
+  const b = bundle.exec(text)?.[2] ?? null
+  return a !== null && a === b ? a : null
+}
+
+export function readIosProjectYmlVersion(text) {
+  return readPair(text, YML_SHORT_VERSION, YML_BUNDLE_VERSION)
+}
+
+export function readIosInfoPlistVersion(text) {
+  return readPair(text, PLIST_SHORT_VERSION, PLIST_BUNDLE_VERSION)
+}
+
 function replaceOnce(text, pattern, version, label) {
   if (!pattern.test(text)) throw new Error(`No version field found in ${label}`)
   return text.replace(pattern, (_all, before, _old, after) => `${before}${version}${after}`)
@@ -77,9 +103,25 @@ export function bumpCargoToml(text, version) {
   return replaceOnce(text, CARGO_PACKAGE_VERSION, version, 'Cargo.toml')
 }
 
+/** Both version fields of the iOS project's `project.yml` (`CFBundleShortVersionString`, `CFBundleVersion`). */
+export function bumpIosProjectYml(text, version) {
+  return replaceOnce(replaceOnce(text, YML_SHORT_VERSION, version, 'project.yml (CFBundleShortVersionString)'),
+    YML_BUNDLE_VERSION, version, 'project.yml (CFBundleVersion)')
+}
+
+/** Both version fields of the iOS `Info.plist`. */
+export function bumpIosInfoPlist(text, version) {
+  return replaceOnce(replaceOnce(text, PLIST_SHORT_VERSION, version, 'Info.plist (CFBundleShortVersionString)'),
+    PLIST_BUNDLE_VERSION, version, 'Info.plist (CFBundleVersion)')
+}
+
 /**
- * Reads the versions from file contents: `{ packageJson, packageLock, tauriConf, cargoToml }`.
- * @param {{ packageJson: string, packageLock: string, tauriConf: string, cargoToml: string }} texts
+ * @typedef {{ packageJson: string, packageLock: string, tauriConf: string, cargoToml: string, iosProjectYml: string, iosInfoPlist: string }} VersionTexts
+ */
+
+/**
+ * Reads the versions from file contents: one entry per key of {@link VERSION_FILES}.
+ * @param {VersionTexts} texts
  */
 export function readVersions(texts) {
   return {
@@ -87,12 +129,14 @@ export function readVersions(texts) {
     packageLock: readPackageLockVersion(texts.packageLock),
     tauriConf: readPackageJsonVersion(texts.tauriConf),
     cargoToml: readCargoVersion(texts.cargoToml),
+    iosProjectYml: readIosProjectYmlVersion(texts.iosProjectYml),
+    iosInfoPlist: readIosInfoPlistVersion(texts.iosInfoPlist),
   }
 }
 
 /**
  * Bumps all version files.
- * @param {{ packageJson: string, packageLock: string, tauriConf: string, cargoToml: string }} texts
+ * @param {VersionTexts} texts
  */
 export function bumpAll(texts, version) {
   return {
@@ -100,6 +144,8 @@ export function bumpAll(texts, version) {
     packageLock: bumpPackageLock(texts.packageLock, version),
     tauriConf: bumpJsonVersion(texts.tauriConf, version, VERSION_FILES.tauriConf),
     cargoToml: bumpCargoToml(texts.cargoToml, version),
+    iosProjectYml: bumpIosProjectYml(texts.iosProjectYml, version),
+    iosInfoPlist: bumpIosInfoPlist(texts.iosInfoPlist, version),
   }
 }
 
