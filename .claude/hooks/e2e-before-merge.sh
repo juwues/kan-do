@@ -142,6 +142,12 @@ if [ -z "$num" ] || ! pr=$(gh api "repos/$repo/pulls/$num" 2>"$errf") ||
   echo "e2e-before-merge: cannot resolve the PR head SHA (gh api repos/$repo/pulls/${num:-?} failed: $(tr '\n' ' ' <"$errf")). Pass the PR number explicitly ('gh pr merge <n>'), or run E2E manually, then retry." >&2
   exit 2
 fi
+# Merged by another hand since the session looked: no gate run for a PR that is gone (its worktree may be cleaned up mid-run); `gh pr merge` reports it.
+if [ "$(printf '%s' "$pr" | jq -r '.merged // false' 2>/dev/null)" = true ]; then
+  echo "e2e-before-merge: PR #$num is already merged, so the E2E gate does not run." >&2
+  rm -f "$errf"
+  exit 0
+fi
 
 # Run in the worktree that has the PR head checked out (the main checkout may be elsewhere); its copy of the
 # gate script and config is the PR's own. Without one the decision uses this checkout (enough for a skip).

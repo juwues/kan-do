@@ -5,17 +5,21 @@
 #           typecheck, design:detect, the unit tests of code changed against origin/next and the config and ratchet
 #           tests (`tests/config`, #973); every other branch the full verify (the `fast` testing mode is gone, #962)
 # GitHub CI then runs everything in full on the PR and on main. Bypass once with `git push --no-verify`.
-# Skips branch deletions, proto/* (throwaway prototypes) and checkouts without node_modules.
+# Skips branch deletions, pushes of commits already on origin/main, proto/* (throwaway prototypes) and checkouts without node_modules.
 
 # Git runs hooks with GIT_DIR (and friends) set to this checkout. Tests that run git in a temp dir would then
 # write into this repository instead (a 2026-11-08 run set core.bare=true and a test identity in .git/config).
 # shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars)
-deleting_only=1
+deleting_only=1 on_main=1
 while read -r _ local_sha _ _; do
-  [ "$local_sha" = 0000000000000000000000000000000000000000 ] || deleting_only=0
+  [ "$local_sha" = 0000000000000000000000000000000000000000 ] && continue
+  deleting_only=0
+  git merge-base --is-ancestor "$local_sha" origin/main 2>/dev/null || on_main=0
 done
 [ "$deleting_only" = 1 ] && exit 0
+# Everything pushed is already on origin/main (a ref-only push such as `origin/main:refs/heads/next`): nothing new to check.
+[ "$on_main" = 1 ] && exit 0
 case "$(git branch --show-current)" in proto/*) exit 0 ;; esac
 # A plain `git worktree add` has no node_modules: reuse the main checkout's (as e2e-before-merge.sh does) instead of
 # skipping every check; 4861d2e6 reached main with a red typecheck from such a worktree. Only a checkout without any exits.

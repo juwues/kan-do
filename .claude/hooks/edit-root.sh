@@ -91,7 +91,7 @@ kando_mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null; }
 # kando_checkable_ext <file>: success for a source file the per-edit hooks check.
 kando_checkable_ext() {
   case "$1" in
-    *.vue | *.ts | *.mjs | *.js | *.css) ;;
+    *.vue | *.ts | *.mjs | *.cjs | *.js | *.css) ;;
     *) return 1 ;;
   esac
   case "$1" in
