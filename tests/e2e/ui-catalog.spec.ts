@@ -1,5 +1,6 @@
 import { test, expect, type Page } from './helpers/test'
 import AxeBuilder from '@axe-core/playwright'
+import { expectCatalogReady } from './helpers/catalog'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { seedLocalBoard, type SeedTask } from './helpers/seed'
@@ -22,7 +23,7 @@ const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 async function openCatalog(page: Page, view: string, viewport = { width: 1280, height: 800 }) {
   await page.setViewportSize(viewport)
   await page.goto(`/ui?${view}`)
-  await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+  await expectCatalogReady(page)
 }
 
 const button = (page: Page) => page.locator('#component-UButton')
@@ -203,6 +204,7 @@ test.describe('/ui component page: wayfinding, API and behaviour (#1194, #1195, 
   })
 
   test('the one-page view keeps the plain parts: no jump row, API, Behaviour or Used-in disclosure (its ready time has a budget)', async ({ page }) => {
+    test.slow() // the one-page view's ready wait is 30 s (#1293)
     await openCatalog(page, 'v=all')
     await expect(page.getByRole('navigation', { name: 'On this page' })).toHaveCount(0)
     await expect(page.locator('[data-kd-component-api]')).toHaveCount(0)
@@ -321,6 +323,7 @@ test.describe('/ui phone-only part: BoardPageDots (#1171)', () => {
 
 test.describe('/ui one-page view: sections and texts', () => {
   test('sections carry their display titles in page order; every component is on the page', async ({ page }) => {
+    test.slow() // the one-page view's ready wait is 30 s (#1293)
     await openCatalog(page, 'v=all')
     const part = page.locator('#components')
     // section titles only: a live sample may carry its own h3 (StatsOutliers, TaskDetailMetadata)
@@ -350,7 +353,7 @@ test.describe('/ui language toggle and viewport switch', () => {
     expect(await page.evaluate(() => window.localStorage.getItem('kando-locale'))).toBe('en')
 
     await page.reload()
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     await expect(sampleText(page)).toHaveText('Save')
     await language.getByRole('radio', { name: 'de' }).click()
     await expect(sampleText(page)).toHaveText('Speichern')
@@ -374,7 +377,7 @@ test.describe('/ui language toggle and viewport switch', () => {
 
     // a reload and a shared link keep it
     await page.reload()
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     await expect(page.getByRole('banner').getByRole('radio', { name: '390 px' })).toBeChecked()
     await expect.poll(async () => (await frame.boundingBox())!.width).toBeLessThanOrEqual(390)
 
@@ -894,6 +897,7 @@ test.describe('/ui samples that need the board host or a fixed date (#1155)', ()
 
 test.describe('/ui style fingerprint', () => {
   test('the computed styles of every sample match tests/e2e/snapshots/ui-catalog/', async ({ page }, testInfo) => {
+    test.slow() // the one-page view's ready wait is 30 s (#1293)
     // the one-page view: every sample of every entry, the whole theme of each library matrix
     await openCatalog(page, 'v=all')
     // Transitions would move a sample mid-way to its resting style
@@ -961,7 +965,7 @@ test.describe('/ui board samples and the real board', () => {
     // Client-side navigation: a reload would forget the (in-memory) expansion by itself
     const go = (path: string) => page.evaluate(p => (window as unknown as { useNuxtApp: () => { $router: { push: (to: string) => Promise<unknown> } } }).useNuxtApp().$router.push(p), path)
     await go('/ui?c=BoardColumn')
-    await expect(page.locator('[data-kd-catalog-ready]')).toBeAttached()
+    await expectCatalogReady(page)
     await expect(page.locator('[data-kd-board-host]').first()).toBeAttached()
     await go('/tasks')
     await expect(members).toHaveCount(3)
