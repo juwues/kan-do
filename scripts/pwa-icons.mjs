@@ -7,37 +7,14 @@
 //   apple-touch-icon.png (180)          full-bleed square, opaque; iOS rounds the corners itself
 //   og-image.png (1200 x 630)           the icon centred on the paper canvas (paper-100), for link previews
 // Sizes and manifest fields are pinned by tests/config/web-manifest.test.ts.
-import { readFileSync, writeFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
-
-const pub = (name) => fileURLToPath(new URL(`../public/${name}`, import.meta.url))
-const favicon = readFileSync(pub('favicon.svg'), 'utf8')
-
-// The favicon draws the body and its sheen through the rounded clip paths and an outer drop shadow (`filter-1`).
-// A full-bleed variant drops both and paints the body square over the whole view box.
-function fullBleed(viewBox) {
-  const [x, y, w, h] = viewBox.split(' ').map(Number)
-  return favicon
-    .replace(/viewBox="[^"]*"/, `viewBox="${viewBox}"`)
-    .replace(/<g filter="url\(#filter-1\)"><g><g clip-path="url\(#clip-path-1\)"><rect [^>]*\/><\/g><\/g><\/g>/,
-      `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#body)"/>`)
-    .replace(/<g><g clip-path="url\(#clip-path-2\)"><rect [^>]*\/><\/g><\/g>/,
-      `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#sheen)"/>`)
-}
+import { FOREST, PAPER, dataUrl, favicon, fullBleed, pub } from './app-icon-svg.mjs'
 
 // The farthest drawn point of the stack lies about 430 units from the body centre (512, 512). A maskable icon keeps
 // its content inside a circle of 40 % of its size, so the view box is 1100 units (radius 440), centred on the body.
 const MASKABLE = fullBleed('-38 -38 1100 1100')
 const SQUARE = fullBleed('100 100 824 824')
-if (!MASKABLE.includes('<rect x="-38"') || !SQUARE.includes('<rect x="100" y="100" width="824" height="824" fill="url(#sheen)"/>') || MASKABLE.includes('clip-path-1)')) {
-  throw new Error('favicon.svg changed its structure: update fullBleed() in scripts/pwa-icons.mjs')
-}
-
-const PAPER = '#f3efe6'
-// Behind the full-bleed icons, never visible: an opaque page makes the PNG opaque (iOS fills transparency with black).
-const FOREST = '#15361f'
-const dataUrl = (svg) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
 
 const browser = await chromium.launch()
 const page = await browser.newPage({ deviceScaleFactor: 1 })

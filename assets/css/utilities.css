@@ -130,10 +130,19 @@ html.kando-capture-mask [data-private] {
 
 /* Desktop app (#614): no rubber-band bounce past the top or bottom, as in an installed Mac app. `plugins/desktop-shell.client.ts`
    sets the marker. `overscroll-behavior` is not inherited, so every nested scroller (columns, sheets, dialogs) needs it too;
-   the web build keeps the browser's scrolling. Mobile board pages keep their own `contain` (board.css, an id selector wins). */
+   the web build keeps the browser's scrolling. This rule is unlayered, so it also beats the phone pages' own `contain` (board.css,
+   layered): in the app they compute `none` (seen in the iOS simulator, #1270). */
 html[data-shell="desktop"],
 html[data-shell="desktop"] * {
   overscroll-behavior: none;
+}
+
+/* iOS app (#1270): a scroller inside the page (a column, a sheet, a dialog) bounces at its ends, as a native iOS list does;
+   `contain` keeps the bounce and still stops chaining into the page behind. The root (html, body) keeps `none` above, so
+   the app bar and the frame never rubber-band. The marker is set by `plugins/desktop-shell.client.ts`; the Mac app and
+   Android (the e-ink build) keep `none`. `[data-scroll-chain-y]` is left out: it keeps `auto` (below). */
+html[data-shell="desktop"][data-platform="ios"] body *:not([data-scroll-chain-y]) {
+  overscroll-behavior: contain;
 }
 
 /* A scroller that only scrolls sideways (the statistics table, #844) must hand the wheel's vertical part to the page: `none` above
