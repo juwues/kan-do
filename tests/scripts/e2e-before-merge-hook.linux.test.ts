@@ -18,6 +18,8 @@ const fakeNpm = [
   '    fail) echo "  1 failed"; exit 1 ;;',
   '    unavailable) echo "E2E LINUX UNAVAILABLE: colima is stopped (\\`colima start\\`, then retry, runs it). Nothing ran (#1242)." >&2; exit 69 ;;',
   '    sleep) sleep 60 ;;',
+  '    silent69) exit 69 ;;',
+  '    docker125) echo "e2e-linux: docker run failed (exit 125)" >&2; exit 125 ;;',
   '  esac',
   '  exit 0',
   'fi',
@@ -125,6 +127,22 @@ describe('e2e-before-merge hook: the Linux phase (#1242)', () => {
     expect(result.stderr).toContain('Linux phase skipped: colima is stopped')
     expect(t.passStamps()).toHaveLength(1)
     expect(t.rows('e2e-linux').at(-1)?.[6]).toBe('skipped')
+  }, 30_000)
+
+  it('gives the skip notice a reason even when the runner printed none', () => {
+    const t = setup('E2E-specs: scrollbar-gutter')
+    const result = t.run({ FAKE_LINUX: 'silent69' })
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.stderr).toMatch(/Linux phase skipped: no container runtime \(log /)
+  }, 30_000)
+
+  it("blocks on docker's own error (125): a failure after the preflight, never a skip (#1282 review)", () => {
+    const t = setup('E2E-specs: scrollbar-gutter')
+    const result = t.run({ FAKE_LINUX: 'docker125' })
+    expect(result.status).toBe(2)
+    expect(result.stderr).toContain('E2E failed in Linux Chromium only')
+    expect(t.passStamps()).toEqual([])
+    expect(t.rows('e2e-linux').at(-1)?.[6]).toBe('fail')
   }, 30_000)
 
   it('blocks when the Linux phase outruns its own budget, and keeps the macOS pass', () => {

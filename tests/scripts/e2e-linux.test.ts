@@ -60,10 +60,12 @@ describe('e2e-linux image and arguments', () => {
     expect(at()).not.toContain('--cpus')
   })
 
-  it("reads docker's own error as unavailable and passes Playwright's codes through", () => {
-    expect(runnerExit(125)).toBe(UNAVAILABLE_EXIT)
+  it("keeps docker's own error (125) a failure once the preflight passed, never the unavailable skip (#1282 review)", () => {
+    expect(runnerExit(125)).toBe(125)
+    expect(runnerExit(125)).not.toBe(UNAVAILABLE_EXIT)
     expect(runnerExit(0)).toBe(0)
     expect(runnerExit(1)).toBe(1)
+    expect(runnerExit(UNAVAILABLE_EXIT)).toBe(1)
   })
 
   it('accepts only a BASE_URL on this Mac with a port', () => {

@@ -27,7 +27,7 @@
  *    secure context (the clipboard spec fails there; CI serves `localhost`).
  * `E2E_LINUX_CPUS=1` limits the container's CPUs (`--cpus`), which exposes CI's races.
  * The macOS `node_modules` are used as they are (Playwright is plain JS; the browsers come from the image).
- * Exit code: Playwright's; 69 no runtime (also docker's own 125); 75 slot busy.
+ * Exit code: Playwright's (docker's own 125 too); 69 only from the preflight (no runtime); 75 slot busy.
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -111,8 +111,12 @@ export function dockerArgs({ root, image, port, playwright, env = {} }) {
   ]
 }
 
-/** The exit code the runner reports for docker's: its own error (125) means the specs never ran. */
-export const runnerExit = code => (code === DOCKER_ERROR_EXIT ? UNAVAILABLE_EXIT : code)
+/**
+ * The exit code the runner reports for docker's. Only the preflight reports `UNAVAILABLE_EXIT` (the gate's skip); once it
+ * passed, every exit is the run's own, docker's error 125 too (a name conflict, a failed create), and a 69 from inside
+ * the container becomes 1 (#1282 review).
+ */
+export const runnerExit = code => (code === UNAVAILABLE_EXIT ? 1 : code)
 
 /**
  * Stops the VM this run started, unless another Linux run's container still uses it.
@@ -206,6 +210,34 @@ async function main() {
 
   const common = process.env.CI || process.env.E2E_SLOT_HOLDER === 'gate' ? null : process.env.KANDO_E2E_SLOT_DIR || commonDir(ROOT)
   const pid = process.pid
+  /** @type {import('node:child_process').ChildProcess | null} */
+  let server = null
+  /** @type {string | null} */
+  let port = null
+  let finished = false
+  // Every way out after the preflight: the server, the slot and a VM this run started are cleaned up (#1282 review).
+  const finish = code => {
+    if (finished) return
+    finished = true
+    if (port !== null) spawnSync('docker', ['rm', '-f', containerName(port)], { stdio: 'ignore' })
+    if (server && server.exitCode === null) server.kill('SIGTERM')
+    if (common) deregister(common, pid)
+    if (check.started) stopColima(runCommand, line => console.error(line))
+    process.exitCode = code
+  }
+  const bail = (code, message) => {
+    console.error(message)
+    finish(code)
+    process.exit(code)
+  }
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.on(signal, () => {
+      const code = 128 + ({ SIGINT: 2, SIGTERM: 15, SIGHUP: 1 }[signal] ?? 1)
+      finish(code)
+      process.exit(code)
+    })
+  }
+
   if (common) {
     const slot = await acquire({
       common, pid, started: procStart(pid), worktree: ROOT,
@@ -214,56 +246,37 @@ async function main() {
       loadWaitSeconds: envSeconds('E2E_SLOT_LOAD_WAIT_SECONDS', 300),
       pollSeconds: envSeconds('E2E_SLOT_POLL_SECONDS', 5) || 5,
     })
-    if (!slot.ok) {
-      console.error(slot.message)
-      process.exit(BUSY_EXIT)
-    }
+    if (!slot.ok) bail(BUSY_EXIT, slot.message)
     if (slot.warning) console.error(slot.warning)
   }
 
-  /** @type {import('node:child_process').ChildProcess | null} */
-  let server = null
-  let port
   if (process.env.BASE_URL) {
-    port = localPort(process.env.BASE_URL)
-    if (!port) {
-      console.error(`e2e-linux: BASE_URL ${process.env.BASE_URL} is not a server on this Mac (localhost with a port).`)
-      if (common) deregister(common, pid)
-      process.exit(2)
-    }
+    const local = localPort(process.env.BASE_URL)
+    if (!local) bail(2, `e2e-linux: BASE_URL ${process.env.BASE_URL} is not a server on this Mac (localhost with a port).`)
+    port = local
   } else {
-    port = /^\d+$/.test(process.env.PORT ?? '') ? process.env.PORT : execFileSync(join(ROOT, '.claude/hooks/e2e-port.sh'), { encoding: 'utf8' }).trim()
-    const env = { ...process.env, PORT: port }
+    const own = /^\d+$/.test(process.env.PORT ?? '') ? process.env.PORT : execFileSync(join(ROOT, '.claude/hooks/e2e-port.sh'), { encoding: 'utf8' }).trim()
+    const env = { ...process.env, PORT: own }
     delete env.BASE_URL
     server = spawn(process.execPath, [join(ROOT, 'scripts/e2e-server.mjs')], { cwd: ROOT, env, stdio: ['ignore', 'inherit', 'inherit'] })
-    if (!(await waitForServer(`http://localhost:${port}/`, server, envSeconds('E2E_LINUX_SERVER_WAIT_SECONDS', 600)))) {
-      console.error(`e2e-linux: the E2E server on port ${port} did not answer.`)
-      if (server.exitCode === null) server.kill('SIGTERM')
-      if (common) deregister(common, pid)
-      process.exit(1)
+    if (!(await waitForServer(`http://localhost:${own}/`, server, envSeconds('E2E_LINUX_SERVER_WAIT_SECONDS', 600)))) {
+      bail(1, `e2e-linux: the E2E server on port ${own} did not answer; no spec ran.`)
     }
+    port = own
   }
 
-  let finished = false
-  const finish = code => {
-    if (finished) return
-    finished = true
-    if (server && server.exitCode === null) server.kill('SIGTERM')
-    if (common) deregister(common, pid)
-    if (check.started) stopColima(runCommand, line => console.error(line))
-    process.exitCode = code
-  }
+  // A container left by a killed run would make `docker run --name` fail (125); it is this port's own, so it goes.
+  spawnSync('docker', ['rm', '-f', containerName(port)], { stdio: 'ignore' })
   console.error(`e2e-linux: ${image}, Playwright against the Mac's server on port ${port} (artifacts: ${port}-linux)`)
   const docker = spawn('docker', dockerArgs({ root: ROOT, image, port, playwright, env: process.env }), { stdio: 'inherit' })
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-    process.on(signal, () => {
-      spawnSync('docker', ['rm', '-f', containerName(port)], { stdio: 'ignore' })
-      finish(128 + ({ SIGINT: 2, SIGTERM: 15, SIGHUP: 1 }[signal] ?? 1))
-      process.exit()
-    })
-  }
-  docker.on('error', () => finish(UNAVAILABLE_EXIT))
-  docker.on('exit', (code, signal) => finish(runnerExit(code ?? (signal ? 128 + 15 : 1))))
+  docker.on('error', error => {
+    console.error(`e2e-linux: docker run could not start: ${error.message}`)
+    finish(1)
+  })
+  docker.on('exit', (code, signal) => {
+    if (code === DOCKER_ERROR_EXIT) console.error(`e2e-linux: docker run failed (exit ${DOCKER_ERROR_EXIT}) after the preflight passed; no spec ran. That is a failure, not a missing runtime.`)
+    finish(runnerExit(code ?? (signal ? 128 + 15 : 1)))
+  })
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await main()

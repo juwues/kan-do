@@ -365,7 +365,7 @@ gate_passed() { # the macOS run passed: stamp, or go on to the Linux phase
   linux_phase
 }
 linux_phase() { # exits
-  local lbudget lleft lport llog lstatus ltimed=0 lstart lflaky
+  local lbudget lleft lport llog lstatus ltimed=0 lstart lflaky lwhy
   lbudget=${E2E_GATE_LINUX_BUDGET_SECONDS:-600}
   case $lbudget in '' | *[!0-9]*) lbudget=600 ;; esac
   lleft=$((HOOK_TIMEOUT - HOOK_MARGIN - ($(date +%s) - hook_epoch)))
@@ -406,7 +406,8 @@ linux_phase() { # exits
     exit 2
   fi
   if [ "$lstatus" -eq 69 ]; then
-    echo "e2e-before-merge: Linux phase skipped: $(grep -m1 'E2E LINUX UNAVAILABLE' "$llog" | sed 's/^E2E LINUX UNAVAILABLE: //') The macOS run decides; the merge goes on (#1242)." >&2
+    lwhy=$(grep -m1 'E2E LINUX UNAVAILABLE' "$llog" | sed 's/^E2E LINUX UNAVAILABLE: //')
+    echo "e2e-before-merge: Linux phase skipped: ${lwhy:-no container runtime (log $llog).} The macOS run decides; the merge goes on (#1242)." >&2
     log_check e2e-linux "$sha" "$tier" 0 $((SECONDS - lstart)) skipped -
     touch "$stamp_dir/$sha.$key"
     rm -f "$macos_mark"
