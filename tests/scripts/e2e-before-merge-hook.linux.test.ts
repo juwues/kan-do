@@ -54,7 +54,7 @@ const setup = (body: string) => {
   const run = (env: Record<string, string> = {}) => spawnSync('bash', [resolve(root, '.claude/hooks/e2e-before-merge.sh')], {
     input: JSON.stringify({ tool_input: { command: 'gh pr merge 77 --merge' } }),
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_PROJECT_DIR: dir, GH_REPO: 'o/r', E2E_GATE: '', FAKE_NPM_LOG: npmLog, ...env },
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_PROJECT_DIR: dir, GH_REPO: 'o/r', E2E_GATE: '', E2E_GATE_RUN_SETTLE_SECONDS: '0', FAKE_NPM_LOG: npmLog, ...env },
   })
   const calls = () => (existsSync(npmLog) ? readFileSync(npmLog, 'utf8').trim().split('\n') : [])
   const linuxCalls = () => calls().filter(call => call.startsWith('run test:e2e:linux'))

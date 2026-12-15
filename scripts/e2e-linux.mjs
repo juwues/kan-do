@@ -36,7 +36,7 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { acquire, BUSY_EXIT, commonDir, deregister, procStart } from './e2e-run.mjs'
+import { acquire, BUSY_EXIT, commonDir, deregister, procStart, SLOT_WAIT_SECONDS } from './e2e-run.mjs'
 import { RELEASE_LOAD_LIMIT } from './release/e2e.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -241,7 +241,7 @@ async function main() {
   if (common) {
     const slot = await acquire({
       common, pid, started: procStart(pid), worktree: ROOT,
-      waitSeconds: envSeconds('E2E_SLOT_WAIT_SECONDS', 1800),
+      waitSeconds: envSeconds('E2E_SLOT_WAIT_SECONDS', SLOT_WAIT_SECONDS),
       loadLimit: envSeconds('E2E_SLOT_LOAD_LIMIT', RELEASE_LOAD_LIMIT),
       loadWaitSeconds: envSeconds('E2E_SLOT_LOAD_WAIT_SECONDS', 300),
       pollSeconds: envSeconds('E2E_SLOT_POLL_SECONDS', 5) || 5,

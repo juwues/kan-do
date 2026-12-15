@@ -44,8 +44,9 @@
  * CLI (the hook calls it from the worktree that has the PR head, so the PR's own config is used):
  *   `gh pr view --json files,body,baseRefName,headRefOid | node scripts/e2e-gate.mjs`  -> decision as JSON
  *   `node scripts/e2e-gate.mjs summary <log>`                                    -> `{ failed, flaky }` of a run log
- *   `<decision> | node scripts/e2e-gate.mjs run-args <progress> [<reporter>]`     -> `{ done, rest, args }` of a run that resumes
- *     after an earlier run of the same head and spec list (#830, `resumeArgs`); the hook calls it from its own checkout
+ *   `<decision> | node scripts/e2e-gate.mjs run-args <progress> [<reporter>]`     -> `{ done, rest, args, workers }` of a run that
+ *     resumes after an earlier run of the same head and spec list (#830, `resumeArgs`), with the worker flag decided for the
+ *     load at run start (#1283); the hook calls it from its own checkout after the lock wait
  */
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -54,7 +55,7 @@ import { dirname, join, matchesGlob, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { commonDir, coverageSelector, resolveRecord } from './e2e-coverage.mjs'
-import { e2eArgs, FULL_KEY, parseSummary, stampKey } from './release/e2e.mjs'
+import { e2eArgs, FULL_KEY, parseSummary, stampKey, workerArgs } from './release/e2e.mjs'
 import { INTEGRATION_BRANCH } from './sprint-base.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -716,19 +717,56 @@ export function parseProgress(text) {
  * passed yet, and the progress reporter next to `line` when one is given. Without progress the decision's own args stay
  * (a full tier keeps "the whole suite"); `rest` empty means nothing is left to run, and the caller must not start
  * Playwright with `args` then (no spec file would mean the whole suite).
+ * With `workload` the worker flag is decided again for the load at run start (#1283): the decision is made before the
+ * lock wait and the slot drain, while the runs the gate then waits for still load the machine, so its `--workers=2`
+ * halved runs that started on a quiet Mac. Only that flag changes; the spec list and the other flags stay.
  * @param {{ specs: string[], args: string[] }} decision the gate's decision
  * @param {string[]} passed spec basenames recorded as passed (`parseProgress`)
  * @param {string} [reporter] absolute path of `scripts/e2e-gate-reporter.mjs`
- * @returns {{ done: string[], rest: string[], args: string[] }}
+ * @param {{ load: number, cpus: number }} [workload] 1-minute load average and CPU count when the run starts
+ * @returns {{ done: string[], rest: string[], args: string[], workers?: string }}
  */
-export function resumeArgs(decision, passed, reporter = '') {
+export function resumeArgs(decision, passed, reporter = '', workload = undefined) {
   const kept = new Set(passed)
   const done = decision.specs.filter(spec => kept.has(spec))
   const rest = decision.specs.filter(spec => !kept.has(spec))
   const withReporter = arg => (reporter && arg === '--reporter=line' ? `--reporter=line,${reporter}` : arg)
-  const flags = decision.args.filter(arg => arg.startsWith('-')).map(withReporter)
-  const args = done.length === 0 ? decision.args.map(withReporter) : [...flags, ...rest.map(name => `${SPEC_DIR}${name}${SPEC_SUFFIX}`)]
-  return { done, rest, args }
+  let base = decision.args
+  let workers
+  if (workload) {
+    const chosen = workerArgs(workload)
+    const others = base.filter(arg => !arg.startsWith('--workers'))
+    const at = others.findIndex(arg => !arg.startsWith('-')) // the worker flag goes before the spec files, as e2eArgs puts it
+    base = at === -1 ? [...others, ...chosen] : [...others.slice(0, at), ...chosen, ...others.slice(at)]
+    const load = workload.load.toFixed(1)
+    workers = chosen.length ? `2 (load ${load} > ${workload.cpus} cpus)` : `default (load ${load} <= ${workload.cpus} cpus)`
+  }
+  const flags = base.filter(arg => arg.startsWith('-')).map(withReporter)
+  const args = done.length === 0 ? base.map(withReporter) : [...flags, ...rest.map(name => `${SPEC_DIR}${name}${SPEC_SUFFIX}`)]
+  return workers === undefined ? { done, rest, args } : { done, rest, args, workers }
+}
+
+/**
+ * The load at run start (#1283): the 1-minute average lags, so right after the runs the gate waited for have ended it
+ * still reads their load. While it is above the CPU count and still falling, wait one poll and read again, for at most
+ * `maxSeconds`; two readings in a row that do not fall (a busy machine; one equal reading can be the average's own
+ * update step) end the wait. Without `maxSeconds` it reads once.
+ * @param {{ read: () => number, cpus: number, maxSeconds?: number, pollSeconds?: number, sleep?: (seconds: number) => Promise<void> }} options
+ * @returns {Promise<{ load: number, waited: number }>}
+ */
+export async function settleLoad({ read, cpus, maxSeconds = 0, pollSeconds = 5, sleep = seconds => new Promise(done => setTimeout(done, seconds * 1000)) }) {
+  let load = read()
+  let waited = 0
+  let flat = 0
+  while (load > cpus && waited + pollSeconds <= maxSeconds) {
+    await sleep(pollSeconds)
+    waited += pollSeconds
+    const next = read()
+    flat = next < load ? 0 : flat + 1
+    load = next
+    if (flat >= 2) break
+  }
+  return { load, waited }
 }
 
 /**
@@ -770,7 +808,17 @@ async function main() {
     } catch {
       // no earlier run of this head and spec list
     }
-    console.log(JSON.stringify(resumeArgs(decision, parseProgress(progress), process.argv[4] ?? '')))
+    // E2E_GATE_RUN_LOAD: test seam for the load at run start (#1283), named in `workers` when set; the decision's own
+    // load reading has none. E2E_GATE_RUN_SETTLE_SECONDS: how long `settleLoad` may wait (the hook sets it on its first call only).
+    const seam = Number.parseFloat(process.env.E2E_GATE_RUN_LOAD ?? '')
+    const settle = Number.parseInt(process.env.E2E_GATE_RUN_SETTLE_SECONDS ?? '', 10)
+    const { load, waited } = await settleLoad({
+      read: Number.isFinite(seam) ? () => seam : () => loadavg()[0], cpus: cpus().length, maxSeconds: Number.isFinite(settle) && settle > 0 ? settle : 0,
+    })
+    const plan = resumeArgs(decision, parseProgress(progress), process.argv[4] ?? '', { load, cpus: cpus().length })
+    const notes = [waited > 0 ? `after ${waited} s for the load to settle` : '', Number.isFinite(seam) ? 'E2E_GATE_RUN_LOAD' : ''].filter(Boolean)
+    if (notes.length > 0) plan.workers = `${plan.workers}, ${notes.join(', ')}`
+    console.log(JSON.stringify(plan))
     return
   }
   let pr
