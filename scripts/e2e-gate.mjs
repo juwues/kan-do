@@ -717,11 +717,11 @@ export function parseProgress(text) {
  * passed yet, and the progress reporter next to `line` when one is given. Without progress the decision's own args stay
  * (a full tier keeps "the whole suite"); `rest` empty means nothing is left to run, and the caller must not start
  * Playwright with `args` then (no spec file would mean the whole suite).
- * @param {{ specs: string[], args: string[] }} decision the gate's decision
- * @param {string[]} passed spec basenames recorded as passed (`parseProgress`)
  * With `workload` the worker flag is decided again for the load at run start (#1283): the decision is made before the
  * lock wait and the slot drain, while the runs the gate then waits for still load the machine, so its `--workers=2`
  * halved runs that started on a quiet Mac. Only that flag changes; the spec list and the other flags stay.
+ * @param {{ specs: string[], args: string[] }} decision the gate's decision
+ * @param {string[]} passed spec basenames recorded as passed (`parseProgress`)
  * @param {string} [reporter] absolute path of `scripts/e2e-gate-reporter.mjs`
  * @param {{ load: number, cpus: number }} [workload] 1-minute load average and CPU count when the run starts
  * @returns {{ done: string[], rest: string[], args: string[], workers?: string }}
@@ -744,6 +744,27 @@ export function resumeArgs(decision, passed, reporter = '', workload = undefined
   const flags = base.filter(arg => arg.startsWith('-')).map(withReporter)
   const args = done.length === 0 ? base.map(withReporter) : [...flags, ...rest.map(name => `${SPEC_DIR}${name}${SPEC_SUFFIX}`)]
   return workers === undefined ? { done, rest, args } : { done, rest, args, workers }
+}
+
+/**
+ * The load at run start (#1283): the 1-minute average lags, so right after the runs the gate waited for have ended it
+ * still reads their load. While it is above the CPU count and still falling, wait one poll and read again, for at most
+ * `maxSeconds`; a load that stays up (a busy machine) ends the wait at once. Without `maxSeconds` it reads once.
+ * @param {{ read: () => number, cpus: number, maxSeconds?: number, pollSeconds?: number, sleep?: (seconds: number) => Promise<void> }} options
+ * @returns {Promise<{ load: number, waited: number }>}
+ */
+export async function settleLoad({ read, cpus, maxSeconds = 0, pollSeconds = 5, sleep = seconds => new Promise(done => setTimeout(done, seconds * 1000)) }) {
+  let load = read()
+  let waited = 0
+  while (load > cpus && waited + pollSeconds <= maxSeconds) {
+    await sleep(pollSeconds)
+    waited += pollSeconds
+    const next = read()
+    const falling = next < load
+    load = next
+    if (!falling) break
+  }
+  return { load, waited }
 }
 
 /**
@@ -785,10 +806,17 @@ async function main() {
     } catch {
       // no earlier run of this head and spec list
     }
-    // E2E_GATE_RUN_LOAD: test seam for the load at run start (#1283); the decision's own load reading has none
+    // E2E_GATE_RUN_LOAD: test seam for the load at run start (#1283), named in `workers` when set; the decision's own
+    // load reading has none. E2E_GATE_RUN_SETTLE_SECONDS: how long `settleLoad` may wait (the hook sets it on its first call only).
     const seam = Number.parseFloat(process.env.E2E_GATE_RUN_LOAD ?? '')
-    const workload = { load: Number.isFinite(seam) ? seam : loadavg()[0], cpus: cpus().length }
-    console.log(JSON.stringify(resumeArgs(decision, parseProgress(progress), process.argv[4] ?? '', workload)))
+    const settle = Number.parseInt(process.env.E2E_GATE_RUN_SETTLE_SECONDS ?? '', 10)
+    const { load, waited } = await settleLoad({
+      read: Number.isFinite(seam) ? () => seam : () => loadavg()[0], cpus: cpus().length, maxSeconds: Number.isFinite(settle) && settle > 0 ? settle : 0,
+    })
+    const plan = resumeArgs(decision, parseProgress(progress), process.argv[4] ?? '', { load, cpus: cpus().length })
+    const notes = [waited > 0 ? `after ${waited} s for the load to settle` : '', Number.isFinite(seam) ? 'E2E_GATE_RUN_LOAD' : ''].filter(Boolean)
+    if (notes.length > 0) plan.workers = `${plan.workers}, ${notes.join(', ')}`
+    console.log(JSON.stringify(plan))
     return
   }
   let pr

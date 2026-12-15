@@ -210,9 +210,10 @@ fi
 
 # The `timeout` of this hook in .claude/settings.json (a test keeps the two equal). A PreToolUse hook that is killed by it
 # does not block, so the merge would go through unchecked: lock wait and run together stay a minute below it.
-# 3600 (#1283): lock wait (300) + macOS budget (2400) + Linux budget (600) + margin fit, so no phase is cut at its default.
+# 3600 (#1283): lock wait (300) + load settle (90) + macOS budget (2400) + Linux budget (600) + margin fit, so no phase is cut at its default.
 HOOK_TIMEOUT=3600
 HOOK_MARGIN=60
+RUN_SETTLE=${E2E_GATE_RUN_SETTLE_SECONDS:-90} # at most this long, before the run, for a load that is still falling after the wait (#1283, `settleLoad`)
 hook_epoch=$(($(date +%s) - SECONDS)) # when this hook started; both phases' budgets end a margin before its timeout
 
 # One gate E2E run per machine (#830): two gate runs at once (each up to 118 spec files) slowed each other into the budget.
@@ -433,15 +434,17 @@ linux_phase() { # exits
 reporter="$hook_root/scripts/e2e-gate-reporter.mjs"
 [ -f "$reporter" ] || reporter=""
 case $reporter in *[[:space:]]*) reporter="" ;; esac # the run's arguments are split on spaces
-run_plan() { printf '%s' "$decision" | node --disable-warning=ExperimentalWarning "$hook_root/scripts/e2e-gate.mjs" run-args "$progress" "$reporter" 2>/dev/null; }
-if plan=$(run_plan) && [ -n "$plan" ]; then
+# $1: seconds the worker choice may wait for a falling load to settle (#1283, `settleLoad`); only the call before the run.
+run_plan() { printf '%s' "$decision" | E2E_GATE_RUN_SETTLE_SECONDS=${1:-0} node --disable-warning=ExperimentalWarning "$hook_root/scripts/e2e-gate.mjs" run-args "$progress" "$reporter" 2>/dev/null; }
+if plan=$(run_plan "$RUN_SETTLE") && [ -n "$plan" ]; then
   run_args=$(printf '%s' "$plan" | jq -r '.args | join(" ")') # flags and spec paths, no spaces
   workers=$(printf '%s' "$plan" | jq -r '.workers // empty') # decided for the load now, after the lock wait (#1283)
   ndone=$(printf '%s' "$plan" | jq -r '.done | length')
   nrest=$(printf '%s' "$plan" | jq -r '.rest | length')
 else # resuming is a saving: without it the run is the decision's own
   run_args=$(printf '%s' "$decision" | jq -r '.args | join(" ")')
-  ndone=0 nrest=$nspecs reporter="" workers=""
+  ndone=0 nrest=$nspecs reporter=""
+  workers="the decision's own (run-args failed, so the load at run start was not read)"
 fi
 [ -n "$reporter" ] || progress=""
 if [ "$ndone" -gt 0 ]; then

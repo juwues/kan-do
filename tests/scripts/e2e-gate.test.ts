@@ -5,7 +5,7 @@ import { join, resolve, matchesGlob as pathMatchesGlob } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import GateProgressReporter from '../../scripts/e2e-gate-reporter.mjs'
 import {
-  bodySpecNames, changedTextStrings, isStyleOnlyVue, listSpecs, localeStrings, parseProgress, parsePr, readE2eSources, resumeArgs, selectE2e, specsImportingHelpers,
+  bodySpecNames, changedTextStrings, isStyleOnlyVue, listSpecs, localeStrings, parseProgress, parsePr, readE2eSources, resumeArgs, selectE2e, settleLoad, specsImportingHelpers,
   specsMentioning, testIdStrings, docBlockChanged, vueChangeKind, vueStyleJudge,
 } from '../../scripts/e2e-gate.mjs'
 import {
@@ -1274,10 +1274,41 @@ describe('progress of a gate run (#830)', () => {
         input: JSON.stringify(input), encoding: 'utf8', env: { ...process.env, E2E_GATE_RUN_LOAD: load },
       }))
       expect(cli(decision, '0').args).not.toContain('--workers=2')
-      expect(cli(decision, '0').workers).toMatch(/^default \(load 0\.0 <= \d+ cpus\)$/)
+      // the seam names itself, so a value left exported in a shell cannot pass for the real load
+      expect(cli(decision, '0').workers).toMatch(/^default \(load 0\.0 <= \d+ cpus\), E2E_GATE_RUN_LOAD$/)
       expect(cli(quiet, '9999').args).toContain('--workers=2')
-      expect(cli(quiet, '9999').workers).toMatch(/^2 \(load 9999\.0 > \d+ cpus\)$/)
+      expect(cli(quiet, '9999').workers).toMatch(/^2 \(load 9999\.0 > \d+ cpus\), E2E_GATE_RUN_LOAD$/)
       rmSync(dir, { recursive: true })
+    })
+
+    // The 1-minute average lags: right after the runs the gate waited for have ended it still reads their load (review of #1286).
+    describe('settleLoad', () => {
+      const run = (loads: number[], maxSeconds: number) => {
+        const slept: number[] = []
+        let i = 0
+        const read = () => loads[Math.min(i++, loads.length - 1)]!
+        return settleLoad({ read, cpus: 12, maxSeconds, sleep: async (s) => { slept.push(s) } }).then(result => ({ ...result, slept }))
+      }
+
+      it('reads once on a quiet machine, and once without a settle time', async () => {
+        expect(await run([3], 90)).toEqual({ load: 3, waited: 0, slept: [] })
+        expect(await run([40, 2], 0)).toEqual({ load: 40, waited: 0, slept: [] })
+      })
+
+      it('waits while the load falls, and stops once it is at or below the CPU count', async () => {
+        expect(await run([20, 17, 14, 12, 9], 90)).toEqual({ load: 12, waited: 15, slept: [5, 5, 5] })
+      })
+
+      it('stops at once when the load does not fall (a busy machine pays one poll, not the whole settle time)', async () => {
+        expect(await run([30, 31, 20], 90)).toEqual({ load: 31, waited: 5, slept: [5] })
+        expect(await run([30, 30], 90)).toEqual({ load: 30, waited: 5, slept: [5] })
+      })
+
+      it('never waits longer than its settle time', async () => {
+        const falling = Array.from({ length: 40 }, (_, k) => 100 - k)
+        expect(await run(falling, 90)).toMatchObject({ waited: 90, load: 82 })
+        expect(await run(falling, 7)).toMatchObject({ waited: 5, load: 99 })
+      })
     })
   })
 

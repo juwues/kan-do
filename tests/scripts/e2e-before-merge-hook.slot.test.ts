@@ -46,7 +46,7 @@ const setup = () => {
   chmodSync(join(bin, 'npm'), 0o755)
   const runsDir = join(dir, '.git', 'kando-e2e-runs')
   const lockDir = join(dir, '.git', 'kando-e2e-gate.lock')
-  const hookEnv = (env: Record<string, string>) => ({ ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_PROJECT_DIR: dir, GH_REPO: 'o/r', E2E_GATE: '', E2E_GATE_LOCK_POLL_SECONDS: '0.2', FAKE_NPM_LOG: npmLog, ...env })
+  const hookEnv = (env: Record<string, string>) => ({ ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_PROJECT_DIR: dir, GH_REPO: 'o/r', E2E_GATE: '', E2E_GATE_LOCK_POLL_SECONDS: '0.2', E2E_GATE_RUN_SETTLE_SECONDS: '0', FAKE_NPM_LOG: npmLog, ...env })
   const input = JSON.stringify({ tool_input: { command: 'gh pr merge 77 --merge' } })
   const hookPath = resolve(root, '.claude/hooks/e2e-before-merge.sh')
   const run = (env: Record<string, string> = {}) => spawnSync('bash', [hookPath], { input, encoding: 'utf8', env: hookEnv(env) })

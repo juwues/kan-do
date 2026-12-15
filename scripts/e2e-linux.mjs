@@ -241,7 +241,7 @@ async function main() {
   if (common) {
     const slot = await acquire({
       common, pid, started: procStart(pid), worktree: ROOT,
-      waitSeconds: envSeconds('E2E_SLOT_WAIT_SECONDS', 1800),
+      waitSeconds: envSeconds('E2E_SLOT_WAIT_SECONDS', 3600), // the gate hook's timeout: the longest a gate holds the lock (#1283)
       loadLimit: envSeconds('E2E_SLOT_LOAD_LIMIT', RELEASE_LOAD_LIMIT),
       loadWaitSeconds: envSeconds('E2E_SLOT_LOAD_WAIT_SECONDS', 300),
       pollSeconds: envSeconds('E2E_SLOT_POLL_SECONDS', 5) || 5,

@@ -6,9 +6,8 @@
  * pass alone. The slot is shared by ordinary runs and exclusive for the gate:
  * - A run registers in `<git common dir>/kando-e2e-runs/<pid>` (pid, process start time, worktree, start epoch), THEN looks
  *   at the gate lock `<git common dir>/kando-e2e-gate.lock` (.claude/hooks/e2e-before-merge.sh, #830). Held: it deregisters,
- *   waits (up to E2E_SLOT_WAIT_SECONDS, default 1800 s: a full gate run on a quiet machine, and the length of a worker's
- *   default background job; a gate on a loaded machine may hold the lock up to its 3600 s hook timeout, #1283) and tries
- *   again; still held: `E2E SLOT BUSY`, exit 75, Playwright never started: run it again.
+ *   waits (up to E2E_SLOT_WAIT_SECONDS, default 3600 s, the gate hook's timeout, #1283) and tries again; still held:
+ *   `E2E SLOT BUSY`, exit 75, Playwright never started.
  * - The gate takes its lock, THEN waits for the registered runs to end. Register-then-check against lock-then-check: one
  *   side always sees the other, so a run and a gate run never overlap.
  * - With the gate free, a run waits while the one-minute load is above E2E_SLOT_LOAD_LIMIT (default 30, the release's
@@ -237,7 +236,7 @@ async function main() {
   if (common) {
     const slot = await acquire({
       common, pid, started: procStart(pid), worktree: ROOT,
-      waitSeconds: envSeconds('E2E_SLOT_WAIT_SECONDS', 1800),
+      waitSeconds: envSeconds('E2E_SLOT_WAIT_SECONDS', 3600), // the gate hook's timeout: the longest a gate holds the lock (#1283)
       loadLimit: envSeconds('E2E_SLOT_LOAD_LIMIT', RELEASE_LOAD_LIMIT),
       loadWaitSeconds: envSeconds('E2E_SLOT_LOAD_WAIT_SECONDS', 300),
       pollSeconds: envSeconds('E2E_SLOT_POLL_SECONDS', 5) || 5,
