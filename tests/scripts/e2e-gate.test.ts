@@ -5,11 +5,11 @@ import { join, resolve, matchesGlob as pathMatchesGlob } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import GateProgressReporter from '../../scripts/e2e-gate-reporter.mjs'
 import {
-  bodySpecNames, changedTextStrings, isStyleOnlyVue, listSpecs, localeStrings, parseProgress, parsePr, readE2eSources, resumeArgs, selectE2e, specsImportingHelpers,
+  bodySpecNames, changedTextStrings, isStyleOnlyVue, listSpecs, localeStrings, parseProgress, parsePr, readE2eSources, resumeArgs, selectE2e, settleLoad, specsImportingHelpers,
   specsMentioning, testIdStrings, docBlockChanged, vueChangeKind, vueStyleJudge,
 } from '../../scripts/e2e-gate.mjs'
 import {
-  awaitQuietLoad, dirtyOutside, e2eArgs, e2eRefusal, findFreePort, loadRefusal, parseSummary, satisfyingStamps, stampKey, stampPath,
+  awaitQuietLoad, dirtyOutside, e2eArgs, e2eRefusal, findFreePort, loadRefusal, parseSummary, satisfyingStamps, stampKey, stampPath, workerArgs,
 } from '../../scripts/release/e2e.mjs'
 
 // The pre-merge gate (#355): pure tier selection, stamp keys, the run arguments and a guard that keeps the
@@ -1086,6 +1086,9 @@ describe('stamps and run arguments', () => {
     expect(e2eArgs()).toEqual(['--reporter=line', '--retries=1'])
     expect(e2eArgs({ files: ['tests/e2e/a.spec.ts'], load: 4, cpus: 10 })).toEqual(['--reporter=line', '--retries=1', 'tests/e2e/a.spec.ts'])
     expect(e2eArgs({ load: 12, cpus: 10 })).toEqual(['--reporter=line', '--retries=1', '--workers=2'])
+    // the one rule both the decision (e2eArgs) and the run start (resumeArgs, #1283) use
+    expect(workerArgs({ load: 10, cpus: 10 })).toEqual([])
+    expect(workerArgs({ load: 10.1, cpus: 10 })).toEqual(['--workers=2'])
   })
 
   it('reads the failing and flaky counts of a line reporter log', () => {
@@ -1225,6 +1228,93 @@ describe('progress of a gate run (#830)', () => {
     const full = { specs: ['a', 'b'], args: ['--reporter=line', '--retries=1'] }
     expect(resumeArgs(full, []).args).toEqual(['--reporter=line', '--retries=1'])
     expect(resumeArgs(full, ['a']).args).toEqual(['--reporter=line', '--retries=1', 'tests/e2e/b.spec.ts'])
+  })
+
+  // #1283: the decision is made before the lock wait and the slot drain, while other E2E runs still load the machine; the
+  // run starts later. A load read then halved the workers of runs that started on a quiet Mac (25 min instead of 12).
+  describe('the worker count at run start (#1283)', () => {
+    const quiet = { specs: ['a', 'b', 'c'], args: ['--reporter=line', '--retries=1', 'tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts', 'tests/e2e/c.spec.ts'] }
+
+    it('drops the halved workers of a decision made under load when the machine is quiet at run start', () => {
+      expect(resumeArgs(decision, [], '', { load: 3, cpus: 12 })).toMatchObject({
+        args: ['--reporter=line', '--retries=1', 'tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts', 'tests/e2e/c.spec.ts'],
+        workers: 'default (load 3.0 <= 12 cpus)',
+      })
+      // at the CPU count it is not loaded yet, the same rule as e2eArgs
+      expect(resumeArgs(decision, [], '', { load: 12, cpus: 12 }).args).not.toContain('--workers=2')
+    })
+
+    it('halves the workers of a quiet decision when the machine is loaded at run start', () => {
+      expect(resumeArgs(quiet, [], '/r/rep.mjs', { load: 14.25, cpus: 12 })).toMatchObject({
+        args: ['--reporter=line,/r/rep.mjs', '--retries=1', '--workers=2', 'tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts', 'tests/e2e/c.spec.ts'],
+        workers: '2 (load 14.3 > 12 cpus)',
+      })
+    })
+
+    it('applies the same rule to a resumed run and to the whole suite of a full tier', () => {
+      expect(resumeArgs(decision, ['b'], '', { load: 1, cpus: 12 }).args).toEqual(['--reporter=line', '--retries=1', 'tests/e2e/a.spec.ts', 'tests/e2e/c.spec.ts'])
+      expect(resumeArgs(quiet, ['a'], '', { load: 40, cpus: 12 }).args).toEqual(['--reporter=line', '--retries=1', '--workers=2', 'tests/e2e/b.spec.ts', 'tests/e2e/c.spec.ts'])
+      const full = { specs: ['a', 'b'], args: ['--reporter=line', '--retries=1', '--workers=2'] }
+      expect(resumeArgs(full, [], '', { load: 0.5, cpus: 12 }).args).toEqual(['--reporter=line', '--retries=1'])
+      expect(resumeArgs({ ...full, args: ['--reporter=line', '--retries=1'] }, [], '', { load: 99, cpus: 12 }).args).toEqual(['--reporter=line', '--retries=1', '--workers=2'])
+    })
+
+    it('never changes the spec list or the retries, only the worker flag', () => {
+      for (const load of [0, 12, 13, 80]) {
+        const { args, done, rest } = resumeArgs(decision, ['c'], '', { load, cpus: 12 })
+        expect(args.filter(arg => arg.endsWith('.spec.ts'))).toEqual(['tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts'])
+        expect(args).toContain('--retries=1')
+        expect({ done, rest }).toEqual({ done: ['c'], rest: ['a', 'b'] })
+      }
+    })
+
+    it('CLI: decides with the load at run start (E2E_GATE_RUN_LOAD is the test seam for it)', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'kando-gate-progress-'))
+      const cli = (input: object, load: string) => JSON.parse(execFileSync('node', [resolve(root, 'scripts/e2e-gate.mjs'), 'run-args', join(dir, 'none.progress')], {
+        input: JSON.stringify(input), encoding: 'utf8', env: { ...process.env, E2E_GATE_RUN_LOAD: load },
+      }))
+      expect(cli(decision, '0').args).not.toContain('--workers=2')
+      // the seam names itself, so a value left exported in a shell cannot pass for the real load
+      expect(cli(decision, '0').workers).toMatch(/^default \(load 0\.0 <= \d+ cpus\), E2E_GATE_RUN_LOAD$/)
+      expect(cli(quiet, '9999').args).toContain('--workers=2')
+      expect(cli(quiet, '9999').workers).toMatch(/^2 \(load 9999\.0 > \d+ cpus\), E2E_GATE_RUN_LOAD$/)
+      rmSync(dir, { recursive: true })
+    })
+
+    // The 1-minute average lags: right after the runs the gate waited for have ended it still reads their load (review of #1286).
+    describe('settleLoad', () => {
+      const run = (loads: number[], maxSeconds: number) => {
+        const slept: number[] = []
+        let i = 0
+        const read = () => loads[Math.min(i++, loads.length - 1)]!
+        return settleLoad({ read, cpus: 12, maxSeconds, sleep: async (s) => { slept.push(s) } }).then(result => ({ ...result, slept }))
+      }
+
+      it('reads once on a quiet machine, and once without a settle time', async () => {
+        expect(await run([3], 90)).toEqual({ load: 3, waited: 0, slept: [] })
+        expect(await run([40, 2], 0)).toEqual({ load: 40, waited: 0, slept: [] })
+      })
+
+      it('waits while the load falls, and stops once it is at or below the CPU count', async () => {
+        expect(await run([20, 17, 14, 12, 9], 90)).toEqual({ load: 12, waited: 15, slept: [5, 5, 5] })
+      })
+
+      it('stops after two readings that do not fall (a busy machine pays two polls, not the whole settle time)', async () => {
+        expect(await run([30, 30, 30], 90)).toEqual({ load: 30, waited: 10, slept: [5, 5] })
+        expect(await run([30, 31, 32], 90)).toEqual({ load: 32, waited: 10, slept: [5, 5] })
+      })
+
+      it('goes on after one equal reading, the average\'s own update step, when the next one falls', async () => {
+        expect(await run([14, 14, 11], 90)).toEqual({ load: 11, waited: 10, slept: [5, 5] })
+        expect(await run([20, 20, 18, 18, 18], 90)).toEqual({ load: 18, waited: 20, slept: [5, 5, 5, 5] })
+      })
+
+      it('never waits longer than its settle time', async () => {
+        const falling = Array.from({ length: 40 }, (_, k) => 100 - k)
+        expect(await run(falling, 90)).toMatchObject({ waited: 90, load: 82 })
+        expect(await run(falling, 7)).toMatchObject({ waited: 5, load: 99 })
+      })
+    })
   })
 
   it('leaves nothing to run when every spec file passed (the hook must not start the whole suite then)', () => {
@@ -1462,7 +1552,9 @@ describe('app shell and archive mappings (#493)', () => {
   /** Specs that mention a 390px viewport but never assert shell geometry: `desktop-pages-shots` self-skips without DESKTOP_SHOTS_DIR; `ui-shell` (#65) and `ui-catalog` (#66) drive the dev-only `/ui` page, which has no app bar. */
   // reminders-setup: its 390px case asserts the setup's own progress bar and 44px targets, not the app shell (the welcome page has no bar)
   // feedback: its 390px case (#1177) asserts the element picker's hint bar, a fixed overlay of its own, not the app shell
-  const NO_PHONE_ASSERTIONS = new Set(['desktop-pages-shots', 'ui-shell', 'ui-catalog', 'reminders-setup', 'feedback'])
+  // eink: its 390px case (#1268) asserts the drawer's outline under html[data-eink], not the app shell
+  // native-menu: its 390 test reads the iOS app's computed overscroll of the column pages (#1270), no shell geometry
+  const NO_PHONE_ASSERTIONS = new Set(['desktop-pages-shots', 'ui-shell', 'ui-catalog', 'reminders-setup', 'feedback', 'eink', 'native-menu'])
   const phoneSpecs = existingSpecs.filter(name => /\b390\b/.test(e2eSources[`tests/e2e/${name}.spec.ts`] ?? '') && !NO_PHONE_ASSERTIONS.has(name))
   const dndSpecs = config.map.find(rule => rule.paths.includes('composables/useBoardDndKit.ts'))?.specs ?? []
   /** The failure names the fix (kd#215): `.claude/rules/e2e.md` loads only once a file under tests/e2e is read, which is after a new spec was written. */

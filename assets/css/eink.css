@@ -88,9 +88,10 @@ html[data-eink] {
   --primary-wash: var(--ui-color-neutral-200);
   --primary-wash-hover: var(--ui-color-neutral-300);
 
-  /* No shadow is the only cue: a sheet is a solid line (2 px for what floats above the page), a card a 1 px line. */
+  /* No shadow is the only cue, so the weight of a line tells the height (#1268): what rests on the page (a task card, a page sheet) a 2 px firm
+   * grey line, what floats above it (the nav pill, the task sheet, a drawer, a dialog, a menu) a 2 px ink line, the Jetzt card 3 px ink. */
   --shadow-card: 0 0 0 2px var(--ui-border-accented); /* a task card: a firm grey line, so it reads as a card at arm's length */
-  --shadow-task: 0 0 0 1px var(--ui-border);
+  --shadow-task: 0 0 0 2px var(--ui-border-accented); /* a page sheet (PageSheet, welcome, recap): the card's line, so it is no weaker than the cards on it */
   --shadow-task-drag-elevated: 0 0 0 2px var(--ui-text);
   --shadow-task-lifted: 0 0 0 3px var(--ui-text); /* the Jetzt card: the one 3 px ink line, thicker than a card's 2 px grey */
   --shadow-nav-pill: 0 0 0 2px var(--ui-text);
@@ -114,6 +115,12 @@ html[data-eink] {
 /* The Jetzt card carries its lifted line always, not only while the focus overlay (gone here) is on. */
 html[data-eink] .task[data-current]:not(.kando-dnd-placeholder) {
   box-shadow: var(--shadow-task-lifted);
+}
+
+/* A phone drawer (the task sheet below md, every bottom sheet) loses its scrim here, so it carries the sheet's ink line; the line replaces
+ * Nuxt UI's 1 px `ring ring-default`, which is a box-shadow too. */
+html[data-eink] [data-vaul-drawer] {
+  box-shadow: var(--shadow-sheet);
 }
 
 html[data-eink] .kando-dnd-preview {

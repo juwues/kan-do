@@ -134,7 +134,7 @@ describe('e2e-before-merge hook: gate lock and progress (#830)', () => {
     const npmLog = join(bin, 'npm.log')
     const lockDir = join(dir, '.git', 'kando-e2e-gate.lock')
     const stampDir = join(dir, '.git', 'kando-e2e-pass')
-    const hookEnv = (env: Record<string, string>) => ({ ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_PROJECT_DIR: dir, GH_REPO: 'o/r', E2E_GATE: '', E2E_GATE_LOCK_POLL_SECONDS: '0.2', FAKE_NPM_LOG: npmLog, ...env })
+    const hookEnv = (env: Record<string, string>) => ({ ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_PROJECT_DIR: dir, GH_REPO: 'o/r', E2E_GATE: '', E2E_GATE_LOCK_POLL_SECONDS: '0.2', E2E_GATE_RUN_SETTLE_SECONDS: '0', FAKE_NPM_LOG: npmLog, ...env })
     const input = JSON.stringify({ tool_input: { command: 'gh pr merge 77 --merge' } })
     const hookPath = resolve(root, '.claude/hooks/e2e-before-merge.sh')
     const run = (env: Record<string, string> = {}) => spawnSync('bash', [hookPath], { input, encoding: 'utf8', env: hookEnv(env) })
@@ -183,6 +183,45 @@ describe('e2e-before-merge hook: gate lock and progress (#830)', () => {
     const hookText = readFileSync(join(root, '.claude/hooks/e2e-before-merge.sh'), 'utf8')
     expect(entry?.timeout).toBe(Number(/^HOOK_TIMEOUT=(\d+)$/m.exec(hookText)?.[1]))
   })
+
+  // #1283: a full run on 2 workers (load-halved) takes about 25 min and outgrew 1500 s; every phase at its default must fit
+  // under the hook timeout, or the hook time left cuts the Linux phase (and a killed hook would not block at all).
+  it('fits the lock wait, the macOS run on 2 workers and the Linux phase under the hook timeout at their defaults', () => {
+    const hookText = readFileSync(join(root, '.claude/hooks/e2e-before-merge.sh'), 'utf8')
+    const num = (re: RegExp) => Number(re.exec(hookText)?.[1])
+    const timeout = num(/^HOOK_TIMEOUT=(\d+)$/m)
+    const margin = num(/^HOOK_MARGIN=(\d+)$/m)
+    const settle = num(/^RUN_SETTLE=\$\{E2E_GATE_RUN_SETTLE_SECONDS:-(\d+)\}/m)
+    const lockWait = num(/E2E_GATE_LOCK_WAIT_SECONDS:-(\d+)\}/)
+    const budget = num(/E2E_GATE_BUDGET_SECONDS:-(\d+)\}/)
+    const linux = num(/E2E_GATE_LINUX_BUDGET_SECONDS:-(\d+)\}/)
+    expect([timeout, margin, settle, lockWait, budget, linux].every(Number.isFinite)).toBe(true)
+    // the slowest full run measured: 2 workers, 24.6 min (1478 s) on 2026-12-12 with 2132 tests; 2154 tests did not fit 1500 s
+    expect(budget).toBeGreaterThanOrEqual(2400)
+    expect(lockWait + settle + budget + linux + margin).toBeLessThanOrEqual(timeout)
+    // an `npm run test:e2e` (and the Linux runner) waiting on the slot outlasts the longest a gate can hold the lock
+    const slotWait = Number(/^export const SLOT_WAIT_SECONDS = (\d+)$/m.exec(readFileSync(join(root, 'scripts/e2e-run.mjs'), 'utf8'))?.[1])
+    expect(slotWait).toBeGreaterThanOrEqual(timeout)
+    for (const script of ['scripts/e2e-run.mjs', 'scripts/e2e-linux.mjs']) {
+      expect(readFileSync(join(root, script), 'utf8'), script).toContain("envSeconds('E2E_SLOT_WAIT_SECONDS', SLOT_WAIT_SECONDS)")
+    }
+    // an override of the settle time is clamped, so it cannot eat the run's budget
+    expect(hookText).toMatch(/^\[ "\$RUN_SETTLE" -gt 300 \] && RUN_SETTLE=300/m)
+  })
+
+  it('picks the workers when the run starts and says which (#1283)', () => {
+    const t = setup()
+    // a load that does not fall ends the settle wait after two polls (10 s), then the run starts on 2 workers
+    const loaded = t.run({ E2E_GATE_RUN_LOAD: '9999', E2E_GATE_RUN_SETTLE_SECONDS: '60' })
+    expect(loaded.status, loaded.stderr).toBe(0)
+    expect(t.npmCalls()[0]).toContain('--workers=2')
+    expect(loaded.stderr).toMatch(/running \d+ spec files, workers: 2 \(load 9999\.0 > \d+ cpus\), after 10 s for the load to settle, E2E_GATE_RUN_LOAD, budget \d+ s\./)
+    const quiet = setup()
+    const result = quiet.run({ E2E_GATE_RUN_LOAD: '0' })
+    expect(result.status, result.stderr).toBe(0)
+    expect(quiet.npmCalls()[0]).not.toContain('--workers')
+    expect(result.stderr).toMatch(/workers: default \(load 0\.0 <= \d+ cpus\)/)
+  }, 30_000)
 
   it('runs with the progress reporter, stamps the head, removes its progress and releases the lock', () => {
     const t = setup()

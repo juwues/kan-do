@@ -62,15 +62,41 @@ test('?eink=0 switches it off again', async ({ page }) => {
 
 test('opens the task sheet in place, with no slide', async ({ page }) => {
   await page.goto('/tasks?eink=1')
+  await expect(page.locator('.task').first()).toBeVisible()
+  // The sheet's scripted fades (`TaskMorphShell`, `fill: both`) are cancelled by `settle()` as soon as they end, so sampling
+  // `getAnimations()` after the open is a race (#1289): record the `animate()` calls on the panel, its content and its scrim
+  // from before the click instead (any other component's animation is not the sheet's slide)
+  await page.evaluate(() => {
+    const calls: { duration: number, transform: boolean }[] = []
+    ;(window as unknown as { __animateCalls: typeof calls }).__animateCalls = calls
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (keyframes: Keyframe[], options?: number | KeyframeAnimationOptions) {
+      const animation = animate.call(this, keyframes, options)
+      if (this.matches('.task-morph-panel, .task-morph-panel *, [class*="overlay-scrim"]')) {
+        calls.push({
+          duration: Number(animation.effect?.getTiming().duration),
+          transform: (animation.effect as KeyframeEffect).getKeyframes().some(k => 'transform' in k),
+        })
+      }
+      return animation
+    }
+  })
   await page.locator('.task-wrapper').first().click()
   await expect(page).toHaveURL(/\/tasks\/[^/]+$/)
   const sheet = page.getByRole('dialog').first()
   await expect(sheet).toBeVisible()
-  // No slide: no transform, and every animation that is left lasts a hundredth of a millisecond
-  const running = await page.evaluate(() => document.getAnimations()
-    .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+  const calls = () => page.evaluate(() => (window as unknown as { __animateCalls: { duration: number, transform: boolean }[] }).__animateCalls)
+  // No slide: the open plays the reduced-motion fade only (scrim and panel, opacity, `SHEET_MOTION.reducedMs` = 1 ms), never
+  // the 340 ms grow with its transform
+  await expect.poll(async () => (await calls()).length).toBeGreaterThan(0)
+  const played = await calls()
+  expect(played.every(c => c.duration <= 1)).toBe(true)
+  expect(played.some(c => c.transform)).toBe(false)
+  // The CSS side: the override of eink.css leaves a hundredth of a millisecond, also on `task-detail-fade-in` (it has a translateY)
+  const css = await page.evaluate(() => document.getAnimations()
+    .filter(a => (a instanceof CSSAnimation || a instanceof CSSTransition) && a.effect?.getComputedTiming().iterations !== Infinity)
     .map(a => a.effect?.getComputedTiming().duration as number))
-  expect(running.every(d => d <= 0.01)).toBe(true)
+  expect(css.every(d => d <= 0.01)).toBe(true)
   expect(await sheet.evaluate(el => getComputedStyle(el).transform)).toBe('none')
 })
 
@@ -110,4 +136,39 @@ test('a card is a firm 2 px line, the Jetzt card a 3 px ink line, the bar pill a
     return min
   })
   expect(smallest).toBeGreaterThanOrEqual(13)
+})
+
+// Line weight tells the height (#1268): a page sheet rests like a card (2 px grey), a phone drawer floats like a sheet (2 px ink)
+const ring2px = /0px 0px 0px 2px$/ // a solid ring, no offset, no blur
+const warmShadow = /22px -6px/ // the default page sheet's soft drop
+
+test('a page sheet is the card\'s 2 px line, and the default theme keeps its warm shadow', async ({ page }) => {
+  const sheet = () => page.locator('main .rounded-lg.bg-default').first().evaluate(el => getComputedStyle(el).boxShadow)
+  await page.goto('/settings?eink=1')
+  await expect(page.locator('main .rounded-lg.bg-default').first()).toBeVisible()
+  const eink = await sheet()
+  expect(eink).toMatch(ring2px)
+  expect(eink).not.toMatch(warmShadow)
+  await page.goto('/settings?eink=0')
+  await expect(page.locator('main .rounded-lg.bg-default').first()).toBeVisible()
+  expect(await sheet()).toMatch(warmShadow)
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('the task drawer has the sheet\'s 2 px ink line, and its default look is untouched', async ({ page }) => {
+    const drawer = () => page.locator('[data-vaul-drawer]').first()
+    const shadow = () => drawer().evaluate(el => getComputedStyle(el).boxShadow)
+    await page.goto('/tasks?eink=1')
+    await page.locator('.task[data-current]').click() // the Jetzt card is on the phone's first page
+    await expect(drawer()).toBeVisible()
+    const ink = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--shadow-sheet').trim())
+    expect(ink).toMatch(/\b2px\b/)
+    await expect.poll(shadow).toMatch(ring2px)
+    await page.goto('/tasks?eink=0')
+    await page.locator('.task[data-current]').click() // the Jetzt card is on the phone's first page
+    await expect(drawer()).toBeVisible()
+    await expect.poll(shadow).toMatch(/\b1px\b/) // Nuxt UI's `ring ring-default`
+  })
 })

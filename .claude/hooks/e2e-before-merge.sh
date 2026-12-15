@@ -6,8 +6,9 @@
 # changed files (risk areas included) + specs importing a changed helper + touched specs + the `E2E-specs:` line
 # (scripts/e2e-gate.mjs, .claude/hooks/e2e-gate.json). A pass is stamped per PR head SHA and tier, so an unchanged PR is only
 # tested once. Exit 2 blocks the merge and feeds the failure back to Claude. A run that exceeds its own
-# budget (E2E_GATE_BUDGET_SECONDS, default 1500 s, never past the hook timeout) also blocks, with result `timeout` in
-# checks.tsv (#415). One gate run per machine (#830): a second merge waits for the lock up to E2E_GATE_LOCK_WAIT_SECONDS
+# budget (E2E_GATE_BUDGET_SECONDS, default 2400 s, never past the hook timeout) also blocks, with result `timeout` in
+# checks.tsv (#415); 2400 s fits a full run on the 2 workers of a loaded machine (about 25 min, #1283), whose worker count is
+# decided when the run starts, after the lock wait (`run-args`), not when the tier is. One gate run per machine (#830): a second merge waits for the lock up to E2E_GATE_LOCK_WAIT_SECONDS
 # (default 300 s), then blocks with result `busy` without running; holding the lock, it also waits (same budget) for the
 # other `npm run test:e2e` runs of the machine slot to end (#1240). Each test that passed is recorded per head and spec list,
 # so a retry after a timeout or a failure runs only the spec files that have not passed yet.
@@ -209,8 +210,12 @@ fi
 
 # The `timeout` of this hook in .claude/settings.json (a test keeps the two equal). A PreToolUse hook that is killed by it
 # does not block, so the merge would go through unchecked: lock wait and run together stay a minute below it.
-HOOK_TIMEOUT=1800
+# 3600 (#1283): lock wait (300) + load settle (90) + macOS budget (2400) + Linux budget (600) + margin fit, so no phase is cut at its default.
+HOOK_TIMEOUT=3600
 HOOK_MARGIN=60
+RUN_SETTLE=${E2E_GATE_RUN_SETTLE_SECONDS:-90} # at most this long, before the run, for a load that is still falling after the wait (#1283, `settleLoad`)
+case $RUN_SETTLE in '' | *[!0-9]*) RUN_SETTLE=90 ;; esac
+[ "$RUN_SETTLE" -gt 300 ] && RUN_SETTLE=300 # an override never eats the run's budget (the macOS budget is cut to the time left)
 hook_epoch=$(($(date +%s) - SECONDS)) # when this hook started; both phases' budgets end a margin before its timeout
 
 # One gate E2E run per machine (#830): two gate runs at once (each up to 118 spec files) slowed each other into the budget.
@@ -431,14 +436,20 @@ linux_phase() { # exits
 reporter="$hook_root/scripts/e2e-gate-reporter.mjs"
 [ -f "$reporter" ] || reporter=""
 case $reporter in *[[:space:]]*) reporter="" ;; esac # the run's arguments are split on spaces
-run_plan() { printf '%s' "$decision" | node --disable-warning=ExperimentalWarning "$hook_root/scripts/e2e-gate.mjs" run-args "$progress" "$reporter" 2>/dev/null; }
+# $1: seconds the worker choice may wait for a falling load to settle (#1283, `settleLoad`); only the call right before
+# a macOS run, so a Linux-only retry or a head with nothing left never waits for it.
+run_plan() { printf '%s' "$decision" | E2E_GATE_RUN_SETTLE_SECONDS=${1:-0} node --disable-warning=ExperimentalWarning "$hook_root/scripts/e2e-gate.mjs" run-args "$progress" "$reporter" 2>/dev/null; }
+planned=0
 if plan=$(run_plan) && [ -n "$plan" ]; then
+  planned=1
   run_args=$(printf '%s' "$plan" | jq -r '.args | join(" ")') # flags and spec paths, no spaces
+  workers=$(printf '%s' "$plan" | jq -r '.workers // empty') # decided for the load now, after the lock wait (#1283)
   ndone=$(printf '%s' "$plan" | jq -r '.done | length')
   nrest=$(printf '%s' "$plan" | jq -r '.rest | length')
 else # resuming is a saving: without it the run is the decision's own
   run_args=$(printf '%s' "$decision" | jq -r '.args | join(" ")')
   ndone=0 nrest=$nspecs reporter=""
+  workers="the decision's own (run-args failed, so the load at run start was not read)"
 fi
 [ -n "$reporter" ] || progress=""
 if [ "$ndone" -gt 0 ]; then
@@ -460,16 +471,22 @@ kept() { # spec files passed so far on this head and spec list
   echo "e2e-before-merge: the macOS run already passed on head $sha; running only the Linux phase (#1242)." >&2
   linux_phase
 }
+# A macOS run starts: decide the workers again, now with the settle wait (same progress, so the same spec files).
+if [ "$planned" = 1 ] && [ "$RUN_SETTLE" -gt 0 ] && plan=$(run_plan "$RUN_SETTLE") && [ -n "$plan" ]; then
+  run_args=$(printf '%s' "$plan" | jq -r '.args | join(" ")')
+  workers=$(printf '%s' "$plan" | jq -r '.workers // empty')
+fi
 port=$("$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/e2e-port.sh") || {
   echo "e2e-before-merge: found no free port for the E2E server in 3200-3899. Free some ports, then retry." >&2
   exit 2
 }
 log=$(mktemp "${TMPDIR:-/tmp}/kando-e2e.XXXXXX")
-# Own time budget (#415): E2E_GATE_BUDGET_SECONDS (default 1500), never past the hook time left after the lock wait.
-budget=${E2E_GATE_BUDGET_SECONDS:-1500}
-case $budget in '' | *[!0-9]*) budget=1500 ;; esac
+# Own time budget (#415): E2E_GATE_BUDGET_SECONDS (default 2400, #1283), never past the hook time left after the lock wait.
+budget=${E2E_GATE_BUDGET_SECONDS:-2400}
+case $budget in '' | *[!0-9]*) budget=2400 ;; esac
 left=$((HOOK_TIMEOUT - HOOK_MARGIN - SECONDS))
 [ "$budget" -gt "$left" ] && budget=$left
+echo "e2e-before-merge: running $nrun spec files${workers:+, workers: $workers}, budget ${budget} s." >&2
 SECONDS=0
 # macOS has no `timeout`: run the suite in its own process group (perl setpgrp) so the watchdog can stop the whole tree.
 perl -e 'setpgrp(0, 0); exec @ARGV' bash -c 'cd "$1" && E2E_SLOT_HOLDER=gate E2E_GATE_PROGRESS=$4 PORT=$2 npm run test:e2e -- $3' _ "$wt" "$port" "$run_args" "$progress" >"$log" 2>&1 &
@@ -489,7 +506,7 @@ e2e_status=$?
 e2e_pid=""
 if [ "$timed_out" = 1 ]; then
   {
-    echo "E2E TIMEOUT for PR head $sha (tier $tier, $nrun of $nspecs spec files run): the run did not finish within its ${budget} s budget (hook timeout ${HOOK_TIMEOUT} s), so the merge is blocked and no pass stamp was written. This is not a test failure."
+    echo "E2E TIMEOUT for PR head $sha (tier $tier, $nrun of $nspecs spec files run): the run did not finish within its ${budget} s budget (hook timeout ${HOOK_TIMEOUT} s${workers:+, workers: $workers}), so the merge is blocked and no pass stamp was written. This is not a test failure."
     [ -n "$progress" ] && echo "Progress is kept: $(kept) of $nspecs spec files have passed on this head; retrying the merge runs only the rest (#830)."
     echo "Retry the merge (on a quieter machine it finishes sooner). Partial log: $log"
     tail -20 "$log"
