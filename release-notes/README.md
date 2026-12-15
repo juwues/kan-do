@@ -41,3 +41,7 @@ Stage: alpha
 ```
 
 The format is implemented by `lib/releaseNotesFormat.mjs` (shared by the release script and the app).
+
+## Android
+
+An Android release (`npm run android:release`, [docs/release-android.md](../docs/release-android.md)) has its own file, `release-notes/android/<X.Y.Z-beta.N>.md` (for example `0.27.0-beta.1.md`), in the same format as above with a `Stage: beta` (or `alpha`) line under `## Fixes`; it is checked against the version. The subfolder keeps these files out of the app: it bundles only `release-notes/[0-9]*.md`. The release script appends the APK and certificate digests to the body.

@@ -2,7 +2,7 @@
   "name": "kan-do",
   "private": true,
   "type": "module",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "The focused today board — local, Todoist or Notion",
   "author": "Julius Wüstefeld",
   "license": "MIT",
@@ -66,6 +66,7 @@
     "tauri:build": "~/.cargo/bin/cargo tauri build",
     "tauri:bundle": "~/.cargo/bin/cargo tauri bundle",
     "android:build": "bash scripts/android-build.sh",
+    "android:release": "node scripts/android-release.mjs",
     "ios:build": "bash scripts/ios-build.sh",
     "next:install": "node scripts/next-install.mjs",
     "test:e2e": "node scripts/e2e-run.mjs"

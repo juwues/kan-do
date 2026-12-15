@@ -51,7 +51,7 @@ use self::backup::{
 };
 use self::cloud::{system_reader, CloudProbe, CloudReader, CloudSync, CloudTracker, CLOUD_GRACE_SECS};
 use self::guard::{
-    probe, read_timed, run_timed, stamp_of, write_guarded, write_timed, ConflictInfo, ConflictState, Expect, FileStamp, IoFailure, Probe,
+    probe, read_timed, read_uncached, run_timed, stamp_of, write_guarded, write_timed, ConflictInfo, ConflictState, Expect, FileStamp, IoFailure, Probe,
     TheirVersion,
 };
 
@@ -790,7 +790,7 @@ impl Shared {
             None
         } else {
             let scan_folder = folder.clone();
-            run_timed(timing.io_timeout, move |_| scan_conflict_copies(&scan_folder, &|path| fs::read(path))).ok()
+            run_timed(timing.io_timeout, move |_| scan_conflict_copies(&scan_folder, &|path| read_uncached(path))).ok()
         };
         // Cloud upload state (#271): only while the file is in use (`ok` / `write-failed`) and the probe
         // saw it. A read that times out or fails leaves the previous value; it is never a status.
@@ -1730,7 +1730,7 @@ impl DataFile {
             let inner = self.shared.lock();
             (backup_dir(&inner.folder), inner.device_id.clone(), self.shared.cfg.timing.io_timeout)
         };
-        run_timed(timeout, move |_| list_backups(&dir, &device_id, &|path| fs::read(path)))
+        run_timed(timeout, move |_| list_backups(&dir, &device_id, &|path| read_uncached(path)))
             .map_err(|failure| DataError::Unavailable { message: failure.message() })
     }
 

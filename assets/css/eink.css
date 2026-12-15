@@ -89,11 +89,11 @@ html[data-eink] {
   --primary-wash-hover: var(--ui-color-neutral-300);
 
   /* No shadow is the only cue: a sheet is a solid line (2 px for what floats above the page), a card a 1 px line. */
-  --shadow-card: 0 0 0 1px var(--ui-border);
+  --shadow-card: 0 0 0 2px var(--ui-border-accented); /* a task card: a firm grey line, so it reads as a card at arm's length */
   --shadow-task: 0 0 0 1px var(--ui-border);
   --shadow-task-drag-elevated: 0 0 0 2px var(--ui-text);
-  --shadow-task-lifted: 0 0 0 2px var(--ui-text);
-  --shadow-nav-pill: 0 0 0 1px var(--ui-border);
+  --shadow-task-lifted: 0 0 0 3px var(--ui-text); /* the Jetzt card: the one 3 px ink line, thicker than a card's 2 px grey */
+  --shadow-nav-pill: 0 0 0 2px var(--ui-text);
   --shadow-overlay: 0 0 0 2px var(--ui-text);
   --shadow-sheet: 0 0 0 2px var(--ui-text);
   --shadow-stack-collapsed: none;
@@ -105,8 +105,45 @@ html[data-eink] {
   --stack-front-content-opacity: 0.7;
 }
 
+/* The app bar's pill on a tablet-width screen: the coarse-pointer 3.25rem of app-nav.css is too tall on the panel; 2.75rem
+ * (44 px) is still a finger target. The phone layout keeps its own height. */
+html[data-eink] {
+  --app-nav-pill-height: 2.75rem;
+}
+
+/* The Jetzt card carries its lifted line always, not only while the focus overlay (gone here) is on. */
+html[data-eink] .task[data-current]:not(.kando-dnd-placeholder) {
+  box-shadow: var(--shadow-task-lifted);
+}
+
 html[data-eink] .kando-dnd-preview {
   --shadow-task-drag-elevated: 0 0 0 2px var(--ui-text);
+}
+
+/* ── Type and tints ───────────────────────────────────────────────────────────────────────────────────────────────
+ * At arm's length and the panel's 16 greys, 12 px text (labels, chips, badges, hints, the footer of a card) breaks up:
+ * the two small steps of the scale rise to 13 px (every `text-xs` and `text-label`, the Kbd and property labels included). */
+html[data-eink] {
+  --text-xs: 0.8125rem;
+  --text-label: 0.8125rem;
+
+  /* The footer of a task card (task-footer.css): ink two steps deeper, the badge fill a visible grey step, the dots dark enough to survive the quantising */
+  --footer-ink: var(--ui-color-neutral-800);
+  --footer-ink-quiet: var(--ui-color-neutral-600);
+  --footer-fill: var(--ui-color-neutral-200);
+}
+
+/* The High priority badge keeps its warning tint (task-footer.css), a step deeper so the badge still has a body */
+html[data-eink] .task-footer .task-footer-end .priority-high {
+  background-color: var(--ui-color-warning-200);
+  color: var(--ui-color-warning-800);
+}
+
+/* A tinted note or banner (the flat alert's `bg-<role>/10` wash, the board's Erledigt and Papierkorb notes) is a pale mush on
+ * the panel: it keeps its tint and gains the line a sheet has, so it still reads as one box. The text and icon carry the state. */
+html[data-eink] :is([class~="bg-primary/10"], [class~="bg-secondary/10"], [class~="bg-success/10"], [class~="bg-info/10"], [class~="bg-warning/10"], [class~="bg-error/10"]),
+html[data-eink] .notice::before {
+  box-shadow: inset 0 0 0 1px var(--ui-border-accented);
 }
 
 /* The Jetzt focus overlay is a blurred, graded veil over the rest of the board: gone here, the Jetzt card is lit by its line. */

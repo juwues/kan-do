@@ -39,6 +39,15 @@
     if ($s =~ /^(?:npm\s+run\s+release(?![\w:-])|node\s+(?:\.\/)?scripts\/release\.mjs\b)/ && $s !~ /(?:^|\s)--dry-run\b/ && !($s =~ /(?:^|\s)--stage(?:=|\s+)(?:alpha|beta)(?=\s|$)/ && $s !~ /stable/i && $s !~ /[\$`"'\\]/ && $s !~ /--skip-/)) {
       print "agents run the release script with --dry-run, or for an alpha or beta release with an explicit, literal `--stage alpha|beta` (no quotes, `$` or backslash, no `--skip-*`; npm run release <version> -- --stage alpha); a stable release (or none named) is the user's: /prepare-release hands them the command"; last;
     }
+    # The Android release (docs/release-android.md): same line as the desktop one. A dry run, or exactly one literal alpha or beta
+    # version (`0.27.0-beta.1`); a stable version, a missing version, a quoted or expanded one and `--skip-verify` are the user's.
+    if ($s =~ /^(?:npm\s+run\s+android:release(?![\w:-])|node\s+(?:\.\/)?scripts\/android-release\.mjs\b)(.*)$/s && $s !~ /(?:^|\s)--dry-run\b/) {
+      my $rest = $1; $rest =~ s/^\s+//;
+      my @args = grep { $_ ne '--' } split /\s+/, $rest;
+      unless (@args == 1 && $args[0] =~ /^\d+\.\d+\.\d+-(?:alpha|beta)\.[1-9]\d*$/) {
+        print "agents run the Android release script with --dry-run, or for an alpha or beta release with exactly one literal version and nothing else (npm run android:release -- 0.27.0-beta.1; no quotes, `\$`, `--skip-verify`); a stable release (or no version) is the user's: docs/release-android.md"; last;
+      }
+    }
     if ($s =~ /^(?:\S*\/)?gh\s+workflow\s+run\s+["']?(?:\S*\/)?release(?:\.ya?ml)?["']?(?:\s|$)/i) {
       print "agents never trigger the release workflow: /prepare-release hands the user the release command"; last;
     }

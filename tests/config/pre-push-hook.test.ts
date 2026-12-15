@@ -50,6 +50,18 @@ describe('.githooks/pre-push', () => {
     expect(link).toBeLessThan(text.indexOf('[ -d node_modules ] || exit 0'))
   })
 
+  // A sprint start pushes `origin/main:refs/heads/next`: every pushed commit is on main already, so nothing is verified.
+  it('checks nothing when every pushed commit is already on origin/main', () => {
+    const repo = hookRepo({ sprint: false })
+    try {
+      const main = repo.git('rev-parse', 'origin/main')
+      execFileSync('bash', [hook], { cwd: repo.repo, env: repo.env, input: `${main} ${main} refs/heads/next ${'0'.repeat(40)}\n`, stdio: 'pipe' })
+      expect(repo.calls()).toEqual([])
+    } finally {
+      repo.cleanup()
+    }
+  })
+
   it('checks nothing when the push only deletes branches', () => {
     const dir = mkdtempSync(join(tmpdir(), 'pre-push-'))
     try {

@@ -3,6 +3,7 @@
 #   npm run android:build            -> src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk
 # Release Rust profile, arm64 only (the Boox Go 10.3), signed with the debug keystore (~/.android/debug.keystore,
 # created here when missing; never a release key). Toolchain and env: scripts/android-env.sh.
+# `npm run android:release` runs this build, then re-signs the APK with the release keystore (docs/release-android.md).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/android-env.sh

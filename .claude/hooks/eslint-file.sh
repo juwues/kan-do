@@ -34,6 +34,15 @@ check_root() {
     fi
     return 0
   fi
+  # A fresh worktree has node_modules but no generated .nuxt: eslint.config.mjs imports it, so ESLint would fail on every edit.
+  if [ ! -f .nuxt/eslint.config.mjs ]; then
+    local flag="${TMPDIR:-/tmp}/kando-noprepare-${session_id}-$(printf '%s' "$root" | cksum | cut -d' ' -f1)"
+    if [ ! -f "$flag" ]; then
+      : >"$flag"
+      hook_context_json PostToolUse "eslint-file: $root has no .nuxt/eslint.config.mjs, so edits there are not linted. Run: (cd $root && npx nuxt prepare)"
+    fi
+    return 0
+  fi
 
   # Design tokens: a `var(--x)` nothing defines renders nothing; a colour, shadow-colour or off-scale radius literal belongs in a token (#69; scripts/lint/design-tokens.mjs).
   local css=()
@@ -46,7 +55,7 @@ $out"
   fi
 
   local js=()
-  for f in "$@"; do case "$f" in *.vue | *.ts | *.mjs | *.js) js+=("$f") ;; esac; done
+  for f in "$@"; do case "$f" in *.vue | *.ts | *.mjs | *.cjs | *.js) js+=("$f") ;; esac; done
   # Call the local binary directly: npx adds ~1s of resolution per edit.
   eslint=node_modules/.bin/eslint
   if [ ${#js[@]} -gt 0 ] && [ -x "$eslint" ] && ! out=$("$eslint" --fix --quiet --no-warn-ignored "${js[@]}" 2>&1); then

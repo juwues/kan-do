@@ -31,6 +31,8 @@ function fakeBin(root: string, name: string, body: string) {
 
 /** eslint logs its argument list to $TMP/eslint.log and fails on a file containing BAD. */
 function installFakes(root: string) {
+  mkdirSync(join(root, '.nuxt'), { recursive: true })
+  writeFileSync(join(root, '.nuxt/eslint.config.mjs'), 'export default []\n')
   fakeBin(root, 'eslint', `echo "$*" >>"${tmp}/eslint.log"\nfor f in "$@"; do case "$f" in -*) ;; *) grep -q BAD "$f" && echo "$f: error no-bad" && exit 1;; esac; done; exit 0`)
   fakeBin(root, 'impeccable', `cat >/dev/null; echo '{"hookSpecificOutput":{"additionalContext":"finding from impeccable"}}'; echo x >>"${tmp}/impeccable.log"`)
 }
@@ -39,7 +41,7 @@ function makeRepo(): string {
   const dir = mkdtempSync(join(tmpdir(), 'bash-edit-repo-'))
   dirs.push(dir)
   git(dir, 'init', '-q', '-b', 'main')
-  writeFileSync(join(dir, '.gitignore'), 'node_modules\n')
+  writeFileSync(join(dir, '.gitignore'), 'node_modules\n.nuxt\n')
   mkdirSync(join(dir, 'lib'))
   writeFileSync(join(dir, 'lib/a.ts'), 'export const a = 1\n')
   writeFileSync(join(dir, 'lib/old.ts'), 'export const old = 1\n')
@@ -189,6 +191,15 @@ describe('eslint-file.sh on a Bash call', () => {
     rmSync(join(repo, 'node_modules'), { recursive: true })
     writeFileSync(join(repo, 'lib/a.ts'), 'BAD\n')
     expect(run('eslint-file.sh', bash()).code).toBe(0) // no node_modules: a hint, no block
+  })
+
+  it('says once that a checkout without .nuxt is not linted, and does not block', () => {
+    rmSync(join(repo, '.nuxt'), { recursive: true })
+    writeFileSync(join(repo, 'lib/a.ts'), 'BAD\n')
+    const first = run('eslint-file.sh', bash())
+    expect(first.code).toBe(0)
+    expect(first.out).toContain('npx nuxt prepare')
+    expect(run('eslint-file.sh', bash()).out).toBe('')
   })
 
   it('skips proto/* branches', () => {

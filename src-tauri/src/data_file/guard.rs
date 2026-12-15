@@ -72,10 +72,45 @@ pub fn run_timed<T: Send + 'static>(
     }
 }
 
+/// Opens `path` for reading. On macOS the file bypasses the unified buffer cache (`F_NOCACHE`): after a
+/// sync client replaced the file on the server, smbfs kept serving the old bytes under the new size (or
+/// garbage) for minutes, and a read with the flag healed it (#1261). Best effort: a volume that refuses
+/// the flag is read the normal way. Harmless on a local APFS volume.
+pub(crate) fn open_uncached(path: &Path) -> io::Result<fs::File> {
+    let file = fs::File::open(path)?;
+    set_nocache(&file);
+    Ok(file)
+}
+
+/// Sets `F_NOCACHE` on `file`; false when the platform has no such flag or the volume refuses it.
+#[cfg(target_os = "macos")]
+fn set_nocache(file: &fs::File) -> bool {
+    use std::os::fd::AsRawFd;
+    // SAFETY: `fcntl` on a descriptor `file` owns; it reads no memory.
+    unsafe { libc::fcntl(file.as_raw_fd(), libc::F_NOCACHE, 1) != -1 }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn set_nocache(_file: &fs::File) -> bool {
+    false
+}
+
+/// `fs::read` through [`open_uncached`]: the bytes the server holds now, not the ones the OS cached.
+pub(crate) fn read_uncached(path: &Path) -> io::Result<Vec<u8>> {
+    use std::io::Read;
+    let mut file = open_uncached(path)?;
+    let mut bytes = Vec::new();
+    if let Ok(metadata) = file.metadata() {
+        bytes.reserve(usize::try_from(metadata.len()).unwrap_or(0));
+    }
+    file.read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
 /// Reads a file with a deadline.
 pub fn read_timed(path: &Path, timeout: Duration) -> Result<Vec<u8>, IoFailure> {
     let path = path.to_path_buf();
-    run_timed(timeout, move |_| fs::read(path))
+    run_timed(timeout, move |_| read_uncached(&path))
 }
 
 /// `write_atomic` with a deadline; the rename is skipped when the deadline already passed.
@@ -111,7 +146,7 @@ pub fn write_guarded(path: &Path, bytes: Vec<u8>, expect: Expect, timeout: Durat
             }
             let found = match &expect {
                 Expect::Absent => fs::metadata(&path).map(|_| None),
-                Expect::Bytes(_) => fs::read(&path).map(Some),
+                Expect::Bytes(_) => read_uncached(&path).map(Some),
             };
             match (found, &expect) {
                 (Err(error), Expect::Absent) if error.kind() == io::ErrorKind::NotFound => Ok(()),
@@ -255,5 +290,49 @@ impl ConflictInfo {
             mine_task_count: task_count(stores),
             auto_reload: state.after_launch && !local_changes,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("kando-guard-{name}-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn an_uncached_read_returns_the_same_bytes_as_a_plain_read() {
+        let dir = scratch("same");
+        let path = dir.join("data.json");
+        let bytes: Vec<u8> = (0..200_000u32).map(|n| (n % 251) as u8).collect();
+        fs::write(&path, &bytes).unwrap();
+        assert_eq!(read_uncached(&path).unwrap(), bytes);
+        assert_eq!(read_timed(&path, Duration::from_secs(5)).unwrap(), bytes);
+        fs::write(&path, b"").unwrap();
+        assert_eq!(read_uncached(&path).unwrap(), b"", "an empty file reads empty");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_uncached_read_reports_the_same_errors_as_a_plain_read() {
+        let dir = scratch("errors");
+        let missing = read_uncached(&dir.join("absent.json")).unwrap_err();
+        assert_eq!(missing.kind(), io::ErrorKind::NotFound);
+        let directory = read_uncached(&dir).unwrap_err();
+        assert_eq!(directory.kind(), fs::read(&dir).unwrap_err().kind(), "a directory is a file problem, as before");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn on_macos_the_buffer_cache_flag_is_accepted_on_a_local_volume() {
+        let dir = scratch("nocache");
+        let path = dir.join("data.json");
+        fs::write(&path, b"x").unwrap();
+        assert!(set_nocache(&fs::File::open(&path).unwrap()), "F_NOCACHE is harmless on a local volume");
+        let _ = fs::remove_dir_all(&dir);
     }
 }

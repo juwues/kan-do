@@ -186,6 +186,10 @@ A repository secret is readable by any workflow a repository writer can run (a w
 - **403 with "rate limited".** GitHub's request limit; try again later.
 - **If the real update cannot parse `latest.json`** from the signed-storage redirect, stop and hand issue #225 back. The documented fallback is a manifest on a dedicated branch (ADR 009, direction B); it is a decision, not a silent switch.
 
+## Android
+
+The Android build (Boox, see docs/features/android-boox-spike.md) is released with its own script, `npm run android:release -- <X.Y.Z-beta.N>`: a GitHub pre-release with the tag `android-v<version>` that the desktop release, its workflow and the updater never see. Setup (the release keystore is yours, an agent never creates or reads it), versions, installing and upgrading: [docs/release-android.md](release-android.md).
+
 ## Kan-do Next (internal test app)
 
 Kan-do Next (#953, epic #957) is not a release: an internal build of the `next` branch for testing sprint results, installed
@@ -238,4 +242,5 @@ data file), so scenarios and resets keep it.
 | Updater UI | `pages/settings/updates.vue`, `components/updates/UpdateDialog.vue`, `composables/useAppUpdater.ts` |
 | Release notes (#226) | `release-notes/`, parser `lib/releaseNotesFormat.mjs`, gate `scripts/release/notes.mjs`, app `lib/releaseNotes.ts`, `composables/useWhatsNew.ts`, `components/updates/WhatsNewDialog.vue`, `lib/updateNotes.ts` |
 | Log file | `~/Library/Logs/io.github.jaylouiz.kan-do/kan-do.log` (5 files, about 1 MB each) |
+| Android release | `scripts/android-release.mjs`, `scripts/release/android.mjs`, [docs/release-android.md](release-android.md) |
 | Kan-do Next (#953, #954, #1036, #1037) | overlay `src-tauri/tauri.next.conf.json`, icons `src-tauri/icons/next/`, web side `lib/kandoNext.ts`, `plugins/01.kando-next.client.ts`, scenarios and build notes `plugins/kando-next-tools.client.ts`, `lib/nextScenarios.ts`, `lib/kandoNextNotionStub.ts`, `lib/kandoNextNotes.ts`, command `scripts/next-install.mjs` + `scripts/next-install/core.mjs` |

@@ -28,6 +28,7 @@ const sandboxStep = recipe.split('\n').filter((line) => /HOME=|cargo" tauri dev|
 const nuxtKill = ['pkill', '-f', 'nuxt'].join(' ')
 const tauriDev = ['npm run', 'tauri:dev'].join(' ')
 const release = ['npm run', 'release'].join(' ')
+const androidRelease = ['npm run', 'android:release'].join(' ')
 const npmInstall = ['npm', 'install'].join(' ')
 const termsApprove = ['npm run', 'terms:approve'].join(' ')
 const termsScript = ['node scripts/copy-terms.mjs', 'approve'].join(' ')
@@ -97,6 +98,17 @@ describe('guard-commands hook', () => {
     ['tauri dev', 'tauri-dev-sandbox.md'],
     [`cd src-tauri && ${tauriDev}`, 'tauri-dev-sandbox.md'],
     [`${release} 0.4.0`, '--dry-run'],
+    [androidRelease, 'docs/release-android.md'],
+    [`${androidRelease} -- 0.27.0`, 'docs/release-android.md'],
+    [`${androidRelease} -- 0.27.0-rc.1`, 'docs/release-android.md'],
+    [`${androidRelease} -- 0.27.0-beta.0`, 'docs/release-android.md'],
+    [`${androidRelease} -- 0.27.0-beta.1 --skip-verify`, 'docs/release-android.md'],
+    [`${androidRelease} -- 0.27.0-beta.1 0.27.0`, 'docs/release-android.md'],
+    [`${androidRelease} -- '0.27.0-beta.1'`, 'docs/release-android.md'],
+    [`${androidRelease} -- $V`, 'docs/release-android.md'],
+    [`${androidRelease} -- 0.27.0-beta.1 "--dry-run"`, 'docs/release-android.md'],
+    ['node scripts/android-release.mjs 0.27.0', 'docs/release-android.md'],
+    ['node scripts/android-release.mjs', 'docs/release-android.md'],
     [`${release} 0.4.0 -- --stage stable`, 'alpha or beta'],
     [`${release} 0.4.0 -- --stage=stable`, 'alpha or beta'],
     [`${release} 0.4.0 -- --stage alpha --stage stable`, 'alpha or beta'],
@@ -173,6 +185,13 @@ describe('guard-commands hook', () => {
     `${release} 0.4.0 -- --stage alpha`,
     `${release} 0.5.0 -- --stage beta`,
     `${release} 0.5.0 -- --stage=beta`,
+    `${androidRelease} -- 0.27.0-beta.1 --dry-run`,
+    `${androidRelease} -- 0.27.0 --dry-run`,
+    `${androidRelease} -- 0.27.0-beta.1`,
+    `${androidRelease} -- 0.27.0-alpha.2`,
+    `${androidRelease} 0.27.0-beta.12`,
+    'node scripts/android-release.mjs 0.27.0-beta.1',
+    'npm run android:build',
     'node scripts/release.mjs 0.5.0 --stage beta',
     recipe,
     sandboxStep,

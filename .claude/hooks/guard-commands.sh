@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# PreToolUse hook (matcher: Bash): blocks the zero-exception commands that used to be prose in CLAUDE.md (#387).
+# PreToolUse hook (matcher: Bash|Monitor, both carry a `command`): blocks the zero-exception commands that used to be prose in CLAUDE.md (#387).
 # Exit 2 with a one-line reason that names the allowed alternative; everything else exits 0 untouched.
 #   - `pkill` of nuxt                  -> stop your own server by its port's PID
 #   - `tauri dev` with the real app identity (npm run tauri:dev, cargo tauri dev, tauri dev) -> sandbox recipe
 #   - `npm run release` without --dry-run or an explicit --stage alpha|beta, `gh workflow run release` -> /prepare-release
+#   - `npm run android:release` without --dry-run or exactly one literal `X.Y.Z-alpha|beta.N` version (no quotes, `$`, `--skip-verify`) -> docs/release-android.md
 #   - `npm install|i|ci` (and `npx npm@<other version> install`) -> `npx npm@11.19.0 install`
 #   - `npm run terms:approve` (also `run-script`, `-s|--silent` before or after `run`), `node scripts/copy-terms.mjs approve`
 #                                       -> only the user approves decided UI terms (#472)

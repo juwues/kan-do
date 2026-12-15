@@ -25,6 +25,7 @@ writeFileSync(join(restBin, 'gh'), [
   'echo "$*" >> "$0.log"',
   'case "$*" in',
   '  *pulls/12/files*) echo docs/notes.md ;;',
+  '  *pulls/13*) echo \'{"head":{"sha":"abc123"},"base":{"ref":"main"},"merged":true}\' ;;',
   '  *pulls/12*) echo \'{"head":{"sha":"abc123"},"base":{"ref":"main"},"body":"Docs only."}\' ;;',
   '  *) exit 1 ;;',
   'esac',
