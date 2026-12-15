@@ -36,7 +36,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { KEYCHAIN_KEY_SERVICE, KEYCHAIN_PASSWORD_SERVICE } from './release/config.mjs'
-import { dirtyOutside, e2eArgs, e2eRefusal, findFreePort, FULL_KEY, loadRefusal, parseSummary, stampPath } from './release/e2e.mjs'
+import { awaitQuietLoad, dirtyOutside, e2eArgs, e2eRefusal, findFreePort, FULL_KEY, parseSummary, stampPath } from './release/e2e.mjs'
 import { assetNames, buildManifest, renderManifest, REPO, signedVersion } from './release/manifest.mjs'
 import { loadReleaseNotes, notesPath, STAGES } from './release/notes.mjs'
 import { formatChecks, refusals, runChecks, BUMP_FILES, TAURI_CLI_INSTALL } from './release/preflight.mjs'
@@ -374,7 +374,9 @@ async function runE2e({ dryRun, ci, skipE2e }) {
   const args = ['run', 'test:e2e', '--', ...e2eArgs({ files: [] })]
   if (dryRun) return console.log(`$ PORT=<free port> npm ${args.join(' ')}   # would run the full suite (about 6 min on a quiet machine, builds first) before the build`)
 
-  const busy = loadRefusal(loadavg()[0], process.env.RELEASE_IGNORE_LOAD)
+  const busy = await awaitQuietLoad({
+    load: () => loadavg()[0], sleep: seconds => new Promise(done => setTimeout(done, seconds * 1000)), ignore: process.env.RELEASE_IGNORE_LOAD, log: console.log,
+  })
   if (busy) {
     console.error(`\n${busy}`)
     process.exit(1)

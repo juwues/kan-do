@@ -9,7 +9,7 @@ import {
   specsMentioning, testIdStrings, docBlockChanged, vueChangeKind, vueStyleJudge,
 } from '../../scripts/e2e-gate.mjs'
 import {
-  dirtyOutside, e2eArgs, e2eRefusal, findFreePort, loadRefusal, parseSummary, satisfyingStamps, stampKey, stampPath,
+  awaitQuietLoad, dirtyOutside, e2eArgs, e2eRefusal, findFreePort, loadRefusal, parseSummary, satisfyingStamps, stampKey, stampPath,
 } from '../../scripts/release/e2e.mjs'
 
 // The pre-merge gate (#355): pure tier selection, stamp keys, the run arguments and a guard that keeps the
@@ -1075,6 +1075,68 @@ describe('stamps and run arguments', () => {
     expect(loadRefusal(30)).toBeNull()
     expect(loadRefusal(55.4)).toContain('machine load is 55')
     expect(loadRefusal(55, '1')).toBeNull()
+  })
+
+  it('words the load refusal with the wait when the release already waited', () => {
+    expect(loadRefusal(55.4, undefined, 180)).toContain('machine load is 55 after waiting 180 s for it to fall (limit 30)')
+    expect(loadRefusal(20, undefined, 180)).toBeNull()
+  })
+
+  describe('load check after verify (#1255)', () => {
+    /** A scripted load: each reading takes the next value, the last one repeats; `sleeps` collects the waits. */
+    const scripted = (readings: number[]) => {
+      let index = 0
+      const sleeps: number[] = []
+      return {
+        sleeps,
+        load: () => readings[Math.min(index++, readings.length - 1)]!,
+        sleep: async (seconds: number) => { sleeps.push(seconds) },
+      }
+    }
+
+    it('goes on at once under the limit: one reading, no wait, no line', async () => {
+      const lines: string[] = []
+      const run = scripted([12])
+      expect(await awaitQuietLoad({ ...run, log: line => lines.push(line) })).toBeNull()
+      expect(run.sleeps).toEqual([])
+      expect(lines).toEqual([])
+    })
+
+    it('waits out verify\'s own load and then goes on', async () => {
+      const lines: string[] = []
+      const run = scripted([56, 47, 38, 29])
+      expect(await awaitQuietLoad({ ...run, log: line => lines.push(line) })).toBeNull()
+      expect(run.sleeps).toEqual([5, 5, 5])
+      expect(lines).toHaveLength(1)
+      expect(lines[0]).toContain('load is 56')
+    })
+
+    it('still refuses a load that stays high for the whole window, naming the last reading and the wait', async () => {
+      const run = scripted([69])
+      const refusal = await awaitQuietLoad({ ...run, windowSeconds: 20 })
+      expect(refusal).toContain('machine load is 69 after waiting 20 s for it to fall (limit 30)')
+      expect(run.sleeps).toEqual([5, 5, 5, 5])
+    })
+
+    it('refuses on the last reading when the load falls but is still above the limit at the end', async () => {
+      const refusal = await awaitQuietLoad({ ...scripted([90, 60, 41]), windowSeconds: 10 })
+      expect(refusal).toContain('machine load is 41')
+    })
+
+    it('does not overshoot the window with a poll that does not divide it', async () => {
+      const run = scripted([80])
+      await awaitQuietLoad({ ...run, windowSeconds: 12, pollSeconds: 5 })
+      expect(run.sleeps).toEqual([5, 5, 2])
+    })
+
+    it('skips the check entirely with RELEASE_IGNORE_LOAD=1: no reading, no wait', async () => {
+      let reads = 0
+      const run = scripted([99])
+      const result = await awaitQuietLoad({ load: () => { reads++; return 99 }, sleep: run.sleep, ignore: '1' })
+      expect(result).toBeNull()
+      expect(reads).toBe(0)
+      expect(run.sleeps).toEqual([])
+    })
   })
 
   it('asks the OS for a free port', async () => {
