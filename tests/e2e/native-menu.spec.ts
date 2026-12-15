@@ -152,7 +152,7 @@ test.describe('Desktop shell marker (#614)', () => {
         await page.goto('/tasks')
         await expect(page.locator('html')).toHaveAttribute('data-platform', 'ios')
         await expect(page.locator('#column-open-list .task-wrapper').first()).toBeVisible()
-        for (const selector of ['#column-open', '.column-group-mid', '#column-done']) {
+        for (const selector of ['#column-not-planned', '#column-open', '.column-group-mid', '#column-done']) {
           const page_ = page.locator(selector)
           // The scrollable overflow is the page's own height plus the inert 1 px box, never more
           await expect.poll(() => page_.evaluate(el => el.scrollHeight - Math.max(el.clientHeight, el.getBoundingClientRect().height)), selector)
@@ -162,6 +162,8 @@ test.describe('Desktop shell marker (#614)', () => {
             return { position: style.position, height: style.height, pointerEvents: style.pointerEvents, content: style.content }
           })
           expect(after, selector).toEqual({ position: 'absolute', height: '1px', pointerEvents: 'none', content: '""' })
+          // The box is placed against the page itself: every page is a containing block ("Alle Aufgaben" is absolute, the rest relative)
+          expect(['relative', 'absolute'], selector).toContain(await page_.evaluate(el => getComputedStyle(el).position))
         }
       })
     })
@@ -174,7 +176,7 @@ test.describe('Desktop shell marker (#614)', () => {
       await seedLocalBoard(context)
       await page.goto('/tasks')
       await expect(page.locator('#column-open-list .task-wrapper').first()).toBeVisible()
-      for (const selector of ['#column-open', '.column-group-mid', '#column-done']) {
+      for (const selector of ['#column-not-planned', '#column-open', '.column-group-mid', '#column-done']) {
         expect(await page.locator(selector).evaluate(el => getComputedStyle(el, '::after').content), selector).toBe('none')
       }
     })
