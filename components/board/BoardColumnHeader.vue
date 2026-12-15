@@ -2,7 +2,7 @@
 @component BoardColumnHeader
 @kind component
 @category display
-@description The header of a kanban column: the status title with its visual state, and the round add button where a column has one.
+@description The header of a kanban column: the status title with its visual state, and its round sort and add buttons beside it.
 @usage
 - `<BoardColumnHeader :title="title" :status="TaskStatus.Open" :task-count="tasks.length" show-add @add="addTask" />`
 - Used at the top of each `BoardColumn` to show the status title and its indicators
@@ -22,13 +22,14 @@
   disabled, so the header never shifts. `addButtonEl()` lets the column return focus after a cancel. Same look as the
   stack header's close button (ghost UButton, `--fill-on-canvas` fill by CSS, 32px, 44px on touch); the glyph rests on the quiet icon
   buttons' grey (`text-muted`, the button theme's icon-only ghost rule, #1231) and darkens on hover
+- `sort` slot (#1266): the column's round sort button (`ColumnSortingControl`), in the same row before the add button, 4 px apart; with both the row's gap to the title gives way one button earlier, so the two keep the same gutter to the window edge
 - `addAway` (#609): the button fades out for `--duration-base` (200 ms) and (`opacity-0`, the transition is the button's own) and is `inert` (out of the tab order, the pointer and the reader's tree), keeping its box, so the title never shifts and the fade back in is the same. "Alle Aufgaben" sets it while its empty note offers "Aufgabe erstellen"; none under reduced motion
 - `titleSuffix` (#660): Wartet's "?" while the column is empty. A zero-width inline-block after the word, so the title box and its centring never change when it comes or goes; the heading's `aria-label` keeps the name "Wartet?"
 -->
 <template>
   <div
     :class="['column-header', { 'waiting-header': isWaiting, empty: isEmpty, '[--add-gap-floor:-0.25rem]': marker !== undefined }]"
-    class="relative flex items-center justify-center [container-type:inline-size]"
+    class="@container relative flex items-center justify-center"
   >
     <div class="column-header__title">
       <h2
@@ -40,8 +41,14 @@
         <!-- The title of the place just left, fading out over the new one (#375); never read: the heading has one name -->
         <span v-if="outgoingTitle !== null" ref="outgoingEl" class="column-header__outgoing" aria-hidden="true">{{ outgoingTitle }}</span>
       </h2>
-      <div v-if="showAdd" class="column-header__add-row ml-[clamp(var(--add-gap-floor,0.25rem),calc((100cqw_-_100%)/2_-_3rem),0.75rem)]">
-        <UTooltip :open="tipOpen" :text="t('board.addTask')" :disabled="isPhone" @update:open="onTipOpen">
+      <!-- The title row's buttons (#941, #1266): the sort button first, then the add button; they hang right of the title, out of the flow -->
+      <div
+        v-if="showAdd || $slots.sort"
+        class="column-header__add-row gap-1"
+        :class="showAdd && $slots.sort ? 'ml-[clamp(var(--add-gap-floor,0.25rem),calc((100cqw-100%)/2-6rem),0.75rem)]' : 'ml-[clamp(var(--add-gap-floor,0.25rem),calc((100cqw-100%)/2-3rem),0.75rem)]'"
+      >
+        <slot name="sort" />
+        <UTooltip v-if="showAdd" :open="tipOpen" :text="t('board.addTask')" :disabled="isPhone" @update:open="onTipOpen">
           <UButton
             ref="addButton"
             class="column-header__add"
@@ -294,9 +301,9 @@ const isWaiting = computed(() => props.status === TaskStatus.Waiting);
   }
 
   @media (--phone) {
-    .column-header__add {
-      /* Above the sort control's spacer under the header, which would take the bottom 3 px of the 44 px hit area (#592) */
-      position: relative;
+    .column-header__add-row {
+      /* Above the spacer row under the header (and a first lane label lifted into it, #1266), which would take the bottom
+         3 px of the 44 px hit areas (#592) */
       z-index: 1;
     }
   }

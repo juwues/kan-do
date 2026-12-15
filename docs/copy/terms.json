@@ -971,6 +971,16 @@
     "note": "#1037: only in Kan-do Next. Not the release's \"what's new\" (WhatsNewDialog), which is for users."
   },
   {
+    "id": "column-sort",
+    "concept": "The order of the cards in one board column, set from the column's round sort button (#1266)",
+    "de": "Sortierung",
+    "en": "sort order",
+    "avoidDe": [],
+    "avoidEn": [],
+    "status": "proposed",
+    "note": "#1266: the button's name and tooltip \"Sortierung: {sort}\" / \"Sortierung angepasst: {sort}\" while the column sorts otherwise than its default (as \"Ansicht, angepasst\"); the menu heading stays \"Sortieren nach\" / \"Sort by\"."
+  },
+  {
     "id": "board-view",
     "concept": "The board options of one place (Heute or Alle): which cards show and how they are grouped and stacked (#1131)",
     "de": "Ansicht",

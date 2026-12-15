@@ -52,20 +52,21 @@
       :show-add="showAddButton"
       :add-disabled="(addSlotRef?.isDrafting ?? false) || (addSlotRef?.blockedByOtherCard ?? false)"
       @add="addSlotRef?.open()"
-    />
+    >
+      <!-- The round sort button in the title row (#1266), before the add button; below two cards it keeps its place unseen (D1) -->
+      <template v-if="!isProgressColumn" #sort>
+        <column-sorting-control
+          :status="taskStatus"
+          :sorting="columnSorting"
+          :away="tasks.length < 2"
+          @change="handleSortingChange"
+        />
+      </template>
+    </board-column-header>
 
-    <!-- Spacer with centered Sorting Control (Erledigt: the drop hint while a card hovers it, #124) -->
-    <!-- pb-1.5 (#1099): the title leaves more air under its letters than the first card above its edge, so the control sits 3 px above the row's middle and the gaps above and below its letters are equal -->
+    <!-- The room between the title and the first card (Erledigt: the drop hint while a card hovers it, #124); a first lane
+         label rises into it (#1266), so the first card starts at the same height with or without lanes -->
     <div class="relative flex h-10 items-center justify-center pb-1.5">
-      <column-sorting-control
-        v-if="!isProgressColumn && tasks.length >= 2"
-        :open="isSortingOpen"
-        :suppressed="props.isDragging"
-        :status="taskStatus"
-        :sorting="columnSorting"
-        @change="handleSortingChange"
-        @open-change="(open) => isSortingOpen = open"
-      />
       <Transition name="done-drop-hint">
         <p
           v-if="isDoneDropTarget"
@@ -107,7 +108,7 @@
       ref="standardListRef"
       :data-task-status="taskStatus"
       class="task-list min-h-[150px] overflow-visible px-3 text-center md:px-10"
-      :class="{ 'task-list--stacking': isGroupingActive, 'task-list--leaving': isDoneColumn && boardStore.doneLeaving, 'task-list--end-footer': isDoneColumn && !!$slots.footer && !props.isDragging, 'flex-1': !isOpenColumn || props.isDragging }"
+      :class="{ 'task-list--lane-lift': liftFirstLane, 'task-list--lane-hint': liftFirstLane && isDoneDropTarget, 'task-list--stacking': isGroupingActive, 'task-list--leaving': isDoneColumn && boardStore.doneLeaving, 'task-list--end-footer': isDoneColumn && !!$slots.footer && !props.isDragging, 'flex-1': !isOpenColumn || props.isDragging }"
       :data-stack-mode="isGroupingActive ? 'true' : null"
       @pointermove="handlePointerMove"
       @pointerleave="handlePointerLeave"
@@ -237,7 +238,6 @@ const { around } = useBoardGlide();
 const { basePath, isAll, place } = useBoardPlace();
 const allLocation = boardPlaceLocation('all');
 
-const isSortingOpen = ref(false);
 
 const props = defineProps({
   /** Optional override; defaults to the localized column title for the status. */
@@ -692,6 +692,18 @@ const showYesterdayNote = computed(() =>
 const showEmptyHint = computed(() =>
   props.boardEmpty && boardSettled(boardStore.connectedIntegrations.length) && isOpenColumn.value && !props.staticMode && !isAll.value && isEmpty.value && !hasGaps.value
   && !props.isDragging && !(addSlotRef.value?.isDrafting ?? false) && !showYesterdayNote.value);
+
+/**
+ * The first lane label rises into the room under the title (#1266), so the first card starts at the height it has without
+ * lanes and lines up with the Jetzt card. Only while the label is the first thing in the column: a draft card at the start
+ * of the list or Erledigt's "Gestern erledigt" note above the list keep it in the flow (#1266 D3). The empty notes and the
+ * plan note only show in an empty column, which has no lanes.
+ */
+const liftFirstLane = computed(() =>
+  !isProgressColumn.value
+  && listEntries.value[0]?.item.kind === "lane"
+  && !(addSlotRef.value?.isDrafting ?? false)
+  && !(isDoneColumn.value && tasksDonePrevious.value.length > 0));
 
 /**
  * Navigates to the task detail view

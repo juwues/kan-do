@@ -177,13 +177,15 @@ test.describe('Mobile app bar', () => {
     await page.mouse.up();
   });
 
-  test('the sort control is the plain ghost button: the 14px interface size at 390px and on desktop (#229, kd#190, #595)', async ({ page }) => {
+  test('the sort button is the round icon button of the title row: 44px on a phone, 32px on desktop (#1266)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openBoard(page, '/tasks?seed=local');
     const trigger = page.locator('[data-testid="column-sorting-control"] button').first();
-    await expect(trigger).toHaveCSS('font-size', '14px');
+    await expect(trigger).toHaveAttribute('data-round', 'md');
+    await expect.poll(async () => (await trigger.boundingBox())?.width).toBe(44);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(trigger).toHaveCSS('font-size', '14px');
+    await expect.poll(async () => (await trigger.boundingBox())?.width).toBe(32);
+    expect((await trigger.boundingBox())!.height).toBe(32);
   });
 
   test('390px: the Erledigt CTA ends the list at the cards\' width (#297), above the bar, and the last card is never covered', async ({ page, context }) => {

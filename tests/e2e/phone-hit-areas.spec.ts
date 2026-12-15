@@ -42,9 +42,8 @@ const SCREENS: Array<{ name: string, seed?: (context: BrowserContext) => Promise
         const rest = await undersizedControls(page, { exceptions: EXCEPTIONS })
         if (process.env.HIT_SURVEY) console.log(`SURVEY column ${index}: ${JSON.stringify(rest)}`)
         else expect(rest, `column page ${index}`).toEqual([])
-        // A column's sort control shows while the column is hovered, and a touch can leave the pointer there (compat mouse events): CI measured
-        // it, a local run did not. Hover the control on this page on purpose and wait until it shows, so its 48 px box (4 px past its spacer, over
-        // the header and the first card; `z-10` keeps it on top) is measured on every run, not only when the pointer state allows
+        // A column's round sort button (#1266) shows at rest in the title row; hover it on purpose as well, so its hover state's 44 px box is
+        // measured on every run, not only when the pointer state allows
         const controls = page.getByTestId('column-sorting-control')
         for (let i = 0; i < await controls.count(); i++) {
           const box = await controls.nth(i).boundingBox()

@@ -68,8 +68,8 @@ vi.mock('nuxt/app', () => ({ navigateTo }))
 const stubs = {
   BoardColumnHeader: true,
   ColumnSortingControl: {
-    template: '<div data-testid="sorting-control"></div>',
-    props: ['open', 'suppressed', 'status', 'sorting']
+    template: '<div data-testid="sorting-control" :data-away="String(away)"></div>',
+    props: ['status', 'sorting', 'away']
   },
   BoardColumnYesterdayNote: true,
   BoardColumnProgressContent: true,
@@ -86,6 +86,9 @@ const stubs = {
   UButton: true,
 }
 
+// The header with its title-row slot rendered, for the sort button's tests (#1266); the plain stub above keeps the props as attributes
+const sortStubs = { ...stubs, BoardColumnHeader: { template: '<div data-testid="column-header"><slot name="sort" /></div>' } }
+
 describe('BoardColumn', () => {
   it('writes a new sort option through the board glide so reordered cards glide (#1111)', () => {
     const wrapper = mount(BoardColumn, {
@@ -98,7 +101,7 @@ describe('BoardColumn', () => {
         isDragging: false,
         muteOthers: false
       },
-      global: { stubs }
+      global: { stubs: sortStubs }
     })
 
     wrapper.findComponent('[data-testid="sorting-control"]').vm.$emit('change', 'priority', 'desc')
@@ -115,65 +118,50 @@ describe('BoardColumn', () => {
         isDragging: false,
         muteOthers: false
       },
-      global: { stubs }
+      global: { stubs: sortStubs }
     })
     
     expect(wrapper.find('[data-testid="sorting-control"]').exists()).toBe(false)
   })
 
-  it('hides sorting control for empty columns', () => {
+  it('keeps the sort button in its place, away, below two cards (#1266 D1)', async () => {
     const wrapper = mount(BoardColumn, {
       props: {
         taskStatus: TaskStatus.Open,
-        tasks: [],
+        tasks: [{ id: '1', title: 'Task 1', status: TaskStatus.Open } as any],
         isDragging: false,
         muteOthers: false
       },
-      global: { stubs }
+      global: { stubs: sortStubs }
     })
-    
-    expect(wrapper.find('[data-testid="sorting-control"]').exists()).toBe(false)
+
+    expect(wrapper.find('[data-testid="sorting-control"]').attributes('data-away')).toBe('true')
+    await wrapper.setProps({ tasks: [
+      { id: '1', title: 'Task 1', status: TaskStatus.Open } as any,
+      { id: '2', title: 'Task 2', status: TaskStatus.Open } as any,
+    ] })
+    expect(wrapper.find('[data-testid="sorting-control"]').attributes('data-away')).toBe('false')
   })
 
-  it('shows sorting control for non-progress column with tasks', () => {
+  it('puts the sort button into the header\'s title row (#1266)', () => {
     const wrapper = mount(BoardColumn, {
       props: {
-        taskStatus: TaskStatus.Open,
+        taskStatus: TaskStatus.Waiting,
         tasks: [
-          { id: '1', title: 'Task 1', status: TaskStatus.Open } as any,
-          { id: '2', title: 'Task 2', status: TaskStatus.Open } as any,
+          { id: '1', title: 'Task 1', status: TaskStatus.Waiting } as any,
+          { id: '2', title: 'Task 2', status: TaskStatus.Waiting } as any,
         ],
         isDragging: false,
         muteOthers: false
       },
-      global: { stubs }
+      global: { stubs: sortStubs }
     })
-    
-    expect(wrapper.find('[data-testid="sorting-control"]').exists()).toBe(true)
+
+    const control = wrapper.find('[data-testid="column-header"] [data-testid="sorting-control"]')
+    expect(control.exists()).toBe(true)
+    expect(control.attributes('data-away')).toBe('false')
   })
-  
-  it('positions sorting control in a flex container for centering', () => {
-     const wrapper = mount(BoardColumn, {
-      props: {
-        taskStatus: TaskStatus.Open,
-        tasks: [
-          { id: '1', title: 'Task 1', status: TaskStatus.Open } as any,
-          { id: '2', title: 'Task 2', status: TaskStatus.Open } as any,
-        ],
-        isDragging: false,
-        muteOthers: false
-      },
-      global: { stubs }
-    })
-    
-    const control = wrapper.find('[data-testid="sorting-control"]')
-    const container = control.element.parentElement
-    expect(container?.className).toContain('relative')
-    expect(container?.className).toContain('h-10')
-    expect(container?.className).toContain('flex')
-    expect(container?.className).toContain('items-center')
-    expect(container?.className).toContain('justify-center')
-  })
+
   it('renders localized column headlines', () => {
     const mountWaiting = () => mount(BoardColumn, {
       props: { taskStatus: TaskStatus.Waiting, tasks: [], isDragging: false, muteOthers: false },

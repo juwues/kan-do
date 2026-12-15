@@ -2,27 +2,23 @@
 @component ColumnSortingControl
 @kind component
 @category action
-@description The per-column sort menu in the column header: the sort field and direction of one column.
+@description The per-column sort menu: a round sort button in the column title row that sets the sort field and direction of one column.
 @usage
-- `<ColumnSortingControl :open="menuOpen" :status="status" :sorting="sorting" @change="setSorting" @open-change="menuOpen = $event" />`
-- Rendered by `BoardColumn`; revealed by CSS while the column (`group/column`) is hovered, has focus or its menu is `open`
-- `suppressed` hides it during a drag: no Vue state changes on hover, so the column never re-renders
+- `<ColumnSortingControl :status="status" :sorting="sorting" :away="tasks.length < 2" @change="setSorting" />`
+- Rendered by `BoardColumn` into `BoardColumnHeader`'s `sort` slot, before the add button
 @avoid
-- Not a board-wide control: it sorts one column only; grouping and day close live in `MorePanel`
-- Not a ladder `xs` button: it uses the `data-compact` look (`app.config.ts`) and steps back behind the column title and the cards
+- Not a board-wide control: it sorts one column only; stacking and lanes live in `BoardViewPanel`
+- Not the add button beside it (`BoardColumnHeader`)
 @responsibility
-- List the sort options for the column's status, mark the active one
-- Emit `change` (field, direction) and `open-change` so the header can keep the control visible while the menu is open
-- A smaller button than the ladder's (#1099): 28 px high on desktop with the same 14 px label, 44 px on a phone; the theme's `data-compact` look (`app.config.ts`), listed in `button-ladder.test.ts`, not its `xs`
-- Label and icon rest on the quiet icon buttons' grey (`text-muted`, #1231) and darken on hover and while the menu is open: the theme's `data-compact` look, no call-site colour
+- A round icon button (#1266): the button theme's `data-round="md"`, neutral ghost `square`, the look of the header's add button (32 px, 44 px on a phone); it rests on the quiet icon buttons' grey (`text-muted`) and darkens to `text-default` on hover, press and while its menu is open (DESIGN.md "The One Grey for Quiet Icon Buttons Rule"), no call-site colour
+- Shown at rest, no hover reveal (#1266 D1); `away` (fewer than two cards) fades it out of sight, the tab order and the reader's tree with its place kept, so the add button after it never moves
+- One sort icon whatever the field (#1266 D2); the dot (UChip, primary) shows while the column sorts otherwise than its own default (`isDefaultSorting`: Offen manual, Wartet longest wait, Erledigt first completed), and the accessible name, which is also the tooltip, says the active sort and, with the dot, that it is changed
+- List the sort options for the column's status, mark the active one; emit `change` (field, direction)
 -->
 <template>
-  <div
-    data-testid="column-sorting-control"
-    class="relative z-10 transition-opacity duration-(--duration-base)"
-    :class="revealClass"
-  >
+  <div data-testid="column-sorting-control" class="flex" :data-sort-changed="changed ? '' : undefined">
     <UDropdownMenu
+      v-model:open="open"
       :items="items"
       :content="{ side: 'bottom', align: 'center', collisionPadding: 8 }"
       :ui="{
@@ -30,61 +26,62 @@
         itemLabel: 'whitespace-normal',
         itemDescription: 'whitespace-normal'
       }"
-      @update:open="emit('open-change', $event)"
     >
-      <UButton
-        color="neutral"
-        variant="ghost"
-        data-compact
-        :label="currentLabel"
-      >
-        <template #leading>
-          <!-- 16 px beside the button's own 14 px label: the md button's 20 px icon is out of proportion here -->
-          <UIcon :name="currentIcon" class="size-4 shrink-0" aria-hidden="true" />
-        </template>
-      </UButton>
+      <UTooltip :text="label" :disabled="isPhone || open || away" ignore-non-keyboard-focus>
+        <UButton
+          color="neutral"
+          variant="ghost"
+          square
+          data-round="md"
+          class="column-sort-button"
+          :class="{ 'opacity-0 disabled:opacity-0': away }"
+          :inert="away || undefined"
+          :aria-label="label"
+        >
+          <UChip :show="changed" color="primary" size="md" inset>
+            <UIcon name="i-ph-arrows-down-up" class="size-5" aria-hidden="true" />
+          </UChip>
+        </UButton>
+      </UTooltip>
     </UDropdownMenu>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useIsPhone } from '~/composables/useIsDesktop';
+import { isDefaultSorting } from '~/lib/columnSorting';
 import { TaskStatus } from '~/types/taskStatus';
 import type { SortField, SortDirection, ColumnSorting } from '~/types/state';
 
 defineOptions({ name: 'ColumnSortingControl' });
 
 const { t } = useI18n();
+const isPhone = useIsPhone();
 
 const props = defineProps<{
-  /** The menu is open: the control stays shown */
-  open: boolean;
-  /** A card is dragged: hover does not reveal it */
-  suppressed?: boolean;
   status: TaskStatus;
   sorting: ColumnSorting | undefined;
+  /** Fewer than two cards: nothing to sort. Invisible and out of reach, its place kept in the title row */
+  away?: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: 'change', field: SortField, direction: SortDirection): void;
-  (e: 'open-change', isOpen: boolean): void;
 }>();
+
+const open = ref(false);
+// A column that drops below two cards closes an open menu: its trigger is out of reach
+watch(() => props.away, (away) => { if (away) open.value = false; });
 
 interface SortOption {
   field: SortField;
   direction: SortDirection;
   label: string;
-  /** Direction hint; shown as the item description and appended in the trigger. */
+  /** Direction hint; shown as the item description and appended in the name. */
   hint?: string;
 }
-
-// An open menu keeps the control shown, except while a card is dragged; otherwise the column's hover reveals it (plain :hover, so a tap on the phone does too)
-const revealClass = computed(() => {
-  if (props.open && !props.suppressed) return 'opacity-100';
-  const rest = 'pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100';
-  return props.suppressed ? rest : `${rest} in-[.column:hover]:pointer-events-auto in-[.column:hover]:opacity-100`;
-});
 
 const currentSort = computed(() => props.sorting || { field: 'manual', direction: 'asc' });
 
@@ -120,22 +117,18 @@ const isActive = (option: SortOption) =>
 
 const activeOption = computed(() => options.value.find(isActive));
 
+/** The active sort in words ("Priorität, höchste zuerst") */
 const currentLabel = computed(() => {
   const option = activeOption.value;
   if (!option) return t('board.sort.default');
   return option.hint && option.field !== 'manual' ? `${option.label}, ${option.hint}` : option.label;
 });
 
-const currentIcon = computed(() => {
-  switch (currentSort.value.field) {
-    case 'manual': return 'i-ph-list';
-    case 'priority': return 'i-ph-warning-circle';
-    case 'dateCreated': return 'i-ph-calendar';
-    case 'dateUpdated': return 'i-ph-clock';
-    case 'dateCompleted': return 'i-ph-check-circle';
-    default: return 'i-ph-arrows-down-up';
-  }
-});
+/** The column sorts otherwise than it starts: the dot */
+const changed = computed(() => !isDefaultSorting(props.status, props.sorting));
+
+/** Accessible name and tooltip: what the button does, the active sort, and with the dot that it is changed */
+const label = computed(() => t(changed.value ? 'board.sort.triggerChanged' : 'board.sort.trigger', { sort: currentLabel.value }));
 
 const items = computed(() => [
   [{ type: 'label' as const, label: t('board.sort.groupLabel') }],

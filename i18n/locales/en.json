@@ -114,6 +114,8 @@
       "priority": "Priority",
       "created": "Created",
       "default": "Sorting",
+      "trigger": "Sort order: {sort}",
+      "triggerChanged": "Sort order customized: {sort}",
       "groupLabel": "Sort by",
       "completedFirst": "Done first",
       "completedLast": "Done last",
