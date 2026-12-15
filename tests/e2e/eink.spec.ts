@@ -66,11 +66,14 @@ test('opens the task sheet in place, with no slide', async ({ page }) => {
   await expect(page).toHaveURL(/\/tasks\/[^/]+$/)
   const sheet = page.getByRole('dialog').first()
   await expect(sheet).toBeVisible()
-  // No slide: no transform, and every animation that is left lasts a hundredth of a millisecond
+  // No slide: no transform on the sheet, and every finite animation that is left is an instant one. They are sampled while the
+  // sheet opens, before `settle()` cancels the scripted ones (`fill: both`), so the sample is a race by design (#1289): the CSS
+  // override of eink.css gives 0.01 ms (it also cuts the translateY of `task-detail-fade-in`), the sheet's own scripted
+  // reduced fade (`SHEET_MOTION.reducedMs`, opacity only) 1 ms. The grow it replaces runs 340 ms.
   const running = await page.evaluate(() => document.getAnimations()
     .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
     .map(a => a.effect?.getComputedTiming().duration as number))
-  expect(running.every(d => d <= 0.01)).toBe(true)
+  expect(running.every(d => d <= 1)).toBe(true)
   expect(await sheet.evaluate(el => getComputedStyle(el).transform)).toBe('none')
 })
 
