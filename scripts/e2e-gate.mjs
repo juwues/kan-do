@@ -36,7 +36,7 @@
  * sprint integration branch (`INTEGRATION_BRANCH` of `scripts/sprint-base.mjs`) gets tier `sprint` = the targeted selection above
  * (smoke set + `map` rules + helper importers + label/testid matches + touched specs + the `E2E-specs:` line, measured against `next`)
  * without what the sprint defers: the specs of `design` (rendered scan, ARIA snapshots) and `visual` (screenshot
- * baselines) that a `map` rule would add (not the `/ui` specs of `docBlock`, `ui-catalog` among them), and the doc-block specs (`docBlock`) a doc-only `.vue` would add (sprint.md "Light checks"; a
+ * baselines) that a `map` rule or a label/testid match would add (#1264; not the `/ui` specs of `docBlock`, `ui-catalog` among them), and the doc-block specs (`docBlock`) a doc-only `.vue` would add (sprint.md "Light checks"; a
  * touched or named spec of them still runs). A style-only one (a doc-block-only `.vue` counts as style-only) runs only its touched and
  * named specs (else tier `style`). Docs-only `skip`, `E2E_GATE=full` and an unresolved list come first as for any PR. The hardening
  * PR `next` -> `main` has base `main` and gets the tiers above. Every other base: unchanged.
@@ -434,8 +434,8 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
   /**
    * The targeted selection of a PR with code in it: the given base specs + the `map` rules of every changed file + the specs importing a
    * changed helper + the touched specs and the baseline owners + the specs naming a changed label or test id (#525) + the `E2E-specs:` line.
-   * The targeted tier and the sprint tier (#1159) share it; they differ in the base specs and in `deferred`, specs a `map` rule must not
-   * add (a touched, named, text-matched or helper-importing spec stays).
+   * The targeted tier and the sprint tier (#1159) share it; they differ in the base specs and in `deferred`, specs that neither a `map` rule nor
+   * the label/testid match (#1264) may add (a touched, named or helper-importing spec stays).
    */
   const collectMapped = (baseSpecs, deferred = new Set()) => {
     const specs = new Set(baseSpecs)
@@ -464,7 +464,8 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
     }
     // A spec that asserts a changed label or test id is affected whatever file the change sits in (#525).
     const text = changedStrings(files)
-    const byText = [...new Set(findByText(text.strings))].filter(name => exists.has(name)).sort()
+    // a spec the tier defers (the sprint's `design` and `visual` specs, #1264) is not brought back by the text match
+    const byText = [...new Set(findByText(text.strings))].filter(name => exists.has(name) && !deferred.has(name)).sort()
     for (const name of byText) specs.add(name)
     const named = bodySpecNames(body)
     const unknown = [...new Set(named.filter(name => !exists.has(name)))]
