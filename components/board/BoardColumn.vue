@@ -66,8 +66,10 @@
 
     <!-- The room between the title and the first card (Erledigt: the drop hint while a card hovers it, #124); a first lane
          label rises into it (#1266), so the first card starts at the same height with or without lanes. It never shrinks: a phone
-         column whose cards overflow it took up to 8 px off this room, and its first card sat above the Jetzt card -->
-    <div class="relative flex h-10 shrink-0 items-center justify-center pb-1.5">
+         column whose cards overflow it took up to 8 px off this room, and its first card sat above the Jetzt card.
+         `pointer-events-none`: it holds only text, and its box starts where the header ends, 2 px above the bottom of the 44 px
+         round buttons in the title row (the header is a container, so no z-index inside it reaches this row) -->
+    <div class="pointer-events-none relative flex h-10 shrink-0 items-center justify-center pb-1.5">
       <Transition name="done-drop-hint">
         <p
           v-if="isDoneDropTarget"
