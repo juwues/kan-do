@@ -27,12 +27,14 @@ const fakeNpm = [
   '',
 ].join('\n')
 
-const setup = (body: string) => {
+const setup = (body: string, o: { oldRunner?: boolean } = {}) => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'kando-hook-linux-')))
   const git = (...args: string[]) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim()
   git('init', '-q')
   git('remote', 'add', 'origin', 'https://github.com/o/r.git')
   cpSync(join(root, 'scripts'), join(dir, 'scripts'), { recursive: true })
+  // a PR branch that predates the dedicated profile has a runner without `--docker-host`
+  if (o.oldRunner) writeFileSync(join(dir, 'scripts/e2e-linux.mjs'), '// an old runner whose header only mentions --docker-host\n')
   for (const entry of ['.claude', 'tests', 'package.json', 'node_modules']) symlinkSync(join(root, entry), join(dir, entry))
   git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', `head ${dir}`)
   const sha = git('rev-parse', 'HEAD')
@@ -47,6 +49,12 @@ const setup = (body: string) => {
     '',
   ].join('\n'))
   writeFileSync(join(bin, 'npm'), fakeNpm)
+  // docker and colima never reach the real VM: they only log (an empty `docker ps`, so the VM counts as idle)
+  // `docker info` answers only with FAKE_VM_UP=1 (the dedicated VM was already running before the Linux phase)
+  writeFileSync(join(bin, 'docker'), '#!/bin/sh\necho "docker $*" >> "$FAKE_NPM_LOG"\n[ "$1" = info ] && [ -z "$FAKE_VM_UP" ] && exit 1\nexit 0\n')
+  writeFileSync(join(bin, 'colima'), '#!/bin/sh\necho "colima $*" >> "$FAKE_NPM_LOG"\nexit 0\n')
+  chmodSync(join(bin, 'docker'), 0o755)
+  chmodSync(join(bin, 'colima'), 0o755)
   chmodSync(join(bin, 'gh'), 0o755)
   chmodSync(join(bin, 'npm'), 0o755)
   const npmLog = join(bin, 'npm.log')
@@ -54,15 +62,16 @@ const setup = (body: string) => {
   const run = (env: Record<string, string> = {}) => spawnSync('bash', [resolve(root, '.claude/hooks/e2e-before-merge.sh')], {
     input: JSON.stringify({ tool_input: { command: 'gh pr merge 77 --merge' } }),
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_PROJECT_DIR: dir, GH_REPO: 'o/r', E2E_GATE: '', E2E_GATE_RUN_SETTLE_SECONDS: '0', FAKE_NPM_LOG: npmLog, ...env },
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_PROJECT_DIR: dir, GH_REPO: 'o/r', E2E_GATE: '', E2E_LINUX_PROFILE: '', FAKE_VM_UP: '', E2E_GATE_RUN_SETTLE_SECONDS: '0', FAKE_NPM_LOG: npmLog, ...env },
   })
   const calls = () => (existsSync(npmLog) ? readFileSync(npmLog, 'utf8').trim().split('\n') : [])
+  const vmCalls = () => calls().filter(call => call.startsWith('colima ') || call.startsWith('docker '))
   const linuxCalls = () => calls().filter(call => call.startsWith('run test:e2e:linux'))
   const macCalls = () => calls().filter(call => call.startsWith('run test:e2e '))
   const stamps = () => (existsSync(stampDir) ? readdirSync(stampDir).filter(name => name.startsWith(`${sha}.`)) : [])
   const passStamps = () => stamps().filter(name => !name.endsWith('.progress') && !name.endsWith('.macos'))
   const rows = (hook: string) => readFileSync(ledger, 'utf8').split('\n').filter(row => row.includes(sha)).map(row => row.split('\t')).filter(row => row[1] === hook)
-  return { run, linuxCalls, macCalls, stamps, passStamps, rows }
+  return { run, vmCalls, linuxCalls, macCalls, stamps, passStamps, rows }
 }
 
 describe('e2e-before-merge hook: the Linux phase (#1242)', () => {
@@ -73,14 +82,24 @@ describe('e2e-before-merge hook: the Linux phase (#1242)', () => {
     expect(t.macCalls()).toHaveLength(1)
     expect(t.linuxCalls()).toHaveLength(1)
     const linux = t.linuxCalls()[0] ?? ''
-    expect(linux).toContain('--no-pull')
-    expect(linux).toContain('--no-start')
+    // the dedicated colima VM may be started and the image pulled by the runner itself (#1281)
+    expect(linux).not.toContain('--no-pull')
+    expect(linux).not.toContain('--no-start')
     expect(linux.split(' ').filter(arg => arg.endsWith('.spec.ts'))).toEqual(['tests/e2e/scrollbar-gutter.spec.ts'])
     expect(result.stderr).toContain('Linux phase (#1242): 1 spec files')
     expect(t.passStamps()).toHaveLength(1)
     expect(t.stamps().filter(name => name.endsWith('.macos'))).toEqual([])
     expect(t.rows('e2e-linux').at(-1)?.slice(4, 5)).toEqual(['1'])
     expect(t.rows('e2e-linux').at(-1)?.[6]).toBe('pass')
+  }, 30_000)
+
+  it("keeps --no-start and --no-pull for a PR branch whose runner predates the dedicated profile: it would start the owner's default VM", () => {
+    const t = setup('E2E-specs: scrollbar-gutter', { oldRunner: true })
+    const result = t.run()
+    expect(result.status, result.stderr).toBe(0)
+    expect(t.linuxCalls()).toHaveLength(1)
+    expect(t.linuxCalls()[0]).toContain('--no-pull --no-start')
+    expect(t.vmCalls()).toEqual([])
   }, 30_000)
 
   it('runs no Linux phase when no selected spec is on the list', () => {
@@ -145,11 +164,21 @@ describe('e2e-before-merge hook: the Linux phase (#1242)', () => {
     expect(t.rows('e2e-linux').at(-1)?.[6]).toBe('fail')
   }, 30_000)
 
+  it('leaves a dedicated VM that was already running when the Linux phase timed out', () => {
+    const t = setup('E2E-specs: scrollbar-gutter')
+    const result = t.run({ FAKE_LINUX: 'sleep', E2E_GATE_LINUX_BUDGET_SECONDS: '1', FAKE_VM_UP: '1' })
+    expect(result.status).toBe(2)
+    expect(t.vmCalls().filter(call => call.startsWith('colima'))).toEqual([])
+  }, 30_000)
+
   it('blocks when the Linux phase outruns its own budget, and keeps the macOS pass', () => {
     const t = setup('E2E-specs: scrollbar-gutter')
     const result = t.run({ FAKE_LINUX: 'sleep', E2E_GATE_LINUX_BUDGET_SECONDS: '1' })
     expect(result.status).toBe(2)
     expect(result.stderr).toContain('E2E LINUX TIMEOUT')
+    // the runner was killed before its own cleanup could run: the hook removes the container and stops the idle dedicated VM
+    expect(t.vmCalls()).toEqual(expect.arrayContaining([expect.stringMatching(/^docker rm -f kando-e2e-linux-\d+$/), 'colima stop --profile kando-e2e']))
+    expect(t.vmCalls()).not.toContain('colima stop')
     expect(t.passStamps()).toEqual([])
     expect(t.stamps().filter(name => name.endsWith('.macos'))).toHaveLength(1)
     expect(t.rows('e2e-linux').at(-1)?.[6]).toBe('timeout')
