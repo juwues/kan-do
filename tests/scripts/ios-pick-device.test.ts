@@ -28,6 +28,10 @@ describe('scripts/ios-pick-device.awk (#1305)', () => {
     expect(pick(table(phone('00008110-BBBB', 'available')))).toBe('00008110-BBBB')
   })
 
+  it('takes a connected device whose state carries a note, such as a missing developer disk image', () => {
+    expect(pick(table(phone('00008110-DDDD', 'connected (no DDI)')))).toBe('00008110-DDDD')
+  })
+
   it('prefers a connected device over an available one, in either order', () => {
     expect(pick(table(phone('00008110-BBBB', 'available (paired)', 'iPad'), phone('00008110-AAAA', 'connected')))).toBe('00008110-AAAA')
     expect(pick(table(phone('00008110-AAAA', 'connected'), phone('00008110-BBBB', 'available (paired)', 'iPad')))).toBe('00008110-AAAA')
