@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Lists the native scroll views of the Kan-do iOS app running in a simulator (docs/features/ios-spike.md "Scroll views"):
+# Lists the native scroll views of the Kan-do iOS app running in a simulator (docs/features/ios-spike.md, Build and run):
 # the root `WKScrollView` and every `WKChildScrollView` (WebKit builds one per overflowing scroller) with `bounces`,
-# `alwaysBounceVertical`, the content size and the bounds. Reads them with `lldb`; changes nothing in the app.
+# `alwaysBounceVertical`, the content size and the bounds. Reads them with `lldb` (the attach pauses the app for a
+# moment, then detaches); changes nothing in the app.
 #   bash scripts/ios-scrollviews.sh [<simulator udid>|booted]
 set -euo pipefail
 DEVICE="${1:-booted}"
@@ -13,4 +14,4 @@ if [ -z "${PID:-}" ] || [ "$PID" = "-" ]; then
 fi
 lldb -p "$PID" --batch \
   -o 'expr -l objc -O -- @import UIKit; @import CoreGraphics; NSMutableString *out = [NSMutableString string]; NSMutableArray *kdq = [NSMutableArray array]; for (id window in [(UIApplication *)[UIApplication sharedApplication] windows]) { [kdq addObject:window]; } while ([kdq count]) { NSObject *view = (NSObject *)[kdq objectAtIndex:0]; [kdq removeObjectAtIndex:0]; for (id sub in (NSArray *)[view subviews]) { [kdq addObject:sub]; } NSString *name = NSStringFromClass((Class)[view class]); if ([name hasPrefix:@"WK"] && [name hasSuffix:@"ScrollView"]) { [out appendFormat:@"%@ bounces=%d alwaysBounceVertical=%d content=%@ bounds=%@\n", name, (int)[[view valueForKey:@"bounces"] boolValue], (int)[[view valueForKey:@"alwaysBounceVertical"] boolValue], [view valueForKey:@"contentSize"], [view valueForKey:@"bounds"]]; } } out' \
-  -o 'detach' 2>&1 | tee /tmp/kd-1300/lldb.raw | grep -E '^WK[A-Za-z]*ScrollView ' || echo "no WK scroll view found" >&2
+  -o 'detach' 2>&1 | grep -E '^WK[A-Za-z]*ScrollView ' || echo "no WK scroll view found" >&2
