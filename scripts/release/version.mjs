@@ -61,11 +61,11 @@ export function readCargoVersion(text) {
 }
 
 /** `CFBundleShortVersionString` and `CFBundleVersion` in the XcodeGen spec; the value may be quoted. */
-const YML_SHORT_VERSION = /(^[ \t]*CFBundleShortVersionString:[ \t]*"?)([^"\s#]*)("?)/m
-const YML_BUNDLE_VERSION = /(^[ \t]*CFBundleVersion:[ \t]*"?)([^"\s#]*)("?)/m
+const YML_SHORT_VERSION = /(^[ \t]*CFBundleShortVersionString:[ \t]*"?)([^"\s#]+)("?)/m
+const YML_BUNDLE_VERSION = /(^[ \t]*CFBundleVersion:[ \t]*"?)([^"\s#]+)("?)/m
 /** The same two keys in Info.plist: `<key>…</key><string>X.Y.Z</string>`. */
-const PLIST_SHORT_VERSION = /(<key>CFBundleShortVersionString<\/key>\s*<string>)([^<]*)(<\/string>)/
-const PLIST_BUNDLE_VERSION = /(<key>CFBundleVersion<\/key>\s*<string>)([^<]*)(<\/string>)/
+const PLIST_SHORT_VERSION = /(<key>CFBundleShortVersionString<\/key>\s*<string>)([^<]+)(<\/string>)/
+const PLIST_BUNDLE_VERSION = /(<key>CFBundleVersion<\/key>\s*<string>)([^<]+)(<\/string>)/
 
 /** Both iOS version fields, or null when they are missing or disagree. */
 function readPair(text, short, bundle) {

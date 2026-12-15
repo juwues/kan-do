@@ -162,6 +162,9 @@ describe('version bump', () => {
     expect(() => bumpPackageLock('{\n  "version": "0.1.0"\n}\n', '1.0.0')).toThrow(/packages\[""\]/)
     expect(() => bumpIosProjectYml('targets: {}\n', '1.0.0')).toThrow(/project\.yml/)
     expect(() => bumpIosInfoPlist('<plist/>', '1.0.0')).toThrow(/Info\.plist/)
+    // An empty value is a missing one, not a version.
+    expect(() => bumpIosProjectYml('CFBundleShortVersionString: ""\nCFBundleVersion: ""\n', '1.0.0')).toThrow(/project\.yml/)
+    expect(readIosInfoPlistVersion(INFO_PLIST.replaceAll('<string>0.1.0</string>', '<string></string>'))).toBeNull()
   })
 })
 
