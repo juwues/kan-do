@@ -67,6 +67,8 @@ describe('the card-tap ground of the menu stage (#1303)', () => {
       global: { stubs: { UContextMenu: ContextMenuStub, AppDialog: true, UInput: true, UButton: true } },
       attachTo: document.body,
     })
+    // Vue drops an event that is not newer than the listener it reaches (same millisecond as the mount): let the clock move on
+    await new Promise(resolve => setTimeout(resolve, 5))
     const element = wrapper.get('[data-kd-stage-ground]').element
     element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 24, clientY: 24 }))
     await flushPromises()
