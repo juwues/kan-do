@@ -30,6 +30,7 @@ if [ "${1:-}" = "--device" ]; then
     exit 0
   fi
   PAYLOAD=$(mktemp -d)
+  trap 'rm -rf "$PAYLOAD"' EXIT
   unzip -q "$IPA" -d "$PAYLOAD"
   xcrun devicectl device install app --device "$DEVICE" "$PAYLOAD/Payload/kan-do.app"
   rm -rf "$PAYLOAD"
