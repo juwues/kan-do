@@ -42,6 +42,10 @@ tokio = { version = "1", features = ["time", "sync"] }
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+# iOS: the root scroll view's `bounces` (#1300), a plain `msg_send!`; the version the lockfile already holds for macOS.
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6"
+
 # Keychain access is macOS-only (#223); other targets answer `Unsupported`.
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring-core = "1"

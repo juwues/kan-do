@@ -11,6 +11,7 @@ mod data_file;
 mod gh_cli;
 mod github;
 mod identifier_migration;
+mod ios_scroll;
 mod logging;
 // The desktop-only modules (menu bar, floating Now window, self-updater, window state, relaunch helper) are replaced by
 // stand-in commands on Android and iOS (docs/features/android-boox-spike.md).
@@ -219,6 +220,8 @@ pub fn run() {
       webview_rate::lift_60fps_cap(app.handle());
       // Frame-timing profile only (debug build plus `KANDO_PERF_WEBKIT`, docs/perf/2026-12-webview-drag-profile.md).
       perf_probe::apply(app.handle());
+      // iOS: wry turns the root scroll view's bounce off; hand it back to the CSS (#1300).
+      ios_scroll::allow_root_bounce(app.handle());
       Ok(())
     })
     .build(context)
