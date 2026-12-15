@@ -183,16 +183,35 @@ test.describe('Board Sorting', () => {
     await expect(doneColumn.locator('.task-wrapper').nth(1)).toContainText('Task Done 2');
   });
 
-  test('the sort control is painted while the keyboard has it, with no hover (#602)', async ({ page, baseURL }) => {
+  test('the round sort button shows at rest, without hover or focus, and its dot marks a changed sort (#1266)', async ({ page, baseURL }) => {
     await openSortingBoard(page, baseURL);
 
     const openColumn = page.locator('.column[data-status="open"]');
     const control = openColumn.locator('[data-testid="column-sorting-control"]');
+    const button = control.locator('button');
     await page.mouse.move(0, 0);
-    await expect(control).toHaveCSS('opacity', '0');
+    await expect(button).toBeVisible();
+    await expect(button).toHaveCSS('opacity', '1');
+    await expect(button).toHaveAccessibleName('Sortierung: Manuell sortiert');
+    await expect(control).not.toHaveAttribute('data-sort-changed');
+    // In the title row, before the add button, on the title line
+    const title = (await openColumn.locator('h2').boundingBox())!;
+    const sortBox = (await button.boundingBox())!;
+    const addBox = (await page.getByTestId('add-task-header-button').boundingBox())!;
+    expect(sortBox.x).toBeGreaterThan(title.x + title.width);
+    expect(addBox.x).toBeGreaterThan(sortBox.x + sortBox.width);
+    expect(Math.abs(sortBox.y - addBox.y)).toBeLessThanOrEqual(1);
 
-    await control.locator('button').focus();
-    await expect(control).toHaveCSS('opacity', '1');
+    await button.click();
+    await page.getByRole('menuitemcheckbox', { name: /Priorität/ }).click();
+    await expect(control).toHaveAttribute('data-sort-changed', '');
+    await expect(button).toHaveAccessibleName('Sortierung angepasst: Priorität, höchste zuerst');
+    await expect(button.locator('span[data-slot="base"]')).toBeVisible(); // the chip's dot
+
+    await button.click();
+    await page.getByRole('menuitemcheckbox', { name: /Manuell/ }).click();
+    await expect(control).not.toHaveAttribute('data-sort-changed');
+    await expect(button.locator('span[data-slot="base"]')).toHaveCount(0);
   });
 
   test('hovering a column moves nothing in it (#579)', async ({ page, baseURL }) => {
@@ -206,20 +225,22 @@ test.describe('Board Sorting', () => {
       return [...column.querySelectorAll('*')].flatMap((el) => {
         const r = el.getBoundingClientRect();
         if (r.width === 0 && r.height === 0) return []; // a collapsed box has no place to keep
-        return [[el.tagName, r.top - origin.top, r.left - origin.left, r.width, r.height, getComputedStyle(el).transform].join('|')];
+        // Rounded to 1/100 px: an icon path's float can differ in its last digits between two paints of the same box
+        const px = (n: number) => Math.round(n * 100) / 100;
+        return [[el.tagName, px(r.top - origin.top), px(r.left - origin.left), px(r.width), px(r.height), getComputedStyle(el).transform].join('|')];
       });
     });
 
     await page.mouse.move(0, 0);
-    await expect(control).toHaveCSS('opacity', '0');
+    await expect(control.locator('button')).toHaveCSS('opacity', '1');
     const away = await snapshot();
 
     await openColumn.hover();
-    await expect(control).toHaveCSS('opacity', '1');
+    await expect(control.locator('button')).toHaveCSS('opacity', '1');
     expect(await snapshot()).toEqual(away);
 
     await page.mouse.move((page.viewportSize()?.width ?? 1280) - 1, 5); // another column
-    await expect(control).toHaveCSS('opacity', '0');
+    await expect(control.locator('button')).toHaveCSS('opacity', '1');
     expect(await snapshot()).toEqual(away);
   });
 
@@ -238,7 +259,7 @@ test.describe('Board Sorting', () => {
     
     // Default label is 'Manuell'
     const sortBtn = control.locator('button');
-    await expect(sortBtn).toContainText('Manuell');
+    await expect(sortBtn).toHaveAccessibleName(/Manuell/);
     await sortBtn.click();
 
     // Change to Priority Desc
@@ -250,7 +271,7 @@ test.describe('Board Sorting', () => {
     // Change sorting to Date Created Asc (Oldest first)
     await openColumn.hover();
     await expect(control).toHaveCSS('opacity', '1');
-    await expect(sortBtn).toContainText('Priorität');
+    await expect(sortBtn).toHaveAccessibleName(/Priorität/);
     await sortBtn.click();
     
     await page.getByRole('menuitemcheckbox', { name: /Erstellt.*älteste zuerst/ }).click();
@@ -260,7 +281,7 @@ test.describe('Board Sorting', () => {
     // Change sorting to Date Created Desc (Newest first)
     await openColumn.hover();
     await expect(control).toHaveCSS('opacity', '1');
-    await expect(sortBtn).toContainText('Erstellt');
+    await expect(sortBtn).toHaveAccessibleName(/Erstellt/);
     await sortBtn.click();
     
     await page.getByRole('menuitemcheckbox', { name: /Erstellt.*neueste zuerst/ }).click();
@@ -392,7 +413,7 @@ test.describe('Board Sorting', () => {
     // Verify sorting switched to Manual
     await openColumn.hover();
     await expect(control).toHaveCSS('opacity', '1');
-    await expect(sortBtn).toContainText('Manuell');
+    await expect(sortBtn).toHaveAccessibleName(/Manuell/);
     
     // Verify Task 2 is now second
     await expect(openColumn.locator('.task-wrapper').nth(1)).toContainText('Task Open 2');
@@ -416,12 +437,14 @@ test.describe('Board Sorting', () => {
     const control = openColumn.locator('[data-testid="column-sorting-control"]');
     await expect(control).toBeVisible();
 
-    // 3. Verify Empty column does NOT show sorting control
+    // 3. An empty column keeps the button's place in its title row, unseen and out of reach (#1266 D1)
     const waitingColumn = page.locator('.column[data-status="waiting"]');
     await expect(waitingColumn.locator('.task-wrapper')).toHaveCount(0);
     
     await waitingColumn.hover();
-    await expect(waitingColumn.locator('[data-testid="column-sorting-control"]')).toHaveCount(0);
+    const waitingButton = waitingColumn.locator('[data-testid="column-sorting-control"] button');
+    await expect(waitingButton).toHaveCSS('opacity', '0');
+    await expect(waitingButton).toHaveAttribute('inert', '');
     
     // 4. Capture screenshot for visual review of centering
     await openColumn.hover();

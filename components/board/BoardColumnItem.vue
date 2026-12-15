@@ -10,7 +10,7 @@
 - Not for the "Jetzt" column (`BoardColumnProgressContent`) and not for a card outside a column list
 - For a static card use `TaskCard` directly
 @responsibility
-- Renders a lane's label (#1131) as a SectionHeader `label` (h3): not a sortable, no drag, no drop; 20 px above it, none for the column's first lane
+- Renders a lane's label (#1131) as a SectionHeader `label` (h3): not a sortable, no drag, no drop; 20 px above it, none for the column's first lane, which rises into the room under the column title while the list sets `task-list--lane-lift` (#1266: the first card keeps its height with or without lanes) and fades out while Erledigt's drop hint takes that room (`task-list--lane-hint`)
 - Renders the capacity divider (#132) as BoardCapacityDivider: not a sortable, no drag, no drop, like a gap
 - Renders the slot of a card deleted inside its undo window as TaskDeletedGap (#422): not a sortable, no drag, no drop
 - Renders a collapsed group as TaskStack (one sortable by its front task, #150), the header row of an expanded one as TaskStackHeader (not a
@@ -28,7 +28,7 @@
     tag="h3"
     size="label"
     class="mx-auto w-full max-w-(--task-card-max-width) px-3 wrap-anywhere"
-    :class="item.first ? 'mt-0' : 'mt-5'"
+    :class="item.first ? 'mt-0 transition-opacity duration-(--duration-fast) in-[.task-list--lane-hint]:opacity-0 in-[.task-list--lane-lift]:mt-(--lane-label-lift)' : 'mt-5'"
     data-testid="board-lane-label"
     :data-lane-id="laneIdOfItemKey(item.key)"
     data-private

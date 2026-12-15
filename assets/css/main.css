@@ -212,6 +212,7 @@
     --task-stack-width: var(--task-card-width);
     --task-note-height: 3rem; /* collapsed Yesterday note and the deleted-card gap (#57, #293): 48px, a 36px button with 6px around it; 56px under 768px (the 44px button keeps 6px) */
     --task-list-gap: 0.75rem; /* Space between cards and stacks in a column (#584, was 0.5rem); the delete gap's closing margin and the expanded-stack margins read it */
+    --lane-label-lift: calc(-1 * (var(--text-label) * var(--text-label--line-height) + 0.5rem + var(--task-list-gap))); /* A column's first lane label rises by its own line, its 8 px space below and the list gap (#1266): the first card starts where it does without lanes */
     --stack-collapsed-offset: 4px; /* Step between a stack's front card and each peek layer (#148); layers inset by the same step per side */
     --stack-wash-opaque: 55%; /* Radial wash behind a collapsed stack's pill (#270, widened #371): fully card-coloured up to here ... */
     --stack-wash-edge: 100%; /* ... and transparent from here toward the ellipse edge */

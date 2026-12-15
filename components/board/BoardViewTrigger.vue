@@ -13,7 +13,7 @@
 @responsibility
 - A popover like the Mehr panel: under the icon on desktop, aligned to its end so the columns it changes stay in view; opening upward above the bottom bar on a phone
 - The tooltip opens on hover and keyboard focus only, not when a pointer close hands focus back
-- The resting look is the button theme's `data-round="bar"`, `data-fill="quiet"`, `square` (#602: round, never an oval); hover and the open state take the quiet fill
+- The resting look is the button theme's `data-round="bar"`, `data-fill="quiet"`, `square` (#602: round, never an oval); hover and the open state take the quiet fill, and the icon darkens to the quiet icon buttons' `text-default` (#1280), never near-black
 - The dot (UChip, primary) shows whenever the place is not the plain view; the accessible name says it too ("Ansicht, angepasst"), and is the tooltip
 - Each open starts on the panel's main level (the topic sub page is a step inside it)
 -->
@@ -64,7 +64,6 @@ const label = computed(() => t(changed.value ? 'board.view.triggerChanged' : 'bo
 <style scoped>
 .board-view-trigger:hover,
 .board-view-trigger.is-open {
-  color: var(--ui-text-highlighted);
   background: var(--fill-on-canvas);
 }
 </style>

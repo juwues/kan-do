@@ -471,7 +471,7 @@ export default defineAppConfig({
     // actions Nuxt UI renders in an alert or toast (`size="xs"`, no template sets it) and is the `md` line, 36 px (48 on a phone):
     // a notice or toast action has the standard height (user, 2026-12-14, #1236; reverses #377 D1); `.kando-notice-actions` and
     // `.kando-toast-actions` (mobile-nav.css, #284) keep their 44 px touch floor under it. `data-compact` (#1099) is the one shorter
-    // button on desktop (28 px, the same 14 px label, 44 px on a phone), the column's sort menu trigger.
+    // button on desktop (28 px, the same 14 px label, 44 px on a phone), the carry-over triage's compact actions.
     // On a phone every labelled button is 48 px high, icon-only ones 44 x 44 (the heights above apply from `md` up, so a label that wraps grows the button on a phone),
     // so no surface applies `.touch-target` by hand. Nuxt UI internals follow the floor, measured at 390 px (#552):
     // calendar header and its Löschen / Heute 44, modal close 44 x 44. The ladder covers buttons only: `USelect` and
@@ -484,7 +484,7 @@ export default defineAppConfig({
         // The state language (DESIGN.md "States"): the one disabled look here; the hand cursor, the press and the
         // fast transition come from the base layer (assets/css/main.css) for every pressable element.
         // `data-heading-toggle` (#630): the toggle inside a section heading reads as the heading's 12 px label, not as a button label.
-        // `data-compact` (#1099, the column's sort trigger) rests on the quiet icon buttons' grey (#1231) and darkens on hover and while open
+        // `data-compact` (#1099, the carry-over triage's compact actions) rests on the quiet icon buttons' grey (#1231) and darkens on hover and while open
         base: 'group/btn max-md:min-h-11 disabled:opacity-50 aria-disabled:opacity-50 data-[heading-toggle]:text-xs data-[heading-toggle]:font-medium data-[heading-toggle]:text-muted data-[heading-toggle]:hover:text-muted md:data-[compact]:h-7 data-[compact]:px-2 max-md:data-[compact]:min-h-11 data-[compact]:text-muted data-[compact]:hover:not-disabled:text-default data-[compact]:active:not-disabled:text-default data-[compact]:aria-expanded:text-default',
         // A trailing caret turns while the button controls an open popup (`aria-expanded`), the way the select's caret does; the
         // button names its own group, so a button inside another group is not read by that one
@@ -521,7 +521,7 @@ export default defineAppConfig({
         { square: true, class: 'max-md:min-h-11 max-md:min-w-11 justify-center md:min-w-9' },
         // One grey for the quiet icon-only buttons (#1231, #1233): a neutral ghost button without a label (Nuxt UI sets `square`
         // for it) rests on `text-muted`, the view settings icon's grey, and darkens on hover, press and while its menu is open.
-        // Round buttons follow it (their `data-fill` looks keep their own colours); the floating Now window keeps its own mix.
+        // Round buttons follow it (`primary` and `none` keep their own colours; `quiet` darkens to the same grey, #1280); the floating Now window keeps its own mix.
         {
           color: 'neutral',
           variant: 'ghost',
@@ -532,12 +532,12 @@ export default defineAppConfig({
         // opts in with `data-round` (geometry and the phone rule) and, off the canvas fill, `data-fill`; it keeps only its
         // placement (position, opacity, z-index). Unlayered host CSS still wins over these utilities, so a host that restates
         // a size or fill keeps its own: delete the restatement.
-        //   data-round="md"    32 px; 44 px on a phone (the button ladder's floor)       (column add, stack close)
+        //   data-round="md"    32 px; 44 px on a phone (the button ladder's floor)       (column sort and add, stack close)
         //   data-round="sm"    28 px at every width, a 44 px hit area around it           (card menu)
         //   data-round="xs"    20 px at every width, a 44 px hit area around it           (the end of the focus bar's xs pill, #1131)
         //   data-round="arrow" 32 px, 28 px on a phone, the same 44 px hit area           (the plan arrows of "Alle")
         //   data-round="bar"   the app bar pill's height (--app-nav-pill-height); 44 px round on a phone, never shrinks (the funnel)
-        //   data-fill="primary" opaque forest 100 with forest 600 (readable over a card's edge); data-fill="none" no fill at rest, the primary wash on hover; data-fill="quiet" no fill, muted glyph, canvas fill on hover
+        //   data-fill="primary" opaque forest 100 with forest 600 (readable over a card's edge); data-fill="none" no fill at rest, the primary wash on hover; data-fill="quiet" no fill, muted glyph, canvas fill on hover and the one grey's text-default (#1280)
         {
           square: true,
           class: [
@@ -552,7 +552,7 @@ export default defineAppConfig({
             'data-[round=xs]:after:absolute data-[round=xs]:after:-inset-3 data-[round=xs]:after:content-[\'\']',
             'max-md:data-[round=arrow]:after:absolute max-md:data-[round=arrow]:after:-inset-2 max-md:data-[round=arrow]:after:content-[\'\']',
             '[&[data-round][data-fill=primary]]:bg-primary-100 [&[data-round][data-fill=primary]]:text-primary-600 [&[data-round][data-fill=primary]]:hover:not-disabled:bg-primary-200 [&[data-round][data-fill=primary]]:active:not-disabled:bg-primary-200',
-            '[&[data-round][data-fill=quiet]]:bg-transparent [&[data-round][data-fill=quiet]]:text-muted [&[data-round][data-fill=quiet]]:hover:not-disabled:text-highlighted',
+            '[&[data-round][data-fill=quiet]]:bg-transparent [&[data-round][data-fill=quiet]]:text-muted [&[data-round][data-fill=quiet]]:hover:not-disabled:text-default [&[data-round][data-fill=quiet]]:active:not-disabled:text-default [&[data-round][data-fill=quiet]]:aria-expanded:text-default',
             '[&[data-round][data-fill=none]]:bg-transparent [&[data-round][data-fill=none]]:text-primary [&[data-round][data-fill=none]]:hover:not-disabled:bg-(--primary-wash-hover) [&[data-round][data-fill=none]]:active:not-disabled:bg-(--primary-wash-hover)'
           ].join(' ')
         },

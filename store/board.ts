@@ -6,6 +6,7 @@ import type { IColumn, IBoardConfig, SortField, SortDirection } from "~/types/st
 import type { BoardGroupingState, GroupKey, BoardView, BoardViews, LaneKey, ViewPlace } from "~/types/boardGrouping";
 import { LANE_KEYS, cloneView, cloneViews, plainView } from "~/types/boardGrouping";
 import { PRIORITY_LEVELS } from "~/lib/priority";
+import { defaultSortingFor } from "~/lib/columnSorting";
 import { POSITION_GAP, getPositionBetween, needsRebalancing, rebalancePositions } from "@/types/taskPosition";
 import { mapHelpers } from "~/utils/mapHelpers";
 import { dayKey, isValidDayKey } from "~/utils/recapDay";
@@ -151,28 +152,28 @@ export const useBoardStore = defineStore("board", () => {
       taskStatus: TaskStatus.Open,
       taskOrder: [],
       taskPositions: {}, 
-      sorting: { field: 'manual', direction: 'asc' },
+      sorting: defaultSortingFor(TaskStatus.Open),
     },
     {
       idClassSuffix: "progress",
       taskStatus: TaskStatus.Progress,
       taskOrder: [],
       taskPositions: {}, 
-      sorting: { field: 'manual', direction: 'asc' },
+      sorting: defaultSortingFor(TaskStatus.Progress),
     },
     {
       idClassSuffix: "waiting",
       taskStatus: TaskStatus.Waiting,
       taskOrder: [],
       taskPositions: {}, 
-      sorting: { field: 'dateUpdated', direction: 'asc' }, // Longest waiting (oldest update) on top
+      sorting: defaultSortingFor(TaskStatus.Waiting), // Longest waiting (oldest update) on top
     },
     {
       idClassSuffix: "done",
       taskStatus: TaskStatus.Done,
       taskOrder: [],
       taskPositions: {}, 
-      sorting: { field: 'dateCompleted', direction: 'asc' }, // First completed (oldest) on top
+      sorting: defaultSortingFor(TaskStatus.Done), // First completed (oldest) on top
     },
   ]);
   const grouping = ref<BoardGroupingState>({

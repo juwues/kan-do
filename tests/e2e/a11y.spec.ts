@@ -473,14 +473,18 @@ test.describe('Landmarks, focus and motion', () => {
     expect(sheet.ringed).toBeGreaterThan(5)
   })
 
-  test('sort control becomes visible on keyboard focus', async ({ page }) => {
+  test('the sort button shows at rest and is a named keyboard stop that opens its menu (#1266)', async ({ page }) => {
     await gotoBoard(page)
-    const control = page.getByTestId('column-sorting-control').first()
-    // The pointer may start over a column (seen on CI), which reveals the control via hover.
-    await control.evaluate((el) => el.closest('.column')?.dispatchEvent(new MouseEvent('mouseleave')))
-    await expect(control).toHaveCSS('opacity', '0')
-    await control.getByRole('button').focus()
-    await expect(control).toHaveCSS('opacity', '1')
+    const button = page.locator('.column[data-status="open"] [data-testid="column-sorting-control"] button')
+    await page.mouse.move(0, 0)
+    await expect(button).toHaveCSS('opacity', '1')
+    await expect(button).toHaveAccessibleName(/^Sortierung/)
+    await button.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('menu')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(button).toBeFocused()
   })
 
   test('mobile column slide is instant under prefers-reduced-motion', async ({ page }) => {

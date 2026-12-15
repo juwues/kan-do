@@ -172,6 +172,43 @@ test.describe('board view: lanes, stacking and the link (#1131)', () => {
     await expect(list(page, 'open').locator(':scope > .task-stack')).toHaveCount(2)
   })
 
+  test('the first lane label rises under the title: Offen\'s first card starts level with the Jetzt card, a draft keeps it in the flow (#1266)', async ({ page }) => {
+    const top = async (locator: ReturnType<Page['locator']>) => (await locator.boundingBox())!.y
+    const level = async () => {
+      // Within a pixel: the label's line box is a fraction (12 px x 1.3)
+      await expect.poll(async () => Math.abs(await top(card(page, 'a1')) - await top(card(page, 'run')))).toBeLessThanOrEqual(1)
+    }
+    await gotoBoard(page)
+    await level()
+    await pickLanes(page, 'priority')
+    await expect(laneLabels(page).first()).toBeVisible()
+    await level()
+    // The label sits in the room between the title and the card, clear of both
+    const title = page.locator('.column[data-status="open"] h2')
+    const titleBottom = (await title.boundingBox())!.y + (await title.boundingBox())!.height
+    const label = (await laneLabels(page).first().boundingBox())!
+    expect(label.y).toBeGreaterThanOrEqual(titleBottom)
+    expect(label.y + label.height).toBeLessThanOrEqual(await top(card(page, 'a1')))
+
+    // A draft at the start of the list: the label goes below it, overlapping nothing
+    await page.getByTestId('add-task-header-button').click()
+    const draft = page.locator('#column-open-list .add-task-slot-draft-wrap')
+    await expect(draft).toBeVisible()
+    await expect.poll(async () => {
+      const d = (await draft.boundingBox())!
+      return (await laneLabels(page).first().boundingBox())!.y >= d.y + d.height
+    }).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(draft).toHaveCount(0)
+    await level()
+
+    // The phone layout: one column per page, the same heights (a fresh load: the draft above scrolled the column)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.reload()
+    await expect(laneLabels(page).first()).toBeAttached()
+    await level()
+  })
+
   test('the undo slot of a lane\'s first card sits under that lane\'s label (#1157)', async ({ page }) => {
     await gotoBoard(page)
     await pickLanes(page, 'topic')

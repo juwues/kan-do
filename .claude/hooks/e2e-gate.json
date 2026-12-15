@@ -65,6 +65,7 @@
       "paths": [
         "store/tasks.ts",
         "store/board.ts",
+        "lib/columnSorting.ts",
         "store/settings.ts",
         "store/index.ts",
         "composables/useTaskSync.ts",

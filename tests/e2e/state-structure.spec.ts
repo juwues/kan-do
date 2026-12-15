@@ -328,6 +328,19 @@ test.describe('board view (#161, kd#178, #1131)', () => {
   })
 })
 
+test.describe('column sort button (#1266)', () => {
+  test('at rest and after a sort other than the column default (1280)', async ({ context, page }) => {
+    await seedLocalBoard(context, SEED_TASKS)
+    await gotoBoard(page)
+    const control = page.locator('.column[data-status="open"] [data-testid="column-sorting-control"]')
+    await expect(control).toMatchAriaSnapshot({ name: 'column-sort-rest-1280.aria.yml' })
+    await control.getByRole('button').click()
+    await page.getByRole('menuitemcheckbox', { name: /Priorität/ }).click()
+    await expect(control).toHaveAttribute('data-sort-changed', '')
+    await expect(control).toMatchAriaSnapshot({ name: 'column-sort-changed-1280.aria.yml' })
+  })
+})
+
 test.describe('swap on the running card (#162)', () => {
   test('a keyboard drag over the running card announces the swap (1280)', async ({ context, page }) => {
     await seedLocalBoard(context)
