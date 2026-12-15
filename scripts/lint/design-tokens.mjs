@@ -317,8 +317,8 @@ export const SCALE_ALLOWLIST = {
   'app.config.ts': { literals: ['text-[0.5rem]/3'], reason: 'text-[0.5rem]/3: the xs badge, rem so it follows text zoom (#66); no role is that small' },
 }
 
-/** The files that define the motion values: the stylesheet tokens and their scripted mirror (`tests/config/motion-tokens.test.ts` keeps them equal) */
-const MOTION_SOURCES = new Set(['assets/css/main.css', 'lib/motionTokens.ts'])
+/** The files that define the motion values: the stylesheet tokens and their scripted mirror (`tests/config/motion-tokens.test.ts` keeps them equal); `eink.css` repeats main.css's one reduced-motion rule under `html[data-eink]` */
+const MOTION_SOURCES = new Set(['assets/css/main.css', 'assets/css/eink.css', 'lib/motionTokens.ts'])
 const BASELINE_FILE = 'scripts/lint/literal-baseline.json'
 const TEXT_STEPS = {
   '0.75rem': '--text-label', '12px': '--text-label', '0.875rem': '--text-sm', '14px': '--text-sm',

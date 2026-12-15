@@ -319,6 +319,7 @@
       "paths": [
         "lib/dataStorage.ts",
         "lib/dataBackendTauri*",
+        "lib/androidStorage.ts",
         "lib/dataStatus*",
         "utils/dataFile/**",
         "plugins/00.data-storage*",
@@ -1192,6 +1193,16 @@
         "i18n",
         "command-palette",
         "visual-regression"
+      ]
+    },
+    {
+      "paths": [
+        "utils/eink.ts",
+        "plugins/eink.client.ts"
+      ],
+      "specs": [
+        "eink",
+        "settings-tabs"
       ]
     },
     {

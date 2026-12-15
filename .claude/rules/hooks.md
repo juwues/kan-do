@@ -20,4 +20,4 @@ Sprint tier (only `next`): on a branch that `scripts/sprint-base.mjs` reads as b
 
 ## Guard hook
 
-`guard-commands.sh` (PreToolUse, Bash): the blocked commands and their allowed alternatives are listed in its header, and its message names the allowed command. Do not work around it.
+`guard-commands.sh` (PreToolUse, Bash): the blocked commands and their allowed alternatives are listed in its header, and its message names the allowed command. Do not work around it. It also gates `npm run android:release` like the desktop release: a dry run, or exactly one literal alpha/beta version (`tests/scripts/guard-commands-hook.test.ts`).

@@ -328,6 +328,14 @@ export const useTasksStore = defineStore("tasks", () => {
   const tasks = ref<Array<Task>>([]);
   const isLoading = ref(false);
   const lastSyncTimestamp = ref<Date | null>(null);
+  /**
+   * When a Local-only board was last refreshed in this session. Not persisted (`persist.omit` below): a refresh of a
+   * board without an integration changes nothing in the data, and a stamp written into the shared data file on every
+   * start, return to the window and 5-minute refresh made each open device rewrite the file, so two devices on one
+   * file (Syncthing, a network share) kept turning each other's idle refresh into a "changed elsewhere" prompt or a
+   * conflict copy (Android spike, phase 3). `lastSyncTimestamp` is then written only when it is empty.
+   */
+  const localRefreshedAt = ref<Date | null>(null);
   const pendingTimeUpdates = ref<Record<string, PendingTimeUpdate>>({}); // Record instead of Map
   const archivedTaskIds = ref<string[]>([]); // Local-only archive state (UI filter)
   const deletedTaskIds = ref<string[]>([]); // Track deleted task IDs to prevent resurrection on sync
@@ -2349,6 +2357,15 @@ export const useTasksStore = defineStore("tasks", () => {
   }
 
   /**
+   * A Local-only board was refreshed: the session-only time, and the persisted `lastSyncTimestamp` only while it is
+   * empty (so a first start still stamps). Never a persisted write on a repeat, see `localRefreshedAt`.
+   */
+  function markLocalRefreshed(at: Date = new Date()): void {
+    localRefreshedAt.value = at;
+    if (lastSyncTimestamp.value === null) lastSyncTimestamp.value = at;
+  }
+
+  /**
    * Archive tasks (local UI-only state)
    * @param taskIds Array of task IDs to archive
    */
@@ -2739,6 +2756,7 @@ export const useTasksStore = defineStore("tasks", () => {
     tasks,
     isLoading,
     lastSyncTimestamp,
+    localRefreshedAt,
     pendingTimeUpdates,
     archivedTaskIds,
     deletedTaskIds,
@@ -2839,6 +2857,7 @@ export const useTasksStore = defineStore("tasks", () => {
     setLoading,
     setLastSyncTimestamp,
     updateLastSyncTimestamp,
+    markLocalRefreshed,
     archiveTasks,
     unarchiveTasks,
     undeleteTask,
@@ -2872,6 +2891,9 @@ export const useTasksStore = defineStore("tasks", () => {
 }, {
   persist: {
     key: 'tasks-store',
+    // `isLoading` flips true and back on every refresh; persisted, each flip is a `data_set` that leaves the data file dirty
+    // and rewrites it with identical content, which the other device sees as a change
+    omit: ['localRefreshedAt', 'isLoading'],
     // Unstamped until the stored state says otherwise (#793): `afterHydrate` then knows data from before the marker counted on Wartet
     beforeHydrate: (ctx: { store: { markerModel: unknown } }) => {
       ctx.store.markerModel = 0;

@@ -503,5 +503,18 @@ describe('useIntegrationManager: several sources (#318)', () => {
       expect(result.map((t) => t.id)).toEqual(['l-1'])
       expect(useTasksStore().lastSyncTimestamp).not.toBeNull()
     })
+
+    it('a repeat refresh of a Local-only board leaves the persisted sync time alone (a shared data file is not rewritten)', async () => {
+      useBoardStore().setSingleSource('local')
+      const tasks = useTasksStore()
+      tasks.setTasks([task('l-1', 'local')])
+      const stamped = new Date('2026-12-01T10:00:00.000Z')
+      tasks.setLastSyncTimestamp(stamped)
+
+      await useIntegrationManager().fetchTasks()
+
+      expect(tasks.lastSyncTimestamp?.getTime()).toBe(stamped.getTime())
+      expect(tasks.localRefreshedAt).not.toBeNull()
+    })
   })
 })

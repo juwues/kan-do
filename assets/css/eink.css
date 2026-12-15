@@ -1,0 +1,160 @@
+/* E-ink display mode (DESIGN.md "E-ink mode", utils/eink.ts): an override layer under `html[data-eink]`, nothing else.
+ * Loaded after main.css and unlayered, so it beats the tokens of `@layer base` without a specificity race; default mode
+ * is untouched. An e-ink panel shows about 16 greys and redraws slowly: low-contrast greys and tints vanish, a shadow is a
+ * smear, a translucent veil is dithered noise and every motion is a ghosting flash. So: motion off, ink up, lines instead
+ * of shadows and tints, veils solid or gone. No new palette: the same tokens, a few steps deeper on the paper ramp. */
+
+/* ── Motion ───────────────────────────────────────────────────────────────────────────────────────────────────────
+ * The one global rule of main.css (reduced motion) under the attribute: instant, never zero (`animationend` must still
+ * fire), the spinner and the progress lines (`data-motion-progress`) excepted. Scripted motion asks `matchMedia`, which
+ * utils/eink.ts answers "reduced" while the mode is on. */
+@layer utilities {
+  html[data-eink] :where(*:not(.animate-spin, [data-motion-progress])),
+  html[data-eink] :where(*:not(.animate-spin, [data-motion-progress]))::before,
+  html[data-eink] :where(*:not(.animate-spin, [data-motion-progress]))::after {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The spinner is a progress indicator and still turns, but in four steps a turn (about 2.5 redraws a second) instead of a
+ * smooth 60 Hz spin that keeps the panel refreshing. The page-load bar is a motion without a message here: gone. */
+html[data-eink] .animate-spin {
+  animation-duration: 1.6s;
+  animation-timing-function: steps(4, end);
+}
+html[data-eink] .nav-loading-bar {
+  display: none;
+}
+/* The nudge's countdown line (`data-motion-progress`, 8 s) drains in one-second steps, not as a continuous move */
+html[data-eink] [data-motion-progress],
+html[data-eink] [data-motion-progress]::after {
+  animation-timing-function: steps(8, end);
+}
+
+/* The `prefers-reduced-motion: reduce` blocks that carry more than the global rule (a custom property read by script or
+ * by the app bar, an animation a library only unmounts after, a state the transition would have revealed) cannot see
+ * the attribute; their effect is repeated here. */
+html[data-eink] .app-nav { --nav-move: 0ms !important; --nav-veil: var(--ui-page-bg); } /* the bar's paper veil is a graded film: solid here */
+html[data-eink] .board-container { --place-move: 0ms !important; }
+html[data-eink] :where(.board) { transition: none; will-change: auto; }
+html[data-eink] .welcome-root.page-leave-active { transition: none; mask-image: none; -webkit-mask-image: none; }
+html[data-eink] .welcome-root.page-leave-to { transform: none; }
+html[data-eink] .recap-stage { animation: none; }
+html[data-eink] .column[data-status="done"] { --done-wash-duration: 0ms; }
+html[data-eink] .task-confirm,
+html[data-eink] .completion-burst { display: none; } /* the done state confirms; the layer and the burst are motion */
+html[data-eink] .task-done-check--pop,
+html[data-eink] .task-gap__drain,
+html[data-eink] .task-draft,
+html[data-eink] :is(.ncf, .ncf__veil, .ncf__nav) { animation: none; }
+html[data-eink] .choice-chip.is-picked { scale: none; }
+html[data-eink] :is(.slide-fwd-enter-from, .slide-fwd-leave-to, .slide-back-enter-from, .slide-back-leave-to) { opacity: 1; transform: none; }
+html[data-eink] [data-state][role="dialog"],
+html[data-eink] [data-state][role="menu"],
+html[data-eink] [data-state][role="listbox"],
+html[data-eink] [data-state][role="tooltip"],
+html[data-eink] [data-reka-popper-content-wrapper] > [data-state] {
+  animation: none !important;
+}
+
+/* ── Contrast ─────────────────────────────────────────────────────────────────────────────────────────────────────
+ * Ink: every step of text one or two steps deeper on the paper ramp (muted 7:1+, dimmed 5:1+ on white). */
+html[data-eink] {
+  --ui-text-dimmed: var(--ui-color-neutral-600);
+  --ui-text-muted: var(--ui-color-neutral-700);
+  --ui-text-toned: var(--ui-color-neutral-800);
+  --ui-text: var(--ui-color-neutral-950);
+  --ui-text-highlighted: var(--ui-color-neutral-950);
+
+  /* Lines: a hairline must still be a visible mid grey after the panel's quantising. */
+  --ui-border: var(--ui-color-neutral-500);
+  --ui-border-muted: var(--ui-color-neutral-500);
+  --ui-border-accented: var(--ui-color-neutral-700);
+
+  /* The canvas and the sheets are one white; a sheet is told from the canvas by its line (the shadow tokens below), not
+   * by a tone a few percent apart. A fill inside a sheet is a visible grey step. */
+  --ui-page-bg: var(--color-white);
+  --ui-bg-muted: var(--ui-color-neutral-200);
+  --ui-bg-accented: var(--ui-color-neutral-300);
+  --fill-on-canvas: var(--ui-color-neutral-200);
+  --fill-on-canvas-hover: var(--ui-color-neutral-300);
+  --focus-veil: var(--color-white);
+  --task-card-hover-bg: var(--ui-color-neutral-200);
+  --primary-wash: var(--ui-color-neutral-200);
+  --primary-wash-hover: var(--ui-color-neutral-300);
+
+  /* No shadow is the only cue: a sheet is a solid line (2 px for what floats above the page), a card a 1 px line. */
+  --shadow-card: 0 0 0 2px var(--ui-border-accented); /* a task card: a firm grey line, so it reads as a card at arm's length */
+  --shadow-task: 0 0 0 1px var(--ui-border);
+  --shadow-task-drag-elevated: 0 0 0 2px var(--ui-text);
+  --shadow-task-lifted: 0 0 0 3px var(--ui-text); /* the Jetzt card: the one 3 px ink line, thicker than a card's 2 px grey */
+  --shadow-nav-pill: 0 0 0 2px var(--ui-text);
+  --shadow-overlay: 0 0 0 2px var(--ui-text);
+  --shadow-sheet: 0 0 0 2px var(--ui-text);
+  --shadow-stack-collapsed: none;
+  --shadow-stack-hover: none;
+
+  /* No translucent scrim, no fade-back: a veil is dithered grey on the panel. The open sheet carries its own line. */
+  --overlay-scrim: transparent;
+  --sheet-fade-opacity: 1;
+  --stack-front-content-opacity: 0.7;
+}
+
+/* The app bar's pill on a tablet-width screen: the coarse-pointer 3.25rem of app-nav.css is too tall on the panel; 2.75rem
+ * (44 px) is still a finger target. The phone layout keeps its own height. */
+html[data-eink] {
+  --app-nav-pill-height: 2.75rem;
+}
+
+/* The Jetzt card carries its lifted line always, not only while the focus overlay (gone here) is on. */
+html[data-eink] .task[data-current]:not(.kando-dnd-placeholder) {
+  box-shadow: var(--shadow-task-lifted);
+}
+
+html[data-eink] .kando-dnd-preview {
+  --shadow-task-drag-elevated: 0 0 0 2px var(--ui-text);
+}
+
+/* ── Type and tints ───────────────────────────────────────────────────────────────────────────────────────────────
+ * At arm's length and the panel's 16 greys, 12 px text (labels, chips, badges, hints, the footer of a card) breaks up:
+ * the two small steps of the scale rise to 13 px (every `text-xs` and `text-label`, the Kbd and property labels included). */
+html[data-eink] {
+  --text-xs: 0.8125rem;
+  --text-label: 0.8125rem;
+
+  /* The footer of a task card (task-footer.css): ink two steps deeper, the badge fill a visible grey step, the dots dark enough to survive the quantising */
+  --footer-ink: var(--ui-color-neutral-800);
+  --footer-ink-quiet: var(--ui-color-neutral-600);
+  --footer-fill: var(--ui-color-neutral-200);
+}
+
+/* The High priority badge keeps its warning tint (task-footer.css), a step deeper so the badge still has a body */
+html[data-eink] .task-footer .task-footer-end .priority-high {
+  background-color: var(--ui-color-warning-200);
+  color: var(--ui-color-warning-800);
+}
+
+/* A tinted note or banner (the flat alert's `bg-<role>/10` wash, the board's Erledigt and Papierkorb notes) is a pale mush on
+ * the panel: it keeps its tint and gains the line a sheet has, so it still reads as one box. The text and icon carry the state. */
+html[data-eink] :is([class~="bg-primary/10"], [class~="bg-secondary/10"], [class~="bg-success/10"], [class~="bg-info/10"], [class~="bg-warning/10"], [class~="bg-error/10"]),
+html[data-eink] .notice::before {
+  box-shadow: inset 0 0 0 1px var(--ui-border-accented);
+}
+
+/* The Jetzt focus overlay is a blurred, graded veil over the rest of the board: gone here, the Jetzt card is lit by its line. */
+html[data-eink] .focus-overlay__tint,
+html[data-eink] .focus-overlay__blur {
+  display: none;
+}
+
+/* The welcome, recap and day-close photo is a mid-grey dither on the panel and carries no information: the paper layer under
+ * it (`bg-page`) stays, so the brand and the sheet sit on plain white. */
+html[data-eink] .welcome-photo,
+html[data-eink] .recap-stage__photo img {
+  display: none;
+}

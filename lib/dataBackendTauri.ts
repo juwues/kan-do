@@ -14,6 +14,7 @@ import type {
   FolderInfo,
   LocationMode,
 } from '~/types/dataFile'
+import { androidStorageBridge, pickAndroidFolder } from '~/lib/androidStorage'
 
 export class DataError extends Error {
   readonly kind: DataErrorKind
@@ -88,6 +89,9 @@ export function createTauriBackend(): DataBackend {
     importRead: path => call<string>('data_import_read', { path }),
     importApply: contents => call<DataStatusPayload>('data_import_apply', { contents }),
     pickFolder: async (defaultPath) => {
+      // Android: the system picker has no folder mode that gives Rust a path (lib/androidStorage.ts)
+      const bridge = androidStorageBridge()
+      if (bridge) return pickAndroidFolder(bridge, defaultPath)
       const { open } = await import('@tauri-apps/plugin-dialog')
       const picked = await open({ directory: true, multiple: false, ...(defaultPath ? { defaultPath } : {}) })
       return typeof picked === 'string' ? picked : null

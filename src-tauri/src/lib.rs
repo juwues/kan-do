@@ -1,3 +1,5 @@
+// The desktop-only parts (macOS menu, overlay window, Apple frameworks) are unused on Android; the dead code is expected.
+#![cfg_attr(target_os = "android", allow(dead_code))]
 // Read by `build.rs` too (`#[path]`); in the lib only for the test that holds the generated Swift to the JSON (#1104).
 #[cfg(test)]
 #[allow(dead_code)]
@@ -10,15 +12,26 @@ mod gh_cli;
 mod github;
 mod identifier_migration;
 mod logging;
+// The desktop-only modules (menu bar, floating Now window, self-updater, window state, relaunch helper) are replaced by
+// stand-in commands on Android and iOS (docs/features/android-boox-spike.md).
+#[cfg(desktop)]
 mod menu;
+#[cfg(mobile)]
+mod mobile;
+#[cfg(desktop)]
 mod overlay;
 mod perf_probe;
+#[cfg(desktop)]
 mod relaunch;
 mod reminders;
 mod secrets;
+#[cfg(desktop)]
 mod updater;
 mod webview_rate;
+#[cfg(desktop)]
 mod window_state;
+#[cfg(mobile)]
+use mobile::{menu, overlay, updater};
 
 use std::ffi::OsStr;
 use tauri::{Manager, RunEvent, WindowEvent};
@@ -88,12 +101,16 @@ pub fn run() {
   #[cfg(desktop)]
   let builder = builder.plugin(window_state::plugin());
 
+  #[cfg(desktop)]
+  let builder = builder.manage(updater::UpdaterState::default()).manage(overlay::OverlayState::default());
+
+  #[cfg(desktop)]
+  let builder = builder.on_menu_event(menu::on_menu_event);
+
   let app = builder
     .plugin(tauri_plugin_http::init())
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_dialog::init())
-    .manage(updater::UpdaterState::default())
-    .manage(overlay::OverlayState::default())
     .invoke_handler(tauri::generate_handler![
       secrets::secret_set,
       secrets::secret_delete,
@@ -139,9 +156,9 @@ pub fn run() {
       data_file::data_import_read,
       data_file::data_import_apply,
     ])
-    .on_menu_event(menu::on_menu_event)
     .on_window_event(|window, event| {
       // The floating Now window (#383) reports where the user drops it; it has no other events to handle
+      #[cfg(desktop)]
       if window.label() == overlay::OVERLAY_LABEL {
         overlay::on_overlay_event(window.app_handle(), event);
         return;
@@ -150,6 +167,7 @@ pub fn run() {
         // Closing the window flushes pending edits; the debounce would otherwise hold them for 400 ms. The Now window
         // goes with it: a hidden window left alive would keep the app running with no way back in (#383).
         WindowEvent::CloseRequested { .. } => {
+          #[cfg(desktop)]
           overlay::close(window.app_handle());
           window.state::<data_file::DataFile>().flush_on_exit(false)
         }
@@ -159,6 +177,12 @@ pub fn run() {
             window.state::<data_file::DataFile>().poke();
           }
         }
+        // Android can freeze or kill the process after `onPause` without ever raising `ExitRequested`: write the pending
+        // edits now, as on a close; coming back, look at the folder at once (Syncthing may have changed the file).
+        #[cfg(mobile)]
+        WindowEvent::Suspended => window.state::<data_file::DataFile>().flush_on_exit(false),
+        #[cfg(mobile)]
+        WindowEvent::Resumed => window.state::<data_file::DataFile>().poke(),
         _ => {}
       }
     })
