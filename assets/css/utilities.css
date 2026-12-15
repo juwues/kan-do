@@ -145,6 +145,26 @@ html[data-shell="desktop"][data-platform="ios"] body *:not([data-scroll-chain-y]
   overscroll-behavior: contain;
 }
 
+/* iOS app, phone pages (#1287): WebKit builds a native scroll view, and with it the bounce, only for a scroller whose content
+   overflows; a page whose cards fit the screen had none and stopped dead. An empty box 1 px past the page's padding box makes the
+   scrollable overflow 1 px taller than the page, short or long. It is absolute (no flow height: no layout shift, nothing
+   shrinks) and inert; the page is its containing block (Offen and Erledigt are `relative`, "Alle Aufgaben" `absolute`; `.column-group-mid` is the one page that needs `relative` for it).
+   The page can scroll 1 px at rest. The rule keys on the iOS marker, so web, the Mac app and Android are untouched. */
+@media (--phone) {
+  html[data-shell="desktop"][data-platform="ios"] .column-group-mid {
+    position: relative;
+  }
+
+  html[data-shell="desktop"][data-platform="ios"] :is(#column-not-planned, #column-open, .column-group-mid, #column-done)::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 1px;
+    pointer-events: none;
+  }
+}
+
 /* A scroller that only scrolls sideways (the statistics table, #844) must hand the wheel's vertical part to the page: `none` above
    also stops chaining, so the page froze under the pointer. The page itself keeps `none` (no bounce at its ends). */
 html[data-shell="desktop"] [data-scroll-chain-y] {
