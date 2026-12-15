@@ -202,8 +202,10 @@ test.describe('board view: lanes, stacking and the link (#1131)', () => {
     await expect(draft).toHaveCount(0)
     await level()
 
-    // The phone layout: one column per page, the same heights
+    // The phone layout: one column per page, the same heights (a fresh load: the draft above scrolled the column)
     await page.setViewportSize({ width: 390, height: 844 })
+    await page.reload()
+    await expect(laneLabels(page).first()).toBeAttached()
     await level()
   })
 

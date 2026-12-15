@@ -225,7 +225,9 @@ test.describe('Board Sorting', () => {
       return [...column.querySelectorAll('*')].flatMap((el) => {
         const r = el.getBoundingClientRect();
         if (r.width === 0 && r.height === 0) return []; // a collapsed box has no place to keep
-        return [[el.tagName, r.top - origin.top, r.left - origin.left, r.width, r.height, getComputedStyle(el).transform].join('|')];
+        // Rounded to 1/100 px: an icon path's float can differ in its last digits between two paints of the same box
+        const px = (n: number) => Math.round(n * 100) / 100;
+        return [[el.tagName, px(r.top - origin.top), px(r.left - origin.left), px(r.width), px(r.height), getComputedStyle(el).transform].join('|')];
       });
     });
 
