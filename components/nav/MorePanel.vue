@@ -17,7 +17,7 @@
 - App-Update only in the desktop app (`isTauri()`, absent in the web build, never disabled)
 - Sync footer: absent while no source is connected (#763: a local-only board has nothing to sync); a failing source shows its worst problem (title, hint, "Verbindung reparieren") above "Jetzt synchronisieren" + last sync; silent while every source is healthy
 - While a sync runs (manual or background) the row's second line reads "Wird synchronisiert…" (spinner from the button's `loading`), so the accessible name carries the state, and a sibling `role="status"` announces it (#647)
-- Desktop only, on every page with the bar (#224): "Befehle" with the palette shortcut hint opens the command palette (U7 of kd#17: the hint was tooltip-only; the palette has no phone entry), always the last row before the sync footer (#748). AppNav closes the panel and returns focus to ⋯ first, like `dayClose`
+- Desktop only, on every page with the bar (#224): "Befehle" with the palette shortcut hint opens the command palette (no hint in the Android app, which has no keyboard; U7 of kd#17: the hint was tooltip-only; the palette has no phone entry), always the last row before the sync footer (#748). AppNav closes the panel and returns focus to ⋯ first, like `dayClose`
 - Keyboard: ↑/↓ move focus to the previous/next enabled control (clamped, no wrap), Home/End to the first/last; Tab order and roles stay (a popover, not role=menu)
 - "Feedback senden" (#759, every width, every page): emits `feedback`; AppNav closes the panel, returns focus to ⋯, goes to the board if needed (the dialog is mounted by the board page), then opens the dialog
 - Emits `close` when a navigation row is chosen and `dayClose` for "Tag abschließen": AppNav closes the panel and returns focus to ⋯ first, then opens the dialog
@@ -115,13 +115,13 @@
         variant="ghost"
         block
         class="justify-start"
-        aria-keyshortcuts="Control+K Meta+K"
+        :aria-keyshortcuts="isAndroid ? undefined : 'Control+K Meta+K'"
         data-testid="more-commands"
         @click="emit('commands')"
       >
         <span class="flex w-full items-center justify-between gap-2">
           <span>{{ t('nav.commands') }}</span>
-          <span class="inline-flex items-center gap-0.5" aria-hidden="true"><UKbd value="meta" /><UKbd value="k" /></span>
+          <span v-if="!isAndroid" class="inline-flex items-center gap-0.5" aria-hidden="true"><UKbd value="meta" /><UKbd value="k" /></span>
         </span>
       </UButton>
     </template>
@@ -229,7 +229,8 @@ const { resync, lastSyncText, isLoading } = useManualSync()
 const { count: trashCount } = useTrash()
 
 /** App-Update exists only in the desktop app (same predicate as middleware/desktop-only.ts); the Android build has no updater */
-const isDesktopApp = isTauri() && !isAndroidApp()
+const isAndroid = isAndroidApp()
+const isDesktopApp = isTauri() && !isAndroid
 
 /** Phone layout has no keyboard: the palette row is desktop only (same query as AppNav) */
 const isPhone = useMediaQuery(BREAKPOINT_QUERIES.phone)
