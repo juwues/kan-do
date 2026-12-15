@@ -389,9 +389,11 @@ linux_phase() { # exits
   llog=$(mktemp "${TMPDIR:-/tmp}/kando-e2e-linux.XXXXXX")
   lflags="--no-pull --no-start --reporter=line"
   ldocker=""
-  if grep -q -e '--docker-host' "$wt/scripts/e2e-linux.mjs" 2>/dev/null; then
-    lflags="--reporter=line"
+  # the exact handler line, not the flag's name (a header comment of an older runner could mention it); an empty answer
+  # (E2E_LINUX_PROFILE=default: the owner's own VM) keeps the flags too
+  if grep -q -F "argv[0] === '--docker-host'" "$wt/scripts/e2e-linux.mjs" 2>/dev/null; then
     ldocker=$(cd "$wt" && node scripts/e2e-linux.mjs --docker-host 2>/dev/null)
+    case $ldocker in unix://*) lflags="--reporter=line" ;; *) ldocker="" ;; esac
   fi
   echo "e2e-before-merge: Linux phase (#1242): $nlinux spec files in Linux Chromium, budget ${lbudget} s: $linux_specs" >&2
   lstart=$SECONDS
@@ -403,6 +405,8 @@ linux_phase() { # exits
       stop_group "$e2e_pid" 15
       lsof -ti "tcp:$lport" -sTCP:LISTEN 2>/dev/null | xargs kill 2>/dev/null
       DOCKER_HOST=${ldocker:-${DOCKER_HOST:-}} docker rm -f "kando-e2e-linux-$lport" >/dev/null 2>&1
+      # the runner may have been killed before its own cleanup (mid-start, mid-pull): stop the dedicated VM if it is idle
+      [ -n "$ldocker" ] && (cd "$wt" && node scripts/e2e-linux.mjs --stop-vm >/dev/null 2>&1)
       break
     fi
     sleep 0.2

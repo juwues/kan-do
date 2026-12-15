@@ -112,7 +112,7 @@ describe('e2e-linux preflight', () => {
   it('refuses when colima is missing, its start fails, or docker still does not answer after it', () => {
     expect(check({ failing: ['docker info', 'colima version'] }).result).toEqual({ ok: false, reason: expect.stringContaining('colima is not installed') })
     expect(check({ failing: ['docker info', 'colima start'] }).result).toEqual({ ok: false, reason: expect.stringContaining('`colima start` failed') })
-    expect(check({ failing: ['docker info', 'docker info after start'] }).result).toEqual({ ok: false, reason: expect.stringContaining('after `colima start`') })
+    expect(check({ failing: ['docker info', 'docker info after start'] }).result).toMatchObject({ ok: false, reason: expect.stringContaining('after `colima start`') })
   })
 
   it('pulls a missing image, and refuses with --no-pull (the gate) or when the pull fails', () => {
@@ -121,9 +121,9 @@ describe('e2e-linux preflight', () => {
     expect(pulled.result).toEqual({ ok: true, started: false, pulled: true })
     expect(pulled.calls).toContain(`docker pull ${IMAGE}`)
     const gate = check({ failing: [missing], noPull: true })
-    expect(gate.result).toEqual({ ok: false, reason: expect.stringContaining('is not pulled') })
+    expect(gate.result).toMatchObject({ ok: false, reason: expect.stringContaining('is not pulled') })
     expect(gate.calls).not.toContain(`docker pull ${IMAGE}`)
-    expect(check({ failing: [missing, `docker pull ${IMAGE}`] }).result).toEqual({ ok: false, reason: expect.stringContaining('docker pull') })
+    expect(check({ failing: [missing, `docker pull ${IMAGE}`] }).result).toMatchObject({ ok: false, reason: expect.stringContaining('docker pull') })
   })
 })
 
@@ -175,6 +175,13 @@ describe('e2e-linux dedicated colima profile (#1281)', () => {
     expect(result).toEqual({ ok: true, started: true, pulled: false })
     expect(calls).toContain(['colima', ...START].join(' '))
     expect(calls).not.toContain('colima start')
+  })
+
+  it('reports that it started the VM on a refusal after the start, so the caller stops it again', () => {
+    const missing = `docker image inspect ${IMAGE}`
+    expect(check({ failing: ['docker info', missing, `docker pull ${IMAGE}`], profile: 'kando-e2e' }).result).toEqual({ ok: false, reason: expect.stringContaining('docker pull'), started: true })
+    expect(check({ failing: ['docker info', missing], noPull: true, profile: 'kando-e2e' }).result).toMatchObject({ ok: false, started: true })
+    expect(check({ failing: [missing, `docker pull ${IMAGE}`] }).result).toMatchObject({ ok: false, started: false })
   })
 
   it('names the profile when the gate may not start it, and when its start fails', () => {

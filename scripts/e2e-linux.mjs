@@ -12,7 +12,8 @@
  *    owner's default VM, the behaviour of #1242), reached through `DOCKER_HOST=unix://$HOME/.colima/<profile>/docker.sock`
  *    for every docker call, never `docker context use`. The default VM is not used because `colima start` also boots
  *    every container of it with restart policy `unless-stopped` (the owner's own services, #1242 D4); the dedicated one
- *    has none, so the gate can start and stop it itself. `--docker-host` prints that socket and exits (the gate's hook).
+ *    has none, so the gate can start and stop it itself. `--docker-host` prints that socket and exits, `--stop-vm`
+ *    stops the dedicated VM when no Linux run uses it (both for the gate's hook, which kills a run on its budget).
  * 1. Preflight (`preflight`): the checkout must sit under `$HOME` (colima shares only that into its VM); `docker` must
  *    exist; a stopped VM is started (`colima start --profile kando-e2e --cpus 2 --memory 4 --disk 20 --activate=false`:
  *    modest, and the active docker context stays) and stopped again at the end when this run started it and no other
@@ -94,7 +95,7 @@ export function parseArgs(argv) {
  * command does not exist); a test passes a fake. The docker commands reach the profile's daemon through `DOCKER_HOST`,
  * which the caller sets; `profile` names the colima VM to start.
  * @param {{ root: string, home: string, image: string, noPull: boolean, noStart: boolean, profile?: string, run: (cmd: string, args: string[]) => { ok: boolean, out?: string }, log?: (line: string) => void }} o
- * @returns {{ ok: true, started: boolean, pulled: boolean } | { ok: false, reason: string }}
+ * @returns {{ ok: true, started: boolean, pulled: boolean } | { ok: false, reason: string, started?: boolean }} `started` also on a refusal after the VM was started here (the caller stops it again)
  */
 export function preflight({ root, home, image, noPull, noStart, profile = 'default', run, log = () => {} }) {
   if (!(root + sep).startsWith(home.replace(/\/+$/, '') + sep)) {
@@ -109,14 +110,14 @@ export function preflight({ root, home, image, noPull, noStart, profile = 'defau
     if (noStart) return { ok: false, reason: `${label} is stopped (\`${start}\`, then retry, runs it)` }
     log(`e2e-linux: starting ${label}; this run stops it again at the end`)
     if (!run('colima', colimaStartArgs(profile)).ok) return { ok: false, reason: '`colima start` failed' }
-    if (!run('docker', ['info']).ok) return { ok: false, reason: 'the docker daemon does not answer after `colima start`' }
     started = true
+    if (!run('docker', ['info']).ok) return { ok: false, reason: 'the docker daemon does not answer after `colima start`', started }
   }
   let pulled = false
   if (!run('docker', ['image', 'inspect', image]).ok) {
-    if (noPull) return { ok: false, reason: `the image ${image} is not pulled (npm run test:e2e:linux -- <spec> pulls it, about 3.6 GB)` }
+    if (noPull) return { ok: false, reason: `the image ${image} is not pulled (npm run test:e2e:linux -- <spec> pulls it, about 3.6 GB)`, started }
     log(`e2e-linux: pulling ${image} (about 3.6 GB, once per Playwright version)`)
-    if (!run('docker', ['pull', image]).ok) return { ok: false, reason: `docker pull ${image} failed` }
+    if (!run('docker', ['pull', image]).ok) return { ok: false, reason: `docker pull ${image} failed`, started }
     pulled = true
   }
   return { ok: true, started, pulled }
@@ -227,9 +228,19 @@ const envSeconds = (name, fallback) => {
 async function main() {
   const argv = process.argv.slice(2)
   const profile = profileName(process.env)
+  if ((process.env.E2E_LINUX_PROFILE ?? '').trim() && (process.env.E2E_LINUX_PROFILE ?? '').trim() !== profile) {
+    console.error(`e2e-linux: E2E_LINUX_PROFILE="${process.env.E2E_LINUX_PROFILE}" is no colima profile name; using ${profile}`)
+  }
   const host = dockerHost(profile, homedir())
+  // Every docker call below (and the `docker run`) reaches this profile's daemon, never the default VM's (#1281).
+  if (host) process.env.DOCKER_HOST = host
   if (argv[0] === '--docker-host') {
     console.log(host)
+    return
+  }
+  if (argv[0] === '--stop-vm') {
+    // The gate's safety net after it killed a run mid-start or mid-pull: the dedicated VM only, and only when idle.
+    if (profile !== 'default') stopColima(runCommand, line => console.error(line), profile)
     return
   }
   if (argv[0] === '--forward') {
@@ -237,12 +248,12 @@ async function main() {
     return
   }
   const { noPull, noStart, playwright } = parseArgs(argv)
-  // Every docker call below (and the `docker run`) reaches this profile's daemon, never the default VM's (#1281).
-  if (host) process.env.DOCKER_HOST = host
   const image = imageTag(installedPlaywright())
   const check = preflight({ root: ROOT, home: homedir(), image, noPull, noStart, profile, run: runCommand, log: line => console.error(line) })
   if (!check.ok) {
     console.error(`E2E LINUX UNAVAILABLE: ${check.reason}. Nothing ran (#1242).`)
+    // A VM this run started must not stay up because the pull after it failed or was cut off (#1281 review).
+    if (check.started) stopColima(runCommand, line => console.error(line), profile)
     process.exit(UNAVAILABLE_EXIT)
   }
 

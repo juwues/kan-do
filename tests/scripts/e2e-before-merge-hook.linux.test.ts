@@ -34,7 +34,7 @@ const setup = (body: string, o: { oldRunner?: boolean } = {}) => {
   git('remote', 'add', 'origin', 'https://github.com/o/r.git')
   cpSync(join(root, 'scripts'), join(dir, 'scripts'), { recursive: true })
   // a PR branch that predates the dedicated profile has a runner without `--docker-host`
-  if (o.oldRunner) writeFileSync(join(dir, 'scripts/e2e-linux.mjs'), '// old runner\n')
+  if (o.oldRunner) writeFileSync(join(dir, 'scripts/e2e-linux.mjs'), '// an old runner whose header only mentions --docker-host\n')
   for (const entry of ['.claude', 'tests', 'package.json', 'node_modules']) symlinkSync(join(root, entry), join(dir, entry))
   git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', `head ${dir}`)
   const sha = git('rev-parse', 'HEAD')
@@ -49,6 +49,11 @@ const setup = (body: string, o: { oldRunner?: boolean } = {}) => {
     '',
   ].join('\n'))
   writeFileSync(join(bin, 'npm'), fakeNpm)
+  // docker and colima never reach the real VM: they only log (an empty `docker ps`, so the VM counts as idle)
+  writeFileSync(join(bin, 'docker'), '#!/bin/sh\necho "docker $*" >> "$FAKE_NPM_LOG"\nexit 0\n')
+  writeFileSync(join(bin, 'colima'), '#!/bin/sh\necho "colima $*" >> "$FAKE_NPM_LOG"\nexit 0\n')
+  chmodSync(join(bin, 'docker'), 0o755)
+  chmodSync(join(bin, 'colima'), 0o755)
   chmodSync(join(bin, 'gh'), 0o755)
   chmodSync(join(bin, 'npm'), 0o755)
   const npmLog = join(bin, 'npm.log')
@@ -59,12 +64,13 @@ const setup = (body: string, o: { oldRunner?: boolean } = {}) => {
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_PROJECT_DIR: dir, GH_REPO: 'o/r', E2E_GATE: '', E2E_GATE_RUN_SETTLE_SECONDS: '0', FAKE_NPM_LOG: npmLog, ...env },
   })
   const calls = () => (existsSync(npmLog) ? readFileSync(npmLog, 'utf8').trim().split('\n') : [])
+  const vmCalls = () => calls().filter(call => call.startsWith('colima ') || call.startsWith('docker '))
   const linuxCalls = () => calls().filter(call => call.startsWith('run test:e2e:linux'))
   const macCalls = () => calls().filter(call => call.startsWith('run test:e2e '))
   const stamps = () => (existsSync(stampDir) ? readdirSync(stampDir).filter(name => name.startsWith(`${sha}.`)) : [])
   const passStamps = () => stamps().filter(name => !name.endsWith('.progress') && !name.endsWith('.macos'))
   const rows = (hook: string) => readFileSync(ledger, 'utf8').split('\n').filter(row => row.includes(sha)).map(row => row.split('\t')).filter(row => row[1] === hook)
-  return { run, linuxCalls, macCalls, stamps, passStamps, rows }
+  return { run, vmCalls, linuxCalls, macCalls, stamps, passStamps, rows }
 }
 
 describe('e2e-before-merge hook: the Linux phase (#1242)', () => {
@@ -92,6 +98,7 @@ describe('e2e-before-merge hook: the Linux phase (#1242)', () => {
     expect(result.status, result.stderr).toBe(0)
     expect(t.linuxCalls()).toHaveLength(1)
     expect(t.linuxCalls()[0]).toContain('--no-pull --no-start')
+    expect(t.vmCalls()).toEqual([])
   }, 30_000)
 
   it('runs no Linux phase when no selected spec is on the list', () => {
@@ -161,6 +168,9 @@ describe('e2e-before-merge hook: the Linux phase (#1242)', () => {
     const result = t.run({ FAKE_LINUX: 'sleep', E2E_GATE_LINUX_BUDGET_SECONDS: '1' })
     expect(result.status).toBe(2)
     expect(result.stderr).toContain('E2E LINUX TIMEOUT')
+    // the runner was killed before its own cleanup could run: the hook removes the container and stops the idle dedicated VM
+    expect(t.vmCalls()).toEqual(expect.arrayContaining([expect.stringMatching(/^docker rm -f kando-e2e-linux-\d+$/), 'colima stop --profile kando-e2e']))
+    expect(t.vmCalls()).not.toContain('colima stop')
     expect(t.passStamps()).toEqual([])
     expect(t.stamps().filter(name => name.endsWith('.macos'))).toHaveLength(1)
     expect(t.rows('e2e-linux').at(-1)?.[6]).toBe('timeout')
