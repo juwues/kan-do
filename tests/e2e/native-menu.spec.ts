@@ -97,7 +97,7 @@ test.describe('Desktop shell marker (#614)', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-platform', /.+/)
   })
 
-  test.describe('iOS app (#1270): scrollers inside the page bounce, the root stays still', () => {
+  test.describe('iOS app (#1270, #1300): scrollers inside the page bounce, the root only at tablet width', () => {
     const overscroll = (page: Page, selector: string) =>
       page.locator(selector).first().evaluate(el => getComputedStyle(el).overscrollBehaviorY)
 
@@ -108,12 +108,13 @@ test.describe('Desktop shell marker (#614)', () => {
       await context.addInitScript(() => { (window as unknown as { __KANDO_PLATFORM__: string }).__KANDO_PLATFORM__ = 'ios' })
     })
 
-    test('iPad width: the column lists and a sheet body bounce; a sideways scroller still hands the wheel on', async ({ page }) => {
+    test('iPad width: the document and a sheet body bounce; a sideways scroller still hands the wheel on', async ({ page }) => {
       await page.goto('/tasks')
       await expect(page.locator('html')).toHaveAttribute('data-shell', 'desktop')
       await expect(page.locator('html')).toHaveAttribute('data-platform', 'ios')
-      expect(await overscroll(page, 'html')).toBe('none')
-      expect(await overscroll(page, 'body')).toBe('none')
+      // The document is the iPad's only scroller (the columns are `overflow: visible`), so the root bounces (#1300)
+      expect(await overscroll(page, 'html')).toBe('auto')
+      expect(await overscroll(page, 'body')).toBe('auto')
       expect(await overscroll(page, '#column-open-list')).toBe('contain')
       // `[data-scroll-chain-y]` (#844) keeps `auto` on iOS too: probe the rule with a marked element
       expect(await page.evaluate(() => {
@@ -133,6 +134,18 @@ test.describe('Desktop shell marker (#614)', () => {
         .map(el => getComputedStyle(el).overscrollBehaviorY))
       expect(sheetScrollers.length).toBeGreaterThan(0)
       expect(new Set(sheetScrollers)).toEqual(new Set(['contain']))
+    })
+
+    test('the root bounces from the desktop breakpoint up: 768 px yes, 767 px no (#1300)', async ({ page }) => {
+      await page.setViewportSize({ width: 768, height: 1024 })
+      await page.goto('/tasks')
+      await expect(page.locator('html')).toHaveAttribute('data-platform', 'ios')
+      await expect(page.locator('#column-open-list .task-wrapper').first()).toBeVisible()
+      expect(await overscroll(page, 'html')).toBe('auto')
+      expect(await overscroll(page, 'body')).toBe('auto')
+      await page.setViewportSize({ width: 767, height: 1024 })
+      await expect.poll(() => overscroll(page, 'html')).toBe('none')
+      expect(await overscroll(page, 'body')).toBe('none')
     })
 
     test.describe('phone', () => {
