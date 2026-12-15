@@ -18,6 +18,7 @@ The tiers (docs-only skip, style-only, doc-block-only `.vue`, smoke + mapped spe
 - A new `map` rule is `risk: true` when its area is in the profile's "Risk areas" (a marker; the test checks it).
 - A new spec that visits `/ui` goes into `docBlock.specs`, so a doc-block-only change runs it.
 - A rule whose specs measure geometry that a stylesheet alone can move (card width, gaps) gets `style: true`, so the style-only tier runs it too.
+- Sprint tier (#1159, #1264): the specs it defers (`design`, `visual`) are added by no `map` rule and no label/testid match, so a changed testid or label never starts the screenshot run on `next`; only a touched or named spec, or a changed baseline's owner, does. The PR into `main` (and the `next` -> `main` hardening PR) keeps the text match.
 - A spec that reaches `next` red was not selected: fix the `map`, never add a sprint-only list.
 - `GATE BUSY` (another merge holds the lock, or other `npm run test:e2e` runs did not end within the lock wait) failed nothing: retry the merge when that run ends.
 - Machine slot (#1240): `npm run test:e2e` (`scripts/e2e-run.mjs`) registers in `<git common dir>/kando-e2e-runs/` before it looks at the gate lock and waits while it is held; the hook takes its lock, then waits for registered runs to drain. Keep that order on both sides (register-then-check, lock-then-check), or a run and a gate run can overlap.
