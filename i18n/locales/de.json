@@ -480,7 +480,6 @@
       "titleCopied": "Titel kopiert",
       "idCopied": "ID kopiert",
       "duplicated": "Aufgabe dupliziert",
-      "button": "Aktionen für diese Aufgabe",
       "openDetails": "Details öffnen",
       "changeStatus": "Status ändern",
       "changePriority": "Priorität ändern",
@@ -498,6 +497,7 @@
         "waiting": "Wartet",
         "done": "Erledigt"
       },
+      "moveToColumn": "Verschieben in „{column}“",
       "notToday": "Nicht für heute planen",
       "planForToday": "Für heute einplanen"
     },

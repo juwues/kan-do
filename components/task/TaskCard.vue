@@ -2,7 +2,7 @@
 @component TaskCard
 @kind compound
 @category display
-@description The board card of one task: the topic, the title, and a footer with source, timebox, carry-over dots and priority. A click or Enter opens the task sheet.
+@description The board card of one task: the topic, the title, and a footer with source, timebox, carry-over dots and priority. A click or Enter opens the task sheet; a touch tap on the phone opens the card menu.
 @usage
 - `<TaskCard :task="task" @open="open" />`
 - `BoardColumn` renders one for every task; `preview` and `readonly` show it as a picture (the deleted-task gap, the trash), `muted` as a quiet card, `corner-room` leaves the corner for a host's own button and `status-badge` names the status for a card outside its column
@@ -33,11 +33,12 @@
   spring, around the card for ~1.2 s; decorative, none under reduced motion
 - Timebox nudge (#389): a Jetzt card without a timebox shows the in-card question (board store
   `timeboxNudgeTaskId`); its own content is hidden under it (`task--nudged`, rules in TaskTimeboxNudge)
-- Menu button (#296): inside a `TaskCardContextMenu` (it provides the opener, `lib/taskCardMenu.ts`) the card shows a
-  soft 28 px round button in its top-right corner on phone width and touch-only devices (44 px target, `ghost` by the
-  ladder in the neutral soft fill); a tap opens the card menu anchored at it and never opens the sheet nor starts a drag.
-  A done card keeps its check, which sits left of the button; title and topic keep room for both
-- Opens the task sheet on a click or tap (kd#25, one gesture for every pointer; Enter via SortableTaskWrapper); its sheet
+- Tap menu (#1267, replaces the corner menu button of #296): inside a `TaskCardContextMenu` (it provides the opener,
+  `lib/taskCardMenu.ts`) a touch or pen tap at phone width or on a device without hover opens the reduced card menu at the
+  tap point instead of the sheet; "Details öffnen" in it opens the sheet. A mouse click, Enter and a card without a menu
+  around it open the sheet as before. The card has no menu button: title and topic use the full width. While its menu is
+  open (any opener) the card keeps the pressed tone (`task--menu-open`)
+- Opens the task sheet on a click (kd#25; Enter via SortableTaskWrapper; a phone tap: the card menu, above); its sheet
   turns one step darker (`--task-card-hover-bg`) under a hovering pointer and while pressed, on touch too; it never
   moves and its shadow stays (kd#225, replaces the 2 px lift of kd#181); a collapsed stack's cards never open
 - End of a drag (kd#181, `useDropMotion`, dnd.css): the floating preview glides to the slot, then the card is set down
@@ -62,40 +63,27 @@
 <template>
   <UCard
     class="task"
-    :class="[taskClass, { muted, 'task--draft': draft, 'task--confirming': isConfirming, 'task--celebrating': burstPlaying, 'task--nudged': isNudged, 'task--readonly': readonly, 'task--swap-target': isSwapTarget, 'task--returning': isTaskReturning(task.id), 'task--no-topic': !task.topic }]"
+    :class="[taskClass, { muted, 'task--draft': draft, 'task--confirming': isConfirming, 'task--celebrating': burstPlaying, 'task--nudged': isNudged, 'task--readonly': readonly, 'task--swap-target': isSwapTarget, 'task--returning': isTaskReturning(task.id), 'task--no-topic': !task.topic, 'task--menu-open': isMenuOpen }]"
     :data-task-id="readonly ? undefined : task.id"
     :style="isTaskReturning(task.id) ? { '--return-room': `${returningRoom(task.id)}px` } : undefined"
     :data-current="isCurrent ? '' : undefined"
     :data-sheet-active="spotlightTaskId === task.id ? '' : undefined"
     variant="task"
     :ui="cardUi"
+    @pointerdown="rememberPointer"
     @click="openDetails"
   >
     <!-- Done (#124): the green corner check, with or without a timebox -->
     <span
       v-if="isDone"
       class="task-progress-corner task-done-check"
-      :class="{ 'task-done-check--pop': checkPopping, 'task-done-check--beside-menu': openCardMenu }"
+      :class="{ 'task-done-check--pop': checkPopping }"
       :style="checkPopping ? popStyle : undefined"
       aria-hidden="true"
       @animationend="checkPopping = false"
     >
       <UIcon name="i-ph-check" class="size-5" />
     </span>
-    <!-- Menu button (#296): phone width and touch-only devices; a press on it is never a drag or a card open -->
-    <UButton
-      v-if="openCardMenu"
-      class="task-menu-btn"
-      data-round="sm"
-      color="neutral"
-      variant="ghost"
-      square
-      icon="i-ph-dots-three-bold"
-      :aria-label="t('task.contextMenu.button')"
-      data-testid="task-menu-button"
-      @pointerdown.stop
-      @click.stop.prevent="openCardMenu($event.currentTarget as HTMLElement)"
-    />
     <!-- Topic first (#584): the topic row leads, the title sits below it. Both keep room for the Done corner check. -->
     <p v-if="task.topic" class="task-topic mb-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted" :class="textRoom" data-private>
       <TopicMark :topic="task.topic" :task="task" />
@@ -232,7 +220,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onBeforeUnmount, inject } from "vue";
-import { TASK_CARD_MENU_KEY } from "~/lib/taskCardMenu";
+import { TASK_CARD_MENU_KEY, TASK_CARD_MENU_OPEN_KEY, tapOpensCardMenu } from "~/lib/taskCardMenu";
 import { TaskStatus } from "~/types/taskStatus";
 import type { Task } from "~/types/task";
 import { useI18n } from "vue-i18n";
@@ -278,7 +266,7 @@ const props = withDefaults(
     draft?: boolean;
     /** A trash entry (#422): shown as the board shows the task, but it cannot be opened */
     readonly?: boolean;
-    /** The host puts its own button in the top-right corner on touch (#354, the pick arrow): title and topic keep the menu button's room */
+    /** The host puts its own button in the top-right corner on touch (#354, the pick arrow): title and topic keep its room */
     cornerRoom?: boolean;
     /** The card stands outside the column of its status (#797): it names the status in a footer badge and a Jetzt card is the standard card */
     statusBadge?: boolean;
@@ -308,17 +296,24 @@ const computeTaskClass = (): string =>
 
 const taskClass = computed(computeTaskClass);
 
-/** The corner menu button (#296): provided by TaskCardContextMenu around this card; CSS shows it on touch devices only */
+/** The tap menu's opener (#1267): provided by TaskCardContextMenu around this card */
 const openCardMenu = inject(TASK_CARD_MENU_KEY, null);
+/** The card's menu is open: the card keeps its pressed tone, so the menu reads as this card's */
+const cardMenuOpen = inject(TASK_CARD_MENU_OPEN_KEY, null);
+const isMenuOpen = computed(() => cardMenuOpen?.value === true);
+/** The pointer of the last press on the card: a touch or pen tap opens the menu (#1267); WebKit's click is no PointerEvent */
+let lastPointerType = "mouse";
+function rememberPointer(event: PointerEvent) {
+  lastPointerType = event.pointerType;
+}
 
 const computeIsDone = (): boolean => props.task.status === TaskStatus.Done;
 const isDone = computed(computeIsDone);
 
-/** Room on the right of the topic and title: the done check (pr-9), and on touch the menu button too (#296, TaskCard.vue style) */
+/** Room on the right of the topic and title: the done check (pr-9), and on touch a host's corner button (#354, TaskCard.vue style) */
 const textRoom = computed(() => ({
   'pr-9': isDone.value,
-  'task-text--menu': !!openCardMenu || props.cornerRoom,
-  'task-text--menu-done': !!openCardMenu && isDone.value,
+  'task-text--menu': props.cornerRoom,
 }));
 
 /**
@@ -519,6 +514,12 @@ const openDetails = (event: MouseEvent) => {
     return;
   }
 
+  // A touch tap on the phone opens the card menu at the tap point instead of the sheet (#1267)
+  if (openCardMenu && tapOpensCardMenu(lastPointerType, event.detail, (query) => window.matchMedia(query).matches)) {
+    openCardMenu({ x: event.clientX, y: event.clientY });
+    return;
+  }
+
   if (import.meta.dev) {
     console.log("[TaskCard] Opening modal - card is not in stack");
   }
@@ -540,34 +541,11 @@ const openDetails = (event: MouseEvent) => {
   pointer-events: none;
 }
 
-/* Menu button (#296, owner's design round 2): a soft 28 px round button in the top-right corner, 6 px from the card's
-   edges, its 44 px target a pseudo-element around it. Phone width and touch-only devices (no right-click, and the hold
-   belongs to the drag); a mouse desktop never shows it. A `ghost` button by the ladder (an icon-only button is ghost,
-   kd#177) that wears the neutral soft fill (`--fill-on-canvas`, the owner's soft style); no main action stands beside it.
-   The 28 px is outside the 32/36 button ladder on purpose (the owner's call); the target is what keeps it usable. Look, size and
-   target and the muted glyph (#1233): the button theme's `data-round="sm"` (#602); only placement is here. */
-.task-menu-btn {
-  display: none;
-  position: absolute;
-  top: 0.375rem;
-  right: 0.375rem;
-  z-index: 10;
-}
-
+/* A host's own corner button (#354, the pick arrow under "Alle Aufgaben", `cornerRoom`): phone width and touch-only
+   devices, where it shows; title and topic keep 30 px on the right for it */
 @media (--phone), (hover: none) {
-  .task-menu-btn {
-    display: inline-flex;
-  }
-
-  /* Title and topic keep 30 px on the right for the button; a done card also keeps its check, which sits left of it */
   .task-text--menu {
     padding-right: 1.875rem;
-  }
-  .task-text--menu-done {
-    padding-right: 4.5rem;
-  }
-  .task-done-check--beside-menu {
-    right: 2.375rem;
   }
 }
 
@@ -610,14 +588,14 @@ const openDetails = (event: MouseEvent) => {
    and under a finger, the same answer every control gives. It does not move and its shadow stays: a card that
    shifted under the pointer made the board feel loose (owner, 2026-11-12, replaces the 2 px lift of kd#181).
    Not on a trash entry or the add-sheet draft, not while a drag runs (dnd.css owns the dragged look). A collapsed
-   stack answers as one (TaskStack). Press is outside the hover query so a tap on a phone shows it too. */
+   stack answers as one (TaskStack). Press is outside the hover query (a phone tap shows it); it stays while the menu is open. */
 @media (hover: hover) {
   .board:not(.dragging) .task:not(.task--readonly, .task--draft, .kando-dnd-placeholder, .stacked-task):hover {
     background-color: var(--task-card-hover-bg);
   }
 }
 
-.board:not(.dragging) .task:not(.task--readonly, .task--draft, .kando-dnd-placeholder, .stacked-task):active {
+.board:not(.dragging) .task:is(:active, .task--menu-open):not(.task--readonly, .task--draft, .kando-dnd-placeholder, .stacked-task) {
   background-color: var(--task-card-hover-bg);
 }
 

@@ -287,8 +287,39 @@ export const useTaskContextMenu = (
     ];
   });
 
+  /**
+   * The reduced menu a touch tap opens on the phone (#1267): one move per other column in board order (the same swap and
+   * limit rules as "Status ändern"), the planning command on Offen and Wartet cards, then "Details öffnen", then Delete.
+   */
+  const reducedMenuItems = computed<ContextMenuItem[][]>(() => {
+    const currentTask = task.value;
+    const moveGroup: ContextMenuItem[] = STATUS_OPTIONS.filter((opt) => opt.status !== currentTask.status).map((opt) => {
+      const label = t('task.contextMenu.moveToColumn', { column: t(opt.labelKey) });
+      const refused = !canMoveOrSwapToStatus(currentTask.id, opt.status).allowed;
+      return {
+        label: refused ? t('task.contextMenu.maxReached', { label }) : label,
+        disabled: refused,
+        onSelect: () => changeStatus(opt.status),
+      };
+    });
+    if (canBeOffToday(currentTask.status)) {
+      moveGroup.push(isNotPlanned(currentTask)
+        ? { label: t('task.contextMenu.planForToday'), onSelect: () => void planForToday(currentTask.id) }
+        : { label: t('task.contextMenu.notToday'), onSelect: () => void notToday(currentTask.id) });
+    }
+    const groups: ContextMenuItem[][] = [
+      moveGroup,
+      [{ label: t('task.contextMenu.openDetails'), onSelect: openDetails }],
+    ];
+    if (sourceCan(currentTask.source, 'remove')) {
+      groups.push([{ label: t(deleteLabelKey(currentTask.source)), color: 'error' as const, onSelect: deleteTask }]);
+    }
+    return groups;
+  });
+
   return {
     menuItems,
+    reducedMenuItems,
     openDetails,
     changeStatus,
     changePriority,

@@ -2,30 +2,36 @@
 @component TaskCardContextMenu
 @kind component
 @category overlay
-@description Wraps TaskCard with the context menu for quick task actions: right-click on desktop, the corner button on touch and phone width, and the ContextMenu key or Shift+F10 on the keyboard.
+@description Wraps TaskCard with the context menu for quick task actions: right-click on desktop, a touch tap on the card on phone width and touch-only devices (a reduced menu), and the ContextMenu key or Shift+F10 on the keyboard.
 @usage
 - `<TaskCardContextMenu :task="task"><TaskCard :task="task" /></TaskCardContextMenu>`
-- Wraps the card for the right-click and corner-button menu in `BoardColumn`
-- Around the cards under "Alle Aufgaben" (`BoardNotPlannedItem`) with `cornerButton` false, since the pick arrow holds that corner
+- Wraps the card for the right-click and tap menu in `BoardColumn`
+- Around the cards under "Alle Aufgaben" (`BoardNotPlannedItem`), the same menu and tap
 @avoid
-- Only wraps TaskCard for the right-click and corner-button menu
+- Only wraps TaskCard for the right-click and tap menu
 - Not for stack headers or other rows
 - Not for another row (`UContextMenu`) or a menu behind a button (`UDropdownMenu`)
 @responsibility
 - Provides context menu with task actions (status, timebox, delete, etc.)
+- Tap menu (#1267): a touch or pen tap on the card at phone width or on a device without hover opens the reduced list
+  (`useTaskContextMenu.reducedMenuItems`: one move per other column, the planning command, "Details öffnen", Delete) at the
+  tap point instead of the sheet; the card asks through the opener it injects (`lib/taskCardMenu.ts`). Right-click, the
+  Menu key and Shift+F10 open the full list. It replaces the corner menu button of #296. While the menu is open the card
+  keeps its pressed tone (`TASK_CARD_MENU_OPEN_KEY`), so the menu reads as that card's (#1267 design review)
+- Placement: at the pointer, flipped and shifted inside the viewport with 8 px to spare (`prioritizePosition`)
 - Handles custom timebox modal
 - Delegates task operations to composables
-- Touch: a press-and-hold opens nothing (it belongs to the drag); a drag that starts while the menu is open closes it at once
-- Keyboard: focus returns to the card, or to the corner button when it opened the menu; an item that takes the card out of its list hands focus to the next card, else the one before it, and the last card of "Alle Aufgaben" hands it to "Aufgabe erstellen"
+- Touch: a press-and-hold opens nothing (it belongs to the drag), nor does a swipe (no click); a drag that starts while the menu is open closes it at once
+- Keyboard: focus returns to the card; an item that takes the card out of its list hands focus to the next card, else the one before it, and the last card of "Alle Aufgaben" hands it to "Aufgabe erstellen"
 - Opened by the ContextMenu key or Shift+F10 on the focused card (its `.task-wrapper`, or `.not-planned__card` under "Alle Aufgaben", a parent of this component), at the card; the touch `contextmenu` event (Android fires one after a hold) is swallowed
 -->
 <template>
   <UContextMenu
     v-model:open="isOpen"
-    :items="menuItems"
+    :items="reduced ? reducedMenuItems : menuItems"
     :ui="contextMenuUi"
     size="md"
-    :content="{ collisionPadding: 8 }"
+    :content="menuContent"
     :press-open-delay="NEVER_MS"
   >
     <!--
@@ -89,11 +95,11 @@
 
 <script setup lang="ts">
 import AppDialog from '~/components/ui/AppDialog.vue';
-import { ref, computed, toRef, watch, nextTick, onMounted, onBeforeUnmount, provide } from "vue";
+import { ref, computed, toRef, watch, nextTick, onMounted, onBeforeUnmount, provide, readonly } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Task } from "~/types/task";
 import { useTaskContextMenu } from "~/composables/useTaskContextMenu";
-import { TASK_CARD_MENU_KEY } from "~/lib/taskCardMenu";
+import { TASK_CARD_MENU_KEY, TASK_CARD_MENU_OPEN_KEY, type TaskCardMenuPoint } from "~/lib/taskCardMenu";
 import { useBoardDragState } from "~/composables/useBoardDragState";
 import { findCardElement, neighbourCardId } from "~/utils/neighbourCard";
 import { focusFirstAvailable } from "~/utils/focusRecovery";
@@ -105,19 +111,17 @@ const { t } = useI18n();
 /**
  * Props for TaskCardContextMenu component.
  */
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   /** The task object to show context menu for */
   task: Task;
-  /** Whether the card shows the corner menu button on touch (#296); off where the corner holds another control (#1129) */
-  cornerButton?: boolean;
-}>(), { cornerButton: true });
+}>();
 
 const emit = defineEmits<{
   /** Emitted when task is deleted */
   deleted: [taskId: string];
 }>();
 
-// Programmatic open state — shared between desktop (contextmenu event), the corner button and the keyboard.
+// Programmatic open state — shared between desktop (contextmenu event), the tap on the card and the keyboard.
 // UContextMenu is driven by this ref via v-model:open.
 const isOpen = ref(false);
 
@@ -132,7 +136,7 @@ const isValidTimebox = computed(() => {
 
 // Context menu setup
 const taskRef = toRef(props, "task");
-const { menuItems, setTimebox } = useTaskContextMenu(taskRef, {
+const { menuItems, reducedMenuItems, setTimebox } = useTaskContextMenu(taskRef, {
   onCustomTimebox: () => {
     // Pre-fill with current timebox if exists
     if (props.task.timeBoxSeconds) {
@@ -158,6 +162,11 @@ const NEVER_MS = 2 ** 31 - 1;
 
 const lastPointerType = ref<string>("mouse");
 
+/** The tap menu shows the reduced list (#1267); set by every open from the event that opens it, so it never flips while the menu closes */
+const reduced = ref(false);
+/** The synthetic contextmenu events dispatched for a tap on the card (#1267) */
+const tapEvents = new WeakSet<Event>();
+
 function handleWrapperPointerDown(event: PointerEvent) {
   lastPointerType.value = event.pointerType;
 }
@@ -165,10 +174,15 @@ function handleWrapperPointerDown(event: PointerEvent) {
 /**
  * Intercepts the native contextmenu event.
  * - Mouse (right-click): let it bubble up to UContextMenu naturally.
- * - Touch / pen: stop propagation: a press-and-hold belongs to the drag (#296), the corner button opens the menu.
+ * - Touch / pen: stop propagation: a press-and-hold belongs to the drag (#296), a tap on the card opens the menu (#1267).
  */
 function handleContextMenu(event: MouseEvent) {
-  if (keyboardEvents.has(event)) return; // our own keyboard-triggered event
+  if (keyboardEvents.has(event)) {
+    // our own key or tap event: the tap opens the reduced list
+    reduced.value = tapEvents.has(event);
+    return;
+  }
+  reduced.value = false;
   if (lastPointerType.value !== "mouse") {
     // Android fires one after a hold: reka skips a prevented event, so a hold opens nothing
     event.preventDefault();
@@ -182,7 +196,7 @@ function handleContextMenu(event: MouseEvent) {
 
 const wrapperEl = ref<HTMLElement | null>(null);
 let cardEl: HTMLElement | null = null;
-/** The element that opened the menu by key (the card) or by tap (its corner button, #296); focus goes back to it on close */
+/** The card that opened the menu by key or by tap (#1267); focus goes back to it on close */
 let menuOpener: HTMLElement | null = null;
 /** Where focus goes when an item took the card out of its list (#1129, #658); resolved at open, while the card is there */
 let leaveFocus: Array<() => HTMLElement | null> = [];
@@ -243,24 +257,27 @@ function handleCardKeydown(event: KeyboardEvent) {
 }
 
 /**
- * The corner button's opener (#296, provided to TaskCard): the same synthetic contextmenu the key path uses, at the
- * button, so reka anchors the menu there and flips it inside the viewport; focus returns to the button on close.
+ * The tap menu's opener (#1267, provided to TaskCard): the same synthetic contextmenu the key path uses, at the tap point,
+ * so reka anchors the menu there and flips it inside the viewport; it shows the reduced list, and focus returns to the
+ * card on close.
  */
-function openFromButton(trigger: HTMLElement) {
-  menuOpener = trigger;
-  leaveFocus = cardEl ? resolveLeaveFocus(cardEl) : [];
-  const rect = trigger.getBoundingClientRect();
+function openFromTap(point: TaskCardMenuPoint) {
+  if (!cardEl) return;
+  menuOpener = cardEl;
+  leaveFocus = resolveLeaveFocus(cardEl);
   const synthetic = new MouseEvent("contextmenu", {
     bubbles: true,
     cancelable: true,
-    clientX: rect.right,
-    clientY: rect.bottom + 4,
+    clientX: point.x,
+    clientY: point.y,
   });
   keyboardEvents.add(synthetic);
+  tapEvents.add(synthetic);
   wrapperEl.value?.dispatchEvent(synthetic);
   setTimeout(() => { if (!isOpen.value) menuOpener = null; }, 500);
 }
-provide(TASK_CARD_MENU_KEY, props.cornerButton ? openFromButton : null);
+provide(TASK_CARD_MENU_KEY, openFromTap);
+provide(TASK_CARD_MENU_OPEN_KEY, readonly(isOpen));
 
 onMounted(() => {
   cardEl = wrapperEl.value?.closest<HTMLElement>(".task-wrapper, .not-planned__card") ?? null;
@@ -384,6 +401,12 @@ const applyCustomTimebox = () => {
     customTimeboxMinutes.value = undefined;
   }
 };
+
+/**
+ * Placement: flip first, then shift along the edge too (`prioritizePosition`), so a menu opened at a tap in the middle of a
+ * phone screen moves inside the viewport instead of running off its side (#1267; reka shifts only vertically otherwise)
+ */
+const menuContent = { collisionPadding: 8, prioritizePosition: true };
 
 /**
  * Custom UI overrides for context menu styling

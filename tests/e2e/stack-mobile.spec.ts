@@ -46,13 +46,14 @@ test.beforeEach(async ({ context, page }) => {
   await expect(stack(page)).toBeVisible()
 })
 
-test('a tap expands the stack, a tap on a member opens its sheet', async ({ page }) => {
+test('a tap expands the stack, a tap on a member opens its card menu (#1267) and through it the sheet', async ({ page }) => {
   await stack(page).tap()
   await expect(members(page)).toHaveCount(3)
   expect(page.url()).not.toContain('/tasks/a')
 
   await settleStack(page)
   await members(page).nth(1).locator('.task').tap()
+  await page.getByRole('menuitem', { name: 'Details öffnen' }).tap()
   await expect(page).toHaveURL(/\/tasks\/a2/)
 })
 

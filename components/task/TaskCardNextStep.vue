@@ -12,10 +12,10 @@
 - Not a progress display (TaskProgressChip is the timebox)
 @responsibility
 - One line: round tick button, the sub task's title (one line, cut with an ellipsis), the count "2/5" in muted numerals at the end
-- The tick button is the round 28 px button with a 44 px hit area (`data-round="sm"`, the card menu button's look and target); it is named "„{title}“ abhaken"
+- The tick button is the round 28 px button with a 44 px hit area (`data-round="sm"`, the look and target the card menu button of #296 had); it is named "„{title}“ abhaken"
 - A tick is acknowledged before the next step replaces it (test round 1 of #948, user, 2026-12-03): the ticked step stays for `ACK_HOLD_MS` (400 ms, halved in test round 3) with a filled green check that springs in (scale 0.6 to 1 with an overshoot, 300 ms, no spring under reduced motion) and its title struck through (the count already counts it), then the next open step slides in from the right while the ticked one slides out to the left (`--duration-slow`, `--ease-standard`; the line clips the slide). The write happens at the press, the hold is display only. A press during the hold does nothing. Reduced motion: no slide, the swap is plain after the hold. A focused tick button hands the focus to the next step's button, or to the card when none is left
 - All ticked: the line stays (test round 1: the card keeps showing that it has sub tasks), only a muted double check and the count "3/3", left aligned, no text label (test round 2 of #948, user, 2026-12-03); the check carries "Alle Teilaufgaben erledigt" as hidden text for assistive tech; nothing to press, the sheet's tab holds the list
-- A press on the button is never a drag, never opens the sheet and never reaches the card's keys: pointer, click and key events stop at it (as the card's menu button and the plan arrows do)
+- A press on the button is never a drag, never opens the sheet and never reaches the card's keys: pointer, click and key events stop at it (as the plan arrows do)
 - `static` (the drag preview, a trash entry, a draft): the same line with a plain ring instead of the button, nothing to press
 - The count is read as "2 von 5 Teilaufgaben erledigt"; the numerals themselves are hidden from assistive tech
 - A tick is announced in a polite live region ("„{title}“ abgehakt", #990 hardening, the design review's P2 of #1017): the swap itself moves no focus a screen reader would follow

@@ -961,9 +961,9 @@ test.describe('The place "Alle" (#354), phone', () => {
     await expect.poll(() => pageOf(page)).toBe('1')
     await pageAtRest(page)
     expect(await openIds(page)).toEqual(['open-1', 'open-2', 'np-1'])
-    // No arrow beside an Offen card on a phone: the card menu does it
+    // No arrow beside an Offen card on a phone: the card menu does it (a tap opens it, #1267)
     await expect(page.getByTestId('not-today-arrow')).toHaveCount(0)
-    await openCard(page, 'open-1').getByTestId('task-menu-button').tap()
+    await openCard(page, 'open-1').locator('.task').tap()
     await page.getByRole('menuitem', { name: 'Nicht für heute planen' }).tap()
     await expect.poll(() => openIds(page)).toEqual(['open-2', 'np-1'])
     await swipe(page, 'right')
@@ -1017,11 +1017,12 @@ test.describe('The place "Alle" (#354), phone', () => {
     await expect.poll(async () => (await openIds(page)).includes('np-1')).toBe(true)
     await expect.poll(() => notPlannedIds(page)).toEqual(['np-2'])
 
-    // A short tap is no drag
+    // A short tap is no drag: it opens the card menu (#1267), whose "Details öffnen" opens the sheet on "Alle"
     await swipe(page, 'right')
     await expect.poll(() => pageOf(page)).toBe('0')
     await pageAtRest(page)
     await item(page, 'np-2').locator('.not-planned__card').tap()
+    await page.getByRole('menuitem', { name: 'Details öffnen' }).tap()
     await expect(page).toHaveURL(/\/all\/np-2$/)
   })
 })

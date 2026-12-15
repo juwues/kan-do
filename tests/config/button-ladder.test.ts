@@ -96,7 +96,6 @@ const SMALLER_BY_DESIGN: Record<string, string> = {
   'components/board/BoardColumnHeader.vue': 'round add button on the 32 px title line, out of the flow',
   'assets/css/board.css': '`.plan-arrow`: round soft-green pick arrow in a "Alle Aufgaben" card\'s corner on a phone or touch-only device (#467, #1129), 32 px like the header add button',
   'components/task/TaskStackHeader.vue': 'round close button in the stack header, same look as the header add button',
-  'components/task/TaskCard.vue': 'the card-corner menu button (#296): a 28 px circle with a 44 px hit area, tied to the card corner',
   'components/board/NewCardFlow.vue': '`.ncf__nav` on a 128 px card: the head ends 12 px above the answer row',
   'components/board/BoardFocusBar.vue': '`.board-focus-bar__end`: 20 px round end button (`data-round="xs"`, 44 px hit area) inside the 24 px xs focus pill, 2 px from its edge',
   'components/board/BoardColumnNotice.vue': '`.notice__action`: 32 px action inside the 48 px note strip (#377, #1099); the yesterday note\'s toggle matches it',
