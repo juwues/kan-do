@@ -4,7 +4,7 @@
  *
  * One clear message per refusal, nothing else printed with it.
  */
-import { compareSemver, isPlainSemver } from './version.mjs'
+import { VERSION_FILES, compareSemver, isPlainSemver } from './version.mjs'
 import { notesPath } from './notes.mjs'
 import { PLACEHOLDER_PUBKEY } from './config.mjs'
 import { isDeveloperIdCertificateName, signingState } from './signing.mjs'
@@ -14,7 +14,7 @@ import { isDeveloperIdCertificateName, signingState } from './signing.mjs'
  * @property {string} version requested version
  * @property {string} branch current branch
  * @property {string[]} dirtyFiles paths with uncommitted changes
- * @property {boolean} alreadyBumped the three version files already carry `version`
+ * @property {boolean} alreadyBumped every version file already carries `version`
  * @property {number} behind commits `origin/main` has that HEAD lacks
  * @property {string | null} latestTag highest plain-semver tag version, null if none
  * @property {{ exists: boolean, draft: boolean }} release the GitHub release for the tag
@@ -41,7 +41,7 @@ import { isDeveloperIdCertificateName, signingState } from './signing.mjs'
  */
 
 /** Files the version bump may leave dirty on a re-run for the same version. */
-export const BUMP_FILES = ['package.json', 'package-lock.json', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock']
+export const BUMP_FILES = [...Object.values(VERSION_FILES), 'src-tauri/Cargo.lock']
 
 /** First tauri-cli that records the version in the `.sig` trusted comment (needed by `requireSignedVersion`). */
 export const MIN_TAURI_CLI = '2.11.5'

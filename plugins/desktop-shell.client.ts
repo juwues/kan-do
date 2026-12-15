@@ -2,7 +2,8 @@
  * @module desktop-shell
  * @description Marks `<html data-shell="desktop">` when the app runs inside Tauri (#614), before the first
  * render. CSS keys desktop-only behaviour on it (no rubber-band overscroll, `assets/css/utilities.css`), so the
- * web build keeps the browser's own scrolling. Same detection as everywhere else: `isTauri()`. Also keeps the
+ * web build keeps the browser's own scrolling. The iOS app also gets `data-platform="ios"` (#1270): there the scrollers
+ * inside the page bounce at their ends, as native iOS lists do, while the root stays still. Same detection as everywhere else: `isTauri()`. Also keeps the
  * window draggable while a full-screen layer covers the drag strip (`lib/windowDrag.ts`). In a production build it
  * also cancels the browser's context menu (#370, `lib/nativeContextMenu.ts`) and the reload, print and zoom shortcuts
  * (#398, `lib/nativeShortcuts.ts`); dev builds keep them for Inspect and HMR. The zoom chords (Cmd/Ctrl with +, - and 0)
@@ -10,6 +11,7 @@
  * of the window (#398; `-webkit-user-drag` in `assets/css/utilities.css`, the `dragstart` listener is the fallback).
  */
 import { isTauri } from '~/utils/isTauri'
+import { isIOSApp } from '~/utils/mobileApp'
 import { isLayerDragStart } from '~/lib/windowDrag'
 import { shouldBlockContextMenu } from '~/lib/nativeContextMenu'
 import { isApplePlatform } from '~/composables/usePlatformShortcut'
@@ -21,6 +23,7 @@ import { useSettingsStore } from '~/store/settings'
 export default defineNuxtPlugin(() => {
   if (!isTauri()) return
   document.documentElement.dataset.shell = 'desktop'
+  if (isIOSApp()) document.documentElement.dataset.platform = 'ios'
 
   const onLayerBar = (event: MouseEvent) =>
     isLayerDragStart(event, document.querySelector('.titlebar')?.getBoundingClientRect().height ?? 0)

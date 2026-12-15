@@ -127,12 +127,7 @@ function readText(relative) {
 }
 
 function readVersionFiles() {
-  return {
-    packageJson: readText(VERSION_FILES.packageJson),
-    packageLock: readText(VERSION_FILES.packageLock),
-    tauriConf: readText(VERSION_FILES.tauriConf),
-    cargoToml: readText(VERSION_FILES.cargoToml),
-  }
+  return Object.fromEntries(Object.entries(VERSION_FILES).map(([key, relative]) => [key, readText(relative)]))
 }
 
 /** Key and password from the environment, else the Keychain. Values stay in memory. */
