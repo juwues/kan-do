@@ -266,6 +266,7 @@ test.describe('swap from the context menu and the command palette (#241)', () =>
     await expect(row).not.toContainText('Jetzt belegt')
     // keeps its column position (Offen is the current column, so Jetzt comes first), not sorted last
     await expect(palette(page).getByRole('option').first()).toHaveText(/Verschieben in „Jetzt“/)
+    await expect(palette(page).getByRole('textbox')).toBeFocused()
     await page.keyboard.type('Jetzt')
     await expect(palette(page).locator('[role="option"][data-highlighted]')).toHaveText(/Verschieben in „Jetzt“/)
     await page.keyboard.press('Enter')

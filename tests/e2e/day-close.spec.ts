@@ -116,6 +116,7 @@ test.describe('Day close stage (#480)', () => {
     await page.keyboard.press('ControlOrMeta+k')
     const palette = page.getByRole('dialog', { name: 'Befehlspalette' })
     await expect(palette).toBeVisible()
+    await expect(palette.getByRole('textbox')).toBeFocused()
     await page.keyboard.type('Tag abschl')
     // Wait for the filter to settle: Enter picks the highlighted row, so it must be the day-close command
     await expect(palette.getByRole('option').first()).toHaveText(/Tag abschließen/)

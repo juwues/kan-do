@@ -81,17 +81,23 @@ async function deleteViaTriage(page: Page, id: string, label: string) {
   await expect(page).toHaveURL(/\/tasks$/)
 }
 
-/** Opens the palette on the card with keyboard focus and waits for it, so typing never goes to the card. */
+/** Opens the palette on the card with keyboard focus and waits for its search input to hold focus: keys typed before that are lost (#1276). */
 async function openPaletteOn(page: Page, title: string) {
   await card(page, title).focus()
   await page.keyboard.press('ControlOrMeta+k')
   await expect(palette(page)).toBeVisible()
+  await expect(palette(page).getByRole('textbox')).toBeFocused()
 }
 
-/** Types a query and waits for the filtered list to lead with `first`: Enter runs the highlighted entry, not the one meant (#402). */
+/**
+ * Types a query and waits for the filtered list to lead with `first` and for that row to be the highlighted one:
+ * Enter runs the highlighted entry, not the one meant (#402), and does nothing before the highlight lands (#1276).
+ */
 async function runPaletteCommand(page: Page, query: string, first: RegExp) {
   await page.keyboard.type(query)
+  await expect(palette(page).getByRole('textbox')).toHaveValue(query)
   await expect(palette(page).getByRole('option').first()).toHaveText(first)
+  await expect(palette(page).getByRole('option').first()).toHaveAttribute('data-highlighted', '')
   await page.keyboard.press('Enter')
   await expect(palette(page)).toBeHidden()
 }

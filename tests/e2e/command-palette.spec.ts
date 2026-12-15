@@ -74,6 +74,7 @@ test.describe('Command palette', () => {
     await expect(palette(page)).toBeVisible()
     const height = () => palette(page).evaluate(el => el.offsetHeight) // layout height: the open animation scales the box
     const before = await height()
+    await expect(palette(page).getByRole('textbox')).toBeFocused()
     await page.keyboard.type('statis')
     await expect(palette(page).getByText('Statistik öffnen')).toBeVisible()
     expect(await height()).toBe(before)
@@ -427,6 +428,7 @@ test.describe('Command palette on a Notion board', () => {
     await card(page, TITLE).focus()
     await page.keyboard.press('ControlOrMeta+k')
     await expect(palette(page)).toBeVisible()
+    await expect(palette(page).getByRole('textbox')).toBeFocused()
     await page.keyboard.type('Timebox: 30')
     await expect(palette(page).locator('[role="option"][data-highlighted]')).toHaveText(/Timebox: 30 Min\./)
     await page.keyboard.press('Enter')

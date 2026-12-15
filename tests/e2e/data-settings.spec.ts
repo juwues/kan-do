@@ -346,6 +346,7 @@ test.describe('App reset (web)', () => {
     await expect(page.getByTestId('app-nav')).toBeVisible()
     await page.keyboard.press('ControlOrMeta+k')
     await expect(palette(page)).toBeVisible()
+    await expect(palette(page).getByRole('textbox')).toBeFocused()
     await page.keyboard.type('zurücksetzen')
     await expect(palette(page).locator('[role="option"][data-highlighted]')).toHaveText(/App zurücksetzen/)
     await page.keyboard.press('Enter')
