@@ -129,7 +129,7 @@ PORT=3101 npm run test:e2e -- tests/e2e/task-detail.spec.ts --reporter=list
 - Against a running dev server instead (no build, visual shots differ by ~1 px): `BASE_URL=http://localhost:3000 npm run test:e2e`.
 - After pulling Playwright upgrades: `npx playwright install chromium`.
 - UI-path PRs also run the rendered design scan and ARIA snapshots: `PORT=3101 npm run test:e2e -- tests/e2e/design-detect.spec.ts tests/e2e/state-structure.spec.ts`.
-- Visual baselines (`tests/e2e/snapshots/`, macOS-rendered, so the spec skips itself when `CI` is set): after an intentional UI change run `PORT=3101 npm run test:e2e -- tests/e2e/visual-regression.spec.ts --update-snapshots` and commit the PNGs. Never record them against a dev server.
+- Visual baselines (`tests/e2e/snapshots/`, macOS-rendered, so the spec skips itself when `CI` is set): after an intentional UI change run `VR_EXACT=1 PORT=3101 npm run test:e2e -- tests/e2e/visual-regression.spec.ts --update-snapshots` and commit the PNGs (`VR_EXACT=1` compares at 0 px, so a baseline that drifted under the 50 px budget is rewritten too). Never record them against a dev server.
 - Rust changes: `cargo test --lib` (see [.claude/rules/persistence.md](.claude/rules/persistence.md)).
 - Merging runs a tiered E2E set from a pre-merge hook (docs-only changes skip it; others run smoke plus the specs mapped to the touched area). List the specs you ran in the PR body as `E2E-specs: a b c`. Tier rules: [.claude/rules/e2e-gate.md](.claude/rules/e2e-gate.md).
 - Opt in to checks before every push: `git config core.hooksPath .githooks` (`npm run verify`; a sprint branch into `next` runs the lighter set of `.githooks/pre-push`).

@@ -65,7 +65,8 @@ these are kan-do's steps, in order):
    (`gh pr list --base next --state merged --json number,body`) and work each one off.
 4. **Full verification** (`.claude/issue-workflow/verification.md`): tests for all cases of each accepted issue,
    regression tests, `npx vitest run tests/config`, `npm run verify`.
-5. **UI**: screenshots desktop + 390px (profile "Screenshots"), `visual-regression` baselines on the production build,
+5. **UI**: screenshots desktop + 390px (profile "Screenshots"), `visual-regression` baselines on the production build
+   at the exact compare (`VR_EXACT=1`, #1258: re-record what differs, so no stale baseline hides under the 50 px budget),
    ARIA state snapshots (`tests/e2e/state-structure.spec.ts`), one final rendered Impeccable scan over the merged `next`
    (`tests/e2e/design-detect.spec.ts`) and the design gate of the profile's "Design quality" on the whole sprint.
    A hardening edit that drops a selector qualifier (an `html[data-…]` prefix) or reorders CSS gets one computed-style

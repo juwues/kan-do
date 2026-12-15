@@ -43,7 +43,7 @@ wf_regen() {
   [ -n "$specs" ] || { echo "wf_regen: no spec found for $*"; return 1; }
   port=$(node -e 'const s=require("net").createServer();s.listen(0,()=>{console.log(s.address().port);s.close()})') || return 1
   # shellcheck disable=SC2086
-  PORT=$port npm run test:e2e -- $specs --update-snapshots --reporter=line >/dev/null 2>&1 || { echo "wf_regen: re-recording failed for $(echo $specs)"; return 1; }
+  VR_EXACT=1 PORT=$port npm run test:e2e -- $specs --update-snapshots --reporter=line >/dev/null 2>&1 || { echo "wf_regen: re-recording failed for $(echo $specs)"; return 1; }
 }
 wf_install() { npx npm@11.19.0 install --no-audit --no-fund && git checkout -- package-lock.json; }
 
