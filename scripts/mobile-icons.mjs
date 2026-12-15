@@ -63,7 +63,7 @@ try {
   if (cli.status !== 0) throw new Error(`cargo tauri icon failed (exit ${cli.status})`)
 
   // The CLI keeps an alpha channel even on an opaque source; an iOS app icon must have none (App Store validation).
-  const flat = spawnSync('magick', ['mogrify', '-background', FOREST, '-alpha', 'remove', '-alpha', 'off', '-define', 'png:color-type=2', join(out, 'ios', '*.png')], { stdio: 'inherit' })
+  const flat = spawnSync('magick', ['mogrify', '-background', FOREST, '-alpha', 'remove', '-alpha', 'off', '-define', 'png:color-type=2', '-strip', join(out, 'ios', '*.png')], { stdio: 'inherit' })
   if (flat.status !== 0) throw new Error('magick mogrify failed: ImageMagick (`brew install imagemagick`) flattens the iOS icons')
 
   // Legacy icons (Android 7, API 24-25, which ignores the adaptive icon): the CLI shrinks the iOS square into a blurred
@@ -77,7 +77,7 @@ try {
       const legacy = spawnSync('magick', [
         join(dir, 'ic_launcher_background.png'), join(dir, 'ic_launcher_foreground.png'), '-composite',
         '-gravity', 'center', '-crop', `${shown}x${shown}+0+0`, '+repage', '-filter', 'Lanczos', '-resize', `${size}x${size}`,
-        '(', '-size', `${size}x${size}`, 'xc:none', '-fill', 'white', '-draw', shape, ')', '-compose', 'DstIn', '-composite',
+        '(', '-size', `${size}x${size}`, 'xc:none', '-fill', 'white', '-draw', shape, ')', '-compose', 'DstIn', '-composite', '-strip',
         join(dir, file),
       ], { stdio: 'inherit' })
       if (legacy.status !== 0) throw new Error(`magick failed on mipmap-${density}/${file}`)
