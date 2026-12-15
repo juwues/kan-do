@@ -64,17 +64,21 @@ test('opens the task sheet in place, with no slide', async ({ page }) => {
   await page.goto('/tasks?eink=1')
   await expect(page.locator('.task').first()).toBeVisible()
   // The sheet's scripted fades (`TaskMorphShell`, `fill: both`) are cancelled by `settle()` as soon as they end, so sampling
-  // `getAnimations()` after the open is a race (#1289): record every `animate()` call from before the click instead
+  // `getAnimations()` after the open is a race (#1289): record the `animate()` calls on the panel, its content and its scrim
+  // from before the click instead (any other component's animation is not the sheet's slide)
   await page.evaluate(() => {
     const calls: { duration: number, transform: boolean }[] = []
     ;(window as unknown as { __animateCalls: typeof calls }).__animateCalls = calls
     const animate = Element.prototype.animate
     Element.prototype.animate = function (keyframes: Keyframe[], options?: number | KeyframeAnimationOptions) {
-      calls.push({
-        duration: typeof options === 'number' ? options : Number(options?.duration ?? 0),
-        transform: Array.isArray(keyframes) && keyframes.some(k => 'transform' in k),
-      })
-      return animate.call(this, keyframes, options)
+      const animation = animate.call(this, keyframes, options)
+      if (this.matches('.task-morph-panel, .task-morph-panel *, [class*="overlay-scrim"]')) {
+        calls.push({
+          duration: Number(animation.effect?.getTiming().duration),
+          transform: (animation.effect as KeyframeEffect).getKeyframes().some(k => 'transform' in k),
+        })
+      }
+      return animation
     }
   })
   await page.locator('.task-wrapper').first().click()
