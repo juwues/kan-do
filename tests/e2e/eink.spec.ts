@@ -43,7 +43,7 @@ test('?eink=1 turns motion off and the ink up, and survives a reload without the
     return { dimmed: s.getPropertyValue('--ui-text-dimmed').trim(), neutral600: s.getPropertyValue('--ui-color-neutral-600').trim(), card: s.getPropertyValue('--shadow-card').trim() }
   })
   expect(tokens.dimmed).toBe(tokens.neutral600)
-  expect(tokens.card).toMatch(/^0px 0px 0px 1px|^0 0 0 1px/)
+  expect(tokens.card).toMatch(/^0px 0px 0px 2px|^0 0 0 2px/) // a task card is a 2 px line, not a shadow
 
   await page.goto('/tasks')
   await expect(page.locator('.task').first()).toBeVisible()
@@ -90,4 +90,24 @@ test('the settings switch is offered while the mode is on and flips it on this d
   await sw.click()
   expect(await isOn(page)).toBe(true)
   expect(await stored(page)).toBe('1')
+})
+
+test('a card is a firm 2 px line, the Jetzt card a 3 px ink line, the bar pill a 2 px ink line, and no text is under 13 px', async ({ page }) => {
+  await page.goto('/tasks?eink=1')
+  await expect(page.locator('.task').first()).toBeVisible()
+  const ring = (sel: string) => page.locator(sel).first().evaluate(el => getComputedStyle(el).boxShadow)
+  expect(await ring('.task:not([data-current])')).toMatch(/\b2px\b/)
+  expect(await ring('.task[data-current]')).toMatch(/\b3px\b/)
+  expect(await ring('.app-nav-pill')).toMatch(/\b2px\b/)
+  const smallest = await page.evaluate(() => {
+    let min = Infinity
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const el = n.parentElement
+      if (!n.textContent?.trim() || !el || !el.getBoundingClientRect().width || el.closest('kbd')) continue
+      min = Math.min(min, parseFloat(getComputedStyle(el).fontSize))
+    }
+    return min
+  })
+  expect(smallest).toBeGreaterThanOrEqual(13)
 })
