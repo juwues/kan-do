@@ -214,6 +214,8 @@ fi
 HOOK_TIMEOUT=3600
 HOOK_MARGIN=60
 RUN_SETTLE=${E2E_GATE_RUN_SETTLE_SECONDS:-90} # at most this long, before the run, for a load that is still falling after the wait (#1283, `settleLoad`)
+case $RUN_SETTLE in '' | *[!0-9]*) RUN_SETTLE=90 ;; esac
+[ "$RUN_SETTLE" -gt 300 ] && RUN_SETTLE=300 # an override never eats the run's budget (the macOS budget is cut to the time left)
 hook_epoch=$(($(date +%s) - SECONDS)) # when this hook started; both phases' budgets end a margin before its timeout
 
 # One gate E2E run per machine (#830): two gate runs at once (each up to 118 spec files) slowed each other into the budget.
@@ -434,9 +436,12 @@ linux_phase() { # exits
 reporter="$hook_root/scripts/e2e-gate-reporter.mjs"
 [ -f "$reporter" ] || reporter=""
 case $reporter in *[[:space:]]*) reporter="" ;; esac # the run's arguments are split on spaces
-# $1: seconds the worker choice may wait for a falling load to settle (#1283, `settleLoad`); only the call before the run.
+# $1: seconds the worker choice may wait for a falling load to settle (#1283, `settleLoad`); only the call right before
+# a macOS run, so a Linux-only retry or a head with nothing left never waits for it.
 run_plan() { printf '%s' "$decision" | E2E_GATE_RUN_SETTLE_SECONDS=${1:-0} node --disable-warning=ExperimentalWarning "$hook_root/scripts/e2e-gate.mjs" run-args "$progress" "$reporter" 2>/dev/null; }
-if plan=$(run_plan "$RUN_SETTLE") && [ -n "$plan" ]; then
+planned=0
+if plan=$(run_plan) && [ -n "$plan" ]; then
+  planned=1
   run_args=$(printf '%s' "$plan" | jq -r '.args | join(" ")') # flags and spec paths, no spaces
   workers=$(printf '%s' "$plan" | jq -r '.workers // empty') # decided for the load now, after the lock wait (#1283)
   ndone=$(printf '%s' "$plan" | jq -r '.done | length')
@@ -466,6 +471,11 @@ kept() { # spec files passed so far on this head and spec list
   echo "e2e-before-merge: the macOS run already passed on head $sha; running only the Linux phase (#1242)." >&2
   linux_phase
 }
+# A macOS run starts: decide the workers again, now with the settle wait (same progress, so the same spec files).
+if [ "$planned" = 1 ] && [ "$RUN_SETTLE" -gt 0 ] && plan=$(run_plan "$RUN_SETTLE") && [ -n "$plan" ]; then
+  run_args=$(printf '%s' "$plan" | jq -r '.args | join(" ")')
+  workers=$(printf '%s' "$plan" | jq -r '.workers // empty')
+fi
 port=$("$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/e2e-port.sh") || {
   echo "e2e-before-merge: found no free port for the E2E server in 3200-3899. Free some ports, then retry." >&2
   exit 2

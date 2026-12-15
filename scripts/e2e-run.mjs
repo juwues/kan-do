@@ -6,8 +6,9 @@
  * pass alone. The slot is shared by ordinary runs and exclusive for the gate:
  * - A run registers in `<git common dir>/kando-e2e-runs/<pid>` (pid, process start time, worktree, start epoch), THEN looks
  *   at the gate lock `<git common dir>/kando-e2e-gate.lock` (.claude/hooks/e2e-before-merge.sh, #830). Held: it deregisters,
- *   waits (up to E2E_SLOT_WAIT_SECONDS, default 3600 s, the gate hook's timeout, #1283) and tries again; still held:
- *   `E2E SLOT BUSY`, exit 75, Playwright never started.
+ *   waits (up to E2E_SLOT_WAIT_SECONDS, default `SLOT_WAIT_SECONDS`, 3600 s, the gate hook's timeout, #1283) and tries
+ *   again; still held: `E2E SLOT BUSY`, exit 75, Playwright never started. The wait outlasts a background job's default
+ *   30 min: a caller that may wait gives its job a longer timeout, or it ends without the BUSY message.
  * - The gate takes its lock, THEN waits for the registered runs to end. Register-then-check against lock-then-check: one
  *   side always sees the other, so a run and a gate run never overlap.
  * - With the gate free, a run waits while the one-minute load is above E2E_SLOT_LOAD_LIMIT (default 30, the release's
@@ -28,6 +29,8 @@ import { RELEASE_LOAD_LIMIT } from './release/e2e.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const RUNS_DIR = 'kando-e2e-runs'
+/** The default slot wait: the gate hook's timeout (#1283), the longest a gate run holds its lock. */
+export const SLOT_WAIT_SECONDS = 3600
 export const LOCK_DIR = 'kando-e2e-gate.lock'
 /** Exit code of a run that gave up waiting for the gate (EX_TEMPFAIL: try again later). */
 export const BUSY_EXIT = 75
@@ -184,7 +187,7 @@ export function describeHolder(line, nowSeconds = Math.floor(Date.now() / 1000))
  */
 export async function acquire(o) {
   const {
-    common, pid, started, worktree, waitSeconds = 1800, loadLimit = RELEASE_LOAD_LIMIT, loadWaitSeconds = 300, pollSeconds = 5,
+    common, pid, started, worktree, waitSeconds = SLOT_WAIT_SECONDS, loadLimit = RELEASE_LOAD_LIMIT, loadWaitSeconds = 300, pollSeconds = 5,
     load = () => loadavg()[0], clock = () => performance.now() / 1000, sleep = s => new Promise(done => setTimeout(done, s * 1000)), log = line => console.error(line),
   } = o
   let gateWaited = 0
@@ -236,7 +239,7 @@ async function main() {
   if (common) {
     const slot = await acquire({
       common, pid, started: procStart(pid), worktree: ROOT,
-      waitSeconds: envSeconds('E2E_SLOT_WAIT_SECONDS', 3600), // the gate hook's timeout: the longest a gate holds the lock (#1283)
+      waitSeconds: envSeconds('E2E_SLOT_WAIT_SECONDS', SLOT_WAIT_SECONDS),
       loadLimit: envSeconds('E2E_SLOT_LOAD_LIMIT', RELEASE_LOAD_LIMIT),
       loadWaitSeconds: envSeconds('E2E_SLOT_LOAD_WAIT_SECONDS', 300),
       pollSeconds: envSeconds('E2E_SLOT_POLL_SECONDS', 5) || 5,

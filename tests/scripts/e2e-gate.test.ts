@@ -1299,9 +1299,14 @@ describe('progress of a gate run (#830)', () => {
         expect(await run([20, 17, 14, 12, 9], 90)).toEqual({ load: 12, waited: 15, slept: [5, 5, 5] })
       })
 
-      it('stops at once when the load does not fall (a busy machine pays one poll, not the whole settle time)', async () => {
-        expect(await run([30, 31, 20], 90)).toEqual({ load: 31, waited: 5, slept: [5] })
-        expect(await run([30, 30], 90)).toEqual({ load: 30, waited: 5, slept: [5] })
+      it('stops after two readings that do not fall (a busy machine pays two polls, not the whole settle time)', async () => {
+        expect(await run([30, 30, 30], 90)).toEqual({ load: 30, waited: 10, slept: [5, 5] })
+        expect(await run([30, 31, 32], 90)).toEqual({ load: 32, waited: 10, slept: [5, 5] })
+      })
+
+      it('goes on after one equal reading, the average\'s own update step, when the next one falls', async () => {
+        expect(await run([14, 14, 11], 90)).toEqual({ load: 11, waited: 10, slept: [5, 5] })
+        expect(await run([20, 20, 18, 18, 18], 90)).toEqual({ load: 18, waited: 20, slept: [5, 5, 5, 5] })
       })
 
       it('never waits longer than its settle time', async () => {

@@ -200,18 +200,22 @@ describe('e2e-before-merge hook: gate lock and progress (#830)', () => {
     expect(budget).toBeGreaterThanOrEqual(2400)
     expect(lockWait + settle + budget + linux + margin).toBeLessThanOrEqual(timeout)
     // an `npm run test:e2e` (and the Linux runner) waiting on the slot outlasts the longest a gate can hold the lock
+    const slotWait = Number(/^export const SLOT_WAIT_SECONDS = (\d+)$/m.exec(readFileSync(join(root, 'scripts/e2e-run.mjs'), 'utf8'))?.[1])
+    expect(slotWait).toBeGreaterThanOrEqual(timeout)
     for (const script of ['scripts/e2e-run.mjs', 'scripts/e2e-linux.mjs']) {
-      const slotWait = Number(/envSeconds\('E2E_SLOT_WAIT_SECONDS', (\d+)\)/.exec(readFileSync(join(root, script), 'utf8'))?.[1])
-      expect(slotWait, script).toBeGreaterThanOrEqual(timeout)
+      expect(readFileSync(join(root, script), 'utf8'), script).toContain("envSeconds('E2E_SLOT_WAIT_SECONDS', SLOT_WAIT_SECONDS)")
     }
+    // an override of the settle time is clamped, so it cannot eat the run's budget
+    expect(hookText).toMatch(/^\[ "\$RUN_SETTLE" -gt 300 \] && RUN_SETTLE=300/m)
   })
 
   it('picks the workers when the run starts and says which (#1283)', () => {
     const t = setup()
-    const loaded = t.run({ E2E_GATE_RUN_LOAD: '9999' })
+    // a load that does not fall ends the settle wait after two polls (10 s), then the run starts on 2 workers
+    const loaded = t.run({ E2E_GATE_RUN_LOAD: '9999', E2E_GATE_RUN_SETTLE_SECONDS: '60' })
     expect(loaded.status, loaded.stderr).toBe(0)
     expect(t.npmCalls()[0]).toContain('--workers=2')
-    expect(loaded.stderr).toMatch(/running \d+ spec files, workers: 2 \(load 9999\.0 > \d+ cpus\), E2E_GATE_RUN_LOAD, budget \d+ s\./)
+    expect(loaded.stderr).toMatch(/running \d+ spec files, workers: 2 \(load 9999\.0 > \d+ cpus\), after 10 s for the load to settle, E2E_GATE_RUN_LOAD, budget \d+ s\./)
     const quiet = setup()
     const result = quiet.run({ E2E_GATE_RUN_LOAD: '0' })
     expect(result.status, result.stderr).toBe(0)

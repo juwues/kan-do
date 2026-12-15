@@ -158,7 +158,7 @@ describe('acquire (#1240)', () => {
     expect(seen).toEqual([[], []]) // never registered while the gate held the lock
     expect(entries(common)).toEqual(['4711'])
     expect(logs).toHaveLength(1)
-    expect(logs[0]).toContain('waiting up to 1800 s for the pre-merge gate\'s E2E run (PR #55, head feedc0ffee12')
+    expect(logs[0]).toContain('waiting up to 3600 s for the pre-merge gate\'s E2E run (PR #55, head feedc0ffee12')
   })
 
   it('gives up with E2E SLOT BUSY after its wait, unregistered', async () => {

@@ -749,20 +749,22 @@ export function resumeArgs(decision, passed, reporter = '', workload = undefined
 /**
  * The load at run start (#1283): the 1-minute average lags, so right after the runs the gate waited for have ended it
  * still reads their load. While it is above the CPU count and still falling, wait one poll and read again, for at most
- * `maxSeconds`; a load that stays up (a busy machine) ends the wait at once. Without `maxSeconds` it reads once.
+ * `maxSeconds`; two readings in a row that do not fall (a busy machine; one equal reading can be the average's own
+ * update step) end the wait. Without `maxSeconds` it reads once.
  * @param {{ read: () => number, cpus: number, maxSeconds?: number, pollSeconds?: number, sleep?: (seconds: number) => Promise<void> }} options
  * @returns {Promise<{ load: number, waited: number }>}
  */
 export async function settleLoad({ read, cpus, maxSeconds = 0, pollSeconds = 5, sleep = seconds => new Promise(done => setTimeout(done, seconds * 1000)) }) {
   let load = read()
   let waited = 0
+  let flat = 0
   while (load > cpus && waited + pollSeconds <= maxSeconds) {
     await sleep(pollSeconds)
     waited += pollSeconds
     const next = read()
-    const falling = next < load
+    flat = next < load ? 0 : flat + 1
     load = next
-    if (!falling) break
+    if (flat >= 2) break
   }
   return { load, waited }
 }
