@@ -93,6 +93,61 @@ test.describe('Desktop shell marker (#614)', () => {
     expect(await overscroll('html')).toBe('none')
     expect(await overscroll('body')).toBe('none')
     expect(await overscroll('#column-open-list')).toBe('none')
+    // The Mac app is not the iOS app (#1270): no platform marker, so nothing bounces
+    await expect(page.locator('html')).not.toHaveAttribute('data-platform', /.+/)
+  })
+
+  test.describe('iOS app (#1270): scrollers inside the page bounce, the root stays still', () => {
+    const overscroll = (page: Page, selector: string) =>
+      page.locator(selector).first().evaluate(el => getComputedStyle(el).overscrollBehaviorY)
+
+    test.beforeEach(async ({ context }) => {
+      await seedLocalBoard(context)
+      await installTauriStub(context, {})
+      // Rust injects the platform before any page script (`kando-platform` in src-tauri/src/lib.rs)
+      await context.addInitScript(() => { (window as unknown as { __KANDO_PLATFORM__: string }).__KANDO_PLATFORM__ = 'ios' })
+    })
+
+    test('iPad width: the column lists and a sheet body bounce; a sideways scroller still hands the wheel on', async ({ page }) => {
+      await page.goto('/tasks')
+      await expect(page.locator('html')).toHaveAttribute('data-shell', 'desktop')
+      await expect(page.locator('html')).toHaveAttribute('data-platform', 'ios')
+      expect(await overscroll(page, 'html')).toBe('none')
+      expect(await overscroll(page, 'body')).toBe('none')
+      expect(await overscroll(page, '#column-open-list')).toBe('contain')
+      // `[data-scroll-chain-y]` (#844) keeps `auto` on iOS too: probe the rule with a marked element
+      expect(await page.evaluate(() => {
+        const el = document.createElement('div')
+        el.dataset.scrollChainY = ''
+        document.body.append(el)
+        const value = getComputedStyle(el).overscrollBehaviorY
+        el.remove()
+        return value
+      })).toBe('auto')
+
+      await page.locator('#column-open-list .task-wrapper').first().click()
+      const sheet = page.getByRole('dialog')
+      await expect(sheet).toBeVisible()
+      const sheetScrollers = await sheet.evaluate(root => [...root.querySelectorAll('*')]
+        .filter(el => ['auto', 'scroll'].includes(getComputedStyle(el).overflowY))
+        .map(el => getComputedStyle(el).overscrollBehaviorY))
+      expect(sheetScrollers.length).toBeGreaterThan(0)
+      expect(new Set(sheetScrollers)).toEqual(new Set(['contain']))
+    })
+
+    test.describe('phone', () => {
+      test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+
+      test('every column page bounces, the root does not', async ({ page }) => {
+        await page.goto('/tasks')
+        await expect(page.locator('html')).toHaveAttribute('data-platform', 'ios')
+        expect(await overscroll(page, 'html')).toBe('none')
+        expect(await overscroll(page, 'body')).toBe('none')
+        for (const selector of ['#column-open', '.column-group-mid', '#column-done']) {
+          expect(await overscroll(page, selector), selector).toBe('contain')
+        }
+      })
+    })
   })
 
   test('web: the browser keeps its own scrolling', async ({ context, page }) => {
