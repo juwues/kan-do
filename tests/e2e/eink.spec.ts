@@ -137,3 +137,38 @@ test('a card is a firm 2 px line, the Jetzt card a 3 px ink line, the bar pill a
   })
   expect(smallest).toBeGreaterThanOrEqual(13)
 })
+
+// Line weight tells the height (#1268): a page sheet rests like a card (2 px grey), a phone drawer floats like a sheet (2 px ink)
+const ring2px = /0px 0px 0px 2px$/ // a solid ring, no offset, no blur
+const warmShadow = /22px -6px/ // the default page sheet's soft drop
+
+test('a page sheet is the card\'s 2 px line, and the default theme keeps its warm shadow', async ({ page }) => {
+  const sheet = () => page.locator('main .rounded-lg.bg-default').first().evaluate(el => getComputedStyle(el).boxShadow)
+  await page.goto('/settings?eink=1')
+  await expect(page.locator('main .rounded-lg.bg-default').first()).toBeVisible()
+  const eink = await sheet()
+  expect(eink).toMatch(ring2px)
+  expect(eink).not.toMatch(warmShadow)
+  await page.goto('/settings?eink=0')
+  await expect(page.locator('main .rounded-lg.bg-default').first()).toBeVisible()
+  expect(await sheet()).toMatch(warmShadow)
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('the task drawer has the sheet\'s 2 px ink line, and its default look is untouched', async ({ page }) => {
+    const drawer = () => page.locator('[data-vaul-drawer]').first()
+    const shadow = () => drawer().evaluate(el => getComputedStyle(el).boxShadow)
+    await page.goto('/tasks?eink=1')
+    await page.locator('.task[data-current]').click() // the Jetzt card is on the phone's first page
+    await expect(drawer()).toBeVisible()
+    const ink = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--shadow-sheet').trim())
+    expect(ink).toMatch(/\b2px\b/)
+    await expect.poll(shadow).toMatch(ring2px)
+    await page.goto('/tasks?eink=0')
+    await page.locator('.task[data-current]').click() // the Jetzt card is on the phone's first page
+    await expect(drawer()).toBeVisible()
+    await expect.poll(shadow).toMatch(/\b1px\b/) // Nuxt UI's `ring ring-default`
+  })
+})
