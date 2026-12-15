@@ -355,8 +355,10 @@ find "$stamp_dir" -name '*.macos' -mtime +7 -delete 2>/dev/null
 # image, scripts/e2e-linux.mjs) after the macOS run passed, with their own budget E2E_GATE_LINUX_BUDGET_SECONDS (default
 # 600, never past the hook time left), so the macOS budget stays as it is. The macOS pass is kept per head and spec list
 # (`<sha>.<key>.macos`): a retry after a Linux failure or timeout runs only the Linux phase. No runtime (docker missing,
-# colima stopped, image not pulled, checkout outside $HOME; the runner's exit 69) skips the phase with a notice: the gate
-# never starts colima (it boots the owner's own containers too) and never pulls the 3.6 GB image (#1242 D4).
+# the dedicated colima VM cannot start, the pull fails, checkout outside $HOME; the runner's exit 69) skips the phase with
+# a notice. The runner uses its own colima profile `kando-e2e` with none of the owner's containers (#1281): the gate lets
+# it start that VM, pull the 3.6 GB image once and stop the VM again. A PR branch whose runner predates that (no
+# `--docker-host`) keeps `--no-start --no-pull`: its runner would start the owner's default VM (#1242 D4).
 linux_specs=$(printf '%s' "$decision" | jq -r '(.linux // []) | map("tests/e2e/" + . + ".spec.ts") | join(" ")')
 nlinux=$(printf '%s' "$decision" | jq -r '(.linux // []) | length')
 macos_mark="$stamp_dir/$sha.$key.macos"
@@ -370,7 +372,7 @@ gate_passed() { # the macOS run passed: stamp, or go on to the Linux phase
   linux_phase
 }
 linux_phase() { # exits
-  local lbudget lleft lport llog lstatus ltimed=0 lstart lflaky lwhy
+  local lbudget lleft lport llog lstatus ltimed=0 lstart lflaky lwhy lflags ldocker
   lbudget=${E2E_GATE_LINUX_BUDGET_SECONDS:-600}
   case $lbudget in '' | *[!0-9]*) lbudget=600 ;; esac
   lleft=$((HOOK_TIMEOUT - HOOK_MARGIN - ($(date +%s) - hook_epoch)))
@@ -385,16 +387,22 @@ linux_phase() { # exits
     exit 2
   }
   llog=$(mktemp "${TMPDIR:-/tmp}/kando-e2e-linux.XXXXXX")
+  lflags="--no-pull --no-start --reporter=line"
+  ldocker=""
+  if grep -q -e '--docker-host' "$wt/scripts/e2e-linux.mjs" 2>/dev/null; then
+    lflags="--reporter=line"
+    ldocker=$(cd "$wt" && node scripts/e2e-linux.mjs --docker-host 2>/dev/null)
+  fi
   echo "e2e-before-merge: Linux phase (#1242): $nlinux spec files in Linux Chromium, budget ${lbudget} s: $linux_specs" >&2
   lstart=$SECONDS
-  perl -e 'setpgrp(0, 0); exec @ARGV' bash -c 'cd "$1" && E2E_SLOT_HOLDER=gate PORT=$2 npm run test:e2e:linux -- --no-pull --no-start --reporter=line $3' _ "$wt" "$lport" "$linux_specs" >"$llog" 2>&1 &
+  perl -e 'setpgrp(0, 0); exec @ARGV' bash -c 'cd "$1" && E2E_SLOT_HOLDER=gate PORT=$2 npm run test:e2e:linux -- $4 $3' _ "$wt" "$lport" "$linux_specs" "$lflags" >"$llog" 2>&1 &
   e2e_pid=$!
   while kill -0 "$e2e_pid" 2>/dev/null; do
     if [ $((SECONDS - lstart)) -ge "$lbudget" ]; then
       ltimed=1
       stop_group "$e2e_pid" 15
       lsof -ti "tcp:$lport" -sTCP:LISTEN 2>/dev/null | xargs kill 2>/dev/null
-      docker rm -f "kando-e2e-linux-$lport" >/dev/null 2>&1
+      DOCKER_HOST=${ldocker:-${DOCKER_HOST:-}} docker rm -f "kando-e2e-linux-$lport" >/dev/null 2>&1
       break
     fi
     sleep 0.2

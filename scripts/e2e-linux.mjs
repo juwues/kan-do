@@ -8,14 +8,18 @@
  * specs on `linux.specs` of `.claude/hooks/e2e-gate.json` (`.claude/hooks/e2e-before-merge.sh`, phase 2).
  *
  * Steps:
+ * 0. Colima profile (#1281): the run uses its own colima profile `kando-e2e` (`E2E_LINUX_PROFILE`; `default` = the
+ *    owner's default VM, the behaviour of #1242), reached through `DOCKER_HOST=unix://$HOME/.colima/<profile>/docker.sock`
+ *    for every docker call, never `docker context use`. The default VM is not used because `colima start` also boots
+ *    every container of it with restart policy `unless-stopped` (the owner's own services, #1242 D4); the dedicated one
+ *    has none, so the gate can start and stop it itself. `--docker-host` prints that socket and exits (the gate's hook).
  * 1. Preflight (`preflight`): the checkout must sit under `$HOME` (colima shares only that into its VM); `docker` must
- *    exist; a stopped VM is started with `colima start` (as the e2e.md recipe did by hand) and stopped again at the end
- *    when this run started it and no other Linux run uses it, unless `--no-start`; the image
- *    `mcr.microsoft.com/playwright:v<installed @playwright/test>-noble` (the tag CI uses) is pulled when missing, unless
- *    `--no-pull`. The gate passes both (#1242 D4): `colima start` also boots every container of the default VM with
- *    restart policy `unless-stopped` (the owner's own services), which a merge must not do, and a 3.6 GB pull must not
- *    eat a merge's budget. Any check failing exits `UNAVAILABLE_EXIT` (69, EX_UNAVAILABLE) and runs nothing; the gate
- *    then skips its Linux phase with a notice.
+ *    exist; a stopped VM is started (`colima start --profile kando-e2e --cpus 2 --memory 4 --disk 20 --activate=false`:
+ *    modest, and the active docker context stays) and stopped again at the end when this run started it and no other
+ *    Linux run uses it, unless `--no-start`; the image `mcr.microsoft.com/playwright:v<installed @playwright/test>-noble`
+ *    (the tag CI uses) is pulled when missing (3.6 GB, once per Playwright version), unless `--no-pull`. Any check
+ *    failing (no colima, the VM or the pull fails) exits `UNAVAILABLE_EXIT` (69, EX_UNAVAILABLE) and runs nothing; the
+ *    gate then skips its Linux phase with a notice.
  * 2. Machine slot: outside the gate the run registers like `npm run test:e2e` (`acquire` of `scripts/e2e-run.mjs`, #1240;
  *    busy: exit 75). `E2E_SLOT_HOLDER=gate` and `CI` skip it.
  * 3. Server: `BASE_URL` given -> that server (its port must be on the Mac); else `scripts/e2e-server.mjs` builds and serves
@@ -58,6 +62,28 @@ export function installedPlaywright(root = ROOT) {
 
 const OWN_FLAGS = ['--no-pull', '--no-start']
 
+/** The colima profile only the Linux runner uses (#1281). */
+export const DEDICATED_PROFILE = 'kando-e2e'
+/** The dedicated VM's size: modest, it competes with the macOS run and other workers. */
+export const VM_SIZE = { cpus: 2, memory: 4, disk: 20 }
+
+/** The profile of a run: `E2E_LINUX_PROFILE` (a colima profile name), else the dedicated one; `default` is the owner's VM. */
+export function profileName(env = {}) {
+  const name = (env.E2E_LINUX_PROFILE ?? '').trim()
+  return /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(name) ? name : DEDICATED_PROFILE
+}
+
+/** The docker socket of a profile as `DOCKER_HOST`; empty for `default` (the docker CLI's own, unchanged). */
+export const dockerHost = (profile, home) => (profile === 'default' ? '' : `unix://${home.replace(/\/+$/, '')}/.colima/${profile}/docker.sock`)
+
+/** `colima start` arguments: a named profile gets its size and never becomes the active docker context. */
+export const colimaStartArgs = profile => (profile === 'default'
+  ? ['start']
+  : ['start', '--profile', profile, '--cpus', String(VM_SIZE.cpus), '--memory', String(VM_SIZE.memory), '--disk', String(VM_SIZE.disk), '--activate=false'])
+
+/** `colima stop` arguments: only the profile of this run. */
+export const colimaStopArgs = profile => (profile === 'default' ? ['stop'] : ['stop', '--profile', profile])
+
 /** `--no-pull` and `--no-start` are the runner's own flags (the gate passes both); everything else goes to Playwright. */
 export function parseArgs(argv) {
   return { noPull: argv.includes('--no-pull'), noStart: argv.includes('--no-start'), playwright: argv.filter(arg => !OWN_FLAGS.includes(arg)) }
@@ -65,11 +91,12 @@ export function parseArgs(argv) {
 
 /**
  * Checks and prepares the runtime. `run(cmd, args)` runs a command and returns `{ ok, out }` (`ok` false also when the
- * command does not exist); a test passes a fake.
- * @param {{ root: string, home: string, image: string, noPull: boolean, noStart: boolean, run: (cmd: string, args: string[]) => { ok: boolean, out?: string }, log?: (line: string) => void }} o
+ * command does not exist); a test passes a fake. The docker commands reach the profile's daemon through `DOCKER_HOST`,
+ * which the caller sets; `profile` names the colima VM to start.
+ * @param {{ root: string, home: string, image: string, noPull: boolean, noStart: boolean, profile?: string, run: (cmd: string, args: string[]) => { ok: boolean, out?: string }, log?: (line: string) => void }} o
  * @returns {{ ok: true, started: boolean, pulled: boolean } | { ok: false, reason: string }}
  */
-export function preflight({ root, home, image, noPull, noStart, run, log = () => {} }) {
+export function preflight({ root, home, image, noPull, noStart, profile = 'default', run, log = () => {} }) {
   if (!(root + sep).startsWith(home.replace(/\/+$/, '') + sep)) {
     return { ok: false, reason: `the checkout ${root} is not under ${home}: colima shares only the home folder with its VM` }
   }
@@ -77,9 +104,11 @@ export function preflight({ root, home, image, noPull, noStart, run, log = () =>
   let started = false
   if (!run('docker', ['info']).ok) {
     if (!run('colima', ['version']).ok) return { ok: false, reason: 'the docker daemon does not answer and colima is not installed' }
-    if (noStart) return { ok: false, reason: 'colima is stopped (`colima start`, then retry, runs it)' }
-    log('e2e-linux: starting colima; this run stops it again at the end')
-    if (!run('colima', ['start']).ok) return { ok: false, reason: '`colima start` failed' }
+    const label = profile === 'default' ? 'colima' : `colima profile ${profile}`
+    const start = ['colima', ...colimaStartArgs(profile)].join(' ')
+    if (noStart) return { ok: false, reason: `${label} is stopped (\`${start}\`, then retry, runs it)` }
+    log(`e2e-linux: starting ${label}; this run stops it again at the end`)
+    if (!run('colima', colimaStartArgs(profile)).ok) return { ok: false, reason: '`colima start` failed' }
     if (!run('docker', ['info']).ok) return { ok: false, reason: 'the docker daemon does not answer after `colima start`' }
     started = true
   }
@@ -122,16 +151,17 @@ export const runnerExit = code => (code === UNAVAILABLE_EXIT ? 1 : code)
  * Stops the VM this run started, unless another Linux run's container still uses it.
  * @param {(cmd: string, args: string[]) => { ok: boolean, out?: string }} run
  * @param {(line: string) => void} [log]
+ * @param {string} [profile] the colima profile this run started
  * @returns {boolean} whether it stopped the VM
  */
-export function stopColima(run, log = () => {}) {
+export function stopColima(run, log = () => {}, profile = 'default') {
   const others = run('docker', ['ps', '-q', '--filter', `name=${containerName('')}`])
   if (!others.ok || (others.out ?? '').trim() !== '') {
     log('e2e-linux: colima stays running (another Linux run uses it, or docker did not answer)')
     return false
   }
   log('e2e-linux: stopping colima (this run started it)')
-  return run('colima', ['stop']).ok
+  return run('colima', colimaStopArgs(profile)).ok
 }
 
 /** The port of a `BASE_URL` on this Mac, or null when it names another host or no port. */
@@ -196,13 +226,21 @@ const envSeconds = (name, fallback) => {
 
 async function main() {
   const argv = process.argv.slice(2)
+  const profile = profileName(process.env)
+  const host = dockerHost(profile, homedir())
+  if (argv[0] === '--docker-host') {
+    console.log(host)
+    return
+  }
   if (argv[0] === '--forward') {
     await forwardAndRun(Number(argv[1]), argv.slice(argv[2] === '--' ? 3 : 2))
     return
   }
   const { noPull, noStart, playwright } = parseArgs(argv)
+  // Every docker call below (and the `docker run`) reaches this profile's daemon, never the default VM's (#1281).
+  if (host) process.env.DOCKER_HOST = host
   const image = imageTag(installedPlaywright())
-  const check = preflight({ root: ROOT, home: homedir(), image, noPull, noStart, run: runCommand, log: line => console.error(line) })
+  const check = preflight({ root: ROOT, home: homedir(), image, noPull, noStart, profile, run: runCommand, log: line => console.error(line) })
   if (!check.ok) {
     console.error(`E2E LINUX UNAVAILABLE: ${check.reason}. Nothing ran (#1242).`)
     process.exit(UNAVAILABLE_EXIT)
@@ -222,7 +260,7 @@ async function main() {
     if (port !== null) spawnSync('docker', ['rm', '-f', containerName(port)], { stdio: 'ignore' })
     if (server && server.exitCode === null) server.kill('SIGTERM')
     if (common) deregister(common, pid)
-    if (check.started) stopColima(runCommand, line => console.error(line))
+    if (check.started) stopColima(runCommand, line => console.error(line), profile)
     process.exitCode = code
   }
   const bail = (code, message) => {

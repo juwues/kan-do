@@ -27,12 +27,14 @@ const fakeNpm = [
   '',
 ].join('\n')
 
-const setup = (body: string) => {
+const setup = (body: string, o: { oldRunner?: boolean } = {}) => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'kando-hook-linux-')))
   const git = (...args: string[]) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim()
   git('init', '-q')
   git('remote', 'add', 'origin', 'https://github.com/o/r.git')
   cpSync(join(root, 'scripts'), join(dir, 'scripts'), { recursive: true })
+  // a PR branch that predates the dedicated profile has a runner without `--docker-host`
+  if (o.oldRunner) writeFileSync(join(dir, 'scripts/e2e-linux.mjs'), '// old runner\n')
   for (const entry of ['.claude', 'tests', 'package.json', 'node_modules']) symlinkSync(join(root, entry), join(dir, entry))
   git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', `head ${dir}`)
   const sha = git('rev-parse', 'HEAD')
@@ -73,14 +75,23 @@ describe('e2e-before-merge hook: the Linux phase (#1242)', () => {
     expect(t.macCalls()).toHaveLength(1)
     expect(t.linuxCalls()).toHaveLength(1)
     const linux = t.linuxCalls()[0] ?? ''
-    expect(linux).toContain('--no-pull')
-    expect(linux).toContain('--no-start')
+    // the dedicated colima VM may be started and the image pulled by the runner itself (#1281)
+    expect(linux).not.toContain('--no-pull')
+    expect(linux).not.toContain('--no-start')
     expect(linux.split(' ').filter(arg => arg.endsWith('.spec.ts'))).toEqual(['tests/e2e/scrollbar-gutter.spec.ts'])
     expect(result.stderr).toContain('Linux phase (#1242): 1 spec files')
     expect(t.passStamps()).toHaveLength(1)
     expect(t.stamps().filter(name => name.endsWith('.macos'))).toEqual([])
     expect(t.rows('e2e-linux').at(-1)?.slice(4, 5)).toEqual(['1'])
     expect(t.rows('e2e-linux').at(-1)?.[6]).toBe('pass')
+  }, 30_000)
+
+  it("keeps --no-start and --no-pull for a PR branch whose runner predates the dedicated profile: it would start the owner's default VM", () => {
+    const t = setup('E2E-specs: scrollbar-gutter', { oldRunner: true })
+    const result = t.run()
+    expect(result.status, result.stderr).toBe(0)
+    expect(t.linuxCalls()).toHaveLength(1)
+    expect(t.linuxCalls()[0]).toContain('--no-pull --no-start')
   }, 30_000)
 
   it('runs no Linux phase when no selected spec is on the list', () => {

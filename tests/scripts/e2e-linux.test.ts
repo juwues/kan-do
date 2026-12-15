@@ -2,8 +2,11 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { spawnSync } from 'node:child_process'
+import { homedir } from 'node:os'
 import {
-  containerName, dockerArgs, imageTag, installedPlaywright, localPort, parseArgs, preflight, runnerExit, stopColima, UNAVAILABLE_EXIT,
+  colimaStartArgs, colimaStopArgs, containerName, DEDICATED_PROFILE, dockerArgs, dockerHost, imageTag, installedPlaywright, localPort,
+  parseArgs, preflight, profileName, runnerExit, stopColima, UNAVAILABLE_EXIT,
 } from '../../scripts/e2e-linux.mjs'
 
 // The Linux E2E runner (#1242): image, arguments and the runtime preflight. A fake `run` stands for docker and colima;
@@ -17,15 +20,15 @@ const fakeRun = (failing: string[] = [], outputs: Record<string, string> = {}) =
   const run = (cmd: string, args: string[]) => {
     const call = [cmd, ...args].join(' ')
     calls.push(call)
-    if (call === 'colima start' && !failing.includes('colima start')) state.colimaUp = true
+    if (call.startsWith('colima start') && !failing.includes(call) && !failing.includes('colima start')) state.colimaUp = true
     if (call === 'docker info') return { ok: state.colimaUp && !failing.includes('docker info after start') }
     return { ok: !failing.includes(call), out: outputs[call] ?? '' }
   }
   return { run, calls }
 }
-const check = (o: { failing?: string[], noPull?: boolean, noStart?: boolean, root?: string, home?: string }) => {
+const check = (o: { failing?: string[], noPull?: boolean, noStart?: boolean, root?: string, home?: string, profile?: string }) => {
   const fake = fakeRun(o.failing)
-  const result = preflight({ root: o.root ?? '/Users/me/dev/kan-do', home: o.home ?? '/Users/me', image: IMAGE, noPull: o.noPull ?? false, noStart: o.noStart ?? false, run: fake.run })
+  const result = preflight({ root: o.root ?? '/Users/me/dev/kan-do', home: o.home ?? '/Users/me', image: IMAGE, noPull: o.noPull ?? false, noStart: o.noStart ?? false, profile: o.profile, run: fake.run })
   return { result, calls: fake.calls }
 }
 
@@ -140,5 +143,59 @@ describe('e2e-linux stopping the VM it started', () => {
     const silent = fakeRun([ps])
     expect(stopColima(silent.run)).toBe(false)
     expect(silent.calls).not.toContain('colima stop')
+  })
+})
+
+describe('e2e-linux dedicated colima profile (#1281)', () => {
+  const START = ['start', '--profile', 'kando-e2e', '--cpus', '2', '--memory', '4', '--disk', '20', '--activate=false']
+
+  it('names the dedicated profile unless E2E_LINUX_PROFILE names another valid one (default = the owner\'s VM)', () => {
+    expect(profileName({})).toBe(DEDICATED_PROFILE)
+    expect(profileName({ E2E_LINUX_PROFILE: '' })).toBe('kando-e2e')
+    expect(profileName({ E2E_LINUX_PROFILE: 'default' })).toBe('default')
+    expect(profileName({ E2E_LINUX_PROFILE: 'other-vm_1' })).toBe('other-vm_1')
+    expect(profileName({ E2E_LINUX_PROFILE: '../x; rm' })).toBe('kando-e2e')
+  })
+
+  it('reaches the profile through its own docker socket, nothing for the default profile', () => {
+    expect(dockerHost('kando-e2e', '/Users/me')).toBe('unix:///Users/me/.colima/kando-e2e/docker.sock')
+    expect(dockerHost('kando-e2e', '/Users/me/')).toBe('unix:///Users/me/.colima/kando-e2e/docker.sock')
+    expect(dockerHost('default', '/Users/me')).toBe('')
+  })
+
+  it('starts the profile small and inactive, and stops only that profile; the default profile keeps the bare commands', () => {
+    expect(colimaStartArgs('kando-e2e')).toEqual(START)
+    expect(colimaStopArgs('kando-e2e')).toEqual(['stop', '--profile', 'kando-e2e'])
+    expect(colimaStartArgs('default')).toEqual(['start'])
+    expect(colimaStopArgs('default')).toEqual(['stop'])
+  })
+
+  it('starts a stopped dedicated VM with its profile arguments, never a bare `colima start`', () => {
+    const { result, calls } = check({ failing: ['docker info'], profile: 'kando-e2e' })
+    expect(result).toEqual({ ok: true, started: true, pulled: false })
+    expect(calls).toContain(['colima', ...START].join(' '))
+    expect(calls).not.toContain('colima start')
+  })
+
+  it('names the profile when the gate may not start it, and when its start fails', () => {
+    const stopped = check({ failing: ['docker info'], noStart: true, profile: 'kando-e2e' })
+    expect(stopped.result).toEqual({ ok: false, reason: expect.stringContaining('colima profile kando-e2e is stopped') })
+    expect(check({ failing: ['docker info', ['colima', ...START].join(' ')], profile: 'kando-e2e' }).result).toEqual({ ok: false, reason: expect.stringContaining('`colima start` failed') })
+  })
+
+  it('stops the dedicated VM by its profile, never the default one', () => {
+    const ps = `docker ps -q --filter name=${containerName('')}`
+    const fake = fakeRun([], { [ps]: '' })
+    expect(stopColima(fake.run, () => {}, 'kando-e2e')).toBe(true)
+    expect(fake.calls).toEqual([ps, 'colima stop --profile kando-e2e'])
+    expect(fake.calls).not.toContain('colima stop')
+  })
+
+  it('prints the profile\'s docker socket for the gate hook (`--docker-host`), changing nothing', () => {
+    const run = (env: Record<string, string>) => spawnSync(process.execPath, [resolve(root, 'scripts/e2e-linux.mjs'), '--docker-host'], { encoding: 'utf8', env: { ...process.env, ...env } })
+    const dedicated = run({ E2E_LINUX_PROFILE: '' })
+    expect(dedicated.status).toBe(0)
+    expect(dedicated.stdout.trim()).toBe(`unix://${homedir()}/.colima/kando-e2e/docker.sock`)
+    expect(run({ E2E_LINUX_PROFILE: 'default' }).stdout.trim()).toBe('')
   })
 })
