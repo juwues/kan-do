@@ -14,6 +14,7 @@ npx npm@11.19.0 install <pkg>  # dependency installs (local npm 11.6 drops `@emn
 npm run test:e2e                                                      # Playwright E2E against a production build (Notion stub on); in a worktree or beside a dev server: PORT=<free port>
 BASE_URL=http://localhost:3000 npm run test:e2e                       # against a running server instead; builds nothing
 npm run test:e2e -- tests/e2e/task-detail.spec.ts --reporter=list    # Single E2E test (bare `npx playwright test` needs `-c tests/e2e/playwright.config.ts`)
+npm run test:e2e:linux -- tests/e2e/<name>.spec.ts                    # Same in Linux Chromium (CI image, colima)
 
 # Screenshots (German, light, 1280 + 390) from a `shots:server` build
 npm run shots -- <seed|/route> --port <p>   # e.g. `local`, `/tasks/seed-open-2 --tab notes`; usage in scripts/shots.mjs

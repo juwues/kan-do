@@ -49,6 +49,15 @@
       "visual-regression"
     ]
   },
+  "linux": {
+    "area": "specs that went red only on main CI (Linux Chromium in the Playwright image: fonts re-wrap text during a glide, a classic scroll bar takes width, real-time samplers race; #1242). After the macOS run passes, the hook runs the selected specs on this list again in that image (scripts/e2e-linux.mjs, its own budget E2E_GATE_LINUX_BUDGET_SECONDS); E2E_GATE=full runs all of them. A spec that goes red only on Linux CI joins this list in its fix PR.",
+    "specs": [
+      "all-place",
+      "motion-guard",
+      "scrollbar-gutter",
+      "ui-catalog"
+    ]
+  },
   "map": [
     {
       "area": "board state: tasks/board/settings stores, useTaskSync, task shape, dates, map helpers",
@@ -803,7 +812,8 @@
         "scripts/e2e-gate.mjs",
         "scripts/e2e-coverage.mjs",
         "scripts/e2e-gate-reporter.mjs",
-        "scripts/sprint-base.mjs"
+        "scripts/sprint-base.mjs",
+        "scripts/e2e-linux.mjs"
       ],
       "specs": [
         "drag-sync",

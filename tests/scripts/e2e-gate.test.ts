@@ -1789,3 +1789,41 @@ describe('selectE2e with the coverage record (#1241)', () => {
     expect(result.coverage).toMatchObject({ specs: 0 })
   })
 })
+
+describe('the Linux phase list (#1242)', () => {
+  const linux = (config as Config & { linux?: { area: string, specs: string[] } }).linux
+  const withList = (specs: string[]) => ({ ...config, linux: { area: 'test', specs } })
+  const run = (input: { files?: string[] | null, env?: Record<string, string>, body?: string }, list = linux?.specs ?? []) =>
+    selectE2e({ files: input.files ?? null, body: input.body, env: input.env, config: withList(list), existingSpecs, specsImportingHelper: helpers => specsImportingHelpers(helpers, e2eSources) })
+
+  it('lists only specs that exist, each once', () => {
+    expect(linux?.specs.length).toBeGreaterThan(0)
+    expect(linux!.specs.filter(name => !existingSpecs.includes(name))).toEqual([])
+    expect(new Set(linux!.specs).size).toBe(linux!.specs.length)
+  })
+
+  it('starts with the specs that went red only on Linux (D3)', () => {
+    expect(linux!.specs).toEqual(expect.arrayContaining(['motion-guard', 'ui-catalog', 'all-place', 'scrollbar-gutter']))
+  })
+
+  it('selects the chosen specs that are on the list, sorted', () => {
+    const decision = run({ files: ['components/settings/DataBackupList.vue'], body: 'E2E-specs: scrollbar-gutter motion-guard' }, ['motion-guard', 'scrollbar-gutter', 'all-place'])
+    expect(decision.specs).toEqual(expect.arrayContaining(['motion-guard', 'scrollbar-gutter']))
+    expect(decision.linux).toEqual(['motion-guard', 'scrollbar-gutter'])
+  })
+
+  it('selects nothing when no chosen spec is on the list', () => {
+    expect(run({ files: ['components/settings/DataBackupList.vue'] }, ['all-place']).linux).toEqual([])
+  })
+
+  it('selects every list spec for the full tier, and none for a docs-only skip or a style tier without specs', () => {
+    expect(run({ files: ['components/settings/DataBackupList.vue'], env: { E2E_GATE: 'full' } }).linux).toEqual([...linux!.specs].sort())
+    expect(run({ files: ['docs/README.md'] }).linux).toEqual([])
+    expect(selectE2e({ files: ['assets/css/unmapped-x.css'], config: withList(['motion-guard']), existingSpecs }).linux).toEqual([])
+  })
+
+  it('selects nothing without a list in the rules', () => {
+    const { linux: _, ...bare } = withList([])
+    expect(selectE2e({ files: ['components/settings/DataBackupList.vue'], body: 'E2E-specs: motion-guard', config: bare, existingSpecs }).linux).toEqual([])
+  })
+})

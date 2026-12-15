@@ -211,6 +211,7 @@ fi
 # does not block, so the merge would go through unchecked: lock wait and run together stay a minute below it.
 HOOK_TIMEOUT=1800
 HOOK_MARGIN=60
+hook_epoch=$(($(date +%s) - SECONDS)) # when this hook started; both phases' budgets end a margin before its timeout
 
 # One gate E2E run per machine (#830): two gate runs at once (each up to 118 spec files) slowed each other into the budget.
 # The lock is a directory in the git common dir, so every worktree shares it; its `owner` file holds PID, that process's
@@ -343,6 +344,90 @@ hook_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 progress="$stamp_dir/$sha.$key.progress"
 mkdir -p "$stamp_dir"
 find "$stamp_dir" -name '*.progress' -mtime +7 -delete 2>/dev/null
+find "$stamp_dir" -name '*.macos' -mtime +7 -delete 2>/dev/null
+
+# Linux phase (#1242): the selected specs on `linux.specs` of e2e-gate.json run again in Linux Chromium (the CI Playwright
+# image, scripts/e2e-linux.mjs) after the macOS run passed, with their own budget E2E_GATE_LINUX_BUDGET_SECONDS (default
+# 600, never past the hook time left), so the macOS budget stays as it is. The macOS pass is kept per head and spec list
+# (`<sha>.<key>.macos`): a retry after a Linux failure or timeout runs only the Linux phase. No runtime (docker missing,
+# colima stopped, image not pulled, checkout outside $HOME; the runner's exit 69) skips the phase with a notice: the gate
+# never starts colima (it boots the owner's own containers too) and never pulls the 3.6 GB image (#1242 D4).
+linux_specs=$(printf '%s' "$decision" | jq -r '(.linux // []) | map("tests/e2e/" + . + ".spec.ts") | join(" ")')
+nlinux=$(printf '%s' "$decision" | jq -r '(.linux // []) | length')
+macos_mark="$stamp_dir/$sha.$key.macos"
+gate_passed() { # the macOS run passed: stamp, or go on to the Linux phase
+  rm -f "$progress"
+  if [ -z "$linux_specs" ]; then
+    touch "$stamp_dir/$sha.$key"
+    exit 0
+  fi
+  touch "$macos_mark"
+  linux_phase
+}
+linux_phase() { # exits
+  local lbudget lleft lport llog lstatus ltimed=0 lstart lflaky lwhy
+  lbudget=${E2E_GATE_LINUX_BUDGET_SECONDS:-600}
+  case $lbudget in '' | *[!0-9]*) lbudget=600 ;; esac
+  lleft=$((HOOK_TIMEOUT - HOOK_MARGIN - ($(date +%s) - hook_epoch)))
+  [ "$lbudget" -gt "$lleft" ] && lbudget=$lleft
+  if [ "$lbudget" -le 0 ]; then
+    echo "E2E LINUX TIMEOUT for PR head $sha: no time left in this hook run for the Linux phase ($nlinux spec files). The macOS run's pass is kept; retry the merge to run only the Linux phase (#1242)." >&2
+    log_check e2e-linux "$sha" "$tier" "$nlinux" 0 timeout -
+    exit 2
+  fi
+  lport=$("$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/e2e-port.sh") || {
+    echo "e2e-before-merge: found no free port for the Linux phase's E2E server in 3200-3899. Free some ports, then retry (the macOS pass is kept)." >&2
+    exit 2
+  }
+  llog=$(mktemp "${TMPDIR:-/tmp}/kando-e2e-linux.XXXXXX")
+  echo "e2e-before-merge: Linux phase (#1242): $nlinux spec files in Linux Chromium, budget ${lbudget} s: $linux_specs" >&2
+  lstart=$SECONDS
+  perl -e 'setpgrp(0, 0); exec @ARGV' bash -c 'cd "$1" && E2E_SLOT_HOLDER=gate PORT=$2 npm run test:e2e:linux -- --no-pull --no-start --reporter=line $3' _ "$wt" "$lport" "$linux_specs" >"$llog" 2>&1 &
+  e2e_pid=$!
+  while kill -0 "$e2e_pid" 2>/dev/null; do
+    if [ $((SECONDS - lstart)) -ge "$lbudget" ]; then
+      ltimed=1
+      stop_group "$e2e_pid" 15
+      lsof -ti "tcp:$lport" -sTCP:LISTEN 2>/dev/null | xargs kill 2>/dev/null
+      docker rm -f "kando-e2e-linux-$lport" >/dev/null 2>&1
+      break
+    fi
+    sleep 0.2
+  done
+  { wait "$e2e_pid"; } 2>/dev/null
+  lstatus=$?
+  e2e_pid=""
+  if [ "$ltimed" = 1 ]; then
+    {
+      echo "E2E LINUX TIMEOUT for PR head $sha: the Linux phase ($nlinux spec files) did not finish within its ${lbudget} s budget, so the merge is blocked. This is not a test failure. The macOS run's pass is kept: retrying the merge runs only the Linux phase (#1242). Partial log: $llog"
+      tail -20 "$llog"
+    } >&2
+    log_check e2e-linux "$sha" "$tier" "$nlinux" $((SECONDS - lstart)) timeout -
+    exit 2
+  fi
+  if [ "$lstatus" -eq 69 ]; then
+    lwhy=$(grep -m1 'E2E LINUX UNAVAILABLE' "$llog" | sed 's/^E2E LINUX UNAVAILABLE: //')
+    echo "e2e-before-merge: Linux phase skipped: ${lwhy:-no container runtime (log $llog).} The macOS run decides; the merge goes on (#1242)." >&2
+    log_check e2e-linux "$sha" "$tier" 0 $((SECONDS - lstart)) skipped -
+    touch "$stamp_dir/$sha.$key"
+    rm -f "$macos_mark"
+    exit 0
+  fi
+  if [ "$lstatus" -ne 0 ]; then
+    {
+      echo "E2E failed in Linux Chromium only (the macOS run passed) for PR head $sha (worktree $wt, full log $llog). Main's CI would go red the same way: fonts re-wrapping text, a classic scroll bar, a real-time sampler race (.claude/rules/e2e.md \"Flakes and failures\"). Rerun one spec with 'npm run test:e2e:linux -- tests/e2e/<name>.spec.ts'; artifacts in tests/e2e/test-results/<port>-linux. The macOS pass is kept: a retry of this head runs only the Linux phase (#1242)."
+      tail -60 "$llog"
+    } >&2
+    log_check e2e-linux "$sha" "$tier" "$nlinux" $((SECONDS - lstart)) fail -
+    exit 2
+  fi
+  lflaky=$(node "$gate_dir/scripts/e2e-gate.mjs" summary "$llog" 2>/dev/null | jq -r '.flaky[]?' 2>/dev/null)
+  [ -n "$lflaky" ] && printf '%s\n' "$lflaky" | sed 's/^/flaky (Linux): /' >&2
+  log_check e2e-linux "$sha" "$tier" "$nlinux" $((SECONDS - lstart)) pass "$(printf '%s' "$lflaky" | paste -sd, -)"
+  touch "$stamp_dir/$sha.$key"
+  rm -f "$macos_mark"
+  exit 0
+}
 reporter="$hook_root/scripts/e2e-gate-reporter.mjs"
 [ -f "$reporter" ] || reporter=""
 case $reporter in *[[:space:]]*) reporter="" ;; esac # the run's arguments are split on spaces
@@ -360,8 +445,7 @@ if [ "$ndone" -gt 0 ]; then
   if [ "$nrest" -eq 0 ]; then
     echo "e2e-before-merge: all $ndone spec files already passed on head $sha in earlier gate runs (#830 progress); nothing left to run." >&2
     log_check e2e-gate "$sha" "$tier" 0 0 pass -
-    touch "$stamp_dir/$sha.$key" && rm -f "$progress"
-    exit 0
+    gate_passed
   fi
   echo "e2e-before-merge: resuming: $ndone of $((ndone + nrest)) spec files already passed on this head in an earlier gate run; running the remaining $nrest." >&2
 fi
@@ -372,6 +456,10 @@ kept() { # spec files passed so far on this head and spec list
 }
 
 # A port Chromium blocks fails the whole run at once (ERR_UNSAFE_PORT, #349), so the picker skips those and busy ports.
+[ -n "$linux_specs" ] && [ -f "$macos_mark" ] && {
+  echo "e2e-before-merge: the macOS run already passed on head $sha; running only the Linux phase (#1242)." >&2
+  linux_phase
+}
 port=$("$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/e2e-port.sh") || {
   echo "e2e-before-merge: found no free port for the E2E server in 3200-3899. Free some ports, then retry." >&2
   exit 2
@@ -425,6 +513,4 @@ flaky=$(node "$gate_dir/scripts/e2e-gate.mjs" summary "$log" 2>/dev/null | jq -r
 [ -n "$flaky" ] && printf '%s\n' "$flaky" | sed 's/^/flaky: /' >&2
 
 log_check e2e-gate "$sha" "$tier" "$nrun" "$SECONDS" pass "$(printf '%s' "$flaky" | paste -sd, -)"
-touch "$stamp_dir/$sha.$key"
-rm -f "$progress"
-exit 0
+gate_passed
