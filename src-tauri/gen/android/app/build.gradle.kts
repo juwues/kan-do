@@ -23,10 +23,14 @@ android {
         minSdk = 24
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
-        versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+        // `npm run android:release` sets KANDO_ANDROID_VERSION_NAME (e.g. 0.27.0-beta.1) so the stage shows in the system's app info;
+        // the compiled app version stays the plain X.Y.Z of tauri.conf.json (docs/release-android.md).
+        versionName = System.getenv("KANDO_ANDROID_VERSION_NAME")?.takeIf { it.isNotBlank() }
+            ?: tauriProperties.getProperty("tauri.android.versionName", "1.0")
     }
     // The spike ships a release build signed with the debug keystore (docs/features/android-boox-spike.md, decision 6);
-    // `scripts/android-build.sh` creates it when missing. A real release keystore is a follow-up the owner decides on.
+    // `scripts/android-build.sh` creates it when missing. A release (`npm run android:release`) re-signs this APK with the owner's
+    // release keystore outside Gradle (apksigner), so no release key ever appears in this file or in the Gradle environment.
     signingConfigs {
         create("spike") {
             storeFile = file(System.getProperty("user.home") + "/.android/debug.keystore")
