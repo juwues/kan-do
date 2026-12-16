@@ -71,11 +71,8 @@ Before a UI element is created or changed, the agent finds the existing Pattern 
 
 ## Design feedback
 
-A design reason from the user ("because…", "so that…") builds the design framework only through a proposal the user adopts. Skill: `.claude/skills/design-rule`.
-- channels: chat in any session, PR review and issue comments, prototype comments and decision answers, canvas threads (`.claude/ui-canvas.md`), and a `diverged from` reason from the Pattern check. A bare preference without a reason is applied and not turned into a rule.
-- flow: apply the request, then the skill (challenge, verdict, proposal). User in the session: the proposal is in the reply. Nobody there (orchestrated worker, PR): a `rule-candidate` issue, referenced from the PR as `Rule candidate: #<n>`; the user adopts later with "adopt #<n>".
-- writes: an agent never writes the rule before the user's explicit yes. Adopting a DESIGN.md named rule is the one-way item under "Decisions", so an orchestrated worker never makes it.
-- list open proposals: `gh issue list --label rule-candidate`
+A design reason from the user ("because…", "so that…") becomes a rule only through a proposal the user adopts (skill `.claude/skills/design-rule`); nobody in the session: a `rule-candidate` issue, `Rule candidate: #<n>` in the PR. Never written before the user's yes.
+Full text: .claude/issue-workflow/design-feedback.md (read when: a design reason from the user arrives in any channel, a `diverged from` Pattern line)
 
 ## Canvas
 
@@ -83,15 +80,8 @@ A design reason from the user ("because…", "so that…") builds the design fra
 
 ## Risk areas
 
-Changes here are expensive or fragile; they raise the tech-check rating and get a separate reviewer (globs: `WF_RISK_GLOBS` in `.claude/issue-workflow.sh`, kept in step with this list):
-- `store/` (esp. `tasks.ts` merge logic), `composables/useTaskSync.ts`, `integrations/`, server API routes
-- drag-and-drop (`useBoardDndKit.ts`, stacks, WIP limit on Jetzt): `.claude/rules/drag-and-drop.md`
-- persisted data shape, `PERSISTED_KEYS`, desktop data file and its guard (`src-tauri/`)
-- the frozen `custom-forest` palette; DESIGN.md principles, named rules and tokens
-- anything that moves visual-regression baselines (`tests/e2e/snapshots/`)
-- native mobile (iOS, Android): the files of `WF_NATIVE_MOBILE_GLOBS` (`.claude/issue-workflow.sh`: `src-tauri/src/ios_*.rs`, `mobile.rs`, `gen/apple`, `gen/android`, the two mobile configs, `scripts/ios-*`, `scripts/android-*`, `plugins/desktop-shell.client.ts`, `lib/androidStorage.ts`, `assets/css/eink.css`) and any `data-platform="ios"` / `"android"` rule in `assets/css`; `src-tauri/**` is also a risk glob. No E2E spec runs native code (the desktop shell rule of the gate runs desktop specs only; a diff of the native-mobile scripts alone skips the gate, `inert` in `e2e-gate.json`, #1316), so the proof is the iPhone + iPad table of `npm run ios:scrollviews` (`## iOS native proof`, #1310), real touch (`npm run touch`, #1309) and the device check: skill `mobile-verify`, rule `.claude/rules/native-platforms.md`
-- E2E per risk area: `.claude/hooks/e2e-gate.json` maps each area above (and shared test and build infrastructure) to the specs that exercise it; a new risk area or a new file in one gets its `map` rule in the same PR (a guard test fails on an unmapped file).
-- E2E at risk: Specify names the specs at risk in the spec's "E2E at risk" line, including specs that measure geometry right after the changed action (a card moved by a sort glide) and, for a look on a component, the `tests/config` ratchets and E2E specs that pin it (`rg` the component name and its font size before choosing where the look lives). The builder lists them as `E2E-specs:`; the reviewer checks that line against the diff and adds what is missing.
+Expensive or fragile; a change here raises the tech-check rating and gets a separate reviewer (globs: `WF_RISK_GLOBS` in `.claude/issue-workflow.sh`, kept in step with the partial's list): store and sync (`store/`, `useTaskSync.ts`, `integrations/`, server routes), drag-and-drop, persisted data and the desktop data file, the frozen palette and DESIGN.md, visual baselines, native mobile (iOS, Android).
+Full text: .claude/issue-workflow/risk-areas.md (read when: Specify sizing and its "E2E at risk" line, Design weighing a variant, Orchestrate assigning a reviewer, review of a PR that touches a risk glob)
 
 ## Branches
 
@@ -110,6 +100,15 @@ Full text: .claude/issue-workflow/verification.md (read when: Build step 5, Spec
 - repeat-run command: `PORT=<free> npx playwright test -c tests/e2e/playwright.config.ts <file> --repeat-each=<n> --retries=0 --workers=4` (`--workers=1` for timing), on a production build: 10 runs for a new timing test, 30 as the flake proof, result in the PR body
 - fast checks (seconds; Build runs them early and again before the PR): `npm run i18n:check`, `npm run design:detect`, `npx vitest run tests/config` (UI classes or components; `--changed` misses the ratchet tests)
 - in the partial, by kind of change: regression tests, build config, visual baselines, flakes, terms, DnD, motion, performance, spacing, Rust
+
+## Evals
+
+Only for an AI prompt change (`ai/prompts/`); rule `.claude/rules/ai.md`, method `docs/ai/README.md`.
+- measure: `npm run ai:eval` on the Mac (`--tasks on_device --repeat 1` or `--cases` for quick runs; those write no summary)
+- cases: `ai/datasets/subtask_split.yaml`, synthetic only (public repo)
+- baseline: `ai/results/subtask-split.summary.json` (pass rate and spread per evaluator, `share_at_max`), committed with the prompt change
+- regression rule: a new prompt version ships when its target failure drops by more than the spread and no other check drops by more than the spread; the user approves (`docs/ai/README.md` step 7)
+- cost: no paid calls by default (on-device, local LM Studio baseline: slow, about 1.5 h per repeat); Mistral API only with the user's key
 
 ## Pull requests
 
