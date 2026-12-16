@@ -26,7 +26,7 @@ const matchesGlob = (file: string, glob: string) => {
   return file.startsWith(prefix) && pathMatchesGlob(file, glob)
 }
 
-interface Config { smoke: string[], docBlock?: { specs: string[] }, design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] }, map: { area?: string, paths: string[], specs: string[], risk?: boolean, style?: boolean }[] }
+interface Config { smoke: string[], inert?: { area: string, paths: string[] }, docBlock?: { specs: string[] }, design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] }, map: { area?: string, paths: string[], specs: string[], risk?: boolean, style?: boolean }[] }
 const config = JSON.parse(readFileSync(resolve(root, '.claude/hooks/e2e-gate.json'), 'utf8')) as Config
 const existingSpecs = listSpecs(root)
 /** One file per glob of the former `full` list (#446): none of them selects the whole suite any more. */
@@ -745,8 +745,9 @@ describe('risk flags in e2e-gate.json (#693)', () => {
   it('flags native mobile (#1313): the scripts and configs are mapped, not unmapped, and add no spec beyond smoke', () => {
     const files = ['scripts/ios-build.sh', 'scripts/android-build.sh', 'scripts/touch.mjs', 'scripts/devices-deploy.mjs', 'src-tauri/src/ios_scroll.rs', 'src-tauri/tauri.android.conf.json', 'assets/css/eink.css']
     for (const file of files) expect(covers(file), file).toBe(true)
+    // a script next to a file that a spec can reach keeps the smoke floor (#1316 skips only script-only diffs)
     for (const file of ['scripts/ios-build.sh', 'scripts/android-build.sh', 'scripts/touch.mjs', 'scripts/devices-deploy.mjs']) {
-      expect(select({ files: [file] }), file).toMatchObject({ tier: 'targeted', unmapped: [], specs: [...config.smoke].sort() })
+      expect(select({ files: [file, 'package.json'] }), file).toMatchObject({ tier: 'targeted', unmapped: [] })
     }
     // a Rust file keeps the desktop-shell rule's specs next to smoke (the rules union)
     expect(select({ files: ['src-tauri/src/ios_scroll.rs'] }).specs).toEqual(expect.arrayContaining([...config.smoke, 'native-menu']))
@@ -754,6 +755,62 @@ describe('risk flags in e2e-gate.json (#693)', () => {
 
   it('leaves page and component areas unflagged', () => {
     for (const file of ['components/trash/TrashList.vue', 'composables/useTopicEditor.ts', 'pages/settings/index.vue']) expect(covers(file), file).toBe(false)
+  })
+})
+
+describe('inert native-mobile scripts (#1316)', () => {
+  const inertFiles = [
+    'scripts/ios-build.sh', 'scripts/ios-env.sh', 'scripts/ios-pick-simulator.awk', 'scripts/ios-scrollviews-table.awk', 'scripts/android-build.sh',
+    'scripts/android-release.mjs', 'scripts/touch.mjs', 'scripts/touch/core.mjs', 'scripts/devices-deploy.mjs', 'scripts/devices-deploy/core.mjs',
+  ]
+
+  it('skips a diff of native-mobile scripts alone: no spec, no args', () => {
+    for (const file of inertFiles) expect(select({ files: [file] }), file).toMatchObject({ tier: 'skip', specs: [], unmapped: [], reason: expect.stringMatching(/^inert: /) })
+    expect(select({ files: inertFiles })).toMatchObject({ tier: 'skip', specs: [] })
+  })
+
+  it('skips inert files next to docs, unit tests and the AI bench; a pure docs diff keeps its reason', () => {
+    expect(select({ files: ['scripts/ios-build.sh', 'docs/a.md', 'tests/scripts/ios-pick-simulator.test.ts', 'ai/src/evals.py'] }).tier).toBe('skip')
+    expect(select({ files: ['docs/a.md'] })).toMatchObject({ tier: 'skip', reason: 'docs-only' })
+  })
+
+  it('keeps the selection when one file outside the skippable sets is in the diff', () => {
+    for (const other of ['package.json', 'src-tauri/src/ios_scroll.rs', 'scripts/release/android.mjs', 'scripts/e2e-gate.mjs', 'assets/css/eink.css', 'components/trash/TrashList.vue']) {
+      expect(select({ files: ['scripts/ios-build.sh', other] }).tier, other).not.toBe('skip')
+    }
+    expect(select({ files: ['scripts/ios-build.sh', 'tests/e2e/smoke.spec.ts'] })).toMatchObject({ tier: 'targeted' })
+    expect(select({ files: ['scripts/ios-build.sh', 'scripts/release/android.mjs'] })).toMatchObject({ tier: 'targeted', specs: [...config.smoke].sort() })
+  })
+
+  it('lets E2E_GATE=full, an unresolved list and a truncated list win over the skip', () => {
+    expect(select({ files: ['scripts/ios-build.sh'], env: { E2E_GATE: 'full' } }).tier).toBe('full')
+    expect(select({ files: null }).tier).toBe('full')
+    const many = Array.from({ length: 100 }, (_, i) => `scripts/ios-x${i}.sh`)
+    expect(select({ files: many }).tier).toBe('full')
+    expect(select({ files: many, filesComplete: true }).tier).toBe('skip')
+  })
+
+  it('skips in a PR into the sprint branch too', () => {
+    const result = selectE2e({ files: ['scripts/android-build.sh'], config, existingSpecs, base: 'next' })
+    expect(result).toMatchObject({ tier: 'skip', specs: [] })
+  })
+
+  it('names only files no E2E spec, helper or runner drives', () => {
+    const literal = (glob: string) => glob.replace(/\*+$/, '').replace(/\*$/, '')
+    const needles = (config.inert?.paths ?? []).map(literal).map(text => text.replace(/^scripts\//, ''))
+    expect(needles.length).toBeGreaterThan(0)
+    for (const [path, text] of Object.entries(e2eSources)) {
+      for (const needle of needles) expect(text, `${path} names ${needle}`).not.toContain(`scripts/${needle}`)
+    }
+    // the E2E runners and the Playwright globals live below scripts/, check them as well
+    for (const runner of ['scripts/e2e-run.mjs', 'scripts/e2e-server.mjs', 'scripts/e2e-linux.mjs', 'scripts/e2e-gate.mjs', 'nuxt.config.ts']) {
+      const text = readFileSync(resolve(root, runner), 'utf8')
+      for (const needle of needles) expect(text, `${runner} names ${needle}`).not.toContain(`scripts/${needle}`)
+    }
+  })
+
+  it('is not part of any E2E-driven map rule: the risk flag of the native mobile rule stays', () => {
+    expect(config.map.some(rule => rule.risk && rule.paths.some(glob => matchesGlob('scripts/ios-build.sh', glob)))).toBe(true)
   })
 })
 

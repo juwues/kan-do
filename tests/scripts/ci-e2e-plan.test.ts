@@ -17,6 +17,10 @@ describe('planE2e', () => {
     expect(planE2e({ event: 'pull_request', decision: { tier: 'skip', reason: 'docs-only', specs: [] } })).toMatchObject({ run: false, total: 0, shards: [] })
   })
 
+  it('runs no E2E job for a pull request of native-mobile scripts only (#1316)', () => {
+    expect(planE2e({ event: 'pull_request', decision: { tier: 'skip', reason: 'inert: native-mobile tooling scripts (#1316)', specs: [] } })).toMatchObject({ run: false, total: 0, shards: [] })
+  })
+
   it('runs no E2E job for a style-only pull request without specs', () => {
     expect(planE2e({ event: 'pull_request', decision: { tier: 'style', specs: [] } }).run).toBe(false)
   })
