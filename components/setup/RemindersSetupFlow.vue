@@ -101,7 +101,19 @@ let doneTimer: ReturnType<typeof setTimeout> | undefined
 onBeforeUnmount(() => clearTimeout(doneTimer))
 
 // The permission may already be given (an earlier run, a Back and forth): read it without prompting
-onMounted(() => { void setup.refreshAccess() })
+// The macOS prompt or System Settings can change it while the window is away: coming back re-reads it, so a grant continues without a reload (#1277)
+const onWindowBack = () => {
+  if (document.visibilityState !== 'hidden') void setup.refreshAccessOnFocus()
+}
+onMounted(() => {
+  void setup.refreshAccess()
+  window.addEventListener('focus', onWindowBack)
+  document.addEventListener('visibilitychange', onWindowBack)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('focus', onWindowBack)
+  document.removeEventListener('visibilitychange', onWindowBack)
+})
 
 const STEPS = ['access', 'lists', 'today'] as const
 const railSteps = computed(() => STEPS.map((key) => ({ key, label: t(`onboarding.flow.reminders.steps.${key}`) })))
