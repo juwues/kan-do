@@ -1488,3 +1488,31 @@ fn a_lineage_is_read_tolerantly() {
     assert_eq!(with(json!(["ab", 3, "cd"])), Some(vec!["ab".to_string(), "cd".to_string()]), "non-strings are skipped");
     assert_eq!(with(json!([])), Some(vec![]));
 }
+
+#[test]
+fn using_another_folder_over_a_file_that_lacks_my_last_save_keeps_mine_as_unsaved() {
+    let fixture = Fixture::new();
+    let (a, _b, _mine, theirs) = overtaken(&fixture);
+    let other = fixture.folder.parent().unwrap().join("other-folder");
+    fs::create_dir_all(&other).unwrap();
+    fs::write(other.join(FILE_NAME), envelope_bytes("elsewhere", &["x"])).unwrap();
+
+    a.set_location(&other, LocationMode::Use).unwrap();
+    assert_eq!(fs::read(fixture.file()).unwrap(), theirs, "the old folder's file is not touched");
+    let kept = backup_names_of(&fixture, BackupKind::Unsaved);
+    assert_eq!(kept.len(), 1, "the version only this device held is in the old folder's backups");
+    assert_eq!(tasks_of(&backup_bytes(&fixture, &kept[0])), json!(["base", "reminder"]));
+}
+
+#[test]
+fn using_another_folder_stops_when_a_version_the_other_file_lacks_cannot_be_kept() {
+    let fixture = Fixture::new();
+    let (a, _b, _mine, _theirs) = overtaken(&fixture);
+    let other = fixture.folder.parent().unwrap().join("other-folder");
+    fs::create_dir_all(&other).unwrap();
+    fs::write(other.join(FILE_NAME), envelope_bytes("elsewhere", &["x"])).unwrap();
+    block_backups(&fixture.folder);
+
+    assert!(matches!(a.set_location(&other, LocationMode::Use), Err(DataError::BackupFailed { .. })));
+    assert_eq!(a.status().status, Status::Conflict, "nothing switched");
+}

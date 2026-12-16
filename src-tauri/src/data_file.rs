@@ -1641,8 +1641,9 @@ impl DataFile {
         if let FileState::Unavailable(message) = existing {
             return Err(DataError::Unavailable { message });
         }
-        if inner.dirty {
-            let flushed = if inner.status.allows_write() {
+        // Unsaved edits, or a saved version a conflicting file lacks (#1278): both live only in the memory copy.
+        if inner.mine_at_risk() {
+            let flushed = if inner.dirty && inner.status.allows_write() {
                 shared.write_locked(&mut inner).is_ok()
             } else {
                 shared.preserve_unsaved(&mut inner)
