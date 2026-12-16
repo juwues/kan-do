@@ -166,7 +166,7 @@ export function parseDevicectl(text) {
 
 /**
  * Splits the present devices into targets and skipped ones, each with a reason.
- * @param {ReturnType<typeof parseAdbDevices> | ReturnType<typeof parseDevicectl>} devices
+ * @param {Array<ReturnType<typeof parseAdbDevices>[number] | ReturnType<typeof parseDevicectl>[number]>} devices
  * @param {Set<string>} allow
  */
 export function selectTargets(devices, allow) {
@@ -305,6 +305,9 @@ export function firstErrorLine(text) {
 /**
  * The environment of every build child: the neutral one (no key, no token, no APPLE_* variable), the Kan-do Next
  * frontend flag (Local seed board, scenario palette), the cache's Cargo target, and for iOS the team id.
+ * @param {Record<string, string | undefined>} base
+ * @param {string} targetDir
+ * @param {string | null} [team]
  */
 export function buildEnv(base, targetDir, team = null) {
   return { ...neutralEnv(base), KANDO_NEXT: '1', CARGO_TARGET_DIR: targetDir, ...(team ? { APPLE_DEVELOPMENT_TEAM: team } : {}) }
