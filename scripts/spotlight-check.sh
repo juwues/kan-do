@@ -43,5 +43,6 @@ while [ "$SECONDS" -lt "$end" ]; do
   fi
   sleep 5
 done
-echo "unknown: the control file was not indexed within ${WAIT} s, Spotlight is behind (no verdict)"
+busy=$(ps -A -o %cpu=,comm= 2>/dev/null | awk '/mds_stores/ && $1 > 50 {print $1; exit}')
+echo "unknown: the control file was not indexed within ${WAIT} s, Spotlight is behind (no verdict)${busy:+; mds_stores runs at ${busy}% CPU, rerun when it is idle}"
 exit 2
