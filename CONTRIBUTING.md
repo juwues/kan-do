@@ -209,7 +209,7 @@ The desktop release pipeline (signing, notarization, updater, release notes): [d
 - **404s or missing assets after a sub-path deploy**: `BASE_URL` must match the deploy path and end with `/`.
 - **SSR not working**: set `NITRO_PRESET=node-server` and make sure a Node runtime is available.
 - **Desktop: "Asset not found: index.html"**: `beforeBuildCommand` in `src-tauri/tauri.conf.json` must be `npm run generate`; run it once by hand to check the static output.
-- **Desktop app does not start or build fails**: run `npm run tauri:dev` and read the console; check `rustc --version`; clean build with `rm -rf src-tauri/target && npm run tauri:build`; update Tauri with `~/.cargo/bin/cargo install tauri-cli --force`.
+- **Desktop app does not start or build fails**: run `npm run tauri:dev` and read the console; check `rustc --version`; clean build with `rm -rf src-tauri/target.noindex && npm run target:noindex && npm run tauri:build` (`src-tauri/target` is a symlink to `target.noindex`, so Spotlight skips cargo's output, #1315; `npm install` makes it on macOS, `npm run target:noindex` repairs it); update Tauri with `~/.cargo/bin/cargo install tauri-cli --force`.
 - **Hot reload stuck**: restart `npm run dev` and check that port 3000 is free.
 - **Notion errors in development**: check `NOTION_KEY` in `.env`, or use `npm run dev:e2e` to run against the stub.
 - **E2E hits a stale server**: another process serves your `PORT`; choose a free port.
