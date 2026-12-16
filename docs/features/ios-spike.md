@@ -23,7 +23,7 @@ Status: first version 2026-12-14 (branch `juwues/iOS-build`, on top of the Andro
 
 The procedures moved to the agent skill `.claude/skills/mobile-verify/` (`SKILL.md`: simulator build, the iPhone + iPad scroll proof of #1310, real touch of #1309, Kan-do Dev deploy; `reference.md`: one-time setup, signing and device steps, idb, the WebKit inspector). What stays here is what the decisions rest on:
 
-- The iOS build writes cargo's output to `src-tauri/target.noindex` (#1311): Spotlight skips `*.noindex` folders and ignores a `.metadata_never_index` marker (proved with `scripts/spotlight-check.sh`).
+- The iOS build writes cargo's output to `src-tauri/target.noindex` (#1311): Spotlight skips `*.noindex` folders and ignores a `.metadata_never_index` marker (proved with `scripts/spotlight-check.sh`). The desktop build gets the same folder through a symlink, `src-tauri/target` -> `target.noindex`, made by `scripts/target-noindex.sh` (`postinstall`, macOS outside CI, #1315): the release scripts keep reading `src-tauri/target/release/...`, and the desktop and mobile builds share one cargo directory.
 - A computed style is no proof of native behaviour: #1270 passed on the phone, and #1300 found that the iPad did not bounce at all. That is why a change to the native-mobile file list carries the scroll-view tables of both simulators (`## iOS native proof`, `wf_pr_body_check`).
 - A move of a card between phone pages is not provable with one straight gesture (a drag to the edge flips the page, the card returns on release); the iPad shows the columns side by side.
 

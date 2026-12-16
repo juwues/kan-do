@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -99,5 +99,114 @@ describe('wf_heavy_jobs (#1311)', () => {
     const run = heavy({ pgrep: 'exit 2', ps: 'exit 3' })
     expect(run.status).toBe(0)
     expect(run.stdout).toBe('')
+  })
+})
+
+describe('scripts/target-noindex.sh (#1315)', () => {
+  // a temp `src-tauri` folder; TARGET_NOINDEX_ANY_OS skips the macOS and CI guard so the cases run on Linux too
+  const run = (dir: string, env: Record<string, string> = {}) =>
+    spawnSync('bash', ['scripts/target-noindex.sh', dir], { cwd: root, encoding: 'utf8', env: { ...process.env, TARGET_NOINDEX_ANY_OS: '1', CI: '', ...env } })
+  const fresh = () => mkdtempSync(join(tmp, 'tauri-'))
+  const linkTarget = (dir: string) => readlinkSync(join(dir, 'target'))
+
+  it('creates target.noindex and the link when there is no target', () => {
+    const dir = fresh()
+    expect(run(dir).status).toBe(0)
+    expect(linkTarget(dir)).toBe('target.noindex')
+    expect(lstatSync(join(dir, 'target.noindex')).isDirectory()).toBe(true)
+  })
+
+  it('renames a real target to target.noindex and keeps its contents', () => {
+    const dir = fresh()
+    mkdirSync(join(dir, 'target/debug'), { recursive: true })
+    writeFileSync(join(dir, 'target/debug/artefact'), 'cache')
+    expect(run(dir).status).toBe(0)
+    expect(linkTarget(dir)).toBe('target.noindex')
+    expect(readFileSync(join(dir, 'target/debug/artefact'), 'utf8')).toBe('cache') // through the link
+    expect(readFileSync(join(dir, 'target.noindex/debug/artefact'), 'utf8')).toBe('cache')
+  })
+
+  it('is idempotent and writes through the link into target.noindex', () => {
+    const dir = fresh()
+    run(dir)
+    const second = run(dir)
+    expect(second.status).toBe(0)
+    expect(second.stderr).toBe('')
+    writeFileSync(join(dir, 'target/out'), 'x')
+    expect(existsSync(join(dir, 'target.noindex/out'))).toBe(true)
+    expect(linkTarget(dir)).toBe('target.noindex')
+  })
+
+  it('recreates a missing target.noindex behind an existing link', () => {
+    const dir = fresh()
+    symlinkSync('target.noindex', join(dir, 'target'))
+    expect(run(dir).status).toBe(0)
+    expect(lstatSync(join(dir, 'target.noindex')).isDirectory()).toBe(true)
+  })
+
+  it('replaces an empty real target', () => {
+    const dir = fresh()
+    mkdirSync(join(dir, 'target'))
+    mkdirSync(join(dir, 'target.noindex'))
+    writeFileSync(join(dir, 'target.noindex/keep'), 'x')
+    expect(run(dir).status).toBe(0)
+    expect(linkTarget(dir)).toBe('target.noindex')
+    expect(existsSync(join(dir, 'target.noindex/keep'))).toBe(true)
+  })
+
+  it('warns and changes nothing when both folders hold files', () => {
+    const dir = fresh()
+    mkdirSync(join(dir, 'target'))
+    mkdirSync(join(dir, 'target.noindex'))
+    writeFileSync(join(dir, 'target/a'), 'old')
+    writeFileSync(join(dir, 'target.noindex/b'), 'new')
+    const r = run(dir)
+    expect(r.status).toBe(0)
+    expect(r.stderr).toContain('npm run target:noindex')
+    expect(lstatSync(join(dir, 'target')).isSymbolicLink()).toBe(false)
+    expect(existsSync(join(dir, 'target/a'))).toBe(true)
+    expect(existsSync(join(dir, 'target.noindex/b'))).toBe(true)
+  })
+
+  it('leaves a link to another folder and a plain file named target alone, exit 0', () => {
+    const elsewhere = fresh()
+    const dir = fresh()
+    symlinkSync(elsewhere, join(dir, 'target'))
+    const r = run(dir)
+    expect(r.status).toBe(0)
+    expect(r.stderr).toContain('left as is')
+    expect(linkTarget(dir)).toBe(elsewhere)
+    const file = fresh()
+    writeFileSync(join(file, 'target'), 'x')
+    const r2 = run(file)
+    expect(r2.status).toBe(0)
+    expect(r2.stderr).toContain('not a folder')
+    expect(lstatSync(join(file, 'target')).isFile()).toBe(true)
+  })
+
+  it('does nothing in CI', () => {
+    const dir = fresh()
+    const r = run(dir, { TARGET_NOINDEX_ANY_OS: '', CI: 'true' })
+    expect(r.status).toBe(0)
+    expect(existsSync(join(dir, 'target'))).toBe(false)
+  })
+
+  it('exits 0 for a missing folder', () => {
+    expect(run(join(tmp, 'missing')).status).toBe(0)
+  })
+
+  it('is wired into postinstall and npm run target:noindex', () => {
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts
+    expect(pkg.postinstall).toContain('scripts/target-noindex.sh')
+    expect(pkg['target:noindex']).toContain('scripts/target-noindex.sh')
+  })
+
+  it('gitignores the symlink (a trailing-slash pattern only matches a folder)', () => {
+    const repo = mkdtempSync(join(tmp, 'repo-'))
+    spawnSync('git', ['init', '-q', repo])
+    mkdirSync(join(repo, 'src-tauri'))
+    writeFileSync(join(repo, 'src-tauri/.gitignore'), readFileSync(join(root, 'src-tauri/.gitignore')))
+    symlinkSync('target.noindex', join(repo, 'src-tauri/target'))
+    expect(spawnSync('git', ['check-ignore', '-q', 'src-tauri/target'], { cwd: repo, env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null' } }).status).toBe(0)
   })
 })
