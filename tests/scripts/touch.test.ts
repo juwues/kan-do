@@ -153,7 +153,7 @@ describe('iosCommand', () => {
     expect(iosCommand(IPHONE, 'tap', [120, 300], 0)).toEqual(['idb', ['ui', 'tap', '--udid', IPHONE, '120', '300']])
     expect(iosCommand(IPHONE, 'hold', [120, 300], 900)).toEqual(['idb', ['ui', 'tap', '--udid', IPHONE, '--duration', '0.9', '120', '300']])
     expect(iosCommand(IPHONE, 'swipe', [1, 2, 3, 4], 300)).toEqual(['idb', ['ui', 'swipe', '--udid', IPHONE, '--duration', '0.3', '1', '2', '3', '4']])
-    expect(iosCommand(IPHONE, 'drag', [1, 2, 3, 4], 1000)).toEqual(['idb', ['ui', 'swipe', '--udid', IPHONE, '--duration', '1', '1', '2', '3', '4']])
+    expect(iosCommand(IPHONE, 'drag', [1, 2, 3, 4], 1000)).toEqual(['idb', ['ui', 'drag-and-drop', '--udid', IPHONE, '--press-duration', '0.7', '--duration', '1', '--release-duration', '0.1', '1', '2', '3', '4']])
     expect(iosCommand(IPHONE, 'shot', [], 0, '/tmp/a.png')).toEqual(['xcrun', ['simctl', 'io', IPHONE, 'screenshot', '/tmp/a.png']])
   })
 })
