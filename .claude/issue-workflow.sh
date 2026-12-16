@@ -30,6 +30,10 @@ WF_NATIVE_MOBILE_GLOBS=(
   src-tauri/tauri.ios.conf.json src-tauri/tauri.android.conf.json 'scripts/ios-*' 'scripts/android-*'
   plugins/desktop-shell.client.ts lib/androidStorage.ts assets/css/eink.css
 )
+# Device check (agent-workflow#231, #1313): a PR touching the native-mobile list gets the device-check helper, which runs the skill
+# below within the profile's "Devices" section (matrix, may touch, never). By reference: no second glob list.
+WF_DEVICE_GLOBS=("${WF_NATIVE_MOBILE_GLOBS[@]}")
+WF_DEVICE_SKILL=mobile-verify
 WF_REVIEW_LINES=400
 WF_HOLD_LABELS="on-hold on-hold-after-spec do-not-merge"
 WF_NO_WAIT_CI=1   # owner decision 2026-11-12: never wait for PR CI

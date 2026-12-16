@@ -409,6 +409,24 @@
       ]
     },
     {
+      "area": "native mobile (iOS, Android; #1313): no E2E spec runs native code, so this rule only marks the files as mapped and adds no spec beyond smoke. The proof is the iPhone + iPad table of `npm run ios:scrollviews` (`## iOS native proof`), real touch (`npm run touch`) and the device check (skill mobile-verify, `WF_NATIVE_MOBILE_GLOBS` in .claude/issue-workflow.sh)",
+      "risk": true,
+      "paths": [
+        "src-tauri/src/ios_*.rs",
+        "src-tauri/src/mobile.rs",
+        "src-tauri/gen/apple/**",
+        "src-tauri/gen/android/**",
+        "src-tauri/tauri.ios.conf.json",
+        "src-tauri/tauri.android.conf.json",
+        "scripts/ios-*",
+        "scripts/android-*",
+        "scripts/touch*",
+        "scripts/devices-deploy*",
+        "assets/css/eink.css"
+      ],
+      "specs": []
+    },
+    {
       "area": "desktop shell (Rust): E2E only reaches it through the Tauri stub, cargo test covers the rest",
       "risk": true,
       "paths": [

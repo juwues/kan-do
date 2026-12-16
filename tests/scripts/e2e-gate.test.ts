@@ -742,6 +742,14 @@ describe('risk flags in e2e-gate.json (#693)', () => {
     ]) expect(covers(file), file).toBe(true)
   })
 
+  it('flags native mobile (#1313): the scripts and configs are mapped, not unmapped, and run no spec beyond smoke', () => {
+    const files = ['scripts/ios-build.sh', 'scripts/android-build.sh', 'scripts/touch.mjs', 'scripts/devices-deploy.mjs', 'src-tauri/src/ios_scroll.rs', 'src-tauri/tauri.android.conf.json', 'assets/css/eink.css']
+    for (const file of files) expect(covers(file), file).toBe(true)
+    for (const file of ['scripts/ios-build.sh', 'scripts/android-build.sh', 'scripts/touch.mjs', 'scripts/devices-deploy.mjs']) {
+      expect(select({ files: [file] }), file).toMatchObject({ tier: 'targeted', unmapped: [], specs: expect.arrayContaining(config.smoke) })
+    }
+  })
+
   it('leaves page and component areas unflagged', () => {
     for (const file of ['components/trash/TrashList.vue', 'composables/useTopicEditor.ts', 'pages/settings/index.vue']) expect(covers(file), file).toBe(false)
   })

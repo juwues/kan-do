@@ -89,6 +89,7 @@ Changes here are expensive or fragile; they raise the tech-check rating and get 
 - persisted data shape, `PERSISTED_KEYS`, desktop data file and its guard (`src-tauri/`)
 - the frozen `custom-forest` palette; DESIGN.md principles, named rules and tokens
 - anything that moves visual-regression baselines (`tests/e2e/snapshots/`)
+- native mobile (iOS, Android): the files of `WF_NATIVE_MOBILE_GLOBS` (`.claude/issue-workflow.sh`: `src-tauri/src/ios_*.rs`, `mobile.rs`, `gen/apple`, `gen/android`, the two mobile configs, `scripts/ios-*`, `scripts/android-*`, `plugins/desktop-shell.client.ts`, `lib/androidStorage.ts`, `assets/css/eink.css`) and any `data-platform="ios"` / `"android"` rule in `assets/css`; `src-tauri/**` is also a risk glob. No E2E spec runs native code (the desktop shell rule of the gate runs desktop specs only), so the proof is the iPhone + iPad table of `npm run ios:scrollviews` (`## iOS native proof`, #1310), real touch (`npm run touch`, #1309) and the device check: skill `mobile-verify`, rule `.claude/rules/native-platforms.md`
 - E2E per risk area: `.claude/hooks/e2e-gate.json` maps each area above (and shared test and build infrastructure) to the specs that exercise it; a new risk area or a new file in one gets its `map` rule in the same PR (a guard test fails on an unmapped file).
 - E2E at risk: Specify names the specs at risk in the spec's "E2E at risk" line, including specs that measure geometry right after the changed action (a card moved by a sort glide) and, for a look on a component, the `tests/config` ratchets and E2E specs that pin it (`rg` the component name and its font size before choosing where the look lives). The builder lists them as `E2E-specs:`; the reviewer checks that line against the diff and adds what is missing.
 
@@ -132,6 +133,11 @@ Full text: .claude/issue-workflow/sprint.md (read when: a sprint build, merge or
 - deferred: baselines, 390px, copy pass, review
 - test build: `npm run next:install` (detached, notification when ready)
 - hardening checklist: the partial; persisted-shape changes get a migration for the real app
+
+## Devices
+
+- matrix: an iPhone 17 and an iPad Pro 11-inch (M5) simulator (one build serves both); an Android emulator (arm64, API 32) or, when present, the allow-listed Boox Go 10.3 with Kan-do Dev. Procedure: skill `mobile-verify` section 6; one device check per machine (the lock of `device-check.sh`)
+- may touch: simulators it boots itself, an emulator, and the dev app Kan-do Dev (`io.github.jaylouiz.kando.dev`) on devices in `~/.config/kan-do/devices`; never: the daily app `io.github.jaylouiz.kando` (no build, deploy, touch test, uninstall or data clear), signing material, a device off the allow-list, the Boox's Syncthing folder, a physical iPhone or iPad for touch
 
 ## Orchestration
 
