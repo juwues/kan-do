@@ -1334,6 +1334,7 @@
         "mine": "Diese Version",
         "mineChanged": "ungespeicherte Änderungen",
         "mineSaved": "gespeicherter Stand",
+        "mineMissing": "gespeicherter Stand, fehlt in der anderen Version",
         "unreadable": "nicht lesbar",
         "unknownTime": "Zeit unbekannt",
         "bothKept": "Beide bleiben in den Sicherungen.",

@@ -12,6 +12,7 @@ const fixture: CatalogFixture = () => {
       conflict: {
         theirs: { readable: true, writtenAt: fixtureIso(12), writtenBy: 'f9e8d7-imac', taskCount: 44, schemaVersion: 1 },
         localChanges: true,
+        theirsLacksMine: false,
         mineTaskCount: 42,
         autoReload: false,
       },

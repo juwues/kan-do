@@ -515,7 +515,7 @@ test.describe('/ui overlays on a sample stage', () => {
       await expectPageFree(page)
       // #1162: a data modal from its data-folder fixture, both conflict forms
       await openCatalog(page, 'c=DataConflictModal', viewport)
-      for (const id of ['both', 'reload']) await expectContained(page, `DataConflictModal:variant:${id}`)
+      for (const id of ['both', 'reload', 'lacks-mine']) await expectContained(page, `DataConflictModal:variant:${id}`)
       await expect(stageOf(page, 'DataConflictModal:variant:both').getByTestId('data-conflict-theirs')).toContainText('44')
       await expectPageFree(page)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)

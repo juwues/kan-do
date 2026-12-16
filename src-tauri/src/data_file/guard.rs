@@ -268,6 +268,9 @@ pub struct ConflictState {
     /// The file appeared after a launch that could not read it: with no edits of mine the window
     /// reloads on its own.
     pub after_launch: bool,
+    /// Whether their file builds on the version this process last read or wrote (#1278, its `lineage`): `Some(false)`
+    /// means mine holds something theirs lacks; `None` that it cannot be told (no lineage, unreadable).
+    pub holds_mine: Option<bool>,
 }
 
 /// The `conflict` field of the status payload.
@@ -277,18 +280,26 @@ pub struct ConflictInfo {
     pub theirs: TheirVersion,
     /// This app holds edits that are not in the file.
     pub local_changes: bool,
+    /// Their file was written without the version this app last saved (#1278): mine is worth keeping, edits or not.
+    pub theirs_lacks_mine: bool,
     pub mine_task_count: Option<usize>,
     /// Reload without asking: the file came back after a launch without data and nothing was edited.
     pub auto_reload: bool,
 }
 
 impl ConflictInfo {
-    pub fn new(state: &ConflictState, local_changes: bool, stores: &serde_json::Map<String, serde_json::Value>) -> ConflictInfo {
+    pub fn new(
+        state: &ConflictState,
+        local_changes: bool,
+        theirs_lacks_mine: bool,
+        stores: &serde_json::Map<String, serde_json::Value>,
+    ) -> ConflictInfo {
         ConflictInfo {
             theirs: state.theirs.clone(),
             local_changes,
+            theirs_lacks_mine,
             mine_task_count: task_count(stores),
-            auto_reload: state.after_launch && !local_changes,
+            auto_reload: state.after_launch && !local_changes && !theirs_lacks_mine,
         }
     }
 }

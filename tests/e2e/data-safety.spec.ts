@@ -288,6 +288,20 @@ test.describe('Conflict', () => {
     expect((await stubState(page)).data.backups).toEqual([])
   })
 
+  test('a file written without my last save offers both choices and keeps mine before loading theirs (#1278)', async ({ page }) => {
+    const theirs = { ...boardEnvelope([{ ...SEED_TASKS[0]!, id: 'their-task', title: 'Their task' }]) }
+    await openBoardInConflict(page, { localChanges: false, theirsLacksMine: true, theirs })
+    const dialog = conflictDialog(page)
+    await expect(dialog.getByTestId('data-conflict-mine')).toContainText('gespeicherter Stand, fehlt in der anderen Version')
+    await expect(dialog).toContainText('Beide bleiben in den Sicherungen.')
+    await expect(dialog.getByRole('button', { name: 'Neu laden' })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Diese Version behalten' })).toBeEnabled()
+    await expectNoSeriousA11yViolations(page)
+    await dialog.getByRole('button', { name: 'Andere Version laden' }).click()
+    await expect(page.getByText('Their task').first()).toBeVisible()
+    expect((await stubState(page)).data.backups.map(b => b.kind)).toEqual(['unsaved'])
+  })
+
   test('the settings page explains the state and offers "Lösen"', async ({ page }) => {
     await installTauriStub(page.context(), { data: { folder: CURRENT, envelope: withBoard(envelope(tasks(2))), theirs: THEIRS() } })
     await page.goto('/settings?tab=sources')

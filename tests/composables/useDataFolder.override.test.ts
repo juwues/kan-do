@@ -115,7 +115,7 @@ describe('useDataFolder override (#1162, the /ui module-state seam)', () => {
   })
 
   it('a fixture conflict never opens the app\'s conflict modal; without a provider the conflict still opens it', () => {
-    const conflict = { theirs: { readable: true, writtenAt: null, writtenBy: 'other', taskCount: 3, schemaVersion: 1 }, localChanges: true, mineTaskCount: 4, autoReload: false }
+    const conflict = { theirs: { readable: true, writtenAt: null, writtenBy: 'other', taskCount: 3, schemaVersion: 1 }, localChanges: true, theirsLacksMine: false, mineTaskCount: 4, autoReload: false }
     const AutoOpen = defineComponent({
       setup() {
         useConflictAutoOpen()

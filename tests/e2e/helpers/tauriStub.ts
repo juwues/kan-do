@@ -121,6 +121,8 @@ export interface DataStubOptions {
   theirs?: unknown
   /** The conflict has unsaved edits of mine (default true). */
   localChanges?: boolean
+  /** The other file lacks the version this device last saved (#1278, default false). */
+  theirsLacksMine?: boolean
   /** Answer of the save dialog; null cancels. */
   saveTarget?: string | null
   /** Answer of the file open dialog; null cancels. */
@@ -154,6 +156,7 @@ export interface DataStubState {
   cloudSync: CloudSyncStub | null
   theirs: unknown
   localChanges: boolean
+  theirsLacksMine: boolean
   saveTarget: string | null
   openTarget: string | null
   importFiles: Record<string, string>
@@ -344,6 +347,7 @@ export async function installTauriStub(context: BrowserContext, options: TauriSt
             cloudSync: opts.data?.cloudSync ?? null,
             theirs: opts.data?.theirs ?? null,
             localChanges: opts.data?.localChanges ?? true,
+            theirsLacksMine: opts.data?.theirsLacksMine ?? false,
             saveTarget: opts.data?.saveTarget ?? null,
             openTarget: opts.data?.openTarget ?? null,
             importFiles: opts.data?.importFiles ?? {},
@@ -386,6 +390,7 @@ export async function installTauriStub(context: BrowserContext, options: TauriSt
               schemaVersion: (data.theirs as { schemaVersion?: number } | null)?.schemaVersion ?? 2,
             },
             localChanges: data.localChanges,
+            theirsLacksMine: data.theirsLacksMine,
             mineTaskCount: tasksOf(data.envelope),
             autoReload: false,
           }
@@ -699,7 +704,7 @@ export async function installTauriStub(context: BrowserContext, options: TauriSt
           pushBackup('conflict', data.theirs)
           data.envelope = makeEnvelope(storesOf())
         } else {
-          if (data.localChanges) pushBackup('unsaved', data.envelope)
+          if (data.localChanges || data.theirsLacksMine) pushBackup('unsaved', data.envelope)
           data.envelope = data.theirs
           data.generation += 1
           data.appliedSeq = {}
@@ -955,7 +960,7 @@ export async function setGithubMode(page: Page, mode: GithubMode): Promise<void>
 /** Plays a `data-status` event: patches the fake file state (`status`, `error`, ...) and notifies the app. */
 export async function emitDataStatus(
   page: Page,
-  patch: Partial<Pick<DataStubState, 'status' | 'error' | 'writtenAt' | 'conflictCopies' | 'backupError' | 'cloudSync' | 'theirs' | 'localChanges' | 'backups' | 'retryRecovers'>>,
+  patch: Partial<Pick<DataStubState, 'status' | 'error' | 'writtenAt' | 'conflictCopies' | 'backupError' | 'cloudSync' | 'theirs' | 'localChanges' | 'theirsLacksMine' | 'backups' | 'retryRecovers'>>,
 ): Promise<void> {
   await page.evaluate((value) => {
     ;(window as unknown as { __emitDataStatus: (p: unknown) => void }).__emitDataStatus(value)

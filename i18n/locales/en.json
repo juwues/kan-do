@@ -1334,6 +1334,7 @@
         "mine": "This version",
         "mineChanged": "unsaved changes",
         "mineSaved": "saved state",
+        "mineMissing": "saved state, missing from the other version",
         "unreadable": "unreadable",
         "unknownTime": "time unknown",
         "bothKept": "Both stay in the backups.",

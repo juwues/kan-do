@@ -1291,3 +1291,228 @@ fn n3_a_restore_whose_target_changes_after_the_pre_restore_backup_does_not_commi
     assert_eq!(kept.len(), 1, "the pre-restore backup is kept");
     assert_eq!(backup_bytes(&fixture, &kept[0]), current, "it holds the bytes that were there when it was taken");
 }
+
+// --- lineage: a file written over a version it never saw (#1278) -----------------------------------
+
+/// The watcher stays out of the way: every look at the folder in these tests is a `check_now`.
+const QUIET: Timing = Timing { watch: Duration::from_secs(3600), ..FAST };
+
+/// A second device on the same folder (its own pointer and device id), as a sync client makes it.
+fn second_device(fixture: &Fixture) -> DataFile {
+    let config = fixture.folder.parent().unwrap().join("config-b");
+    DataFile::new(config, fixture.folder.clone(), "9.9.9".into(), QUIET, Box::new(|_| {}))
+}
+
+fn tasks_of(bytes: &[u8]) -> Value {
+    serde_json::from_slice::<Value>(bytes).unwrap()["stores"]["tasks-store"]["tasks"].clone()
+}
+
+fn lineage_of(bytes: &[u8]) -> Value {
+    serde_json::from_slice::<Value>(bytes).unwrap()["lineage"].clone()
+}
+
+/// The incident of #1278: A saves (Reminders connected), B writes its state built on the version before that
+/// save (its folder had not received it yet), and the sync client carries B's file over A's. Returns A, B, A's
+/// last save and B's file.
+fn overtaken(fixture: &Fixture) -> (DataFile, DataFile, Vec<u8>, Vec<u8>) {
+    let a = initialised(fixture, QUIET);
+    a.set("tasks-store", json!({ "tasks": ["base"] })).unwrap();
+    a.flush().unwrap();
+    let base = fs::read(fixture.file()).unwrap();
+    let b = second_device(fixture);
+    assert_eq!(b.load().state.status, Status::Ok);
+
+    a.set("tasks-store", json!({ "tasks": ["base", "reminder"] })).unwrap();
+    a.flush().unwrap();
+    let mine = fs::read(fixture.file()).unwrap();
+
+    // B's copy of the folder still holds the base: B's write lands on it, then wins the sync
+    fs::write(fixture.file(), &base).unwrap();
+    b.set("tasks-store", json!({ "tasks": ["base", "viewed"] })).unwrap();
+    b.flush().unwrap();
+    let theirs = fs::read(fixture.file()).unwrap();
+    a.check_now();
+    (a, b, mine, theirs)
+}
+
+#[test]
+fn a_file_written_over_my_last_save_offers_to_keep_mine() {
+    let fixture = Fixture::new();
+    let (a, b, _mine, theirs) = overtaken(&fixture);
+
+    let conflict = a.status().conflict.unwrap();
+    assert!(!conflict.local_changes, "nothing unsaved: the version at risk is a saved one");
+    assert!(conflict.theirs_lacks_mine, "their file was built without my last save");
+    assert!(!conflict.auto_reload);
+
+    a.resolve_conflict(ConflictChoice::Mine).unwrap();
+    assert_eq!(tasks_of(&fs::read(fixture.file()).unwrap()), json!(["base", "reminder"]), "my version is back");
+    let kept = backup_names_of(&fixture, BackupKind::Conflict);
+    assert_eq!(kept.len(), 1);
+    assert_eq!(backup_bytes(&fixture, &kept[0]), theirs, "their version is kept");
+
+    // B, which saved nothing since, finds a file built on its own: the plain reload, nothing of B's is missing
+    b.check_now();
+    let other = b.status().conflict.unwrap();
+    assert!(!other.local_changes);
+    assert!(!other.theirs_lacks_mine);
+}
+
+#[test]
+fn loading_a_file_that_lacks_my_last_save_keeps_mine_as_unsaved() {
+    let fixture = Fixture::new();
+    let (a, _b, _mine, theirs) = overtaken(&fixture);
+
+    a.resolve_conflict(ConflictChoice::Theirs).unwrap();
+    assert_eq!(fs::read(fixture.file()).unwrap(), theirs, "their file is what the reload reads");
+    let kept = backup_names_of(&fixture, BackupKind::Unsaved);
+    assert_eq!(kept.len(), 1);
+    assert_eq!(tasks_of(&backup_bytes(&fixture, &kept[0])), json!(["base", "reminder"]));
+
+    a.load();
+    assert_eq!(backup_names_of(&fixture, BackupKind::Unsaved).len(), 1, "the reload adds no second copy");
+}
+
+#[test]
+fn loading_a_file_that_lacks_my_last_save_stops_when_mine_cannot_be_kept() {
+    let fixture = Fixture::new();
+    let (a, _b, _mine, theirs) = overtaken(&fixture);
+    block_backups(&fixture.folder);
+
+    assert!(matches!(a.resolve_conflict(ConflictChoice::Theirs), Err(DataError::BackupFailed { .. })));
+    assert_eq!(a.status().status, Status::Conflict);
+    assert_eq!(fs::read(fixture.file()).unwrap(), theirs);
+}
+
+#[test]
+fn a_file_built_on_my_last_save_reloads_without_a_backup() {
+    let fixture = Fixture::new();
+    let a = initialised(&fixture, QUIET);
+    a.set("tasks-store", json!({ "tasks": ["base"] })).unwrap();
+    a.flush().unwrap();
+    let b = second_device(&fixture);
+    b.load();
+    b.set("tasks-store", json!({ "tasks": ["base", "edit on b"] })).unwrap();
+    b.flush().unwrap();
+    a.check_now();
+
+    let conflict = a.status().conflict.unwrap();
+    assert!(!conflict.local_changes);
+    assert!(!conflict.theirs_lacks_mine);
+    assert_eq!(a.resolve_conflict(ConflictChoice::Mine), Err(DataError::Invalid), "nothing of mine to keep");
+    a.resolve_conflict(ConflictChoice::Theirs).unwrap();
+    assert!(backup_names_of(&fixture, BackupKind::Unsaved).is_empty(), "their file holds everything mine did");
+    a.flush_on_exit(true);
+    assert!(backup_names_of(&fixture, BackupKind::Unsaved).is_empty());
+}
+
+#[test]
+fn a_file_without_a_lineage_keeps_the_reload_but_backs_mine_up_first() {
+    let fixture = Fixture::new();
+    let a = initialised(&fixture, QUIET);
+    a.set("tasks-store", json!({ "tasks": ["mine"] })).unwrap();
+    a.flush().unwrap();
+    // An older app version writes no lineage: whether it holds my last save is unknown
+    let theirs = envelope_bytes("older-app", &["a"]);
+    fs::write(fixture.file(), &theirs).unwrap();
+    a.check_now();
+
+    let conflict = a.status().conflict.unwrap();
+    assert!(!conflict.local_changes);
+    assert!(!conflict.theirs_lacks_mine, "unknown is not reported as missing: the dialog stays as it was");
+    assert_eq!(a.resolve_conflict(ConflictChoice::Mine), Err(DataError::Invalid));
+    a.resolve_conflict(ConflictChoice::Theirs).unwrap();
+    let kept = backup_names_of(&fixture, BackupKind::Unsaved);
+    assert_eq!(kept.len(), 1, "the reload is recoverable");
+    assert_eq!(tasks_of(&backup_bytes(&fixture, &kept[0])), json!(["mine"]));
+    assert_eq!(fs::read(fixture.file()).unwrap(), theirs);
+}
+
+#[test]
+fn quitting_over_a_file_that_lacks_my_last_save_keeps_mine_as_unsaved() {
+    let fixture = Fixture::new();
+    let (a, _b, _mine, theirs) = overtaken(&fixture);
+    a.flush_on_exit(false);
+    a.flush_on_exit(true);
+
+    assert_eq!(fs::read(fixture.file()).unwrap(), theirs, "the main file is not touched");
+    let kept = backup_names_of(&fixture, BackupKind::Unsaved);
+    assert_eq!(kept.len(), 1, "one copy, however often the exit path runs");
+    assert_eq!(tasks_of(&backup_bytes(&fixture, &kept[0])), json!(["base", "reminder"]));
+}
+
+#[test]
+fn a_reload_over_a_file_that_lacks_my_last_save_keeps_mine_as_unsaved() {
+    let fixture = Fixture::new();
+    let (a, _b, _mine, _theirs) = overtaken(&fixture);
+    let loaded = a.load();
+    assert_eq!(tasks_of(&serde_json::to_vec(&loaded.envelope.unwrap()).unwrap()), json!(["base", "viewed"]));
+    let kept = backup_names_of(&fixture, BackupKind::Unsaved);
+    assert_eq!(kept.len(), 1);
+    assert_eq!(tasks_of(&backup_bytes(&fixture, &kept[0])), json!(["base", "reminder"]));
+}
+
+#[test]
+fn every_write_carries_the_lineage_of_the_file_it_replaces_capped() {
+    let fixture = Fixture::new();
+    let a = initialised(&fixture, QUIET);
+    let first = fs::read(fixture.file()).unwrap();
+    assert_eq!(lineage_of(&first), json!([]), "a first file builds on nothing");
+
+    a.set("tasks-store", json!({ "tasks": [0] })).unwrap();
+    a.flush().unwrap();
+    let second = fs::read(fixture.file()).unwrap();
+    assert_eq!(lineage_of(&second), json!([short_hash(&sha256_hex(&first))]));
+
+    let mut previous = second;
+    for n in 1..=(LINEAGE_LEN + 6) {
+        a.set("tasks-store", json!({ "tasks": [n] })).unwrap();
+        a.flush().unwrap();
+        let now = fs::read(fixture.file()).unwrap();
+        let lineage = lineage_of(&now);
+        assert_eq!(lineage[0], json!(short_hash(&sha256_hex(&previous))), "newest first");
+        assert!(lineage.as_array().unwrap().len() <= LINEAGE_LEN);
+        previous = now;
+    }
+    assert_eq!(lineage_of(&previous).as_array().unwrap().len(), LINEAGE_LEN);
+}
+
+#[test]
+fn a_lineage_is_read_tolerantly() {
+    let with = |lineage: Value| {
+        let bytes = serde_json::to_vec(&json!({ "schemaVersion": 2, "writtenAt": "t", "writtenBy": "o", "appVersion": "1", "lineage": lineage, "stores": {} })).unwrap();
+        parse_envelope(&bytes).unwrap().lineage
+    };
+    assert_eq!(parse_envelope(&envelope_bytes("o", &[])).unwrap().lineage, None, "an older file has none");
+    assert_eq!(with(json!(5)), None, "not a list: unknown");
+    assert_eq!(with(json!(["ab", 3, "cd"])), Some(vec!["ab".to_string(), "cd".to_string()]), "non-strings are skipped");
+    assert_eq!(with(json!([])), Some(vec![]));
+}
+
+#[test]
+fn using_another_folder_over_a_file_that_lacks_my_last_save_keeps_mine_as_unsaved() {
+    let fixture = Fixture::new();
+    let (a, _b, _mine, theirs) = overtaken(&fixture);
+    let other = fixture.folder.parent().unwrap().join("other-folder");
+    fs::create_dir_all(&other).unwrap();
+    fs::write(other.join(FILE_NAME), envelope_bytes("elsewhere", &["x"])).unwrap();
+
+    a.set_location(&other, LocationMode::Use).unwrap();
+    assert_eq!(fs::read(fixture.file()).unwrap(), theirs, "the old folder's file is not touched");
+    let kept = backup_names_of(&fixture, BackupKind::Unsaved);
+    assert_eq!(kept.len(), 1, "the version only this device held is in the old folder's backups");
+    assert_eq!(tasks_of(&backup_bytes(&fixture, &kept[0])), json!(["base", "reminder"]));
+}
+
+#[test]
+fn using_another_folder_stops_when_a_version_the_other_file_lacks_cannot_be_kept() {
+    let fixture = Fixture::new();
+    let (a, _b, _mine, _theirs) = overtaken(&fixture);
+    let other = fixture.folder.parent().unwrap().join("other-folder");
+    fs::create_dir_all(&other).unwrap();
+    fs::write(other.join(FILE_NAME), envelope_bytes("elsewhere", &["x"])).unwrap();
+    block_backups(&fixture.folder);
+
+    assert!(matches!(a.set_location(&other, LocationMode::Use), Err(DataError::BackupFailed { .. })));
+    assert_eq!(a.status().status, Status::Conflict, "nothing switched");
+}

@@ -16,6 +16,7 @@ const envelope = (stores: Record<string, unknown> = {}) => ({
 const conflictInfo = (patch: Partial<ConflictInfo> = {}): ConflictInfo => ({
   theirs: { readable: true, writtenAt: '2026-10-24T09:12:00.000Z', writtenBy: 'other', taskCount: 31, schemaVersion: 1 },
   localChanges: true,
+  theirsLacksMine: false,
   mineTaskCount: 29,
   autoReload: false,
   ...patch,
