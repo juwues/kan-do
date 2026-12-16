@@ -48,7 +48,7 @@ describe('wf_native_proof_check (#1310)', () => {
   })
 
   it('refuses a proof of one device class', () => {
-    const iphoneOnly = TABLES.split('== iPad')[0]
+    const iphoneOnly = TABLES.split('== iPad')[0] ?? ''
     expect(check(['src-tauri/src/ios_scroll.rs'], iphoneOnly)).toContain('iPhone')
     expect(check(['src-tauri/src/ios_scroll.rs'], TABLES.replace('## iOS native proof\n', ''))).toContain('## iOS native proof')
   })
