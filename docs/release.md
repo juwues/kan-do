@@ -231,6 +231,57 @@ with PRs the app has not shown, a toast names the build and the count; its butto
 Build* open the list, new PRs first. The app remembers the shown PRs in `localStorage` (`kando-next-seen-prs`, outside the
 data file), so scenarios and resets keep it.
 
+## Kan-do Dev (devices)
+
+Kan-do Dev (#1308) is not a release either: `main`, a PR head or a commit as a side-by-side app on the user's Boox,
+iPhone and iPad, id `io.github.jaylouiz.kando.dev`, name *Kan-do Dev*, the Kan-do Next icon, a Kan-do Next frontend
+(`KANDO_NEXT=1`: it starts on the Local seed board, the palette has *Szenario laden*). Its data is disposable and stays in
+the app's private folder; a deploy never points it at a folder, least of all the Boox's Syncthing folder
+`/storage/emulated/0/Kan-do`.
+
+```bash
+npm run devices:deploy                         # detached: main on every allow-listed device that is present; a notification follows
+npm run devices:deploy -- --ref 1308           # a PR head (fetched into refs/kan-do-devices/pr-1308); or a sha, or origin/<branch>
+npm run devices:deploy -- --platform android   # one platform; --launch also starts the app; --foreground; --dry-run (devices and plan only)
+```
+
+`scripts/devices-deploy.mjs` (logic and checks: `scripts/devices-deploy/core.mjs`) builds in its own cached worktree
+(`~/Library/Caches/kan-do-devices`, also the Cargo target and `logs/`) and patches the dev id, name and icon into the
+generated mobile projects **there only**: Android's `applicationId` (the `namespace` and Kotlin package stay, Tauri's JNI
+glue lives in them), iOS's `CFBundleDisplayName` and its bundle id, which Tauri rewrites into the pbxproj from its
+`identifier` at every build, so the iOS build also gets `--config '{"identifier":"io.github.jaylouiz.kando.dev"}'`. A project whose expected line moved
+stops that platform. Android signs with the debug keystore (`scripts/android-build.sh`), iOS with the Personal Team
+(`APPLE_DEVELOPMENT_TEAM`, else the team Xcode lists); the build child gets the release script's neutral environment.
+One deploy at a time (a call during one queues the latest request); before each build it waits while another `xcodebuild`
+or Gradle build runs and builds with `nice`. After a merge that touches the native-mobile list, `wf_after_merge`
+(`.claude/issue-workflow.sh`) starts a deploy of `main` and names it in the after-merge report.
+
+What it never does: build, install, launch, uninstall or clear the daily app `io.github.jaylouiz.kando` (the built
+artefact's id is checked before any install, and every device command is checked to be an install or a launch of the dev
+id); uninstall anything (a failed install, e.g. a locked phone, is reported, not retried); launch without `--launch`;
+touch a signing identity, keystore or the updater key; write to a checkout other than its own.
+
+**Allow-list** `~/.config/kan-do/devices` (outside the repo): one adb serial or iOS UDID per line, `#` comments. Only these
+devices get anything; a present device that is not listed is named in the log as skipped (another person's paired phone,
+an emulator). Without the file a deploy lists what it found and installs nothing. A platform with no allow-listed device
+present is not built.
+
+**Reaching the devices**
+- Boox: USB only (`adb`, USB debugging authorized once). It sits on an isolated hotspot (`docs/release-android.md`), so
+  wireless adb from the Mac would need a change of the Boox's network, which is the user's call. One-time: exempt
+  Kan-do Dev from auto-freeze (the snowflake in the app list). Onyx freezes a new app about 10 s after its first start;
+  a frozen app cannot be started from adb, and the deploy's report then says `frozen by the Boox`.
+- iPhone and iPad: once paired with this Mac, `devicectl` installs over the network (the device shows as
+  `available (paired)`; unlocked when the install runs). One-time per device: connect by USB, Trust, Developer Mode on
+  (Settings > Privacy & Security), and register it with the team (`docs/features/ios-spike.md` "Build and run").
+- Xcode needs the Apple ID signed in (Xcode > Settings > Accounts, the Personal Team) whenever it has to make a
+  profile: for Kan-do Dev's first build and again when the 7-day profile ran out. Without it the build fails with "No
+  Accounts" and the report names this step. The deploy never touches the account, certificates or profiles itself.
+- Apple's free Personal Team ([compare memberships](https://developer.apple.com/support/compare-memberships/), read
+  2026-12-16): 10 App IDs per 7 days, 3 devices, 3 apps per device, profiles that expire after 7 days. Kan-do Dev takes one
+  more App ID and one more app slot per device next to the daily app; it stops opening 7 days after its last install, and
+  the next deploy renews it.
+
 ## Where things live
 
 | What | Where |
@@ -244,3 +295,4 @@ data file), so scenarios and resets keep it.
 | Log file | `~/Library/Logs/io.github.jaylouiz.kan-do/kan-do.log` (5 files, about 1 MB each) |
 | Android release | `scripts/android-release.mjs`, `scripts/release/android.mjs`, [docs/release-android.md](release-android.md) |
 | Kan-do Next (#953, #954, #1036, #1037) | overlay `src-tauri/tauri.next.conf.json`, icons `src-tauri/icons/next/`, web side `lib/kandoNext.ts`, `plugins/01.kando-next.client.ts`, scenarios and build notes `plugins/kando-next-tools.client.ts`, `lib/nextScenarios.ts`, `lib/kandoNextNotionStub.ts`, `lib/kandoNextNotes.ts`, command `scripts/next-install.mjs` + `scripts/next-install/core.mjs` |
+| Kan-do Dev on the devices (#1308) | `scripts/devices-deploy.mjs` + `scripts/devices-deploy/core.mjs`, allow-list `~/.config/kan-do/devices`, cache `~/Library/Caches/kan-do-devices`, after-merge step `wf_devices_after_merge` in `.claude/issue-workflow.sh` |
