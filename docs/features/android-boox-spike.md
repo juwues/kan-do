@@ -25,6 +25,8 @@ Status: spike done 2026-12-14, verdict below (branch `juwues/Android-build`). Go
 
 ADB: the user connects the device by USB to the Mac when an install is needed (`/opt/homebrew/bin/adb`).
 
+Real touch for an agent (#1309): `npm run touch -- android tap|hold|swipe|drag <x> <y> …` and `shot <file.png>` (`adb shell input`, `exec-out screencap`; coordinates are screenshot pixels, 1860 x 2480 on the Boox). Only an allow-listed device (`~/.config/kan-do/devices`, #1308) or an emulator, and only while Kan-do Dev (`io.github.jaylouiz.kando.dev`) is in front: the foreground is read before every input, the daily app is refused and nothing is sent. A card drag needs `drag` (a 1000 ms `input draganddrop`; a faster one does not start the drag); a press-and-hold opens no menu. The WebView is reachable for DOM checks with `adb forward tcp:<port> localabstract:webview_devtools_remote_<pid>`. Open finding: a tap on a card did not open the tap menu of #1267 on the Boox (#1319).
+
 ## Decisions (coordinator, judged; revisit only with new evidence)
 
 1. **Tauri 2 Android target**, not a separate wrapper. Same Nuxt SPA (`npm run generate`), same Rust data file with its conflict safety (ADR 008/011). Desktop-only plugins are already gated by `cfg(desktop)` / the non-mobile target table in `Cargo.toml`; macOS-only modules stay `cfg(target_os = "macos")`. The macOS build must stay unchanged.

@@ -261,6 +261,8 @@ artefact's id is checked before any install, and every device command is checked
 id); uninstall anything (a failed install, e.g. a locked phone, is reported, not retried); launch without `--launch`;
 touch a signing identity, keystore or the updater key; write to a checkout other than its own.
 
+**Touch** (#1309): `npm run touch` drives the dev app with real touch (tap, hold, swipe, drag, screenshot) on the Boox, and on an iOS simulator; never the daily app, never a real iPhone/iPad (`docs/features/android-boox-spike.md`, `docs/features/ios-spike.md` "Real touch").
+
 **Allow-list** `~/.config/kan-do/devices` (outside the repo): one adb serial or iOS UDID per line, `#` comments. Only these
 devices get anything; a present device that is not listed is named in the log as skipped (another person's paired phone,
 an emulator). Without the file a deploy lists what it found and installs nothing. A platform with no allow-listed device
