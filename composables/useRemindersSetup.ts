@@ -6,7 +6,7 @@
  * @responsibility
  * - The answers are the flow's own until `connect()`: Back, a denied permission and a leave write nothing to
  *   `remindersConfig` or `boardConfig.sources`. Access that macOS granted stays macOS's; that is not "connected"
- * - `requestAccess` is the only call that can show the macOS prompt (a user action); `refreshAccess` and `recheck` never prompt
+ * - `requestAccess` is the only call that can show the macOS prompt (a user action); `refreshAccess`, `refreshAccessOnFocus` (the window came back, #1277) and `recheck` never prompt
  * - `connect()` re-checks the permission first, writes the answered roles (a list not answered reads Thema) and calls
  *   `useSourceConnections().connectSource('reminders')`. A failure at any point puts everything back: the earlier roles,
  *   the connection, and (first run) the "never onboarded" state, and says why (`denied` or `failed`)
@@ -90,6 +90,30 @@ export function useRemindersSetup(options: { firstRun: boolean }) {
       access.value = 'denied'
       return
     }
+    if (access.value === 'granted') await loadLists()
+  }
+
+  /** The access step is open and the permission is neither granted nor being asked (a function: the state moves during awaits). */
+  const waitingOnAccess = () => step.value === 0 && access.value !== 'granted' && access.value !== 'asking'
+
+  /**
+   * The window came back to the front (#1277): the macOS prompt or System Settings may have changed the permission while
+   * it was away, so the access step reads it again, and a grant continues without a reload. Never prompts. Only the
+   * access step, and only while the permission is not granted; while macOS asks, the prompt's own answer counts. A read
+   * that fails keeps what the step shows (a transient error is no "denied").
+   */
+  async function refreshAccessOnFocus(): Promise<void> {
+    if (!waitingOnAccess()) return
+    let status: RemindersAccessStatus
+    try {
+      status = await remindersAccessStatus()
+    } catch {
+      return
+    }
+    // Something else moved the step on while the read ran (a button press, the prompt): that answer stands
+    if (!waitingOnAccess()) return
+    config.setAccessStatus(status)
+    access.value = accessOf(status)
     if (access.value === 'granted') await loadLists()
   }
 
@@ -230,6 +254,7 @@ export function useRemindersSetup(options: { firstRun: boolean }) {
     noLists,
     canProceed,
     refreshAccess,
+    refreshAccessOnFocus,
     requestAccess,
     recheck,
     openSystemSettings,

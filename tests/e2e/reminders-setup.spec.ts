@@ -161,6 +161,18 @@ test.describe('welcome step 2 and the setup (#552)', () => {
     expect(await prompts(page)).toBe(1)
   })
 
+  test('a permission given while the window was away continues on its own when the window is focused again, without a prompt (#1277)', async ({ context, page }) => {
+    await firstRun(context, { status: 'notDetermined' })
+    await openReminders(page)
+    await expect(proceed(page)).toHaveText('Zugriff erlauben')
+
+    await setRemindersStatus(page, 'granted') // the prompt's grant (or System Settings) that the page has not read yet
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await expect(page.getByTestId('reminders-granted')).toBeVisible()
+    await expect(proceed(page)).toHaveText('Weiter')
+    expect(await prompts(page)).toBe(0)
+  })
+
   test('step 2: one switch per list, on by default (a Thema); an Aus list reads "Wird nicht gelesen"; all Aus blocks the way on', async ({ context, page }) => {
     await firstRun(context)
     await openReminders(page)

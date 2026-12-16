@@ -100,6 +100,79 @@ describe('useRemindersSetup (#552)', () => {
     expect(setup.lists.value).toHaveLength(2)
   })
 
+  describe('a permission that changes outside the button (#1277)', () => {
+    it('a window focus on the access step continues once macOS holds the grant: lists load, "Weiter" is possible, never a prompt', async () => {
+      const state = mac('notDetermined')
+      const setup = useRemindersSetup({ firstRun: true })
+      await setup.refreshAccess()
+      expect(setup.access.value).toBe('idle')
+
+      state.status = 'granted' // the prompt was confirmed (or System Settings changed it) while the window was away
+      await setup.refreshAccessOnFocus()
+      expect(setup.access.value).toBe('granted')
+      expect(setup.listCount.value).toBe(2)
+      expect(setup.canProceed.value).toBe(true)
+      expect(bridge.request).not.toHaveBeenCalled()
+    })
+
+    it('a denied access step also follows a grant made in System Settings', async () => {
+      const state = mac('denied')
+      const setup = useRemindersSetup({ firstRun: true })
+      await setup.refreshAccess()
+      expect(setup.access.value).toBe('denied')
+
+      state.status = 'granted'
+      await setup.refreshAccessOnFocus()
+      expect(setup.access.value).toBe('granted')
+      expect(setup.lists.value).toHaveLength(2)
+    })
+
+    it('a focus read that fails keeps the state: no flip to denied from a transient error', async () => {
+      mac('notDetermined')
+      const setup = useRemindersSetup({ firstRun: true })
+      await setup.refreshAccess()
+      bridge.status.mockRejectedValueOnce(new RemindersError('failed'))
+      await setup.refreshAccessOnFocus()
+      expect(setup.access.value).toBe('idle')
+    })
+
+    it('a focus does nothing while macOS is asking, once granted, or past the access step', async () => {
+      const state = mac('notDetermined')
+      const setup = useRemindersSetup({ firstRun: true })
+
+      let release: (status: RemindersAccessStatus) => void = () => {}
+      bridge.request.mockImplementationOnce(() => new Promise<RemindersAccessStatus>((resolve) => { release = resolve }))
+      const asking = setup.requestAccess()
+      bridge.status.mockClear()
+      await setup.refreshAccessOnFocus()
+      expect(bridge.status).not.toHaveBeenCalled() // the prompt's own answer is the one that counts
+      state.status = 'granted'
+      release('granted')
+      await asking
+      expect(setup.access.value).toBe('granted')
+
+      bridge.status.mockClear()
+      bridge.lists.mockClear()
+      await setup.refreshAccessOnFocus()
+      expect(bridge.status).not.toHaveBeenCalled()
+      expect(bridge.lists).not.toHaveBeenCalled()
+
+      setup.next()
+      state.status = 'denied'
+      await setup.refreshAccessOnFocus()
+      expect(setup.access.value).toBe('granted') // step 2 is not the access step: connect() re-checks the permission itself
+    })
+
+    it('a focus read that finds the permission still open changes nothing', async () => {
+      mac('notDetermined')
+      const setup = useRemindersSetup({ firstRun: true })
+      await setup.refreshAccess()
+      await setup.refreshAccessOnFocus()
+      expect(setup.access.value).toBe('idle')
+      expect(bridge.lists).not.toHaveBeenCalled()
+    })
+  })
+
   it('restricted and write-only access read as denied (full access is needed)', async () => {
     for (const status of ['restricted', 'writeOnly'] as const) {
       mac(status)

@@ -236,6 +236,34 @@ pub mod logic {
         }
     }
 
+    /// How often the permission is read again after a prompt that left it `NotDetermined` (#1277), and the wait between reads.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    pub const SETTLE_READS: u32 = 10;
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    pub const SETTLE_WAIT_MS: u64 = 200;
+
+    /// The answer of a finished access prompt (#1277). EventKit's permission getter can still read `NotDetermined`
+    /// for a moment after the completion handler ran, which left the setup on "Zugriff erlauben" until a reload. So the
+    /// getter is read again up to `reads` times, `wait` between the reads, until it answers; an answered getter wins.
+    /// When it never does, a handler that reported a grant is `Granted` (a full-access request that was granted is full
+    /// access), anything else is `NotDetermined`. The re-reads come first even for a grant: the next command (`lists`)
+    /// gates on the getter, so the answer should leave only once the getter agrees, when it does within the bound.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    pub fn settle_after_prompt(granted: Option<bool>, mut read: impl FnMut() -> AccessStatus, mut wait: impl FnMut(), reads: u32) -> AccessStatus {
+        let mut status = read();
+        for _ in 0..reads {
+            if status != AccessStatus::NotDetermined {
+                return status;
+            }
+            wait();
+            status = read();
+        }
+        match (status, granted) {
+            (AccessStatus::NotDetermined, Some(true)) => AccessStatus::Granted,
+            _ => status,
+        }
+    }
+
     fn require_full_access(store: &dyn RemindersStore) -> Result<(), RemindersError> {
         match store.access_status() {
             AccessStatus::Granted => Ok(()),
@@ -645,9 +673,9 @@ mod eventkit {
 
         #[allow(deprecated)]
         fn prompt_for_access(&self) -> AccessStatus {
-            let (sender, receiver) = mpsc::channel::<()>();
-            let block = RcBlock::new(move |_granted: Bool, _error: *mut NSError| {
-                let _ = sender.send(());
+            let (sender, receiver) = mpsc::channel::<bool>();
+            let block = RcBlock::new(move |granted: Bool, _error: *mut NSError| {
+                let _ = sender.send(granted.as_bool());
             });
             let handler = RcBlock::as_ptr(&block);
             // macOS 14 introduced the full-access request; older systems only know the entity-type one.
@@ -659,8 +687,14 @@ mod eventkit {
                     self.store.requestAccessToEntityType_completion(EKEntityType::Reminder, handler);
                 }
             }
-            let _ = receiver.recv_timeout(PROMPT_TIMEOUT);
-            self.access_status()
+            // `None`: the prompt timed out without an answer. The handler's grant is the truth the getter may lag behind (#1277)
+            let granted = receiver.recv_timeout(PROMPT_TIMEOUT).ok();
+            logic::settle_after_prompt(
+                granted,
+                || self.access_status(),
+                || std::thread::sleep(Duration::from_millis(logic::SETTLE_WAIT_MS)),
+                logic::SETTLE_READS,
+            )
         }
 
         fn lists(&self) -> Result<Vec<ListInfo>, RemindersError> {
@@ -1058,6 +1092,54 @@ mod tests {
         assert_eq!(logic::request_access(&fake), AccessStatus::Denied);
         assert_eq!(logic::request_access(&fake), AccessStatus::Denied);
         assert_eq!(fake.prompts.get(), 1);
+    }
+
+    /// A getter that answers from a script, one read at a time (the last answer repeats), counting waits.
+    fn settle(granted: Option<bool>, script: &[AccessStatus]) -> (AccessStatus, usize, usize) {
+        let reads = Cell::new(0usize);
+        let waits = Cell::new(0usize);
+        let status = logic::settle_after_prompt(
+            granted,
+            || {
+                let at = reads.get();
+                reads.set(at + 1);
+                script[at.min(script.len() - 1)]
+            },
+            || waits.set(waits.get() + 1),
+            logic::SETTLE_READS,
+        );
+        (status, reads.get(), waits.get())
+    }
+
+    #[test]
+    fn a_granted_handler_is_granted_while_the_getter_still_lags() {
+        // The issue's case (#1277): the prompt was confirmed, the getter never catches up within the bound
+        let (status, reads, waits) = settle(Some(true), &[AccessStatus::NotDetermined]);
+        assert_eq!((status, reads, waits), (AccessStatus::Granted, logic::SETTLE_READS as usize + 1, logic::SETTLE_READS as usize));
+    }
+
+    #[test]
+    fn a_granted_handler_waits_for_the_getter_so_the_next_command_passes_its_gate() {
+        // `lists` gates on the same getter: the answer leaves once the getter agrees, not as soon as the handler ran
+        let (status, reads, waits) = settle(Some(true), &[AccessStatus::NotDetermined, AccessStatus::NotDetermined, AccessStatus::Granted]);
+        assert_eq!((status, reads, waits), (AccessStatus::Granted, 3, 2));
+    }
+
+    #[test]
+    fn an_answered_getter_wins_over_the_handler() {
+        assert_eq!(settle(Some(true), &[AccessStatus::WriteOnly]).0, AccessStatus::WriteOnly);
+        assert_eq!(settle(Some(false), &[AccessStatus::Denied]), (AccessStatus::Denied, 1, 0));
+        assert_eq!(settle(None, &[AccessStatus::Granted]).0, AccessStatus::Granted);
+    }
+
+    #[test]
+    fn a_not_granted_handler_re_reads_a_lagging_getter_a_bounded_number_of_times() {
+        let (status, _, waits) = settle(Some(false), &[AccessStatus::NotDetermined, AccessStatus::NotDetermined, AccessStatus::Denied]);
+        assert_eq!((status, waits), (AccessStatus::Denied, 2));
+        // The prompt timed out and nothing ever answers: stops after the bounded reads and says notDetermined
+        let (status, reads, waits) = settle(None, &[AccessStatus::NotDetermined]);
+        assert_eq!(status, AccessStatus::NotDetermined);
+        assert_eq!((reads, waits), (logic::SETTLE_READS as usize + 1, logic::SETTLE_READS as usize));
     }
 
     #[test]
