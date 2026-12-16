@@ -109,7 +109,7 @@ Rules live in `DESIGN.md` (direction, tokens, named rules, recurring patterns; p
 - **Unit tests** (stores, composables, server routes, i18n in tests): `.claude/rules/unit-tests.md`, loads with any Vitest file (`*.test.ts`, `tests/components/**/*.spec.ts`).
 - **E2E**: a Local board through the `tests/e2e/helpers/seed.ts` helpers unless the test is about an integration; rules load with the specs (`.claude/rules/e2e.md`). Stop your own E2E server only by its port's PID (`lsof -ti tcp:<port> -sTCP:LISTEN | xargs kill`).
 - **Agent-driven browser testing**: invoke the `playwright-cli` skill (not Playwright MCP tools). Promote to an external script only when `page.mouse` pointer control is needed (e.g. drag-and-drop), or when `playwright-cli` finds no Chrome (use the repo's `playwright` chromium). Seed first (`?seed=local`), then open the task sheet from the board or `goto /tasks/seed-open-1`; a detail URL without the seed step loses the seed.
-- Desktop pages and the sandboxed `tauri dev`: skill `desktop-verify` (never touches the production app, #623). iOS, Android, devices: skill `mobile-verify`. Real Notion without user clicks: skill `notion-sandbox`; real Todoist (a separate test account, token only in the Keychain): skill `todoist-sandbox`.
+- Desktop pages and the sandboxed `tauri dev`: skill `desktop-verify` (never touches the production app or steals focus, #623). iOS/Android: `mobile-verify`. Real Notion without user clicks: skill `notion-sandbox`; real Todoist (a separate test account, token only in the Keychain): skill `todoist-sandbox`.
 
 ## Hooks
 
@@ -127,7 +127,7 @@ The issue body is the single current spec; comments hold the history. `inbox` is
 
 ## CI
 
-`.github/workflows/ci.yml`: a PR runs `quality` only (lint, typecheck, Vitest); a push to `main` and a manual run (`gh workflow run ci.yml`) also run every E2E spec. No merge waits for remote CI (owner decision 2026-11-12); a red `main` run means a merge broke something: fix forward. The local gate stays: `npm run verify` before opening a PR, `npm run build` when the PR touches `nuxt.config.ts`, `package.json`, `app.config.ts` or `server/`, the `E2E-specs: a b c` line in the PR body, and the pre-merge hook's tiered E2E run on `gh pr merge` (`.claude/rules/e2e-gate.md`). `main` deploys to the dev instance `kan-do-dev.julius-wuestefeld.de`, a published release to production (`scripts/web-deploy.mjs`, run by `npm run release`) (ADR 021, #946). Workflow detail: `.claude/rules/ci.md`.
+`.github/workflows/ci.yml`: a PR runs `quality` only (lint, typecheck, Vitest); a push to `main` and a manual run (`gh workflow run ci.yml`) also run every E2E spec. No merge waits for remote CI (owner decision 2026-11-12); a red `main` run means a merge broke something: fix forward. The local gate stays: `npm run verify` before opening a PR, `npm run build` when the PR touches `nuxt.config.ts`, `package.json`, `app.config.ts` or `server/`, the `E2E-specs: a b c` line in the PR body, and the pre-merge hook's tiered E2E run on `gh pr merge` (`.claude/rules/e2e-gate.md`). `main` deploys to the dev instance `kan-do-dev.julius-wuestefeld.de`, a published release to production (`scripts/web-deploy.mjs`, run by `npm run release`) (ADR 021, #946); no Vercel (#747). Workflow detail: `.claude/rules/ci.md`.
 
 ## Cloud sessions
 

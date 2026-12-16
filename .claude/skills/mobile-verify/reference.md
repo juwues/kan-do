@@ -52,10 +52,7 @@ std, so the scripts use rustup's 1.94 (`RUSTUP_TOOLCHAIN=1.94`, target `aarch64-
 
 ## Boox
 
-The user's device: Boox Go 10.3 (Gen 1), Android 12 (API 32), `arm64-v8a` only, 10.3" e-ink 1860 x 2480 px, density 300 (about
-992 x 1323 CSS px portrait; with the EinkWise "Universal" layout 881 x 639 CSS px landscape), WebView Chromium 158, no Google Play
-services, ADB at `/opt/homebrew/bin/adb`, connected by USB by the user. Network: an isolated hotspot, only `tcp/22000`
-(Syncthing) reaches the home server.
+The user's device: Boox Go 10.3 (Gen 1), Android 12 (API 32), `arm64-v8a` only, 10.3" e-ink 1860 x 2480 px, density 300 (about 992 x 1323 CSS px portrait, 1323 x 992 landscape: the desktop three-column board in both orientations). With the per-app EinkWise layout "Universal" (set by the user for kan-do, DPR 2.8125) the page is 881 x 639 CSS px in landscape and about 661 px wide in portrait (phone swipe layout); check a change at both, the user works in landscape. WebView: `com.google.android.webview` (updatable Chromium, 158 on 2026-12-14), no Google Play services; remote debugging through `webview_devtools_remote_<pid>`. ADB at `/opt/homebrew/bin/adb`, connected by USB by the user. Network: an isolated hotspot, only `tcp/22000` (Syncthing) reaches the home server. Sync app: Syncthing-Fork (`com.github.catfriend1.syncthingfork`), exempted from Onyx auto-freeze.
 
 - Onyx auto-freezes sideloaded apps about 10 s after their first start; a frozen app cannot be started from adb
   (`adb shell pm enable <id>` thaws it until the next reboot, `pm list packages -d` lists frozen ones). The user exempts the app

@@ -89,7 +89,7 @@ simulator; an Android emulator or the allow-listed Boox, and only Kan-do Dev on 
 | Device | Check | How |
 |---|---|---|
 | iPhone 17, iPad Pro 11 simulators | builds, starts, scroll views as the PR claims | `npm run ios:build`, `npm run ios:scrollviews` (both tables; compare with a `--before` table of `main` when the PR changes scrolling) |
-| the same, when the diff touches gestures | the gesture works | `npm run touch -- ios drag|swipe|hold …` and `shot`; screenshots before and after |
+| the same, when the diff touches gestures | the gesture works | `npm run touch -- ios drag`, `swipe` or `hold`, and `shot`; screenshots before and after |
 | Android emulator or Boox | the APK builds, starts and shows the board | `npm run android:build`; install only on an emulator or through `npm run devices:deploy -- --ref <pr>`; `npm run touch -- android shot <file>` |
 
 Write the rows into `## Device check` (`Device | Check | Result | Evidence`, one line of evidence: the table row or a screenshot
