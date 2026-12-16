@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { shouldBlockContextMenu } from '~/lib/nativeContextMenu'
+import { isAppContextMenu, markAppContextMenu, shouldBlockContextMenu } from '~/lib/nativeContextMenu'
 
 // #370: no browser context menu in the production desktop app, except where it is the copy and paste route.
 
@@ -82,5 +82,23 @@ describe('shouldBlockContextMenu', () => {
     selection.removeAllRanges()
     selection.addRange(range)
     expect(shouldBlockContextMenu(p, selection)).toBe(true)
+  })
+})
+
+// #1314: the card opens its menu with a contextmenu event it dispatches itself; the shell must not cancel that one
+describe('markAppContextMenu', () => {
+  const event = () => new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+
+  it('marks the one event it is given and returns it', () => {
+    const own = event()
+    expect(isAppContextMenu(own)).toBe(false)
+    expect(markAppContextMenu(own)).toBe(own)
+    expect(isAppContextMenu(own)).toBe(true)
+  })
+
+  it('never marks another event, a copy of the marked one included', () => {
+    const own = markAppContextMenu(event())
+    expect(isAppContextMenu(event())).toBe(false)
+    expect(isAppContextMenu(new MouseEvent('contextmenu', own))).toBe(false)
   })
 })

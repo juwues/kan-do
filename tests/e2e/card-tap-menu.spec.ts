@@ -1,5 +1,6 @@
 import { test, expect, type Page } from './helpers/test'
 import { seedLocalBoard, SEED_TASKS } from './helpers/seed'
+import { installTauriStub } from './helpers/tauriStub'
 import { finger, showColumnPage, activeColumnPage } from './helpers/dnd'
 import { dwell, flushFrames } from './helpers/settle'
 
@@ -220,5 +221,68 @@ test.describe('phone width with a mouse', () => {
     await face(page, OPEN.id).click()
     await expect(page).toHaveURL(new RegExp(`/tasks/${OPEN.id}$`))
     await expect(menu(page)).toHaveCount(0)
+  })
+})
+
+// #1314: in the installed app (the Tauri stub makes `isTauri()` true, the production build makes `import.meta.dev` false) the shell
+// cancels every contextmenu event for the missing browser menu; the card's own synthetic one (tap, Menu key) must still open its menu
+test.describe('installed app (Tauri shell, #1314)', () => {
+  test.describe('phone (390px, touch)', () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+
+    test('a tap on a card opens the reduced menu, no sheet', async ({ context, page }) => {
+      await seedLocalBoard(context)
+      await installTauriStub(context, {})
+      await page.goto('/tasks')
+      await expect(page.locator('html')).toHaveAttribute('data-shell', 'desktop')
+      await showColumnPage(page, 0)
+      const box = (await face(page, OPEN.id).boundingBox())!
+      // a finger with a press time, as the device has it (the emulated tap has none)
+      const cdp = await page.context().newCDPSession(page)
+      const touch = finger(cdp, page)
+      await touch.start(box.x + 60, box.y + box.height / 2)
+      await dwell(page, 90)
+      await touch.end()
+      await expect(menu(page)).toBeVisible()
+      await expect(items(page)).toHaveCount(6)
+      await expect(sheet(page)).toHaveCount(0)
+      expect(page.url()).not.toContain(`/tasks/${OPEN.id}`)
+    })
+  })
+
+  test.describe('desktop (mouse)', () => {
+    test.use({ viewport: { width: 1280, height: 800 } })
+
+    test.beforeEach(async ({ context, page }) => {
+      await seedLocalBoard(context)
+      await installTauriStub(context, {})
+      await page.goto('/tasks')
+      await expect(face(page, OPEN.id)).toBeVisible()
+    })
+
+    test('the Menu key and Shift+F10 on a focused card open the full menu', async ({ page }) => {
+      await card(page, OPEN.id).focus()
+      await page.keyboard.press('ContextMenu')
+      await expect(menu(page)).toBeVisible()
+      await expect(items(page).first()).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(menu(page)).toHaveCount(0)
+      await card(page, OPEN.id).focus()
+      await page.keyboard.press('Shift+F10')
+      await expect(menu(page)).toBeVisible()
+    })
+
+    test('a right-click still opens the menu and the browser menu stays cancelled', async ({ page }) => {
+      const cancelled = await page.evaluate(() => {
+        const label = document.querySelector('.task-title-text')!
+        const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+        label.dispatchEvent(event)
+        return event.defaultPrevented
+      })
+      expect(cancelled).toBe(true)
+      await page.keyboard.press('Escape')
+      await face(page, OPEN.id).click({ button: 'right' })
+      await expect(menu(page)).toBeVisible()
+    })
   })
 })

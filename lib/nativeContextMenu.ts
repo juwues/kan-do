@@ -3,7 +3,8 @@
  * @description Which right clicks keep the browser's own menu in the production desktop app (#370). A native app has
  * no Back, Reload or Inspect menu, so `plugins/desktop-shell.client.ts` cancels every `contextmenu` event, except
  * where that menu is the copy and paste route: a text field (input, textarea, contenteditable) and a non-empty text
- * selection (Copy). The task card's own menu is not affected (the listener never stops propagation).
+ * selection (Copy). The task card's own menu is not affected (the listener never stops propagation), nor is the
+ * `contextmenu` event the card dispatches itself to open that menu (`markAppContextMenu`, #1314).
  */
 
 /** Text-entry controls: an editable input that takes text (not a checkbox, button, readonly...), a textarea or a contenteditable host. */
@@ -34,4 +35,22 @@ export function shouldBlockContextMenu(target: EventTarget | null, selection: Se
   // Copy is offered only where the selection is: a selection elsewhere on the page does not unlock the menu
   if (target instanceof Node && isOnSelection(target, selection)) return false
   return true
+}
+
+/** The `contextmenu` events the app dispatches itself to open a card's menu (the tap, the Menu key); a native menu never answers them */
+const appEvents = new WeakSet<Event>()
+
+/**
+ * Marks a synthetic `contextmenu` event as the app's own, so the shell's listener leaves it alone (#1314). reka's trigger
+ * reads `defaultPrevented` only after a microtask: for a real right-click that runs before the shell's document listener,
+ * for an event dispatched from script it runs after it, so the cancelled event would never open the menu. A script-dispatched
+ * event cannot open the webview's own menu, so there is nothing to cancel.
+ */
+export function markAppContextMenu<T extends Event>(event: T): T {
+  appEvents.add(event)
+  return event
+}
+
+export function isAppContextMenu(event: Event): boolean {
+  return appEvents.has(event)
 }
