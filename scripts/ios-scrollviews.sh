@@ -17,6 +17,7 @@
 # opens the Simulator window. The app is installed and launched (a fresh start on the board); the `lldb` attach reads the
 # views and detaches, and pauses the app for a moment. A physical device is never touched.
 set -euo pipefail
+CALLER_DIR=$PWD
 cd "$(dirname "$0")/.."
 BUNDLE_ID=io.github.jaylouiz.kando
 APP=src-tauri/gen/apple/build/arm64-sim/kan-do.app
@@ -37,6 +38,9 @@ while [ $# -gt 0 ]; do
     *) die "unknown argument '$1' (--help lists the options)" ;;
   esac
 done
+# --save and --before are paths relative to where the script was called, not to the repo root
+case "$SAVE" in "" | /*) ;; *) SAVE=$CALLER_DIR/$SAVE ;; esac
+case "$BEFORE" in "" | /*) ;; *) BEFORE=$CALLER_DIR/$BEFORE ;; esac
 [ -z "$BEFORE" ] || [ -f "$BEFORE" ] || die "--before: no such file '$BEFORE'"
 
 cleanup() {
@@ -61,16 +65,18 @@ state_of() { xcrun simctl list devices | awk -v udid="$1" 'index($0, udid) { s =
 
 # Boots the simulator when it is not booted (remembering that we did), waits until it is usable.
 ensure_booted() {
-  if [ "$(state_of "$1")" != Booted ]; then
+  local state
+  state=$(state_of "$1")
+  if [ "$state" = Shutdown ]; then
     xcrun simctl boot "$1" >/dev/null 2>&1 || true
-    BOOTED_BY_US+=("$1")
+    BOOTED_BY_US+=("$1") # only a device that was shut down: one that is Booting or Shutting Down is not ours
   fi
   xcrun simctl bootstatus "$1" -b >/dev/null 2>&1 || die "$2: the simulator did not finish booting"
 }
 
 # Pid of the running app on a simulator, empty when it is not running.
 app_pid() {
-  xcrun simctl spawn "$1" launchctl list 2>/dev/null | awk -v id="UIKitApplication:$BUNDLE_ID" 'index($3, id) && $1 != "-" { print $1; exit }'
+  xcrun simctl spawn "$1" launchctl list 2>/dev/null | awk -v id="UIKitApplication:$BUNDLE_ID" 'index($3, id) && $1 != "-" { print $1; exit }' || true
 }
 
 # lldb attaches, reads the scroll views of every window and detaches.
@@ -84,7 +90,7 @@ read_views() {
 prove() {
   local udid name runtime label pid views i
   IFS=$'\t' read -r udid name runtime _ <<<"$2"
-  label="$1 · $name ($udid) · $runtime · $SHA"
+  label="$1 · $name ($udid) · $runtime · $BUILD_ID"
   ensure_booted "$udid" "$name"
   if [ "$INSTALL" = 1 ]; then
     [ -d "$APP" ] || die "$name: no build at $APP (--build, or npm run ios:build)"
@@ -95,7 +101,7 @@ prove() {
   xcrun simctl launch "$udid" "$BUNDLE_ID" >/dev/null || die "$name: the app did not launch"
   pid=""
   for i in $(seq 1 30); do
-    pid=$(app_pid "$udid")
+    pid=$(app_pid "$udid" || true)
     [ -z "$pid" ] || break
     sleep 1
   done
@@ -108,10 +114,19 @@ prove() {
   echo
 }
 
-SHA=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+# The header names the commit the INSTALLED build came from (ios-build.sh stamps it), not HEAD: a stale .app must not pass as
+# proof of this change. A missing stamp reads `unstamped-build`; `--no-install` reads `installed-app` (what is on the device).
+HEAD_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+BUILD_ID=installed-app
 IPHONE=$(pick iPhone "$IPHONE_ARG" "iPhone 17")
 IPAD=$(pick iPad "$IPAD_ARG" "iPad Pro 11-inch (M5)")
 [ "$BUILD" = 0 ] || bash scripts/ios-build.sh --no-install
+if [ "$INSTALL" = 1 ]; then
+  BUILD_ID=$(cat "${APP%/*}/kan-do.commit" 2>/dev/null || echo unstamped-build)
+  if [ "${BUILD_ID%+dirty}" != "$HEAD_SHA" ]; then
+    echo "ios-scrollviews: warning: the build at $APP is from '$BUILD_ID', HEAD is '$HEAD_SHA' (--build rebuilds it); the table says '$BUILD_ID'" >&2
+  fi
+fi
 OUT=$(mktemp)
 trap 'rm -f "$OUT"; cleanup' EXIT
 # no pipe: a subshell would lose BOOTED_BY_US and the trap, and a failed device must leave no half table
@@ -121,6 +136,6 @@ cat "$OUT"
 [ -z "$SAVE" ] || cp "$OUT" "$SAVE"
 if [ -n "$BEFORE" ]; then
   echo "== changed against $BEFORE =="
-  strip() { sed -E 's/ · [0-9a-f]+ ==$/ ==/' "$1"; }
+  strip() { sed -E 's/ · [^ ]+ ==$/ ==/' "$1"; }
   diff <(strip "$BEFORE") <(strip "$OUT") && echo "(no difference)" || true
 fi

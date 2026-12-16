@@ -4,7 +4,7 @@
 #   excluded  the control was indexed, the sentinel was not   (exit 0)
 #   indexed   the sentinel was found: the folder is indexed   (exit 1)
 #   unknown   the control was not indexed in time: Spotlight is behind, no verdict (exit 2)
-# Run it on a folder `scripts/spotlight-exclude.sh` marked (or `src-tauri/target` after a build). Removes its files on every exit path.
+# Run it on a folder you expect to be excluded (a `*.noindex` folder; a `.metadata_never_index` marker is not honoured: `indexed`). Removes its files on every exit path.
 #   bash scripts/spotlight-check.sh <dir> [--wait <seconds>]      default wait 300 (an idle mds needs a few seconds)
 set -euo pipefail
 DIR="${1:-}"

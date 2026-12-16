@@ -48,10 +48,12 @@ for arg in "$@"; do
 done
 cargo tauri ios build --target aarch64-sim --debug --ci ${BUILD_ARGS[@]+"${BUILD_ARGS[@]}"}
 APP=src-tauri/gen/apple/build/arm64-sim/kan-do.app
+# the commit the app was built from, for scripts/ios-scrollviews.sh (a stale build must not pass as proof of HEAD)
+{ git rev-parse --short HEAD 2>/dev/null || echo unknown; } | tr -d '\n' >"${APP%/*}/kan-do.commit"
+[ -z "$(git status --porcelain --untracked-files=no 2>/dev/null)" ] || printf '+dirty' >>"${APP%/*}/kan-do.commit"
 echo "App: $PWD/$APP ($(du -sh "$APP" | cut -f1))"
 if [ "$NO_INSTALL" = 0 ]; then
   for udid in $(xcrun simctl list devices booted | grep -Eo '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}'); do
-    xcrun simctl install "$udid" "$APP"
-    xcrun simctl launch "$udid" "$BUNDLE_ID"
+    xcrun simctl install "$udid" "$APP" && xcrun simctl launch "$udid" "$BUNDLE_ID" || echo "ios-build: skipped simulator $udid (install or launch failed; a watchOS or tvOS simulator cannot take the app)" >&2
   done
 fi
