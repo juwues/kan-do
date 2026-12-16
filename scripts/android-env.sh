@@ -13,3 +13,7 @@ export NDK_HOME="${NDK_HOME:-$ANDROID_HOME/ndk/27.3.13750724}"
 # and meets `rust-version` in src-tauri/Cargo.toml.
 export RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-1.94}"
 export PATH="$HOME/.cargo/bin:$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
+# Cargo's output of the mobile builds goes to a folder named `*.noindex`: Spotlight skips such folders, and a
+# `.metadata_never_index` marker inside a folder is NOT honoured on this macOS (proved with scripts/spotlight-check.sh,
+# #1311). Without it Spotlight indexed tens of GB per build (mds at 300 % CPU, load 77-320). Overridable.
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/src-tauri/target.noindex}"

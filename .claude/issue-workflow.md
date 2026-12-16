@@ -114,6 +114,7 @@ Full text: .claude/issue-workflow/verification.md (read when: Build step 5, Spec
 
 - screenshots: `gh pr create --attach '<path>.png#alt'` with `![alt](<same path, without #alt>)` in the body file, from a space-free absolute path (`/tmp/kd-<n>/`); never commit screenshots or link branch image URLs. Path pitfalls, later edits, issue comments with images: `.claude/issue-workflow/screenshots.md`
 - write the body file complete before `gh pr create` (the guard reads the file, not a later `sed`); the `E2E-specs:` line holds bare names: `E2E-specs: smoke task-detail` (no `tests/e2e/`, no `.spec.ts`)
+- a diff that touches the native-mobile list (`WF_NATIVE_MOBILE_GLOBS`, `.claude/issue-workflow.sh`) carries `## iOS native proof`: the iPhone and iPad tables of `npm run ios:scrollviews` (`wf_pr_body_check` refuses without; Android-only or docs-only: `iOS native proof: n/a (<reason>)`; #1310)
 - required in body (the guard hook checks `Closes`, attribution, `E2E-specs:` and the `Pattern:` lines): ACs as a checklist with evidence, the `E2E-specs: a b c` line, `Pattern:` lines when the diff touches UI source files ("Pattern check"), `## Review` (orchestrated runs: the lead template), the design review's findings (P0/P1 fixed or why not, P2/P3 listed) (UI), 1-3 result screenshots (UI), `inbox` issues filed, anything left out
 
 ## Decisions
@@ -134,7 +135,7 @@ Full text: .claude/issue-workflow/sprint.md (read when: a sprint build, merge or
 
 ## Orchestration
 
-Runner: Orca, max 5 concurrent workers; executable facts (ports, risk globs, verify/build, after-merge steps, deploy check, PR-body check): `.claude/issue-workflow.sh`. Load rules, serializing, the merge gate, Notion contract runs, CI reruns, merging yourself, after merge:
+Heavy non-worker jobs (`xcodebuild`, booted simulators, the Gradle daemon) are declared by `wf_heavy_jobs` in `.claude/issue-workflow.sh` (#1311; the hook is agent-workflow#230's); start no native build while one runs. Runner: Orca, max 5 concurrent workers; executable facts (ports, risk globs, verify/build, after-merge steps, deploy check, PR-body check): `.claude/issue-workflow.sh`. Load rules, serializing, the merge gate, Notion contract runs, CI reruns, merging yourself, after merge:
 Full text: .claude/issue-workflow/orchestration.md (read when: Orchestrate, the coordinator; merging a PR yourself)
 
 ## Retro
