@@ -32,13 +32,22 @@ not `pip install fb-idb`). `idb` starts one `idb_companion` per simulator on the
 leaves it running; `idb kill` stops it: stop what you started. `idb ui describe-all` names no frontmost application here (no
 accessibility tree), so find targets in a screenshot (iPhone 17: 1206 x 2622 px = 402 x 874 pt). Probed 2026-12-16 on Xcode 27.0
 with iOS 27.0 simulators.
+`idb ui key` (Escape 41, Tab 43) does not reach the WKWebView on the iPad simulator: hardware-keyboard behaviour is not provable
+by an agent, say so in the proof. A dead `/tmp/idb/state` (stale pid) breaks the client: delete it and retry.
 
 ## WebKit inspector (simulator web view)
 
 `brew install ios-webkit-debug-proxy`; one proxy per simulator socket (`lsof -U | grep webinspectord_sim`):
 `ios_webkit_debug_proxy -s unix:<socket> -c null:9311,:9312-9320`; then `Runtime.evaluate` over `Target.sendMessageToTarget`
 (WebKit has no `awaitPromise`: store the result on `window` and poll). The page appears in `/json` only after the app is
-relaunched with the proxy running.
+relaunched with the proxy running. The proxy loses the page after an app reinstall (relaunch it), and a
+`Runtime.evaluate` can hang: give the driver a timeout.
+
+## Seeded board in the simulator
+
+`?seed=` is compiled out of a production iOS build (`__NOTION_STUB_ALLOWED__` is false): build with
+`NOTION_STUB_ENABLED=true npm run ios:build` for seeded shots. The app's data file wins over `?seed=`, and a shared simulator may
+hold stale app data: use a fresh `xcrun simctl create` simulator and delete it afterwards.
 
 ## Android setup
 
