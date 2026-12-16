@@ -10,7 +10,9 @@
  * changed file + the specs that import a changed `tests/e2e/helpers/*.ts` file (directly or through another
  * helper) + every changed spec that still exists + the specs that name a changed label or `data-testid` (#525, see
  * `changedTextStrings`) + the names on an `E2E-specs:` line of the PR body. No glob and no label selects the whole
- * suite (#446): the risk areas are `map` rules. The rules live in
+ * suite (#446): the risk areas are `map` rules.
+ * `inert.paths` (#1316): files no spec drives (the native-mobile tooling scripts) count as skippable like docs, unit tests and the AI bench,
+ * so a diff made only of them is `skip`; one other file in the diff keeps the selection below. The rules live in
  * `.claude/hooks/e2e-gate.json`. The style check of a `.vue` file reads the diff against the merge base. The gate's
  * own files (`.claude/hooks/e2e-*`, this script) are never docs-only: they run the smoke set plus their `map` rule,
  * and a PR that changes them merges with `E2E_GATE=full`. A changed file that no rule maps, and a changed helper
@@ -347,7 +349,7 @@ export function vueChangeKind(before, after) {
  * @param {{
  *   files: string[] | null | undefined,
  *   body?: string,
- *   config: { smoke: string[], docBlock?: { specs: string[] }, map: { paths: string[], specs: string[], risk?: boolean, style?: boolean }[], design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] }, linux?: { specs: string[] } },
+ *   config: { smoke: string[], inert?: { area: string, paths: string[] }, docBlock?: { specs: string[] }, map: { paths: string[], specs: string[], risk?: boolean, style?: boolean }[], design?: { paths: string[], specs: string[] }, visual?: { paths: string[], specs: string[] }, linux?: { specs: string[] } },
  *   existingSpecs: string[],
  *   filesComplete?: boolean,
  *   env?: Record<string, string | undefined>,
@@ -401,7 +403,11 @@ export function selectE2e({ files, filesComplete = false, body = '', config, exi
   // A truncated list is never judged docs-only; the env switch beats the docs-only skip.
   // A list the caller marks complete (REST pagination in the hook, `git diff` in CI) is never truncated, however long (#1128 selected full for 257 files).
   const truncated = resolved && !filesComplete && files.length >= GH_FILE_LIMIT
-  if (resolved && !truncated && env.E2E_GATE !== 'full' && files.every(isSkippable)) return result('skip', 'docs-only')
+  if (resolved && !truncated && env.E2E_GATE !== 'full') {
+    // `inert` (#1316): native-mobile tooling scripts no spec reaches count as skippable too; the reason names the area only when one is in the diff.
+    const inert = config.inert?.paths ?? []
+    if (files.every(file => isSkippable(file) || matchesAny(file, inert))) return result('skip', files.every(isSkippable) ? 'docs-only' : `inert: ${config.inert?.area?.split(':')[0] ?? 'no E2E-driven files'}`)
+  }
 
   if (env.E2E_GATE === 'full') return full('E2E_GATE=full')
   if (!resolved) return full('file list unresolved')
