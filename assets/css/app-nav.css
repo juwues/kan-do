@@ -8,7 +8,8 @@
  *
  * The brand `kan-do` sits left of the pill, outside it (#642): the pill holds only the segments.
  *
- * Look: the two pills are flat white sheets on the paper, no glass (owner, 2026-11-11). They are the one control-like
+ * Look: the two pills are flat white sheets on the paper, no glass (owner, 2026-11-11); the iOS app alone draws the
+ * stock tab bar in liquid glass (#1326, the block at the end of this file). They are the one control-like
  * surface that casts a shadow (`--shadow-nav-pill`, DESIGN.md "The Sheets Cast Shadows Rule"). The selected segment
  * sits on a fill, the moving indicator (#583, composables/useNavIndicator.ts), which glides and stretches between the
  * segments and casts no shadow. ⋯ is never selected: an open panel gives it the same pressed fill only.
@@ -529,4 +530,188 @@
    its 3px, and under reduced motion its width and fade are instant (Nuxt sets its transitions inline, hence !important). */
 .nav-loading-bar {
   pointer-events: none;
+}
+
+/* ── iOS app (#1326): the stock tab bar ──
+ * Only in the iOS app (`data-platform="ios"`, plugins/desktop-shell.client.ts); Android, the web and the Mac keep the flat
+ * white pills above. Each place shows an icon over a small label (AppNav renders the icon only there), the selected one
+ * in the primary colour with the fill weight of its icon, on the indicator's chip. The pills, ⋯ and the view trigger
+ * are liquid glass: a translucent paper fill, the page blurred and saturated behind it, a light rim and the nav shadow
+ * (user, 2026-12-16; DESIGN.md "The Sheets Cast Shadows Rule"). CSS has no refraction, so the lens bend of the real
+ * material is left out. The iPad's top bar (desktop width) takes the glass with labels only, like the stock iPad tab
+ * bar (#1326 D2). E-ink mode keeps its solid lines: no glass under `data-eink`.
+ *
+ * Every selector starts with `html[data-platform="ios"]`, one class and one element above the rule it overrides, so it
+ * wins whatever the order. Lengths are divided by `--nav-fit`, like the phone rules above.
+ */
+html[data-platform='ios'] {
+  --nav-glass-fill: color-mix(in srgb, var(--ui-bg) 72%, transparent);
+  --nav-glass-filter: blur(1rem) saturate(1.8);
+  /* A light top edge and a faint rim catch the light on the glass, under the nav pill's shadow */
+  --nav-glass-rim: inset 0 1px 0 color-mix(in srgb, var(--ui-bg) 90%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--ui-bg) 50%, transparent);
+}
+
+@media (--phone) {
+  html[data-platform='ios'] {
+    /* The capsule sits low like the stock bar: into the home indicator's inset, never closer than 0.75rem to the edge */
+    --ios-bar-bottom: max(0.75rem, calc(env(safe-area-inset-bottom, 0px) - 0.5rem));
+    --ios-bar-height: 3.875rem;
+    /* capsule + its bottom room + 0.5rem air */
+    --phone-bar-offset: calc(var(--ios-bar-height) + var(--ios-bar-bottom) + 0.5rem);
+  }
+}
+
+@layer components {
+  /* The selected place's chip is the stock tab bar's light highlight: the canvas fill's lighter step, so the primary
+     label keeps 4.5:1 over the glass also where the recap photo darkens it */
+  html[data-platform='ios']:not([data-eink]) .app-nav {
+    --nav-chip: var(--fill-on-canvas);
+  }
+
+  html[data-platform='ios']:not([data-eink]) .app-nav-pill,
+  html[data-platform='ios']:not([data-eink]) .app-nav-more {
+    background: var(--nav-glass-fill);
+    -webkit-backdrop-filter: var(--nav-glass-filter);
+    backdrop-filter: var(--nav-glass-filter);
+    box-shadow: var(--nav-glass-rim), var(--shadow-nav-pill);
+  }
+
+  html[data-platform='ios']:not([data-eink]) .app-nav-more.is-open {
+    background: linear-gradient(var(--nav-chip), var(--nav-chip)), var(--nav-glass-fill);
+  }
+
+  @media (hover: hover) {
+    html[data-platform='ios']:not([data-eink]) .app-nav-more:not(.is-open):hover {
+      background: linear-gradient(var(--fill-on-canvas), var(--fill-on-canvas)), var(--nav-glass-fill);
+    }
+  }
+
+  html[data-platform='ios']:not([data-eink]) .app-nav-more:focus-visible {
+    box-shadow: var(--nav-glass-rim), var(--shadow-nav-pill);
+  }
+
+  /* The selected place: primary on the chip, like the stock tab bar's tint */
+  html[data-platform='ios'] .app-nav-place.is-selected {
+    color: var(--ui-primary);
+  }
+
+  /* A press dips the place or button, the stock feedback; not under reduced motion or on e-ink */
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-platform='ios']:not([data-eink]) :is(.app-nav-place, .app-nav-more):active {
+      scale: 0.94;
+    }
+  }
+
+  /* The iPad's top bar (D2): labels only, the stock iPad tab bar */
+  @media (--desktop) {
+    html[data-platform='ios'] .app-nav-place-icon {
+      display: none;
+    }
+  }
+
+  @media (--phone) {
+    html[data-platform='ios'] .app-nav {
+      padding-bottom: var(--ios-bar-bottom);
+    }
+
+    html[data-platform='ios'] .app-nav-pill,
+    html[data-platform='ios'] .app-nav-more {
+      height: calc(var(--ios-bar-height) / var(--nav-fit));
+    }
+
+    html[data-platform='ios'] .app-nav-more {
+      width: calc(var(--ios-bar-height) / var(--nav-fit));
+      color: var(--ui-text);
+    }
+
+    html[data-platform='ios'] .app-nav-more-icon {
+      width: calc(1.5rem / var(--nav-fit));
+      height: calc(1.5rem / var(--nav-fit));
+    }
+
+    html[data-platform='ios'] .app-nav-pill {
+      padding: calc(0.25rem / var(--nav-fit));
+    }
+
+    html[data-platform='ios'] .app-nav-indicator {
+      top: calc(0.25rem / var(--nav-fit));
+      bottom: calc(0.25rem / var(--nav-fit));
+    }
+
+    /* Icon over label: every place a column, at least as wide as the stock tab item, the label at the small type step */
+    html[data-platform='ios'] .app-nav-place {
+      flex-direction: column;
+      gap: calc(0.1875rem / var(--nav-fit));
+      min-width: calc(3.75rem / var(--nav-fit));
+      padding-inline: calc(0.625rem / var(--nav-fit));
+      font-size: calc(var(--text-label) / var(--nav-fit));
+      color: var(--ui-text);
+      transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), padding var(--nav-move) var(--nav-ease), scale var(--duration-fast) var(--ease-standard);
+    }
+
+    html[data-platform='ios'] .app-nav-place-icon {
+      flex: none;
+      width: calc(1.5rem / var(--nav-fit));
+      height: calc(1.5rem / var(--nav-fit));
+    }
+
+    /* The third segment's label holds its icon: the same column, the label span setting the segment's width */
+    html[data-platform='ios'] .app-nav-third-label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: calc(0.1875rem / var(--nav-fit));
+      padding-inline: calc(0.625rem / var(--nav-fit));
+    }
+
+    html[data-platform='ios'] .app-nav-third-link {
+      padding-inline: 0;
+    }
+
+    /* With the third segment the four places tighten, as on the other phones */
+    html[data-platform='ios'] .app-nav.has-third .app-nav-place {
+      padding-inline: calc(0.375rem / var(--nav-fit));
+    }
+
+    html[data-platform='ios'] .app-nav.has-third .app-nav-third-link {
+      padding-inline: 0;
+    }
+
+    html[data-platform='ios'] .app-nav.has-third .app-nav-third-label {
+      padding-inline: calc(0.5rem / var(--nav-fit));
+    }
+
+    /* The view trigger is as wide as the capsule is tall: group and trigger stay centred together (#381) */
+    html[data-platform='ios'] .app-nav.has-focus .app-nav-group {
+      translate: calc((var(--ios-bar-height) / var(--nav-fit) + var(--nav-group-gap)) / -2) 0;
+    }
+  }
+}
+
+/* The view trigger (BoardViewTrigger) is a Nuxt UI button whose round look is a utility (`data-round="bar"`, app.config.ts):
+   the glass and the capsule's height must be unlayered to win over it. No transition here (the reduced-motion rule is
+   layered and would lose to it). */
+html[data-platform='ios']:not([data-eink]) .app-nav-focus .board-view-trigger {
+  background: var(--nav-glass-fill);
+  -webkit-backdrop-filter: var(--nav-glass-filter);
+  backdrop-filter: var(--nav-glass-filter);
+  box-shadow: var(--nav-glass-rim), var(--shadow-nav-pill);
+}
+
+html[data-platform='ios']:not([data-eink]) .app-nav-focus .board-view-trigger:is(.is-open, :active) {
+  background: linear-gradient(var(--nav-chip), var(--nav-chip)), var(--nav-glass-fill);
+}
+
+@media (--phone) {
+  html[data-platform='ios'] .app-nav-focus .board-view-trigger {
+    width: calc(var(--ios-bar-height) / var(--nav-fit));
+    min-width: calc(var(--ios-bar-height) / var(--nav-fit));
+    height: calc(var(--ios-bar-height) / var(--nav-fit));
+    color: var(--ui-text);
+  }
+
+  html[data-platform='ios'] .app-nav-focus .board-view-trigger svg {
+    width: calc(1.5rem / var(--nav-fit));
+    height: calc(1.5rem / var(--nav-fit));
+  }
 }

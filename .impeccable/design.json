@@ -312,7 +312,7 @@
       },
       {
         "name": "The Sheets Cast Shadows Rule",
-        "body": "A shadow belongs to a sheet: a surface lifted off the canvas that holds content. A control never casts one; a selected tab or place is a fill. The one named exception is the app bar's nav pill (flat white, no glass).",
+        "body": "A shadow belongs to a sheet: a surface lifted off the canvas that holds content. A control never casts one; a selected tab or place is a fill. The one named exception is the app bar's nav pill (flat white, no glass; liquid glass in the iOS app, user #1326).",
         "section": "elevation"
       },
       {
