@@ -1,7 +1,9 @@
 import { test, expect, type Page } from './helpers/test';
-import { fillerTasks, seedLocalBoard, SEED_TASKS } from './helpers/seed';
+import { fillerTasks, seedLocalBoard, seedNewDayBoard, SEED_TASKS } from './helpers/seed';
+import { expectContrast } from './helpers/contrast';
 import { activeColumnPage, finger, pickUp, showColumnPage } from './helpers/dnd';
 import { appNav, dayCloseCta, moreButton, openMore } from './helpers/appNav';
+import { installTauriStub } from './helpers/tauriStub';
 
 /**
  * Issue #470 (ADR 017), replacing the #37/#220 action dock and column tabs: at 390px the app bar floats centred at the
@@ -302,5 +304,179 @@ test.describe('Mobile app bar', () => {
     await page.goto('/tasks');
     await expect(page.locator('#column-open .task-wrapper').first()).toBeVisible();
     await expect(dayCloseCta(page)).toHaveCount(0);
+  });
+});
+
+/**
+ * Issue #1326: the iOS app draws the bar as the stock tab bar (app-nav.css, `data-platform="ios"`): a liquid-glass
+ * capsule with an icon over each label, the selected place tinted with the fill weight of its icon, ⋯ and the view
+ * trigger round glass buttons beside it. The iPad's top bar takes the glass with labels only. Android, the web and the
+ * Mac keep the flat white pills; e-ink keeps its solid lines. The iOS app is emulated as in native-menu.spec.ts.
+ */
+test.describe('iOS app tab bar (#1326)', () => {
+  const backdrop = (locator: ReturnType<Page['locator']>) =>
+    locator.evaluate(el => {
+      const style = getComputedStyle(el) as CSSStyleDeclaration & { webkitBackdropFilter?: string };
+      return style.backdropFilter || style.webkitBackdropFilter || 'none';
+    });
+  const places = (page: Page) => page.locator('[data-app-nav] .app-nav-place');
+
+  async function asIOSApp(context: Parameters<typeof seedLocalBoard>[0]) {
+    await installTauriStub(context, {});
+    // Rust injects the platform before any page script (`kando-platform` in src-tauri/src/lib.rs)
+    await context.addInitScript(() => { (window as unknown as { __KANDO_PLATFORM__: string }).__KANDO_PLATFORM__ = 'ios'; });
+  }
+
+  test.beforeEach(async ({ context }) => {
+    await seedLocalBoard(context);
+  });
+
+  test('390px: a glass capsule, an icon over each label, the selected place filled and tinted, round glass buttons beside it', async ({ page, context }) => {
+    await asIOSApp(context);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBoard(page);
+    await expect(page.locator('html')).toHaveAttribute('data-platform', 'ios');
+
+    for (const target of [bar(page), moreButton(page), page.getByTestId('view-trigger')]) {
+      expect(await backdrop(target)).toContain('blur');
+    }
+    // Translucent, so the page shows through
+    const background = await bar(page).evaluate(el => getComputedStyle(el).backgroundColor);
+    const alpha = Number(background.match(/\/\s*([\d.]+)\s*\)$/)?.[1] ?? background.match(/^rgba\(.*,\s*([\d.]+)\)$/)?.[1] ?? 1);
+    expect(alpha, `background ${background}`).toBeLessThan(1);
+
+    // Alle, Heute, Statistik: each an icon above its label
+    await expect(places(page)).toHaveCount(3);
+    for (const place of await places(page).all()) {
+      const icon = place.locator('.app-nav-place-icon');
+      await expect(icon).toBeVisible();
+      const [iconBox, placeBox] = [(await icon.boundingBox())!, (await place.boundingBox())!];
+      expect(iconBox.height).toBeCloseTo(24, 0);
+      // The icon sits in the upper half, the label under it
+      expect(iconBox.y + iconBox.height / 2).toBeLessThan(placeBox.y + placeBox.height / 2);
+    }
+    // Heute is selected: the fill weight, in the primary colour; Alle keeps the regular weight
+    const today = page.getByTestId('app-nav-place-board');
+    await expect(today).toHaveAttribute('aria-current', 'page');
+    await expect(today.locator('.app-nav-place-icon')).toHaveAttribute('data-icon', 'i-ph-kanban-fill');
+    await expect(page.getByTestId('app-nav-place-all').locator('.app-nav-place-icon')).toHaveAttribute('data-icon', 'i-ph-list-checks');
+    const [todayColor, primary] = await today.evaluate(el => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--ui-primary)';
+      document.body.append(probe);
+      const colors = [getComputedStyle(el).color, getComputedStyle(probe).color];
+      probe.remove();
+      return colors;
+    });
+    expect(todayColor).toBe(primary);
+    // The accessible name stays the label (the icon is hidden from assistive tech)
+    await expect(today).toHaveAccessibleName('Heute');
+
+    // Capsule, ⋯ and view trigger: one row, as tall as the capsule (62px), apart, inside the viewport, group centred
+    const boxes = await Promise.all([bar(page), moreButton(page), page.getByTestId('view-trigger')].map(async l => (await l.boundingBox())!));
+    const [pill, more, trigger] = boxes;
+    for (const box of boxes) {
+      expect(box.height).toBeCloseTo(62, 0);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(390);
+      expect(Math.abs(box.y - pill.y)).toBeLessThanOrEqual(1);
+    }
+    expect(more.width).toBeCloseTo(62, 0);
+    expect(trigger.width).toBeCloseTo(62, 0);
+    expect(more.x).toBeGreaterThanOrEqual(pill.x + pill.width);
+    expect(trigger.x).toBeGreaterThanOrEqual(more.x + more.width);
+    expect(Math.abs(pill.x - (390 - trigger.x - trigger.width))).toBeLessThanOrEqual(2);
+
+    // The pages clear the taller bar: the offset covers the capsule and its room below (no inset in the test browser)
+    const offset = await page.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.style.cssText = 'position:absolute;height:var(--phone-bar-offset);visibility:hidden';
+      document.body.append(probe);
+      const h = probe.getBoundingClientRect().height;
+      probe.remove();
+      return h;
+    });
+    expect(offset).toBeCloseTo(62 + 12 + 8, 0);
+    expect(pill.y).toBeGreaterThanOrEqual(844 - offset);
+    expect(844 - (pill.y + pill.height)).toBeCloseTo(12, 0);
+  });
+
+  test('390px: every label keeps 4.5:1 over the glass on the board', async ({ page, context }) => {
+    await asIOSApp(context);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBoard(page);
+    for (const id of ['app-nav-place-all', 'app-nav-place-board', 'app-nav-place-statistics']) {
+      await expectContrast(page, page.getByTestId(id));
+    }
+  });
+
+  test('390px: the selected Rückblick label keeps 4.5:1 over the recap photo', async ({ page, context }) => {
+    await seedNewDayBoard(context);
+    await asIOSApp(context);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/tasks');
+    const recap = page.getByTestId('app-nav-place-recap');
+    await expect(recap).toHaveAttribute('aria-current', 'page');
+    await expect(recap.locator('.app-nav-place-icon')).toHaveAttribute('data-icon', 'i-ph-sun-horizon-fill');
+    await expect(page.locator('[data-app-nav]')).not.toHaveAttribute('data-moving', 'true');
+    for (const id of ['app-nav-place-recap', 'app-nav-place-statistics']) {
+      await expectContrast(page, page.getByTestId(id));
+    }
+  });
+
+  test('375px on a settings page: four places with the third segment fit, every target >=44px', async ({ page, context }) => {
+    await asIOSApp(context);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/settings');
+    const third = page.getByTestId('app-nav-place-more');
+    await expect(third).toHaveAttribute('aria-current', 'page');
+    await expect(third.locator('.app-nav-place-icon')).toHaveAttribute('data-icon', 'i-ph-gear-fill');
+    await expect(page.locator('[data-app-nav]')).not.toHaveAttribute('data-moving', 'true');
+    const targets = [...await places(page).all(), moreButton(page)];
+    expect(targets).toHaveLength(5);
+    let right = 0;
+    for (const target of targets) {
+      const box = (await target.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(375);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x).toBeGreaterThanOrEqual(right - 0.5); // no overlap
+      right = box.x + box.width;
+    }
+    // The label is never clipped inside the third segment
+    expect(await third.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  });
+
+  test('iPad width: the top bar is glass with labels only', async ({ page, context }) => {
+    await asIOSApp(context);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await openBoard(page);
+    expect(await backdrop(bar(page))).toContain('blur');
+    expect(await backdrop(moreButton(page))).toContain('blur');
+    const pill = (await bar(page).boundingBox())!;
+    expect(pill.y).toBeLessThan(100); // on top
+    await expect(page.locator('[data-app-nav] .app-nav-place-icon').first()).toBeHidden();
+  });
+
+  test('e-ink mode in the iOS app: the solid-line look, no glass', async ({ page, context }) => {
+    await asIOSApp(context);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBoard(page, '/tasks?eink=1');
+    await expect(page.locator('html')).toHaveAttribute('data-eink', /.*/);
+    expect(await backdrop(bar(page))).toBe('none');
+    expect(await backdrop(moreButton(page))).toBe('none');
+    expect(await backdrop(page.getByTestId('view-trigger'))).toBe('none');
+  });
+
+  test('outside the iOS app the bar is unchanged: no icons, no glass', async ({ page }) => {
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      await openBoard(page);
+      await expect(page.locator('html')).not.toHaveAttribute('data-platform', /.+/);
+      await expect(page.locator('[data-app-nav] .app-nav-place-icon')).toHaveCount(0);
+      expect(await backdrop(bar(page))).toBe('none');
+      expect(await backdrop(moreButton(page))).toBe('none');
+    }
   });
 });

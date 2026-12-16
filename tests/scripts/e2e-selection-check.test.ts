@@ -60,8 +60,9 @@ describe('wf_pr_body_check E2E-specs line (#915)', () => {
     const bodyFile = join(tmp, 'body-915.md')
     writeFileSync(bodyFile, body)
     try {
-      // WF_CHANGED_FILES pins the diff (a docs-only one), so the result does not depend on the branch the tests run on (#925)
-      execFileSync('bash', ['-c', `source .claude/issue-workflow.sh; wf_pr_body_check "${bodyFile}"`], { cwd: root, stdio: 'pipe', env: { ...process.env, WF_CHANGED_FILES: 'docs/a.md' } })
+      // WF_CHANGED_FILES pins the diff (a docs-only one), so the result does not depend on the branch the tests run on (#925);
+      // WF_CHANGED_PATCH pins its `assets/css` patch too: a branch with a `data-platform` rule failed the native-proof check here (#1326)
+      execFileSync('bash', ['-c', `source .claude/issue-workflow.sh; wf_pr_body_check "${bodyFile}"`], { cwd: root, stdio: 'pipe', env: { ...process.env, WF_CHANGED_FILES: 'docs/a.md', WF_CHANGED_PATCH: '' } })
       return ''
     } catch (err) {
       return String((err as { stdout: Buffer }).stdout)

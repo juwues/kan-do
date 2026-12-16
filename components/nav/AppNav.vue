@@ -22,6 +22,7 @@
 - Phone: fades out and ignores pointers while a card is dragged (no drop target is covered); the pills and the veil fade (the veil also steps back while the new-day recap stage is mounted, #262: the photo runs behind the bar)
 - The view trigger (#1131, BoardViewTrigger; the topic funnel of #161 before) sits right of ⋯ on the board page only (Heute and Alle), and not while day close or the new-day recap is open (#608: no board filter on a screen without a board), outside the group's flow (`.app-nav-focus`), so the pills do not re-centre when it appears. Phone (#381): out of the flow it was cut off at the right edge of a 360px screen, so while it shows (`has-focus`, whenever the board shows since #1131) the group shifts left by half of funnel and gap, on the nav timeline: group and funnel are centred together and the funnel lies inside the bar's side room. Desktop keeps the centre
 - Rückblick (#428): while the new-day recap is open (`useNewDayRecap().recapOpen`, on every route) the pill is `Rückblick | Statistik` (plus the third segment) instead of Alle and Heute: the user is in the recap or free to visit the board's two places. Rückblick is current on the board page the recap covers and links to Heute's path; on Statistik it is not current. Leaving the recap (both buttons, Escape) turns Rückblick into Alle + Heute: Rückblick shrinks away while the pair grows in, on the one `--nav-move` timeline (`moveSegment`, the third segment's machinery); the pill opens in its recap shape at once, never animated; reduced motion: instant. Neither recap button marks "planning from the recap" any more
+- iOS app (#1326, `isIOSApp()`): the stock tab bar. Each place shows an icon over its label (the command palette's place icons; the selected place takes the fill weight), only there in the DOM, so other platforms keep their tree and baselines. The look lives in app-nav.css under `data-platform="ios"`: liquid glass on the pills, ⋯ and the view trigger, the selected place in primary on a light chip; the iPad's top bar keeps labels only (D2); e-ink keeps its solid lines
 - Desktop ⋯ tooltip "Mehr, Befehle ⌘K" on every page (the palette is mounted once in app.vue, #224); no tooltip on touch
 -->
 <template>
@@ -55,7 +56,7 @@
                 :aria-current="selectedPlace === 'recap' ? 'page' : undefined"
                 data-testid="app-nav-place-recap"
                 @click="navigate"
-              >{{ t('nav.recap') }}</a>
+              ><UIcon v-if="ios" :name="placeIcon('recap')" :data-icon="placeIcon('recap')" class="app-nav-place-icon" aria-hidden="true" />{{ t('nav.recap') }}</a>
             </template>
           </NuxtLink>
         </div>
@@ -70,7 +71,7 @@
                 :aria-current="selectedPlace === 'all' ? 'page' : undefined"
                 data-testid="app-nav-place-all"
                 @click="navigate"
-              >{{ t('nav.all') }}</a>
+              ><UIcon v-if="ios" :name="placeIcon('all')" :data-icon="placeIcon('all')" class="app-nav-place-icon" aria-hidden="true" />{{ t('nav.all') }}</a>
             </template>
           </NuxtLink>
           <NuxtLink :to="boardPlaceLocation('today')" custom>
@@ -82,7 +83,7 @@
                 :aria-current="selectedPlace === 'board' ? 'page' : undefined"
                 data-testid="app-nav-place-board"
                 @click="navigate"
-              >{{ t('nav.today') }}</a>
+              ><UIcon v-if="ios" :name="placeIcon('board')" :data-icon="placeIcon('board')" class="app-nav-place-icon" aria-hidden="true" />{{ t('nav.today') }}</a>
             </template>
           </NuxtLink>
         </div>
@@ -95,7 +96,7 @@
               :aria-current="selectedPlace === 'statistics' ? 'page' : undefined"
               data-testid="app-nav-place-statistics"
               @click="navigate"
-            >{{ t('nav.statistics') }}</a>
+            ><UIcon v-if="ios" :name="placeIcon('statistics')" :data-icon="placeIcon('statistics')" class="app-nav-place-icon" aria-hidden="true" />{{ t('nav.statistics') }}</a>
           </template>
         </NuxtLink>
         <div v-if="shownThird" ref="thirdEl" class="app-nav-third" :inert="leaving || undefined" data-testid="app-nav-third">
@@ -108,7 +109,7 @@
                 :aria-current="thirdItem !== null ? 'page' : undefined"
                 data-testid="app-nav-place-more"
                 @click="navigate"
-              ><span class="app-nav-third-label">{{ t(shownThird.labelKey) }}</span></a>
+              ><span class="app-nav-third-label"><UIcon v-if="ios" :name="thirdIcon(shownThird.labelKey, thirdItem !== null)" :data-icon="thirdIcon(shownThird.labelKey, thirdItem !== null)" class="app-nav-place-icon" aria-hidden="true" />{{ t(shownThird.labelKey) }}</span></a>
             </template>
           </NuxtLink>
         </div>
@@ -166,6 +167,8 @@ import { useDayClose } from '~/composables/useDayClose'
 import { useBoardStore } from '~/store/board'
 import { useIntegrationHealthStore } from '~/store/integrationHealth'
 import { BREAKPOINT_QUERIES } from '~/lib/breakpoints';
+import { isIOSApp } from '~/utils/mobileApp'
+import { ICONS } from '~/lib/icons'
 
 defineOptions({ name: 'AppNav' })
 
@@ -198,6 +201,25 @@ watch(open, (isOpen) => {
 })
 /** Phone layout: no hover (no tooltip) and the panel opens upward from the bottom bar */
 const isPhone = useMediaQuery(BREAKPOINT_QUERIES.phone)
+
+/**
+ * The iOS app (#1326) draws the bar as the stock tab bar: an icon over each label (app-nav.css, `data-platform="ios"`).
+ * Only there is the icon in the DOM, so every other platform's bar, its ARIA tree and its baselines stay as they were.
+ * The icons are the command palette's place icons; the selected place takes the fill weight, as iOS fills the selected
+ * tab's symbol. Literal names, so the icon bundle's scan finds both weights.
+ */
+const ios = isIOSApp()
+type IconPlace = 'recap' | 'all' | 'board' | 'statistics'
+const PLACE_ICONS: Record<IconPlace | ThirdItem['labelKey'], readonly [regular: string, selected: string]> = {
+  recap: ['i-ph-sun-horizon', 'i-ph-sun-horizon-fill'],
+  all: ['i-ph-list-checks', 'i-ph-list-checks-fill'],
+  board: ['i-ph-kanban', 'i-ph-kanban-fill'],
+  statistics: ['i-ph-chart-bar', 'i-ph-chart-bar-fill'],
+  'nav.settings': ['i-ph-gear', 'i-ph-gear-fill'],
+  'nav.trash': [ICONS.delete, 'i-ph-trash-fill'],
+}
+const placeIcon = (place: IconPlace) => PLACE_ICONS[place][selectedPlace.value === place ? 1 : 0]
+const thirdIcon = (labelKey: ThirdItem['labelKey'], selected: boolean) => PLACE_ICONS[labelKey][selected ? 1 : 0]
 
 // The ⋯ tooltip teaches the palette on every page: CommandPalette is mounted in app.vue next to the bar (#224)
 const tooltipKbds = ['meta', 'k']

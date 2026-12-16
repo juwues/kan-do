@@ -164,7 +164,7 @@ One shadow colour (`--shadow-color`, a warm brown) at four steps.
 | In hand | `--shadow-task-drag-elevated` | the dragged card |
 | Overlay | `--shadow-overlay`, `--shadow-sheet` | dialogs, menus, popovers, toasts; the task sheet (cast toward the board) |
 
-**The Sheets Cast Shadows Rule.** A shadow belongs to a sheet: a surface lifted off the canvas that holds content. A control never casts one; a selected tab or place is a fill. The one named exception is the app bar's nav pill (flat white, no glass).
+**The Sheets Cast Shadows Rule.** A shadow belongs to a sheet: a surface lifted off the canvas that holds content. A control never casts one; a selected tab or place is a fill. The one named exception is the app bar's nav pill (flat white, no glass; liquid glass in the iOS app, user #1326).
 
 ### Motion
 
