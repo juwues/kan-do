@@ -11,6 +11,7 @@ mod data_file;
 mod gh_cli;
 mod github;
 mod identifier_migration;
+mod ios_glass;
 mod ios_scroll;
 mod logging;
 // The desktop-only modules (menu bar, floating Now window, self-updater, window state, relaunch helper) are replaced by
@@ -222,6 +223,8 @@ pub fn run() {
       perf_probe::apply(app.handle());
       // iOS: wry turns the root scroll view's bounce off; hand it back to the CSS (#1300).
       ios_scroll::allow_root_bounce(app.handle());
+      // iOS 26+: the app bar in the system's Liquid Glass, drawn natively over the web view from the web bar's state (#1332)
+      ios_glass::install_glass_bar(app.handle());
       Ok(())
     })
     .build(context)

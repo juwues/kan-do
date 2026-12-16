@@ -1275,6 +1275,8 @@
         "components/nav/**",
         "composables/useAppNav.ts",
         "composables/useNavIndicator.ts",
+        "composables/useNativeNav.ts",
+        "lib/nativeNav.ts",
         "lib/navSpring.ts",
         "lib/icons.ts",
         "lib/breakpoints.ts",
