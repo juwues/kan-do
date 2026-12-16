@@ -293,12 +293,12 @@ export function deviceCommands(device, artefact, { launch = false, adb = 'adb' }
   const cmds = device.platform === 'android'
     ? [
         { cmd: adb, args: ['-s', device.id, 'install', '-r', artefact] },
-        ...(launch ? [{ cmd: adb, args: ['-s', device.id, 'shell', 'am', 'start', '-W', '-n', ANDROID_ACTIVITY] }] : []),
+        ...(launch ? [{ cmd: adb, args: ['-s', device.id, 'shell', 'am', 'start', '-W', '-n', ANDROID_ACTIVITY], launch: true }] : []),
         { cmd: adb, args: ['-s', device.id, 'shell', 'dumpsys', 'package', DEV_ID], state: true },
       ]
     : [
         { cmd: 'xcrun', args: ['devicectl', 'device', 'install', 'app', '--device', device.id, artefact] },
-        ...(launch ? [{ cmd: 'xcrun', args: ['devicectl', 'device', 'process', 'launch', '--device', device.id, DEV_ID] }] : []),
+        ...(launch ? [{ cmd: 'xcrun', args: ['devicectl', 'device', 'process', 'launch', '--device', device.id, DEV_ID], launch: true }] : []),
       ]
   for (const c of cmds) assertSafeCommand(c)
   return cmds
@@ -322,6 +322,10 @@ export const FROZEN_HINT = 'frozen by the Boox: exempt Kan-do Dev from auto-free
 
 /** Failures with a known one-time fix on the user's side: the report names the fix instead of the raw line. */
 export const KNOWN_FAILURES = [
+  {
+    match: /because the device was not, or could not be, unlocked/,
+    hint: 'the phone was locked: unlock it and open Kan-do Dev from the home screen (the install stands)',
+  },
   {
     match: /No Accounts: Add a new account|No profiles for 'io\.github\.jaylouiz\.kando\.dev' were found/,
     hint: 'Xcode has no Apple account signed in, so it cannot make the Kan-do Dev profile: sign in once (Xcode > Settings > Accounts, the Personal Team), then deploy again',
@@ -463,12 +467,24 @@ export async function deployOnce(opts, deps) {
     for (const device of devices) {
       try {
         let frozen = false
-        for (const c of deviceCommands(device, artefact, { launch: opts.launch, adb: deps.adb })) {
+        let launched = ''
+        const cmds = deviceCommands(device, artefact, { launch: opts.launch, adb: deps.adb })
+        for (const c of cmds.filter(x => !x.launch)) {
           const out = await deps.run(c.cmd, c.args, { cwd: deps.home, env: deps.env })
           if (c.state) frozen = isDisabled(out)
           else if (device.platform === 'android' && adbFailure(out)) throw new DevicesDeployError(adbFailure(out))
         }
-        say(deviceLine(device, `installed ${short}${opts.launch ? ', launched' : ''}${frozen ? ` (${FROZEN_HINT})` : ''}`))
+        // The install stands; a launch that fails (a locked phone, a frozen app) is named next to it, never retried
+        for (const c of cmds.filter(x => x.launch)) {
+          try {
+            const out = await deps.run(c.cmd, c.args, { cwd: deps.home, env: deps.env })
+            if (device.platform === 'android' && adbFailure(out)) throw new DevicesDeployError(adbFailure(out))
+            launched = ', launched'
+          } catch (error) {
+            launched = `, launch failed (${firstErrorLine(`${error?.output ?? ''}\n${error?.message ?? error}`)})`
+          }
+        }
+        say(deviceLine(device, `installed ${short}${launched}${frozen ? ` (${FROZEN_HINT})` : ''}`))
         installed++
       } catch (error) {
         say(deviceLine(device, `failed (${firstErrorLine(`${error?.output ?? ''}\n${error?.message ?? error}`)})`))

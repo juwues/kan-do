@@ -163,6 +163,7 @@ describe('the id guard and the device commands', () => {
       { cmd: '/sdk/adb', args: ['-s', 'BOOX1234', 'install', '-r', '/a.apk'] },
       { cmd: '/sdk/adb', args: ['-s', 'BOOX1234', 'shell', 'dumpsys', 'package', DEV_ID], state: true },
     ])
+    expect(deviceCommands(boox, '/a.apk', { launch: true }).filter(c => 'launch' in c)).toEqual([{ cmd: 'adb', args: ['-s', 'BOOX1234', 'shell', 'am', 'start', '-W', '-n', ANDROID_ACTIVITY], launch: true }])
     expect(deviceCommands(phone, '/x/kan-do.app')).toEqual([{ cmd: 'xcrun', args: ['devicectl', 'device', 'install', 'app', '--device', 'UDID-1', '/x/kan-do.app'] }])
     const all = [...deviceCommands(boox, '/a.apk', { launch: true }), ...deviceCommands(phone, '/x/kan-do.app', { launch: true })]
     expect(all).toHaveLength(5)
@@ -343,11 +344,29 @@ describe('deployOnce', () => {
     expect(calls).toContain(`xcrun devicectl device process launch --device 00008110-0000000000000001 ${DEV_ID}`)
   })
 
-  it('a launch that fails on the device (adb shell exits 0) is a failure, not "launched"', async () => {
+  it('a launch that fails on the device (adb shell exits 0) is named next to the install, never "launched"', async () => {
     const { deps, logs } = fakeDeps({ launchOut: 'Starting: Intent { cmp=x }\nError type 3\nError: Activity class {x} does not exist.' })
     const out = await deployOnce(opts({ launch: true, platforms: ['android'] }), deps)
-    expect(out).toMatchObject({ installed: 0, failed: 1 })
-    expect(logs).toContain('Go 10 3 (BOOX1234) android: failed (Error type 3)')
+    expect(out).toMatchObject({ installed: 1, failed: 0 })
+    expect(logs).toContain(`Go 10 3 (BOOX1234) android: installed ${SHA.slice(0, 12)}, launch failed (Error type 3)`)
+  })
+
+  it('a locked iPhone gets the install and a launch hint (real devicectl output, 2026-12-16)', async () => {
+    const { deps, logs, calls } = fakeDeps({ allow: '00008110-0000000000000001\n' })
+    const locked = {
+      ...deps,
+      run: async (cmd: string, args: string[], o: { env: Record<string, string> }) => {
+        if (cmd === 'xcrun' && args.includes('launch')) {
+          calls.push([cmd, ...args].join(' '))
+          throw Object.assign(new Error('xcrun devicectl exited with 1'), { output: 'ERROR: The application failed to launch. (com.apple.dt.CoreDeviceError error 10002 (0x2712))\n  NSLocalizedFailureReason = Unable to launch io.github.jaylouiz.kando.dev because the device was not, or could not be, unlocked.' })
+        }
+        return deps.run(cmd, args, o)
+      },
+    }
+    const out = await deployOnce(opts({ launch: true, platforms: ['ios'] }), locked)
+    expect(out).toMatchObject({ installed: 1, failed: 0 })
+    expect(logs).toContain(`iPhone von A (00008110-0000000000000001) ios: installed ${SHA.slice(0, 12)}, launch failed (the phone was locked: unlock it and open Kan-do Dev from the home screen (the install stands))`)
+    expect(calls.filter(c => c.includes('process launch'))).toHaveLength(1)
   })
 
   it('names a dev app the Boox froze after the install', async () => {
