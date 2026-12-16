@@ -93,15 +93,15 @@ export function useRemindersSetup(options: { firstRun: boolean }) {
     if (access.value === 'granted') await loadLists()
   }
 
+  /** The access step is open and the permission is neither granted nor being asked (a function: the state moves during awaits). */
+  const waitingOnAccess = () => step.value === 0 && access.value !== 'granted' && access.value !== 'asking'
+
   /**
    * The window came back to the front (#1277): the macOS prompt or System Settings may have changed the permission while
    * it was away, so the access step reads it again, and a grant continues without a reload. Never prompts. Only the
    * access step, and only while the permission is not granted; while macOS asks, the prompt's own answer counts. A read
    * that fails keeps what the step shows (a transient error is no "denied").
    */
-  /** The access step is open and the permission is neither granted nor being asked (a function: the state moves during awaits). */
-  const waitingOnAccess = () => step.value === 0 && access.value !== 'granted' && access.value !== 'asking'
-
   async function refreshAccessOnFocus(): Promise<void> {
     if (!waitingOnAccess()) return
     let status: RemindersAccessStatus

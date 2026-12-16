@@ -237,31 +237,31 @@ pub mod logic {
     }
 
     /// How often the permission is read again after a prompt that left it `NotDetermined` (#1277), and the wait between reads.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub const SETTLE_READS: u32 = 10;
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub const SETTLE_WAIT_MS: u64 = 200;
 
     /// The answer of a finished access prompt (#1277). EventKit's permission getter can still read `NotDetermined`
-    /// for a moment after the completion handler ran, which left the setup on "Zugriff erlauben" until a reload. So:
-    /// an answered getter wins; a handler that reported a grant is `Granted` even while the getter lags (a full-access
-    /// request that was granted is full access); otherwise the getter is read again up to `reads` times, `wait` between
-    /// the reads, and what it last said is the answer.
+    /// for a moment after the completion handler ran, which left the setup on "Zugriff erlauben" until a reload. So the
+    /// getter is read again up to `reads` times, `wait` between the reads, until it answers; an answered getter wins.
+    /// When it never does, a handler that reported a grant is `Granted` (a full-access request that was granted is full
+    /// access), anything else is `NotDetermined`. The re-reads come first even for a grant: the next command (`lists`)
+    /// gates on the getter, so the answer should leave only once the getter agrees, when it does within the bound.
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub fn settle_after_prompt(granted: Option<bool>, mut read: impl FnMut() -> AccessStatus, mut wait: impl FnMut(), reads: u32) -> AccessStatus {
         let mut status = read();
-        if status != AccessStatus::NotDetermined {
-            return status;
-        }
-        if granted == Some(true) {
-            return AccessStatus::Granted;
-        }
         for _ in 0..reads {
+            if status != AccessStatus::NotDetermined {
+                return status;
+            }
             wait();
             status = read();
-            if status != AccessStatus::NotDetermined {
-                break;
-            }
         }
-        status
+        match (status, granted) {
+            (AccessStatus::NotDetermined, Some(true)) => AccessStatus::Granted,
+            _ => status,
+        }
     }
 
     fn require_full_access(store: &dyn RemindersStore) -> Result<(), RemindersError> {
@@ -1113,9 +1113,16 @@ mod tests {
 
     #[test]
     fn a_granted_handler_is_granted_while_the_getter_still_lags() {
-        // The issue's case (#1277): the prompt was confirmed, the getter still reads notDetermined
+        // The issue's case (#1277): the prompt was confirmed, the getter never catches up within the bound
         let (status, reads, waits) = settle(Some(true), &[AccessStatus::NotDetermined]);
-        assert_eq!((status, reads, waits), (AccessStatus::Granted, 1, 0));
+        assert_eq!((status, reads, waits), (AccessStatus::Granted, logic::SETTLE_READS as usize + 1, logic::SETTLE_READS as usize));
+    }
+
+    #[test]
+    fn a_granted_handler_waits_for_the_getter_so_the_next_command_passes_its_gate() {
+        // `lists` gates on the same getter: the answer leaves once the getter agrees, not as soon as the handler ran
+        let (status, reads, waits) = settle(Some(true), &[AccessStatus::NotDetermined, AccessStatus::NotDetermined, AccessStatus::Granted]);
+        assert_eq!((status, reads, waits), (AccessStatus::Granted, 3, 2));
     }
 
     #[test]
