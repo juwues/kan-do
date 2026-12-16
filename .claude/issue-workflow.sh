@@ -72,8 +72,23 @@ wf_after_merge() {
     local before; before=$(git rev-parse HEAD)
     git fetch -q origin main && git merge -q --ff-only origin/main || { echo "ff-only to origin/main failed"; return 1; }
     if git diff --name-only "$before" HEAD | grep -qx package.json; then npx npm@11.19.0 install; fi
+    wf_devices_after_merge "$before"
   fi
   .claude/hooks/cleanup-merged.sh
+}
+
+# Kan-do Dev on the user's devices (#1308, docs/release.md "Kan-do Dev (devices)"): a merge that touches the native-mobile
+# list (wf_native_mobile_touched, #1310) starts `npm run devices:deploy` of main, detached; it installs only on the
+# allow-listed devices and waits for other xcodebuild or Gradle builds itself. $1 = HEAD before the fast-forward.
+# Prints one line for the after-merge report and never fails the step.
+wf_devices_after_merge() {
+  local files patch out
+  declare -F wf_native_mobile_touched >/dev/null || { echo "devices: skipped (no native-mobile list yet, #1310)"; return 0; }
+  files=$(git diff --name-only "$1" HEAD 2>/dev/null) || { echo "devices: skipped (no diff from $1)"; return 0; }
+  patch=$(git diff -U0 "$1" HEAD -- assets/css 2>/dev/null)
+  wf_native_mobile_touched "$files" "$patch" || { echo "devices: no native-mobile change"; return 0; }
+  out=$(npm run --silent devices:deploy 2>&1) || { echo "devices: deploy did not start: $(printf '%s\n' "$out" | tail -1)"; return 0; }
+  echo "devices: deploy of main $(git rev-parse --short HEAD) started ($(printf '%s\n' "$out" | sed -n 's/.*Log: //p' | tail -1))"
 }
 
 # Cloudflare Workers Builds deploy of main to the dev instance (ADR 021 "Dev instance", #946; production follows releases),

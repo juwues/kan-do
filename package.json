@@ -71,6 +71,7 @@
     "ios:scrollviews": "bash scripts/ios-scrollviews.sh",
     "icons:mobile": "node scripts/mobile-icons.mjs",
     "next:install": "node scripts/next-install.mjs",
+    "devices:deploy": "node scripts/devices-deploy.mjs",
     "test:e2e": "node scripts/e2e-run.mjs",
     "test:e2e:linux": "node scripts/e2e-linux.mjs"
   },
