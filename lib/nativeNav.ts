@@ -188,8 +188,12 @@ export function tappableIds(state: NativeNavState | null): Set<string> {
   return ids
 }
 
-/** The web element a native tap clicks, or null when the id was not in the last state or is not in the bar */
+/**
+ * The web element a native tap clicks, or null when the id was not in the last state, is not in the bar, or sits in a
+ * segment that is leaving (`inert` while it shrinks: `.click()` would ignore that, a web tap does not reach it)
+ */
 export function tapTarget(nav: HTMLElement | null, state: NativeNavState | null, id: unknown): HTMLElement | null {
   if (!nav || typeof id !== 'string' || !tappableIds(state).has(id)) return null
-  return Array.from(nav.querySelectorAll<HTMLElement>('[data-testid]')).find(el => el.dataset.testid === id) ?? null
+  const target = Array.from(nav.querySelectorAll<HTMLElement>('[data-testid]')).find(el => el.dataset.testid === id)
+  return target && !target.closest('[inert]') ? target : null
 }

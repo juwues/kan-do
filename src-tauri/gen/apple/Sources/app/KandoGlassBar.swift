@@ -297,7 +297,12 @@ private final class GlassBarLayer: NSObject, WKScriptMessageHandler {
     do {
       let next = try JSONDecoder().decode(NavState.self, from: data)
       apply(next)
-      if next.waiting { call("window.__kandoNativeNav && window.__kandoNativeNav.shown()") }
+      // The web stops painting its bar only once the glass is on screen: drawn at full opacity (no fade while the web
+      // waits, see `apply`), and after this run loop's commit. A bar that is not visible yet (a modal at launch) keeps
+      // the web bar until it is
+      if next.waiting && root.alpha > 0.5 {
+        DispatchQueue.main.async { [weak self] in self?.call("window.__kandoNativeNav && window.__kandoNativeNav.shown()") }
+      }
     } catch {
       NSLog("kando-glass: unreadable state: %@", String(describing: error))
     }
@@ -308,8 +313,9 @@ private final class GlassBarLayer: NSObject, WKScriptMessageHandler {
     if let t = color(s.tint) { tint = t }
     let target: CGFloat = s.visible ? s.opacity : 0
     if abs(root.alpha - target) > 0.001 {
-      // A frame-by-frame web fade (the card drag) is followed as is; a modal opening or closing gets the stock fade
-      if abs(root.alpha - target) > 0.5 {
+      // A frame-by-frame web fade (the card drag) is followed as is; a modal opening or closing gets the stock fade.
+      // While the web still paints its own bar (`waiting`), never fade: the glass takes over in one frame, no blink
+      if abs(root.alpha - target) > 0.5 && !s.waiting {
         UIView.animate(withDuration: 0.2) { self.root.alpha = target }
       } else {
         root.alpha = target

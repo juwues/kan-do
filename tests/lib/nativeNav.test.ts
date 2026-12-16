@@ -146,6 +146,14 @@ describe('tapTarget (#1332): a native tap clicks only what the last state named'
     expect(tapTarget(nav, hidden, 'app-nav-more')).toBeNull()
   })
 
+  it('a segment that is leaving (inert while it shrinks) takes no native tap, as it takes no web tap', () => {
+    const nav = mountBar({ third: true })
+    const state = readNativeNavState(nav, document, toRgb, false)
+    nav.querySelector('.app-nav-third')!.setAttribute('inert', '')
+    expect(tapTarget(nav, state, 'app-nav-place-more')).toBeNull()
+    expect(tapTarget(nav, state, 'app-nav-place-statistics')).not.toBeNull()
+  })
+
   it('an id posted before a route change is refused once the place left the bar', () => {
     const nav = mountBar({ third: true })
     const before = readNativeNavState(nav, document, toRgb, false)
