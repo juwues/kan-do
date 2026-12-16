@@ -207,7 +207,7 @@ describe('device output and the iOS build', () => {
 
   it('gives the iOS build the dev identifier as a config overlay (Tauri rewrites the pbxproj from it)', () => {
     const at = IOS_BUILD.indexOf('--config')
-    expect(JSON.parse(IOS_BUILD[at + 1])).toEqual({ identifier: DEV_ID })
+    expect(JSON.parse(IOS_BUILD[at + 1] ?? '')).toEqual({ identifier: DEV_ID })
     expect(IOS_BUILD).toEqual(expect.arrayContaining(['--export-method', 'debugging', '--target', 'aarch64']))
   })
 })
