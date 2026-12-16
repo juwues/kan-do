@@ -715,3 +715,14 @@ html[data-platform='ios']:not([data-eink]) .app-nav-focus .board-view-trigger:is
     height: calc(1.5rem / var(--nav-fit));
   }
 }
+
+/* ── iOS 26+ app (#1332): the native Liquid Glass bar ──
+ * A native layer over the web view (gen/apple KandoGlassBar.swift) draws the pill, ⋯ and the view trigger in the
+ * system's Liquid Glass at these elements' live boxes, once it acknowledged its first draw (`data-native-nav`,
+ * composables/useNativeNav.ts). The web elements keep their layout (the native layer reads their boxes, the panels
+ * anchor to them), their focus and their place in the accessibility tree, so they are only not painted: `filter`, not
+ * `opacity` (the native layer reads the web's drag and recap fades from `opacity`) and not `visibility` (that would drop
+ * them from the tab order and VoiceOver). */
+html[data-native-nav] .app-nav :is(.app-nav-pill, .app-nav-more, .app-nav-focus) {
+  filter: opacity(0);
+}

@@ -22,6 +22,7 @@
 - Phone: fades out and ignores pointers while a card is dragged (no drop target is covered); the pills and the veil fade (the veil also steps back while the new-day recap stage is mounted, #262: the photo runs behind the bar)
 - The view trigger (#1131, BoardViewTrigger; the topic funnel of #161 before) sits right of ⋯ on the board page only (Heute and Alle), and not while day close or the new-day recap is open (#608: no board filter on a screen without a board), outside the group's flow (`.app-nav-focus`), so the pills do not re-centre when it appears. Phone (#381): out of the flow it was cut off at the right edge of a 360px screen, so while it shows (`has-focus`, whenever the board shows since #1131) the group shifts left by half of funnel and gap, on the nav timeline: group and funnel are centred together and the funnel lies inside the bar's side room. Desktop keeps the centre
 - Rückblick (#428): while the new-day recap is open (`useNewDayRecap().recapOpen`, on every route) the pill is `Rückblick | Statistik` (plus the third segment) instead of Alle and Heute: the user is in the recap or free to visit the board's two places. Rückblick is current on the board page the recap covers and links to Heute's path; on Statistik it is not current. Leaving the recap (both buttons, Escape) turns Rückblick into Alle + Heute: Rückblick shrinks away while the pair grows in, on the one `--nav-move` timeline (`moveSegment`, the third segment's machinery); the pill opens in its recap shape at once, never animated; reduced motion: instant. Neither recap button marks "planning from the recap" any more
+- iOS 26+ app (#1332, `useNativeNav`): a native layer over the web view draws the bar in the system's Liquid Glass at this bar's live boxes (KandoGlassBar.swift). This bar stays the one source of layout, state, focus and the accessibility tree: once the layer drew, its pill, ⋯ and view trigger stop painting (`html[data-native-nav]`, `filter: opacity(0)`, so they stay focusable and readable), a native tap clicks the element under it, the panels anchor to it. A modal open hides the native bar; e-ink and iOS before 26 keep the CSS glass of the next point
 - iOS app (#1326, `isIOSApp()`): the stock tab bar. Each place shows an icon over its label (the command palette's place icons; the selected place takes the fill weight), only there in the DOM, so other platforms keep their tree and baselines. The look lives in app-nav.css under `data-platform="ios"`: liquid glass on the pills, ⋯ and the view trigger, the selected place in primary on a light chip; the iPad's top bar keeps labels only (D2); e-ink keeps its solid lines
 - Desktop ⋯ tooltip "Mehr, Befehle ⌘K" on every page (the palette is mounted once in app.vue, #224); no tooltip on touch
 -->
@@ -169,6 +170,7 @@ import { useIntegrationHealthStore } from '~/store/integrationHealth'
 import { BREAKPOINT_QUERIES } from '~/lib/breakpoints';
 import { isIOSApp } from '~/utils/mobileApp'
 import { ICONS } from '~/lib/icons'
+import { useNativeNav } from '~/composables/useNativeNav'
 
 defineOptions({ name: 'AppNav' })
 
@@ -249,6 +251,9 @@ function motionMs(): number {
 
 const indicator = useNavIndicator({ pill: pillEl, indicator: indicatorEl, motionMs })
 const { moving } = indicator
+
+// iOS 26+ app: the native Liquid Glass layer draws this bar from its live state (#1332); nothing elsewhere
+useNativeNav(navEl)
 
 /** The segment on screen: outlives `thirdItem` while it shrinks away, label and target follow `thirdItem` otherwise */
 const shownThird = ref<ThirdItem | null>(thirdItem.value)

@@ -480,3 +480,208 @@ test.describe('iOS app tab bar (#1326)', () => {
     }
   });
 });
+
+/**
+ * Issue #1332: in the iOS 26+ app a native layer draws the bar in the system's Liquid Glass from the state the web posts
+ * to the `kandoNativeNav` message handler (composables/useNativeNav.ts). No E2E runs native code: these tests stub the
+ * handler, assert the posted state per bar state, and drive the native callbacks (`shown`, `tap`) the layer calls.
+ * The drawing itself is proven in the simulator (PR's iOS native proof).
+ */
+test.describe('iOS app native glass bar (#1332)', () => {
+  type Posted = {
+    visible: boolean, opacity: number, icons: boolean, waiting: boolean, focused: string | null,
+    places: { id: string, label: string, icon: string, selected: boolean, box: { x: number, y: number, w: number, h: number } }[],
+    more: { id: string, label: string, open: boolean, box: { x: number, y: number, w: number, h: number } } | null,
+    view: { id: string, open: boolean } | null,
+  };
+  type GlassWindow = Window & { __glassPosts?: Posted[], __kandoNativeNav?: { shown: () => void, tap: (id: unknown) => boolean } };
+
+  async function asIOSApp(context: Parameters<typeof seedLocalBoard>[0], { handler = true } = {}) {
+    await installTauriStub(context, {});
+    await context.addInitScript(() => { (window as unknown as { __KANDO_PLATFORM__: string }).__KANDO_PLATFORM__ = 'ios'; });
+    if (handler) await stubHandler(context);
+  }
+  /** The message handler the native layer adds (WKScriptMessageHandler): every post is kept, parsed */
+  async function stubHandler(context: Parameters<typeof seedLocalBoard>[0]) {
+    await context.addInitScript(() => {
+      const w = window as unknown as GlassWindow & { webkit: unknown };
+      w.__glassPosts = [];
+      w.webkit = { messageHandlers: { kandoNativeNav: { postMessage: (m: string) => w.__glassPosts!.push(JSON.parse(m)) } } };
+    });
+  }
+  const last = (page: Page) => page.evaluate(() => (window as GlassWindow).__glassPosts?.at(-1) ?? null);
+  const lastPost = (page: Page) => expect.poll(() => last(page));
+  /** The native layer's first-draw acknowledgement */
+  const shown = (page: Page) => page.evaluate(() => (window as GlassWindow).__kandoNativeNav!.shown());
+  const tap = (page: Page, id: unknown) => page.evaluate(i => (window as GlassWindow).__kandoNativeNav!.tap(i), id);
+  const painted = (page: Page) => bar(page).evaluate(el => getComputedStyle(el).filter);
+  const backdrop = (locator: ReturnType<Page['locator']>) =>
+    locator.evaluate(el => {
+      const style = getComputedStyle(el) as CSSStyleDeclaration & { webkitBackdropFilter?: string };
+      return style.backdropFilter || style.webkitBackdropFilter || 'none';
+    });
+
+  test.beforeEach(async ({ context }) => {
+    await seedLocalBoard(context);
+  });
+
+  test('390px: posts the bar; the web bar paints until the first native draw, then stays in place, focusable and named', async ({ page, context }) => {
+    await asIOSApp(context);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBoard(page);
+
+    await lastPost(page).toMatchObject({
+      visible: true, waiting: true, icons: true,
+      places: [
+        { id: 'app-nav-place-all', label: 'Alle', icon: 'all', selected: false },
+        { id: 'app-nav-place-board', label: 'Heute', icon: 'board', selected: true },
+        { id: 'app-nav-place-statistics', label: 'Statistik', icon: 'statistics', selected: false },
+      ],
+      more: { id: 'app-nav-more', label: 'Mehr', open: false },
+      view: { id: 'view-trigger', open: false },
+    });
+    // Before the layer drew, nothing is hidden: no frame shows no bar
+    await expect(page.locator('html')).not.toHaveAttribute('data-native-nav');
+    expect(await painted(page)).toBe('none');
+    // The posted boxes are the web bar's
+    const posted = (await last(page))!;
+    const heute = (await page.getByTestId('app-nav-place-board').boundingBox())!;
+    expect(posted.places[1]!.box.x).toBeCloseTo(heute.x, 0);
+    expect(posted.places[1]!.box.y).toBeCloseTo(heute.y, 0);
+    expect(posted.places[1]!.box.w).toBeCloseTo(heute.width, 0);
+
+    await shown(page);
+    await expect(page.locator('html')).toHaveAttribute('data-native-nav', '');
+    await lastPost(page).toMatchObject({ waiting: false, visible: true });
+    for (const part of [bar(page), moreButton(page), page.locator('.app-nav-focus')]) {
+      await expect(part).toHaveCSS('filter', 'opacity(0)');
+      await expect(part).toHaveCSS('visibility', 'visible');
+    }
+    // Still the keyboard's and the screen reader's bar: named, current, and reachable by Tab, its focus posted for the ring
+    await expect(page.getByTestId('app-nav-place-board')).toHaveAccessibleName('Heute');
+    await expect(page.getByTestId('app-nav-place-board')).toHaveAttribute('aria-current', 'page');
+    await page.getByTestId('app-nav-place-board').focus();
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('app-nav-place-statistics')).toBeFocused();
+    await lastPost(page).toMatchObject({ focused: 'app-nav-place-statistics' });
+  });
+
+  test('390px: a native tap does what the same tap on the web bar does: route, Mehr panel above ⋯, view panel', async ({ page, context }) => {
+    await asIOSApp(context);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBoard(page);
+    await lastPost(page).toMatchObject({ visible: true });
+    await shown(page);
+
+    expect(await tap(page, 'app-nav-more')).toBe(true);
+    const panel = page.getByTestId('more-panel');
+    await expect(panel).toBeVisible();
+    await lastPost(page).toMatchObject({ more: { open: true }, visible: true });
+    const [panelBox, moreBox] = [(await panel.boundingBox())!, (await moreButton(page).boundingBox())!];
+    expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(moreBox.y);
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await lastPost(page).toMatchObject({ more: { open: false } });
+
+    expect(await tap(page, 'view-trigger')).toBe(true);
+    await expect(page.getByTestId('view-trigger')).toHaveAttribute('aria-expanded', 'true');
+    await lastPost(page).toMatchObject({ view: { open: true } });
+    await page.keyboard.press('Escape');
+
+    expect(await tap(page, 'app-nav-place-statistics')).toBe(true);
+    await expect(page).toHaveURL(/\/statistics$/);
+    await lastPost(page).toMatchObject({
+      places: [{ id: 'app-nav-place-all' }, { id: 'app-nav-place-board', selected: false }, { id: 'app-nav-place-statistics', selected: true }],
+      view: null,
+    });
+    // Only what the last state named: the pill itself, a stale place, anything not a string do nothing
+    expect(await tap(page, 'app-nav-pill')).toBe(false);
+    expect(await tap(page, 'app-nav-place-recap')).toBe(false);
+    expect(await tap(page, { id: 'app-nav-more' })).toBe(false);
+    await expect(page).toHaveURL(/\/statistics$/);
+  });
+
+  test('390px: a sheet hides the native bar and it is back when the sheet closes', async ({ page, context }) => {
+    await asIOSApp(context);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBoard(page);
+    await shown(page);
+    await showColumnPage(page, 0);
+    await page.locator('#column-open .task-wrapper').first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await lastPost(page).toMatchObject({ visible: false });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await lastPost(page).toMatchObject({ visible: true });
+  });
+
+  test('390px: the drag fade reaches the native bar and it returns on drop', async ({ page, context }) => {
+    await asIOSApp(context);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBoard(page);
+    await shown(page);
+    await showColumnPage(page, 0);
+    await lastPost(page).toMatchObject({ opacity: 1 });
+    await pickUp(page, page.locator('#column-open .task-wrapper').first());
+    await lastPost(page).toMatchObject({ opacity: 0 });
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await lastPost(page).toMatchObject({ opacity: 1 });
+  });
+
+  test('390px: Rückblick and the third segment reach the native bar', async ({ page, context }) => {
+    await seedNewDayBoard(context);
+    await asIOSApp(context);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/tasks');
+    await lastPost(page).toMatchObject({
+      places: [{ id: 'app-nav-place-recap', icon: 'recap', selected: true }, { id: 'app-nav-place-statistics', selected: false }],
+    });
+
+    await page.goto('/settings');
+    await lastPost(page).toMatchObject({
+      places: [{ id: 'app-nav-place-all' }, { id: 'app-nav-place-board' }, { id: 'app-nav-place-statistics' }, { id: 'app-nav-place-more', label: 'Einstellungen', icon: 'settings', selected: true }],
+    });
+  });
+
+  test('iPad width: the top bar is posted with labels only', async ({ page, context }) => {
+    await asIOSApp(context);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await openBoard(page);
+    await lastPost(page).toMatchObject({ visible: true, icons: false });
+    const posted = (await last(page))!;
+    expect(posted.places[0]!.box.y).toBeLessThan(100);
+  });
+
+  test('390px: without the message handler (iOS before 26, a failed layer) the iOS bar is unchanged', async ({ page, context }) => {
+    // iOS app, iOS before 26 or a layer that failed: no handler, nothing posted, nothing hidden
+    await asIOSApp(context, { handler: false });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBoard(page);
+    await expect(page.locator('html')).not.toHaveAttribute('data-native-nav');
+    expect(await painted(page)).toBe('none');
+    expect(await backdrop(bar(page))).toContain('blur');
+    expect(await page.evaluate(() => (window as GlassWindow).__glassPosts)).toBeUndefined();
+  });
+
+  test('outside the iOS app a message handler changes nothing', async ({ page, context }) => {
+    await stubHandler(context);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBoard(page);
+    await expect(appNav(page)).toBeVisible();
+    expect(await page.evaluate(() => (window as GlassWindow).__glassPosts)).toEqual([]);
+    expect(await page.evaluate(() => '__kandoNativeNav' in window)).toBe(false);
+    expect(await painted(page)).toBe('none');
+  });
+
+  test('e-ink mode in the iOS app keeps the web bar even with the handler', async ({ page, context }) => {
+    await asIOSApp(context);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBoard(page, '/tasks?eink=1');
+    await expect(page.locator('html')).toHaveAttribute('data-eink', /.*/);
+    await lastPost(page).toMatchObject({ visible: false });
+    await shown(page);
+    await expect(page.locator('html')).not.toHaveAttribute('data-native-nav');
+    expect(await painted(page)).toBe('none');
+  });
+});
