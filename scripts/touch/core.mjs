@@ -87,6 +87,8 @@ export const isEmulator = serial => /^emulator-\d+$/.test(serial)
  * Which Android device to use: `--device`, else the only ready one. Real devices must be on the allow-list.
  * @param {{ id: string, ready: boolean, name: string }[]} devices `parseAdbDevices` rows
  * @param {Set<string> | null} allow `parseAllowList` (null: no allow-list file)
+ * @param {string | null} [wanted] `--device`
+ * @returns {{ id: string, ready: boolean, name: string }}
  */
 export function pickAndroid(devices, allow, wanted = null) {
   const ready = devices.filter(d => d.ready)
@@ -102,7 +104,7 @@ export function pickAndroid(devices, allow, wanted = null) {
     throw new TouchError(`${why} (a real device needs an entry in ~/.config/kan-do/devices; an emulator needs none)`)
   }
   if (usable.length > 1) throw new TouchError(`several devices qualify: ${known(usable)}; pass --device <serial>`)
-  return usable[0]
+  return /** @type {{ id: string, ready: boolean, name: string }} */ (usable[0])
 }
 
 /**
@@ -128,12 +130,15 @@ export function androidArgs(verb, numbers, ms) {
   }
 }
 
-/** Simulators from `xcrun simctl list devices`: `    <name> (<udid>) (<state>)` rows */
+/**
+ * Simulators from `xcrun simctl list devices`: `    <name> (<udid>) (<state>)` rows
+ * @returns {{ name: string, udid: string, state: string }[]}
+ */
 export function parseSimulators(text) {
   const out = []
   for (const line of String(text ?? '').split('\n')) {
     const m = line.match(/^\s+(.+?) \(([0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12})\) \(([A-Za-z ]+)\)\s*$/)
-    if (m) out.push({ name: m[1], udid: m[2], state: m[3] })
+    if (m) out.push({ name: String(m[1]), udid: String(m[2]), state: String(m[3]) })
   }
   return out
 }
@@ -141,6 +146,10 @@ export function parseSimulators(text) {
 /**
  * Which simulator to touch: `--device`, else the only booted one (an iPhone first when both an iPhone and an iPad are
  * booted). A physical device (an allow-listed UDID or any id that is not a simulator) is refused: idb has no touch for it.
+ * @param {{ name: string, udid: string, state: string }[]} simulators
+ * @param {Set<string> | null} allow
+ * @param {string | null} [wanted] `--device`
+ * @returns {{ name: string, udid: string, state: string }}
  */
 export function pickSimulator(simulators, allow, wanted = null) {
   const booted = simulators.filter(s => s.state === 'Booted')
@@ -155,10 +164,14 @@ export function pickSimulator(simulators, allow, wanted = null) {
   const phones = booted.filter(s => /^iPhone/.test(s.name))
   const pool = booted.length > 1 && phones.length === 1 ? phones : booted
   if (pool.length > 1) throw new TouchError(`several simulators are booted: ${known(pool)}; pass --device <udid>`)
-  return pool[0]
+  return /** @type {{ name: string, udid: string, state: string }} */ (pool[0])
 }
 
-/** The command of one verb on a simulator: `[cmd, args]`. idb takes seconds for `--duration`. */
+/**
+ * The command of one verb on a simulator: `[cmd, args]`. idb takes seconds for `--duration`.
+ * @param {string | null} [file] the screenshot path (`shot`)
+ * @returns {[string, string[]]}
+ */
 export function iosCommand(udid, verb, numbers, ms, file = null) {
   const n = numbers.map(v => String(v))
   const secs = String(ms / 1000)
