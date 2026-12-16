@@ -24,6 +24,7 @@
 - Touch: a press-and-hold opens nothing (it belongs to the drag), nor does a swipe (no click); a drag that starts while the menu is open closes it at once
 - Keyboard: focus returns to the card; an item that takes the card out of its list hands focus to the next card, else the one before it, and the last card of "Alle Aufgaben" hands it to "Aufgabe erstellen"
 - Opened by the ContextMenu key or Shift+F10 on the focused card (its `.task-wrapper`, or `.not-planned__card` under "Alle Aufgaben", a parent of this component), at the card; the touch `contextmenu` event (Android fires one after a hold) is swallowed
+- The synthetic `contextmenu` events of the tap and the key are marked (`markAppContextMenu`), so the installed app's shell (it cancels every contextmenu event, #370) leaves them alone (#1314)
 -->
 <template>
   <UContextMenu
@@ -100,6 +101,7 @@ import { useI18n } from "vue-i18n";
 import type { Task } from "~/types/task";
 import { useTaskContextMenu } from "~/composables/useTaskContextMenu";
 import { TASK_CARD_MENU_KEY, TASK_CARD_MENU_OPEN_KEY, type TaskCardMenuPoint } from "~/lib/taskCardMenu";
+import { markAppContextMenu } from "~/lib/nativeContextMenu";
 import { useBoardDragState } from "~/composables/useBoardDragState";
 import { findCardElement, neighbourCardId } from "~/utils/neighbourCard";
 import { focusFirstAvailable } from "~/utils/focusRecovery";
@@ -242,12 +244,12 @@ function handleCardKeydown(event: KeyboardEvent) {
   leaveFocus = resolveLeaveFocus(cardEl);
   nativeGuardUntil = Date.now() + 500;
   const rect = cardEl.getBoundingClientRect();
-  const synthetic = new MouseEvent("contextmenu", {
+  const synthetic = markAppContextMenu(new MouseEvent("contextmenu", {
     bubbles: true,
     cancelable: true,
     clientX: rect.left + 24,
     clientY: rect.top + Math.min(rect.height, 48) / 2,
-  });
+  }));
   keyboardEvents.add(synthetic);
   wrapperEl.value?.dispatchEvent(synthetic);
   // A menu that did not open must not leave a stale origin behind
@@ -257,18 +259,19 @@ function handleCardKeydown(event: KeyboardEvent) {
 /**
  * The tap menu's opener (#1267, provided to TaskCard): the same synthetic contextmenu the key path uses, at the tap point,
  * so reka anchors the menu there and flips it inside the viewport; it shows the reduced list, and focus returns to the
- * card on close.
+ * card on close. Both synthetic events are marked as the app's own (`markAppContextMenu`, #1314): the installed app's shell
+ * cancels every other contextmenu event, and reka refuses an event that is cancelled by the time it looks.
  */
 function openFromTap(point: TaskCardMenuPoint) {
   if (!cardEl) return;
   menuOpener = cardEl;
   leaveFocus = resolveLeaveFocus(cardEl);
-  const synthetic = new MouseEvent("contextmenu", {
+  const synthetic = markAppContextMenu(new MouseEvent("contextmenu", {
     bubbles: true,
     cancelable: true,
     clientX: point.x,
     clientY: point.y,
-  });
+  }));
   keyboardEvents.add(synthetic);
   tapEvents.add(synthetic);
   wrapperEl.value?.dispatchEvent(synthetic);

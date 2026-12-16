@@ -13,7 +13,7 @@
 import { isTauri } from '~/utils/isTauri'
 import { isIOSApp } from '~/utils/mobileApp'
 import { isLayerDragStart } from '~/lib/windowDrag'
-import { shouldBlockContextMenu } from '~/lib/nativeContextMenu'
+import { isAppContextMenu, shouldBlockContextMenu } from '~/lib/nativeContextMenu'
 import { isApplePlatform } from '~/composables/usePlatformShortcut'
 import { isBrowserShortcut, zoomShortcut } from '~/lib/nativeShortcuts'
 import { isOverlayWindow } from '~/lib/overlayWindow'
@@ -45,9 +45,11 @@ export default defineNuxtPlugin(() => {
   })
 
   // No Back / Reload / Inspect menu in an installed app (#370). Bubble phase and no stopPropagation: the task card's own
-  // menu (reka ContextMenu) still opens. Text fields and selected text keep the native menu (Cut, Copy, Paste).
+  // menu (reka ContextMenu) still opens. Text fields and selected text keep the native menu (Cut, Copy, Paste). Not the
+  // event the card dispatches itself for its tap and Menu-key menu (#1314): reka reads `defaultPrevented` after this runs.
   if (!import.meta.dev) {
     document.addEventListener('contextmenu', (event) => {
+      if (isAppContextMenu(event)) return
       if (shouldBlockContextMenu(event.target, window.getSelection())) event.preventDefault()
     })
   }
