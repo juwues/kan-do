@@ -65,6 +65,11 @@ pub const SCHEMA_VERSION: u64 = 2;
 const TMP_PREFIX: &str = ".kan-do-data.json.tmp";
 const PROBE_PREFIX: &str = ".kan-do-probe";
 const MAX_KEY_LEN: usize = 128;
+/// Versions a file names as its ancestors (`lineage`, #1278): enough for a device that sits in an open conflict
+/// while the other one writes on; beyond that the conflict asks (the safe side).
+pub(crate) const LINEAGE_LEN: usize = 64;
+/// Hex characters of a SHA-256 kept per lineage entry (64 bits: a collision is not a practical concern).
+const LINEAGE_HASH_CHARS: usize = 16;
 
 /// Health of the data file. Anything but `Ok` and `WriteFailed` blocks every write.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -160,6 +165,44 @@ pub struct LastSeen {
     pub hash: String,
     pub written_by: String,
     pub written_at: String,
+    /// The `lineage` the file carries (#1278); `None` when it has none (an older app wrote it).
+    pub lineage: Option<Vec<String>>,
+}
+
+/// A lineage entry: the start of a file's SHA-256.
+pub(crate) fn short_hash(hash: &str) -> String {
+    hash.chars().take(LINEAGE_HASH_CHARS).collect()
+}
+
+/// `first` entries ahead of `rest`, without repeats, at most [`LINEAGE_LEN`].
+fn join_lineage<'a>(first: impl IntoIterator<Item = String>, rest: impl IntoIterator<Item = &'a String>) -> Vec<String> {
+    let mut lineage: Vec<String> = Vec::new();
+    for entry in first.into_iter().chain(rest.into_iter().cloned()) {
+        if lineage.len() == LINEAGE_LEN {
+            break;
+        }
+        if !lineage.contains(&entry) {
+            lineage.push(entry);
+        }
+    }
+    lineage
+}
+
+/// The lineage of a file that replaces `seen`: that file first, then what it built on. A first file builds on nothing.
+fn lineage_after(seen: Option<&LastSeen>) -> Vec<String> {
+    match seen {
+        Some(seen) => join_lineage([short_hash(&seen.hash)], seen.lineage.iter().flatten()),
+        None => Vec::new(),
+    }
+}
+
+/// Whether the file `theirs` (read now) contains the version this process last read or wrote (#1278). `Some(true)`
+/// when nothing of mine was ever in the file; `None` when it cannot be told (no lineage: an older app, a hand edit;
+/// an unreadable file).
+fn holds_my_version(seen: Option<&LastSeen>, theirs: Option<&Parsed>) -> Option<bool> {
+    let Some(seen) = seen else { return Some(true) };
+    let lineage = theirs?.lineage.as_ref()?;
+    Some(lineage.contains(&short_hash(&seen.hash)))
 }
 
 /// Typed error returned to the frontend as `{ kind, ... }`.
@@ -334,6 +377,17 @@ impl Inner {
         self.dirty
     }
 
+    /// The file on disk lacks the version this process last saved (#1278): mine holds what theirs does not, edits or not.
+    fn theirs_lacks_mine(&self) -> bool {
+        self.conflict.as_ref().is_some_and(|state| state.holds_mine == Some(false))
+    }
+
+    /// A version only this process holds would be gone after a reload: unsaved edits, or a conflict whose other file
+    /// lacks my last save or cannot tell (no lineage). What "Andere Version laden", a reload and quitting back up first.
+    fn mine_at_risk(&self) -> bool {
+        self.dirty || (self.status == Status::Conflict && self.conflict.as_ref().is_some_and(|state| state.holds_mine != Some(true)))
+    }
+
     /// States a restore or import may replace the file out of (see [`DataFile::replace_with`]). A corrupt
     /// file is only fair game when the pointer to the folder is fine: an unreadable pointer means the
     /// file next to it may not be the one the user chose.
@@ -347,7 +401,7 @@ impl Inner {
 
     fn payload(&self) -> StatusPayload {
         let conflict = match (self.status, &self.conflict) {
-            (Status::Conflict, Some(state)) => Some(ConflictInfo::new(state, self.local_changes(), &self.stores)),
+            (Status::Conflict, Some(state)) => Some(ConflictInfo::new(state, self.local_changes(), self.theirs_lacks_mine(), &self.stores)),
             _ => None,
         };
         StatusPayload {
@@ -506,12 +560,13 @@ impl Shared {
                     Gate::Open(Some(bytes))
                 }
                 // Someone else wrote it.
-                Some(_) => {
+                Some(seen) => {
                     inner.conflict = Some(ConflictState {
                         theirs: TheirVersion::from_parsed(parsed.as_deref()),
                         hash: Some(hash),
                         stamp,
                         after_launch: false,
+                        holds_mine: holds_my_version(Some(seen), parsed.as_deref()),
                     });
                     Gate::Block(Status::Conflict)
                 }
@@ -578,10 +633,11 @@ impl Shared {
         .map_err(|failure| failure.message())
     }
 
-    /// Saves edits that never reached the file as an `unsaved` backup. For callers that cannot refuse
-    /// (a reload, quitting); the failure shows as `backup_error`. True when nothing is left unsaved.
+    /// Saves edits that never reached the file, or a saved version the file on disk lacks (#1278), as an `unsaved`
+    /// backup. For callers that cannot refuse (a reload, quitting); the failure shows as `backup_error`. True when
+    /// nothing is left unsaved.
     fn preserve_unsaved(&self, inner: &mut Inner) -> bool {
-        if !inner.dirty || !inner.local_changes() || inner.exit_saved || inner.stores.is_empty() {
+        if !inner.mine_at_risk() || inner.exit_saved || inner.stores.is_empty() {
             return true;
         }
         let bytes = render(inner, &self.cfg.app_version, &iso_now());
@@ -694,14 +750,15 @@ impl Shared {
             }
         }
         let written_at = iso_now();
-        let bytes = render(inner, &self.cfg.app_version, &written_at);
+        let lineage = lineage_after(inner.last_seen.as_ref());
+        let bytes = render_with(inner, &self.cfg.app_version, &written_at, &lineage);
         let hash = sha256_hex(&bytes);
         let file = inner.file_path();
         let timeout = self.cfg.timing.io_timeout;
         match write_timed(&file, bytes, timeout) {
             Ok(()) => {
                 self.writes.fetch_add(1, Ordering::SeqCst);
-                let seen = LastSeen { hash, written_by: inner.device_id.clone(), written_at };
+                let seen = LastSeen { hash, written_by: inner.device_id.clone(), written_at, lineage: Some(lineage) };
                 inner.set_seen(seen, stamp_of(&file, timeout));
                 inner.schema_version = Some(SCHEMA_VERSION);
                 // The file has landed; only then does the pointer matter. A failing pointer keeps the
@@ -892,18 +949,21 @@ impl Shared {
     }
 
     fn raise_conflict(&self, inner: &mut Inner, theirs: Option<&Parsed>, hash: String, stamp: Option<FileStamp>, after_launch: bool) {
-        inner.conflict = Some(ConflictState { theirs: TheirVersion::from_parsed(theirs), hash: Some(hash), stamp, after_launch });
+        let holds_mine = holds_my_version(inner.last_seen.as_ref(), theirs);
+        inner.conflict = Some(ConflictState { theirs: TheirVersion::from_parsed(theirs), hash: Some(hash), stamp, after_launch, holds_mine });
         inner.error = None;
         self.enter(inner, Status::Conflict);
     }
 
     /// Updates what a standing conflict says about the other side and announces it when it differs.
     fn refresh_conflict(&self, inner: &mut Inner, theirs: Option<&Parsed>, hash: String, stamp: Option<FileStamp>) {
+        let holds_mine = holds_my_version(inner.last_seen.as_ref(), theirs);
         let Some(state) = inner.conflict.as_mut() else { return };
         let shown = TheirVersion::from_parsed(theirs);
-        let changed = state.hash.as_deref() != Some(hash.as_str()) || state.theirs != shown;
+        let changed = state.hash.as_deref() != Some(hash.as_str()) || state.theirs != shown || state.holds_mine != holds_mine;
         state.stamp = stamp;
         if changed {
+            state.holds_mine = holds_mine;
             state.theirs = shown;
             state.hash = Some(hash);
             self.emit(inner);
@@ -972,15 +1032,23 @@ struct EnvelopeRef<'a> {
     written_at: &'a str,
     written_by: &'a str,
     app_version: &'a str,
+    /// The versions this file builds on, newest first (#1278); older apps ignore the key.
+    lineage: &'a [String],
     stores: &'a Map<String, Value>,
 }
 
+/// The memory copy as a file that replaces the one this process last read or wrote.
 fn render(inner: &Inner, app_version: &str, written_at: &str) -> Vec<u8> {
+    render_with(inner, app_version, written_at, &lineage_after(inner.last_seen.as_ref()))
+}
+
+fn render_with(inner: &Inner, app_version: &str, written_at: &str, lineage: &[String]) -> Vec<u8> {
     let envelope = EnvelopeRef {
         schema_version: SCHEMA_VERSION,
         written_at,
         written_by: &inner.device_id,
         app_version,
+        lineage,
         stores: &inner.stores,
     };
     let mut bytes = serde_json::to_vec_pretty(&envelope).unwrap_or_default();
@@ -1146,6 +1214,8 @@ pub(crate) struct Parsed {
     pub(crate) schema_version: u64,
     pub(crate) written_by: String,
     pub(crate) written_at: String,
+    /// `None` when the file carries no lineage list (an older app); entries that are not strings are skipped.
+    pub(crate) lineage: Option<Vec<String>>,
 }
 
 enum FileState {
@@ -1162,7 +1232,11 @@ pub(crate) fn parse_envelope(bytes: &[u8]) -> Option<Parsed> {
     let schema_version = object.get("schemaVersion")?.as_u64().filter(|version| *version >= 1)?;
     let stores = object.get("stores")?.as_object()?.clone();
     let text = |key: &str| object.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
-    Some(Parsed { written_by: text("writtenBy"), written_at: text("writtenAt"), schema_version, stores, raw })
+    let lineage = object
+        .get("lineage")
+        .and_then(Value::as_array)
+        .map(|entries| entries.iter().filter_map(Value::as_str).map(str::to_string).collect());
+    Some(Parsed { written_by: text("writtenBy"), written_at: text("writtenAt"), schema_version, stores, lineage, raw })
 }
 
 fn read_state(path: &Path, timeout: Duration) -> FileState {
@@ -1275,15 +1349,12 @@ impl DataFile {
     pub fn load(&self) -> LoadResult {
         let shared = &self.shared;
         let mut inner = shared.lock();
-        if inner.dirty {
-            if inner.status.allows_write() {
-                let _ = shared.write_locked(&mut inner);
-            }
-            // Edits that could not be saved (blocked, failed, conflict) must not vanish with the reload.
-            if inner.dirty {
-                shared.preserve_unsaved(&mut inner);
-            }
+        if inner.dirty && inner.status.allows_write() {
+            let _ = shared.write_locked(&mut inner);
         }
+        // Edits that could not be saved (blocked, failed, conflict) must not vanish with the reload, nor a saved
+        // version the conflicting file lacks (#1278).
+        shared.preserve_unsaved(&mut inner);
 
         inner.generation += 1;
         inner.applied_seq.clear();
@@ -1355,7 +1426,7 @@ impl DataFile {
             FileState::Corrupt => inner.status = Status::ReadOnlyCorrupt,
             FileState::Valid { parsed, hash } => {
                 inner.status = if parsed.schema_version > SCHEMA_VERSION { Status::ReadOnlyNewerSchema } else { Status::Ok };
-                let seen = LastSeen { hash, written_by: parsed.written_by, written_at: parsed.written_at.clone() };
+                let seen = LastSeen { hash, written_by: parsed.written_by, written_at: parsed.written_at.clone(), lineage: parsed.lineage };
                 let stamp = stamp_of(&inner.file_path(), timeout);
                 inner.set_seen(seen, stamp);
                 inner.schema_version = Some(parsed.schema_version);
@@ -1450,15 +1521,14 @@ impl DataFile {
             shared.watch_tick();
         }
         let mut inner = shared.lock();
-        if inner.dirty {
-            if inner.status.allows_write() {
-                let _ = shared.write_locked(&mut inner);
-            }
-            // Whatever the write could not take (a conflict, a gone folder or file, a failed or still
-            // settling write) is kept; a newer-schema state holds data this build must not re-render.
-            if inner.dirty && inner.status != Status::ReadOnlyNewerSchema {
-                shared.preserve_unsaved(&mut inner);
-            }
+        if inner.dirty && inner.status.allows_write() {
+            let _ = shared.write_locked(&mut inner);
+        }
+        // Whatever the write could not take (a conflict, a gone folder or file, a failed or still settling write) is
+        // kept, and so is a saved version a conflicting file lacks (#1278); a newer-schema state holds data this build
+        // must not re-render.
+        if inner.status != Status::ReadOnlyNewerSchema {
+            shared.preserve_unsaved(&mut inner);
         }
         if final_exit {
             inner.shutdown = true;
@@ -1594,7 +1664,7 @@ impl DataFile {
                     inner.folder = folder.to_path_buf();
                     inner.status =
                         if parsed.schema_version > SCHEMA_VERSION { Status::ReadOnlyNewerSchema } else { Status::Ok };
-                    let seen = LastSeen { hash, written_by: parsed.written_by, written_at: parsed.written_at.clone() };
+                    let seen = LastSeen { hash, written_by: parsed.written_by, written_at: parsed.written_at.clone(), lineage: parsed.lineage };
                     inner.set_seen(seen, stamp_of(&target, timeout));
                     inner.schema_version = Some(parsed.schema_version);
                     inner.stores = parsed.stores;
@@ -1624,7 +1694,8 @@ impl DataFile {
                     _ => before_replace(shared, &inner.device_id, &target)?,
                 }
                 let written_at = iso_now();
-                let bytes = render(&inner, &shared.cfg.app_version, &written_at);
+                let lineage = lineage_after(inner.last_seen.as_ref());
+                let bytes = render_with(&inner, &shared.cfg.app_version, &written_at, &lineage);
                 let hash = sha256_hex(&bytes);
                 write_timed(&target, bytes, timeout).map_err(|failure| match failure {
                     IoFailure::TimedOut => DataError::Unavailable { message: failure.message() },
@@ -1635,7 +1706,7 @@ impl DataFile {
                 inner.location_saved = true;
                 inner.folder = folder.to_path_buf();
                 inner.status = Status::Ok;
-                let seen = LastSeen { hash, written_by: inner.device_id.clone(), written_at };
+                let seen = LastSeen { hash, written_by: inner.device_id.clone(), written_at, lineage: Some(lineage) };
                 inner.set_seen(seen, stamp_of(&target, timeout));
                 inner.schema_version = Some(SCHEMA_VERSION);
                 inner.dirty = false;
@@ -1835,7 +1906,7 @@ impl DataFile {
             }
         })?;
         shared.writes.fetch_add(1, Ordering::SeqCst);
-        let seen = LastSeen { hash, written_by: parsed.written_by, written_at: parsed.written_at };
+        let seen = LastSeen { hash, written_by: parsed.written_by, written_at: parsed.written_at, lineage: parsed.lineage };
         inner.set_seen(seen, stamp_of(&file, timeout));
         inner.schema_version = Some(parsed.schema_version);
         inner.stores = parsed.stores;
@@ -1861,8 +1932,9 @@ impl DataFile {
         let timeout = shared.cfg.timing.io_timeout;
         match choice {
             ConflictChoice::Theirs => {
-                // Mine goes to the backups first; when that fails the window must not reload.
-                if inner.local_changes() && !inner.stores.is_empty() {
+                // Mine goes to the backups first (unsaved edits, or a saved version their file lacks or cannot be
+                // shown to hold, #1278); when that fails the window must not reload.
+                if inner.mine_at_risk() && !inner.stores.is_empty() {
                     let state = render(&inner, &shared.cfg.app_version, &iso_now());
                     shared
                         .write_backup_timed(&inner, BackupKind::Unsaved, state)
@@ -1877,7 +1949,7 @@ impl DataFile {
                 Ok(inner.payload())
             }
             ConflictChoice::Mine => {
-                if !inner.local_changes() {
+                if !inner.local_changes() && !inner.theirs_lacks_mine() {
                     // Nothing of mine to keep: writing the memory copy would only replace their file with an old one.
                     return Err(DataError::Invalid);
                 }
@@ -1885,6 +1957,7 @@ impl DataFile {
                 let theirs = read_timed(&file, timeout).map_err(|failure| DataError::BackupFailed { message: failure.message() })?;
                 // Decide on the bytes read now, never on what the modal showed earlier.
                 let current = sha256_hex(&theirs);
+                let current_short = short_hash(&current);
                 let parsed = parse_envelope(&theirs);
                 let displayed = inner.conflict.as_ref().and_then(|state| state.hash.as_deref()) == Some(current.as_str());
                 if !displayed {
@@ -1901,7 +1974,12 @@ impl DataFile {
                     .write_backup_timed(&inner, BackupKind::Conflict, theirs.clone())
                     .map_err(|message| DataError::BackupFailed { message })?;
                 let written_at = iso_now();
-                let bytes = render(&inner, &shared.cfg.app_version, &written_at);
+                // Mine replaces theirs: a device that holds their version sees a file built on it and reloads.
+                let lineage = join_lineage(
+                    [current_short],
+                    parsed.iter().flat_map(|parsed| parsed.lineage.iter().flatten()).chain(&lineage_after(inner.last_seen.as_ref())),
+                );
+                let bytes = render_with(&inner, &shared.cfg.app_version, &written_at, &lineage);
                 let hash = sha256_hex(&bytes);
                 write_guarded(&file, bytes, Expect::Bytes(theirs), timeout).map_err(|failure| {
                     if failure.is_changed() {
@@ -1913,7 +1991,7 @@ impl DataFile {
                     }
                 })?;
                 shared.writes.fetch_add(1, Ordering::SeqCst);
-                let seen = LastSeen { hash, written_by: inner.device_id.clone(), written_at };
+                let seen = LastSeen { hash, written_by: inner.device_id.clone(), written_at, lineage: Some(lineage) };
                 inner.set_seen(seen, stamp_of(&file, timeout));
                 inner.schema_version = Some(SCHEMA_VERSION);
                 inner.dirty = false;

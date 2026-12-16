@@ -14,7 +14,9 @@
 - "Andere Version laden" / "Neu laden": my state goes to backups as `unsaved`, then the window reloads on their file;
   a failed backup stops the reload and shows the error inline
 - Disables the choice that would be unsafe: keeping mine over a newer-schema file, loading an unreadable one
-- With no unsaved changes of mine the dialog collapses to one action, "Neu laden"
+- With no unsaved changes of mine the dialog collapses to one action, "Neu laden"; not when the other file lacks my
+  last save (`theirsLacksMine`, #1278: it was written over an older version): then both choices show, mine reads
+  "gespeicherter Stand, fehlt in der anderen Version", and loading theirs keeps mine as `unsaved` first
 -->
 <template>
   <AppDialog
@@ -36,7 +38,7 @@
         </dl>
 
         <p class="text-body text-muted">
-          {{ conflict.localChanges ? t('settings.data.conflict.bothKept') : t('settings.data.conflict.noChanges') }}
+          {{ holdsMine ? t('settings.data.conflict.bothKept') : t('settings.data.conflict.noChanges') }}
         </p>
         <p v-if="blockedHint" class="text-body text-default">{{ blockedHint }}</p>
         <UAlert
@@ -56,12 +58,12 @@
         <UButton color="neutral" variant="soft" :disabled="working" @click="isOpen = false">
           {{ t('settings.data.conflict.later') }}
         </UButton>
-        <template v-if="conflict?.localChanges">
+        <template v-if="holdsMine">
           <UButton
             color="neutral"
             variant="soft"
             :loading="working && pending === 'theirs'"
-            :disabled="working || !conflict.theirs.readable"
+            :disabled="working || !conflict?.theirs.readable"
             @click="onResolve('theirs')"
           >
             {{ t('settings.data.conflict.loadTheirs') }}
@@ -133,10 +135,15 @@ const theirsLine = computed(() => {
   return [time, origin, countText(theirs.taskCount)].filter(Boolean).join(', ');
 });
 
+/** This version holds something the other lacks: unsaved edits, or a saved state the other file was written without (#1278). */
+const holdsMine = computed(() => conflict.value !== null && (conflict.value.localChanges || conflict.value.theirsLacksMine));
+
 const mineLine = computed(() => {
   const info = conflict.value;
   if (!info) return '';
-  const state = info.localChanges ? t('settings.data.conflict.mineChanged') : t('settings.data.conflict.mineSaved');
+  const state = info.localChanges
+    ? t('settings.data.conflict.mineChanged')
+    : t(info.theirsLacksMine ? 'settings.data.conflict.mineMissing' : 'settings.data.conflict.mineSaved');
   return [state, countText(info.mineTaskCount)].filter(Boolean).join(', ');
 });
 
@@ -145,7 +152,7 @@ const theirsIsNewer = computed(() => (conflict.value?.theirs.schemaVersion ?? 0)
 const blockedHint = computed(() => {
   const info = conflict.value;
   if (!info) return null;
-  if (theirsIsNewer.value && info.localChanges) return t('settings.data.conflict.needsUpdate');
+  if (theirsIsNewer.value && holdsMine.value) return t('settings.data.conflict.needsUpdate');
   if (!info.theirs.readable) return t('settings.data.conflict.theirsUnreadable');
   return null;
 });

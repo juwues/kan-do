@@ -32,6 +32,11 @@ export interface ConflictInfo {
   theirs: TheirVersion
   /** This app holds edits that are not in the file. */
   localChanges: boolean
+  /**
+   * The other file was written without the version this app last saved (#1278, its `lineage`): this version holds
+   * something the other lacks, edits or not, so the modal offers both choices. False when it cannot be told (an older app).
+   */
+  theirsLacksMine: boolean
   mineTaskCount: number | null
   /** The file came back after a launch without data and nothing was edited: reload without asking. */
   autoReload: boolean

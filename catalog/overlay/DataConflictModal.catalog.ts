@@ -13,6 +13,7 @@ export default {
   variants: [
     { id: 'both', label: 'unsaved changes: keep mine or load theirs', fixture: 'dataFolderConflict' },
     { id: 'reload', label: 'no unsaved changes: Neu laden', fixture: 'dataFolderConflictReload' },
+    { id: 'lacks-mine', label: 'other file lacks my last save: keep mine or load theirs', fixture: 'dataFolderConflictLacksMine' },
   ],
   states: [],
 } satisfies CatalogEntry
