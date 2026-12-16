@@ -2,9 +2,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
-  ANDROID_PATCHES, allowListHelp, apkPackage, assertSafeCommand, buildEnv, checkArtefactId, DAILY_ID, deployOnce, DEV_ID, DEV_NAME,
+  adbFailure, ANDROID_ACTIVITY, ANDROID_PATCHES, allowListHelp, apkPackage, assertSafeCommand, buildEnv, checkArtefactId, DAILY_ID, deployOnce, DEV_ID, DEV_NAME,
   deviceCommands, IOS_PATCHES, notification, parseAdbDevices, parseAllowList, parseArgs, parseDevicectl, patchAndroidStrings, patchDisplayName,
-  patchGradle, patchPbxproj, patchProjectYml, paths, readPending, resolveRef, selectTargets, teamFromDefaults, work, workerArgs,
+  FROZEN_HINT, IOS_BUILD, isDisabled, patchGradle, patchPbxproj, patchProjectYml, paths, readPending, resolveRef, selectTargets, teamFromDefaults, work, workerArgs,
 } from '../../scripts/devices-deploy/core.mjs'
 
 const HOME = '/Users/tester'
@@ -159,29 +159,56 @@ describe('the id guard and the device commands', () => {
   it('installs only, launches only with --launch, and only the dev id', () => {
     const boox = { platform: 'android', id: 'BOOX1234', name: 'Boox', ready: true, state: 'device' } as const
     const phone = { platform: 'ios', id: 'UDID-1', name: 'iPhone', ready: true, state: 'available', model: 'iPhone' } as const
-    expect(deviceCommands(boox, '/a.apk', { adb: '/sdk/adb' })).toEqual([{ cmd: '/sdk/adb', args: ['-s', 'BOOX1234', 'install', '-r', '/a.apk'] }])
+    expect(deviceCommands(boox, '/a.apk', { adb: '/sdk/adb' })).toEqual([
+      { cmd: '/sdk/adb', args: ['-s', 'BOOX1234', 'install', '-r', '/a.apk'] },
+      { cmd: '/sdk/adb', args: ['-s', 'BOOX1234', 'shell', 'dumpsys', 'package', DEV_ID], state: true },
+    ])
     expect(deviceCommands(phone, '/x/kan-do.app')).toEqual([{ cmd: 'xcrun', args: ['devicectl', 'device', 'install', 'app', '--device', 'UDID-1', '/x/kan-do.app'] }])
     const all = [...deviceCommands(boox, '/a.apk', { launch: true }), ...deviceCommands(phone, '/x/kan-do.app', { launch: true })]
-    expect(all).toHaveLength(4)
+    expect(all).toHaveLength(5)
     for (const c of all) {
       const words = [c.cmd, ...c.args]
       expect(words).not.toContain(DAILY_ID)
       expect(words.join(' ')).not.toMatch(/\buninstall\b|\bclear\b|\bpm\b|run-as|\brm\b/)
     }
-    expect(all.filter(c => c.args.includes(DEV_ID))).toHaveLength(2)
+    expect(all.filter(c => c.args.some(a => a === DEV_ID || a === ANDROID_ACTIVITY))).toHaveLength(3)
+    expect(ANDROID_ACTIVITY).toBe(`${DEV_ID}/${DAILY_ID}.MainActivity`)
   })
 
   it('refuses any command that is not an install or a dev launch', () => {
     const refused = [
       { cmd: 'adb', args: ['-s', 'X', 'uninstall', DEV_ID] },
       { cmd: 'adb', args: ['-s', 'X', 'shell', 'pm', 'clear', DEV_ID] },
-      { cmd: 'adb', args: ['-s', 'X', 'shell', 'monkey', '-p', DAILY_ID, '1'] },
+      { cmd: 'adb', args: ['-s', 'X', 'shell', 'monkey', '-p', DEV_ID, '1'] },
+      { cmd: 'adb', args: ['-s', 'X', 'shell', 'am', 'start', '-W', '-n', `${DAILY_ID}/${DAILY_ID}.MainActivity`] },
+      { cmd: 'adb', args: ['-s', 'X', 'shell', 'dumpsys', 'package', DAILY_ID] },
+      { cmd: 'adb', args: ['-s', 'X', 'shell', 'am', 'force-stop', DEV_ID] },
+      { cmd: 'adb', args: ['install', '-r', '/a.apk'] },
+      { cmd: 'xcrun', args: ['devicectl', 'device', 'install', 'app', '--device', 'U', '/a.app', '--extra'] },
       { cmd: 'adb', args: ['-s', 'X', 'install', '-r', `/tmp/${DAILY_ID}`] },
       { cmd: 'xcrun', args: ['devicectl', 'device', 'uninstall', 'app', '--device', 'U', DEV_ID] },
       { cmd: 'xcrun', args: ['devicectl', 'device', 'process', 'launch', '--device', 'U', DAILY_ID] },
       { cmd: 'adb', args: ['-s', 'X', 'shell', 'rm', '-rf', '/sdcard/Kan-do'] },
     ]
     for (const c of refused) expect(() => assertSafeCommand(c), c.args.join(' ')).toThrow(/refused/)
+  })
+})
+
+describe('device output and the iOS build', () => {
+  it('reads an adb shell failure from its output and a disabled package from dumpsys', () => {
+    expect(adbFailure('Starting: Intent\nError: Activity class {x} does not exist.')).toBe('Error: Activity class {x} does not exist.')
+    expect(adbFailure('Performing Streamed Install\nSuccess')).toBeNull()
+    expect(adbFailure('Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: …]')).toBe('Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: …]')
+    // real line from the Boox after Onyx froze the dev app (2026-12-16)
+    expect(isDisabled('    User 0: ceDataInode=450565 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=3 instant=false virtual=false')).toBe(true)
+    expect(isDisabled('    User 0: ceDataInode=1 installed=true enabled=0 instant=false')).toBe(false)
+    expect(isDisabled('')).toBe(false)
+  })
+
+  it('gives the iOS build the dev identifier as a config overlay (Tauri rewrites the pbxproj from it)', () => {
+    const at = IOS_BUILD.indexOf('--config')
+    expect(JSON.parse(IOS_BUILD[at + 1])).toEqual({ identifier: DEV_ID })
+    expect(IOS_BUILD).toEqual(expect.arrayContaining(['--export-method', 'debugging', '--target', 'aarch64']))
   })
 })
 
@@ -213,7 +240,7 @@ describe('build environment and team', () => {
 })
 
 /** A fake world: git, devices and builds answer from tables; every call is recorded. */
-function fakeDeps({ allow = 'BOOX1234\n00008110-0000000000000001\n', adb = ADB, devicectl = DEVICECTL, apkId = DEV_ID, appId = DEV_ID, failInstall = '', busy = [] as string[] } = {}) {
+function fakeDeps({ allow = 'BOOX1234\n00008110-0000000000000001\n', adb = ADB, devicectl = DEVICECTL, apkId = DEV_ID, appId = DEV_ID, failInstall = '', busy = [] as string[], frozen = false, launchOut = 'Starting: Intent { cmp=x }\nStatus: ok' } = {}) {
   const files = new Map<string, string>([
     [P.allowList, allow],
     ...[...ANDROID_PATCHES, ...IOS_PATCHES].map(({ file }) => [`${P.worktree}/${file}`, readFileSync(file, 'utf8')] as [string, string]),
@@ -261,6 +288,8 @@ function fakeDeps({ allow = 'BOOX1234\n00008110-0000000000000001\n', adb = ADB, 
       if (cmd === 'nice' && args.includes('scripts/android-build.sh')) return `APK: ${P.worktree}/app-universal-release.apk (20M)\n`
       if (cmd === '/sdk/aapt2') return `package: name='${apkId}' versionCode='1'\n`
       if (cmd === 'plutil') return `${appId}\n`
+      if (cmd === '/sdk/adb' && args.includes('dumpsys')) return `Packages:\n    User 0: ceDataInode=1 installed=true hidden=false stopped=false enabled=${frozen ? 3 : 0} instant=false\n`
+      if (cmd === '/sdk/adb' && args.includes('am')) return launchOut
       if (failInstall && line.includes('install') && line.includes(failInstall)) throw Object.assign(new Error('install failed'), { output: 'ERROR: The device is locked.' })
       return ''
     },
@@ -279,7 +308,7 @@ describe('deployOnce', () => {
     expect(files.get(`${P.worktree}/src-tauri/gen/apple/app.xcodeproj/project.pbxproj`)).toContain(`PRODUCT_BUNDLE_IDENTIFIER = ${DEV_ID};`)
     expect(calls).toContain(`/sdk/adb -s BOOX1234 install -r ${P.worktree}/app-universal-release.apk`)
     expect(calls).toContain(`xcrun devicectl device install app --device 00008110-0000000000000001 ${P.payload}/Payload/kan-do.app`)
-    expect(calls.some(c => c.includes('launch') || c.includes('monkey'))).toBe(false)
+    expect(calls.some(c => c.includes('launch') || c.includes('am start'))).toBe(false)
     expect(logs).toContain('sdk gphone64 arm64 (emulator-5554) android: skipped (not allow-listed)')
     expect(logs).toContain(`Go 10 3 (BOOX1234) android: installed ${SHA.slice(0, 12)}`)
     // patch before build, id check before install
@@ -297,8 +326,21 @@ describe('deployOnce', () => {
   it('launches the dev app only with --launch', async () => {
     const { deps, calls } = fakeDeps()
     await deployOnce(opts({ launch: true }), deps)
-    expect(calls).toContain(`/sdk/adb -s BOOX1234 shell monkey -p ${DEV_ID} -c android.intent.category.LAUNCHER 1`)
+    expect(calls).toContain(`/sdk/adb -s BOOX1234 shell am start -W -n ${ANDROID_ACTIVITY}`)
     expect(calls).toContain(`xcrun devicectl device process launch --device 00008110-0000000000000001 ${DEV_ID}`)
+  })
+
+  it('a launch that fails on the device (adb shell exits 0) is a failure, not "launched"', async () => {
+    const { deps, logs } = fakeDeps({ launchOut: 'Starting: Intent { cmp=x }\nError type 3\nError: Activity class {x} does not exist.' })
+    const out = await deployOnce(opts({ launch: true, platforms: ['android'] }), deps)
+    expect(out).toMatchObject({ installed: 0, failed: 1 })
+    expect(logs).toContain('Go 10 3 (BOOX1234) android: failed (Error type 3)')
+  })
+
+  it('names a dev app the Boox froze after the install', async () => {
+    const { deps, logs } = fakeDeps({ frozen: true })
+    await deployOnce(opts({ platforms: ['android'] }), deps)
+    expect(logs).toContain(`Go 10 3 (BOOX1234) android: installed ${SHA.slice(0, 12)} (${FROZEN_HINT})`)
   })
 
   it('a built artefact with the daily id installs nothing on that platform', async () => {

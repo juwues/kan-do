@@ -262,31 +262,39 @@ export function teamFromDefaults(text) {
 // --- device commands ----------------------------------------------------------------------------------------------
 
 const FORBIDDEN = /^(uninstall|clear|rm|run-as|pm|uninstall-app)$/
+/** The launcher activity: the Kotlin class keeps the daily package (the namespace), the app id is the dev one. */
+export const ANDROID_ACTIVITY = `${DEV_ID}/${DAILY_ID}.MainActivity`
 
 /**
- * The only commands that reach a device: install, and with `launch` a start of the dev app. Throws on anything else
- * (an uninstall or clear verb, the daily id as a word): a second line of defence behind the patch and id checks.
+ * The only commands that reach a device, by exact shape: install the artefact; read the dev app's package state; with
+ * `launch`, start the dev app. Throws on anything else (an uninstall or clear verb, the daily id as a word, another
+ * shape): a second line of defence behind the patch and id checks.
  */
 export function assertSafeCommand({ cmd, args }) {
   const words = [cmd, ...args]
+  const refuse = why => new DevicesDeployError(`refused: ${words.join(' ')} ${why}`)
   for (const word of words) {
-    if (word === DAILY_ID || word.endsWith(`/${DAILY_ID}`) || word.startsWith(`${DAILY_ID}/`)) throw new DevicesDeployError(`refused: ${words.join(' ')} names the daily app`)
-    if (FORBIDDEN.test(word)) throw new DevicesDeployError(`refused: ${words.join(' ')} is not an install or a launch`)
+    if (word === DAILY_ID || word.endsWith(`/${DAILY_ID}`) || word.startsWith(`${DAILY_ID}/`)) throw refuse('names the daily app')
+    if (FORBIDDEN.test(word)) throw refuse('is not an install or a launch')
   }
-  const verb = cmd.endsWith('adb') ? args.slice(2, 4).join(' ') : args.slice(0, 3).join(' ')
-  const allowed = cmd.endsWith('adb') ? ['install -r', 'shell monkey'] : ['devicectl device install', 'devicectl device process']
-  if (!allowed.includes(verb)) throw new DevicesDeployError(`refused: ${words.join(' ')} is not an install or a launch`)
-  if (verb === 'shell monkey' || verb === 'devicectl device process') {
-    if (!args.includes(DEV_ID)) throw new DevicesDeployError(`refused: ${words.join(' ')} launches something other than ${DEV_ID}`)
-  }
+  const shape = (cmd.endsWith('adb') ? (args[0] === '-s' && args[1] ? args.slice(2) : null) : args.slice(0, 4).concat(args.slice(6)))
+  const is = (...want) => shape && shape.length === want.length && want.every((w, i) => w === null || shape[i] === w)
+  const ok = cmd.endsWith('adb')
+    ? is('install', '-r', null) || is('shell', 'dumpsys', 'package', DEV_ID) || is('shell', 'am', 'start', '-W', '-n', ANDROID_ACTIVITY)
+    : cmd === 'xcrun' && args[4] === '--device' && !!args[5] && (is('devicectl', 'device', 'install', 'app', null) || is('devicectl', 'device', 'process', 'launch', DEV_ID))
+  if (!ok) throw refuse(`is not an install, a state read or a launch of ${DEV_ID}`)
 }
 
-/** Install (and with `launch` start) the dev app on one device. `artefact`: the APK or the `.app` folder. */
+/**
+ * Install (and with `launch` start) the dev app on one device. `artefact`: the APK or the `.app` folder. On Android
+ * the package state is read after the install: the Boox freezes a new app by default (Onyx auto-freeze).
+ */
 export function deviceCommands(device, artefact, { launch = false, adb = 'adb' } = {}) {
   const cmds = device.platform === 'android'
     ? [
         { cmd: adb, args: ['-s', device.id, 'install', '-r', artefact] },
-        ...(launch ? [{ cmd: adb, args: ['-s', device.id, 'shell', 'monkey', '-p', DEV_ID, '-c', 'android.intent.category.LAUNCHER', '1'] }] : []),
+        ...(launch ? [{ cmd: adb, args: ['-s', device.id, 'shell', 'am', 'start', '-W', '-n', ANDROID_ACTIVITY] }] : []),
+        { cmd: adb, args: ['-s', device.id, 'shell', 'dumpsys', 'package', DEV_ID], state: true },
       ]
     : [
         { cmd: 'xcrun', args: ['devicectl', 'device', 'install', 'app', '--device', device.id, artefact] },
@@ -295,6 +303,22 @@ export function deviceCommands(device, artefact, { launch = false, adb = 'adb' }
   for (const c of cmds) assertSafeCommand(c)
   return cmds
 }
+
+/**
+ * `adb shell` exits 0 when the command on the device failed (`am start` prints `Error: …`): such output is a failure.
+ * @returns {string | null} the error line, or null
+ */
+export function adbFailure(output) {
+  return /^(Error[^\n]*|Failure[^\n]*)$/m.exec(String(output ?? ''))?.[1] ?? null
+}
+
+/** From `dumpsys package <id>`: the app is disabled for user 0 (on the Boox: frozen by Onyx auto-freeze). */
+export function isDisabled(dumpsys) {
+  const state = /User 0:[^\n]*\benabled=(\d)/.exec(String(dumpsys ?? ''))?.[1]
+  return state === '2' || state === '3' || state === '4'
+}
+
+export const FROZEN_HINT = 'frozen by the Boox: exempt Kan-do Dev from auto-freeze once (snowflake in the app list), or tap its icon'
 
 /** The first line of a failure worth showing (an `error`/`failed` line, else the last non-empty one). */
 export function firstErrorLine(text) {
@@ -313,7 +337,12 @@ export function buildEnv(base, targetDir, team = null) {
   return { ...neutralEnv(base), KANDO_NEXT: '1', CARGO_TARGET_DIR: targetDir, ...(team ? { APPLE_DEVELOPMENT_TEAM: team } : {}) }
 }
 
-export const IOS_BUILD = ['-c', '. scripts/ios-env.sh && exec cargo tauri ios build --target aarch64 --export-method debugging --ci']
+/**
+ * iOS: Tauri writes `PRODUCT_BUNDLE_IDENTIFIER` into the pbxproj from its `identifier` at every build, so the dev id goes
+ * in as a config overlay too (the pbxproj patch alone came out under the daily id, #1308). Android keeps the Tauri
+ * identifier: its JNI glue lives in the daily package; `applicationId` alone sets the app id there.
+ */
+export const IOS_BUILD = ['-c', '. scripts/ios-env.sh && exec cargo tauri ios build "$@"', 'ios-build', '--target', 'aarch64', '--export-method', 'debugging', '--ci', '--config', JSON.stringify({ identifier: DEV_ID })]
 export const ANDROID_BUILD = ['scripts/android-build.sh']
 
 // --- one deploy ---------------------------------------------------------------------------------------------------
@@ -423,8 +452,13 @@ export async function deployOnce(opts, deps) {
     }
     for (const device of devices) {
       try {
-        for (const c of deviceCommands(device, artefact, { launch: opts.launch, adb: deps.adb })) await deps.run(c.cmd, c.args, { cwd: deps.home, env: deps.env })
-        say(deviceLine(device, `installed ${short}${opts.launch ? ', launched' : ''}`))
+        let frozen = false
+        for (const c of deviceCommands(device, artefact, { launch: opts.launch, adb: deps.adb })) {
+          const out = await deps.run(c.cmd, c.args, { cwd: deps.home, env: deps.env })
+          if (c.state) frozen = isDisabled(out)
+          else if (device.platform === 'android' && adbFailure(out)) throw new DevicesDeployError(adbFailure(out))
+        }
+        say(deviceLine(device, `installed ${short}${opts.launch ? ', launched' : ''}${frozen ? ` (${FROZEN_HINT})` : ''}`))
         installed++
       } catch (error) {
         say(deviceLine(device, `failed (${firstErrorLine(`${error?.output ?? ''}\n${error?.message ?? error}`)})`))
