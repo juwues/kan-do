@@ -63,6 +63,7 @@ export default withNuxt([
     // Ignore generated/binary assets from Tauri builds and other common patterns
     ignores: [
       'src-tauri/target/**',
+      'src-tauri/target.noindex/**', // the mobile builds' cargo output (#1311)
       'dist/**',
       '.nuxt/**',
       '.output/**',

@@ -22,11 +22,30 @@ WF_IGNORE_GLOBS=(package-lock.json 'tests/e2e/snapshots/**' '*.md' 'docs/**')
 # Recorded baselines (visual PNGs, ARIA .yml, ui-catalog fingerprints): a prep conflict limited to them takes main's
 # version and re-records the specs they belong to (wf_regen below) instead of needing a fix worker.
 WF_REGEN_GLOBS=('tests/e2e/snapshots/**')
+# The native-mobile file list (#1310). ONE list, shared by the iOS proof check below (wf_native_proof_check), the native-platforms
+# rule's `paths:` (#1313) and the device-check trigger of agent-workflow (juwues/agent-workflow#231). Shell patterns: `*` crosses `/`.
+# Not listed here: the `data-platform="ios"` / `"android"` rules in assets/css (wf_native_mobile_touched reads the diff for them).
+WF_NATIVE_MOBILE_GLOBS=(
+  'src-tauri/src/ios_*.rs' src-tauri/src/mobile.rs 'src-tauri/gen/apple/**' 'src-tauri/gen/android/**'
+  src-tauri/tauri.ios.conf.json src-tauri/tauri.android.conf.json 'scripts/ios-*' 'scripts/android-*'
+  plugins/desktop-shell.client.ts lib/androidStorage.ts assets/css/eink.css
+)
 WF_REVIEW_LINES=400
 WF_HOLD_LABELS="on-hold on-hold-after-spec do-not-merge"
 WF_NO_WAIT_CI=1   # owner decision 2026-11-12: never wait for PR CI
 WF_SPRINT=on      # user decision 2026-12-02: hand-offs sprint by default ("ohne Sprint" opts out per run)
 WF_CHECKS_TSV="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/agent-ledgers/checks.tsv"
+
+# Heavy non-worker jobs the machine budget counts as slots (agent-workflow#230 defines the hook; kan-do#1311 declares them): one line per
+# job running now, nothing when idle, exit 0 whatever the tools say. `pgrep -x` matches the process name only; the JVM daemon is found
+# through `ps` with the bracket trick (`[G]radleDaemon` does not match the awk line that carries it, as a `pgrep -f` pattern would).
+wf_heavy_jobs() {
+  local pid
+  for pid in $(pgrep -x xcodebuild 2>/dev/null || true); do echo "xcodebuild ($pid)"; done
+  for pid in $(pgrep -x launchd_sim 2>/dev/null || true); do echo "simulator (launchd_sim $pid)"; done
+  ps -axo pid=,command= 2>/dev/null | awk '/[G]radleDaemon/ { print "gradle daemon (" $1 ")" }' || true
+  return 0
+}
 
 # cwd: the PR worktree (base merged in).
 wf_verify() { npm run verify; }
@@ -133,6 +152,37 @@ wf_e2e_selection_check() {
   [ -z "$missing" ] || { echo "the 'E2E-specs:' line misses spec(s) the pre-merge gate selects for this diff:$missing. Run them (PORT=<free> npm run test:e2e -- <files>) and add them to the line, or run 'gh pr view <pr> --json files,body,baseRefName,headRefOid | node scripts/e2e-gate.mjs' for the full decision (#699)"; return 1; }
 }
 
+# True when a file of the list $1 (newline separated) matches WF_NATIVE_MOBILE_GLOBS, or when the CSS patch $2 adds or removes a
+# `data-platform="ios"` / `"android"` selector (assets/css/utilities.css). Used by wf_native_proof_check, agent-workflow#231.
+wf_native_mobile_touched() {
+  local f g
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    for g in "${WF_NATIVE_MOBILE_GLOBS[@]}"; do
+      # shellcheck disable=SC2254
+      case "$f" in $g) return 0 ;; esac
+    done
+  done <<<"$1"
+  printf '%s\n' "$2" | grep -Eq '^[+-][^+-].*data-platform="?(ios|android)' && return 0
+  return 1
+}
+
+# #1310: a diff that touches the native-mobile list proves itself on an iPhone and an iPad simulator. The body carries
+# `## iOS native proof` with the tables `scripts/ios-scrollviews.sh` prints (a `== iPhone ·` and a `== iPad ·` header line), or
+# the single line `iOS native proof: n/a (<reason>)` (an Android-only or docs-only edit of a listed file). $1 body file, $2 changed
+# files, $3 base branch. WF_CHANGED_PATCH (the `assets/css` patch) replaces the git diff, like WF_CHANGED_FILES does for the files.
+wf_native_proof_check() {
+  local patch="" base
+  if [ -n "${WF_CHANGED_PATCH+x}" ]; then patch=$WF_CHANGED_PATCH
+  elif base=$(git merge-base HEAD "origin/${3:-main}" 2>/dev/null); then patch=$(git diff -U0 "$base" HEAD -- assets/css 2>/dev/null)
+  fi
+  wf_native_mobile_touched "$2" "$patch" || return 0
+  grep -Eq '^iOS native proof: n/a \(.+\)' "$1" && return 0
+  if grep -Eqi '^#+ *iOS native proof' "$1" && grep -q '^== iPhone ·' "$1" && grep -q '^== iPad ·' "$1"; then return 0; fi
+  echo "this PR touches the native-mobile list (WF_NATIVE_MOBILE_GLOBS in .claude/issue-workflow.sh, or a data-platform rule in assets/css) but the body has no '## iOS native proof' section with the tables of 'bash scripts/ios-scrollviews.sh' (a '== iPhone ·' and a '== iPad ·' header line each; both simulators, #1310). A diff that needs no iOS proof (Android only, docs) writes 'iOS native proof: n/a (<reason>)'"
+  return 1
+}
+
 # The pre-merge gate adds the specs on this line to its tier. A diff that touches UI source files also needs the
 # Pattern-check record (#586; rule: .claude/rules/ui-patterns.md): valid `Pattern:` lines, and for a `diverged from`
 # line a `Rule candidate:` line (#587). Skipped, never failed, when git cannot say what the diff touches.
@@ -163,6 +213,7 @@ wf_pr_body_check() {
     changed=$(git diff --name-only "$base" HEAD 2>/dev/null)
   fi
   wf_e2e_selection_check "$1" "$changed" "$into" || return 1
+  wf_native_proof_check "$1" "$changed" "$into" || return 1
   # Theme and CSS changes (app.config.ts, assets/) are UI too: the design review is a hard gate for them (#342 skipped it).
   printf '%s\n' "$changed" | grep -Eq '^(components/.*\.vue|pages/.*\.vue|layouts/|app\.vue$|app\.config\.ts$|assets/)' || return 0
   local grammar="Pattern grammar (.claude/rules/ui-patterns.md): 'Pattern: <user job> → reused <Element>' | '→ aligned with <Element>' | '→ diverged from <Element>: <reason>' | '→ new (no existing pattern; searched: <terms>)' | 'Pattern: none (<why>)'"

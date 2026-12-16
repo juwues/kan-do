@@ -5,6 +5,8 @@
 #                                     iPhone/iPad that is connected or paired and available (scripts/ios-pick-device.awk;
 #                                     none: says so and leaves the IPA); needs APPLE_DEVELOPMENT_TEAM (Xcode > Settings >
 #                                     Accounts; the one-time device registration: ios-spike.md "Build and run")
+#   npm run ios:build -- --no-install -> only builds (scripts/ios-scrollviews.sh installs by UDID itself)
+# The simulator app is installed and started on EVERY booted simulator, by UDID (#1310: `booted` picks one of several).
 # Toolchain and env: scripts/ios-env.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -39,10 +41,17 @@ if [ "${1:-}" = "--device" ]; then
   exit 0
 fi
 
-cargo tauri ios build --target aarch64-sim --debug --ci "$@"
+NO_INSTALL=0
+BUILD_ARGS=()
+for arg in "$@"; do
+  if [ "$arg" = --no-install ]; then NO_INSTALL=1; else BUILD_ARGS+=("$arg"); fi
+done
+cargo tauri ios build --target aarch64-sim --debug --ci ${BUILD_ARGS[@]+"${BUILD_ARGS[@]}"}
 APP=src-tauri/gen/apple/build/arm64-sim/kan-do.app
 echo "App: $PWD/$APP ($(du -sh "$APP" | cut -f1))"
-if xcrun simctl list devices booted | grep -q Booted; then
-  xcrun simctl install booted "$APP"
-  xcrun simctl launch booted "$BUNDLE_ID"
+if [ "$NO_INSTALL" = 0 ]; then
+  for udid in $(xcrun simctl list devices booted | grep -Eo '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}'); do
+    xcrun simctl install "$udid" "$APP"
+    xcrun simctl launch "$udid" "$BUNDLE_ID"
+  done
 fi
