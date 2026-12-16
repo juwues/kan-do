@@ -320,8 +320,18 @@ export function isDisabled(dumpsys) {
 
 export const FROZEN_HINT = 'frozen by the Boox: exempt Kan-do Dev from auto-freeze once (snowflake in the app list), or tap its icon'
 
-/** The first line of a failure worth showing (an `error`/`failed` line, else the last non-empty one). */
+/** Failures with a known one-time fix on the user's side: the report names the fix instead of the raw line. */
+export const KNOWN_FAILURES = [
+  {
+    match: /No Accounts: Add a new account|No profiles for 'io\.github\.jaylouiz\.kando\.dev' were found/,
+    hint: 'Xcode has no Apple account signed in, so it cannot make the Kan-do Dev profile: sign in once (Xcode > Settings > Accounts, the Personal Team), then deploy again',
+  },
+]
+
+/** The first line of a failure worth showing: a known cause's fix, else an `error`/`failed` line, else the last one. */
 export function firstErrorLine(text) {
+  const known = KNOWN_FAILURES.find(k => k.match.test(String(text ?? '')))
+  if (known) return known.hint
   const lines = String(text ?? '').split('\n').map(l => l.trim()).filter(Boolean)
   return lines.find(l => /error|failed|failure|refused/i.test(l)) ?? lines.at(-1) ?? 'unknown error'
 }

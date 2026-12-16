@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   adbFailure, ANDROID_ACTIVITY, ANDROID_PATCHES, allowListHelp, apkPackage, assertSafeCommand, buildEnv, checkArtefactId, DAILY_ID, deployOnce, DEV_ID, DEV_NAME,
   deviceCommands, IOS_PATCHES, notification, parseAdbDevices, parseAllowList, parseArgs, parseDevicectl, patchAndroidStrings, patchDisplayName,
-  FROZEN_HINT, IOS_BUILD, isDisabled, patchGradle, patchPbxproj, patchProjectYml, paths, readPending, resolveRef, selectTargets, teamFromDefaults, work, workerArgs,
+  firstErrorLine, FROZEN_HINT, IOS_BUILD, isDisabled, patchGradle, patchPbxproj, patchProjectYml, paths, readPending, resolveRef, selectTargets, teamFromDefaults, work, workerArgs,
 } from '../../scripts/devices-deploy/core.mjs'
 
 const HOME = '/Users/tester'
@@ -209,6 +209,19 @@ describe('device output and the iOS build', () => {
     const at = IOS_BUILD.indexOf('--config')
     expect(JSON.parse(IOS_BUILD[at + 1])).toEqual({ identifier: DEV_ID })
     expect(IOS_BUILD).toEqual(expect.arrayContaining(['--export-method', 'debugging', '--target', 'aarch64']))
+  })
+})
+
+describe('firstErrorLine', () => {
+  it('names the one-time fix for a known cause (real xcodebuild output, 2026-12-16)', () => {
+    const out = "/x/app.xcodeproj: error: No Accounts: Add a new account in Accounts settings. (in target 'app_iOS' from project 'app')\n** BUILD FAILED **"
+    expect(firstErrorLine(out)).toMatch(/sign in once \(Xcode > Settings > Accounts/)
+  })
+
+  it('else takes the first error line, else the last line', () => {
+    expect(firstErrorLine('ok\nERROR: The device is locked.\nmore')).toBe('ERROR: The device is locked.')
+    expect(firstErrorLine('a\nb')).toBe('b')
+    expect(firstErrorLine('')).toBe('unknown error')
   })
 })
 
