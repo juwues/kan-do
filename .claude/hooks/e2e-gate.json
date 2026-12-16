@@ -409,6 +409,24 @@
       ]
     },
     {
+      "area": "native mobile (iOS, Android; #1313): the shared native-mobile list (WF_NATIVE_MOBILE_GLOBS in .claude/issue-workflow.sh) plus the agents' device tooling (scripts/touch*, scripts/devices-deploy*), so they are mapped instead of `unmapped`. No E2E spec runs native code: this rule adds no spec beyond smoke (a src-tauri file still gets the desktop-shell rule's specs, a plugin or CSS file its own). The proof is the iPhone + iPad table of `npm run ios:scrollviews` (`## iOS native proof`), real touch (`npm run touch`) and the device check (skill mobile-verify)",
+      "risk": true,
+      "paths": [
+        "src-tauri/src/ios_*.rs",
+        "src-tauri/src/mobile.rs",
+        "src-tauri/gen/apple/**",
+        "src-tauri/gen/android/**",
+        "src-tauri/tauri.ios.conf.json",
+        "src-tauri/tauri.android.conf.json",
+        "scripts/ios-*",
+        "scripts/android-*",
+        "scripts/touch*",
+        "scripts/devices-deploy*",
+        "assets/css/eink.css"
+      ],
+      "specs": []
+    },
+    {
       "area": "desktop shell (Rust): E2E only reaches it through the Tauri stub, cargo test covers the rest",
       "risk": true,
       "paths": [
