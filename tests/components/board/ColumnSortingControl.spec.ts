@@ -53,13 +53,23 @@ const menuItems = (wrapper: ReturnType<typeof mountControl>) => {
 const options = (wrapper: ReturnType<typeof mountControl>) => menuItems(wrapper).filter(i => i.type === 'checkbox')
 
 describe('ColumnSortingControl', () => {
-  it('is a round icon button with one sort icon, whatever the field (#1266 D2)', () => {
-    for (const sorting of [undefined, { field: 'priority', direction: 'desc' }, { field: 'dateCreated', direction: 'asc' }] as const) {
-      const button = mountControl(TaskStatus.Open, sorting as ColumnSorting | undefined).find('button')
-      expect(button.attributes('data-round')).toBe('md')
-      expect(button.text()).toBe('')
-      expect(button.find('[data-icon]').attributes('data-icon')).toBe('i-lucide-arrow-down-up')
-    }
+  it('is a round icon button without text', () => {
+    const button = mountControl(TaskStatus.Open).find('button')
+    expect(button.attributes('data-round')).toBe('md')
+    expect(button.text()).toBe('')
+  })
+
+  it.each([
+    [TaskStatus.Open, undefined, 'i-lucide-grip-vertical'],
+    [TaskStatus.Open, { field: 'manual', direction: 'asc' }, 'i-lucide-grip-vertical'],
+    [TaskStatus.Open, { field: 'priority', direction: 'desc' }, 'i-lucide-arrow-down-wide-narrow'],
+    [TaskStatus.Open, { field: 'dateCreated', direction: 'desc' }, 'i-lucide-arrow-down-wide-narrow'],
+    [TaskStatus.Open, { field: 'dateCreated', direction: 'asc' }, 'i-lucide-arrow-down-narrow-wide'],
+    [TaskStatus.Waiting, { field: 'dateUpdated', direction: 'asc' }, 'i-lucide-arrow-down-narrow-wide'],
+    [TaskStatus.Done, { field: 'dateCompleted', direction: 'desc' }, 'i-lucide-arrow-down-wide-narrow']
+  ] as const)('the icon shows the active mode (#1336 D1): %s %j -> %s', (status, sorting, icon) => {
+    const button = mountControl(status, sorting as ColumnSorting | undefined).find('button')
+    expect(button.find('[data-icon]').attributes('data-icon')).toBe(icon)
   })
 
   it.each([
