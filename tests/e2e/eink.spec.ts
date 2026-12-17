@@ -138,6 +138,57 @@ test('a card is a firm 2 px line, the Jetzt card a 3 px ink line, the bar pill a
   expect(smallest).toBeGreaterThanOrEqual(13)
 })
 
+// Type against its control (#1339): the pill is shorter and its label larger, a card title larger and heavier; the default mode is as before.
+// The Boox in landscape is 881 px wide; the sizes are what the panel's thin strokes need next to the Mac build's proportions.
+test.describe('type proportions on the Boox landscape width', () => {
+  test.use({ viewport: { width: 881, height: 639 } })
+
+  const metrics = (page: import('@playwright/test').Page) => page.evaluate(() => {
+    const read = (sel: string) => {
+      const el = document.querySelector(sel) as HTMLElement
+      const cs = getComputedStyle(el)
+      return { size: parseFloat(cs.fontSize), weight: Number(cs.fontWeight), height: el.getBoundingClientRect().height }
+    }
+    return { label: read('.app-nav-place'), pill: read('.app-nav-pill'), title: read('.task-title-text'), topic: read('.task-topic') }
+  })
+
+  test('on: a 40 px pill with a 15 px / 500 label, 17 px / 500 titles over 15 px topics', async ({ page }) => {
+    await page.goto('/tasks?eink=1')
+    await expect(page.locator('.task').first()).toBeVisible()
+    const m = await metrics(page)
+    expect(m.pill.height).toBe(40)
+    expect(m.label.size).toBe(15)
+    expect(m.label.weight).toBe(500)
+    expect(m.label.size / m.pill.height).toBeGreaterThanOrEqual(0.37)
+    expect(m.title.size).toBe(17)
+    expect(m.title.weight).toBe(500)
+    expect(m.topic.size).toBe(15)
+  })
+
+  test('off: the default 36 px pill, 14 px / 500 label and 15 px / 400 title are untouched', async ({ page }) => {
+    await page.goto('/tasks?eink=0')
+    await expect(page.locator('.task').first()).toBeVisible()
+    const m = await metrics(page)
+    expect(m.pill.height).toBe(36)
+    expect(m.label.size).toBe(14)
+    expect(m.label.weight).toBe(500)
+    expect(m.title.size).toBe(15)
+    expect(m.title.weight).toBe(400)
+    expect(m.topic.size).toBe(14)
+  })
+
+  test('on, phone layout: the title stays the larger of title and topic', async ({ page }) => {
+    await page.setViewportSize({ width: 661, height: 880 })
+    await page.goto('/tasks?eink=1')
+    await expect(page.locator('.task').first()).toBeVisible()
+    const m = await metrics(page)
+    expect(m.title.size).toBe(17)
+    expect(m.topic.size).toBe(15)
+    expect(m.label.size).toBe(17)
+    expect(m.label.weight).toBe(500)
+  })
+})
+
 // Line weight tells the height (#1268): a page sheet rests like a card (2 px grey), a phone drawer floats like a sheet (2 px ink)
 const ring2px = /0px 0px 0px 2px$/ // a solid ring, no offset, no blur
 const warmShadow = /22px -6px/ // the default page sheet's soft drop
