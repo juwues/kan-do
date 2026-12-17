@@ -2,7 +2,7 @@ import { test, expect, type Page } from './helpers/test';
 import { fillerTasks, seedLocalBoard, seedNewDayBoard, SEED_TASKS } from './helpers/seed';
 import { expectContrast } from './helpers/contrast';
 import { activeColumnPage, finger, pickUp, showColumnPage } from './helpers/dnd';
-import { appNav, dayCloseCta, moreButton, morePanel, openMore } from './helpers/appNav';
+import { appNav, dayCloseCta, moreButton, openMore } from './helpers/appNav';
 import { installTauriStub } from './helpers/tauriStub';
 
 /**
@@ -572,9 +572,8 @@ test.describe('iOS app native glass bar (#1332)', () => {
     places: { id: string, label: string, icon: string, selected: boolean, box: { x: number, y: number, w: number, h: number } }[],
     more: { id: string, label: string, open: boolean, box: { x: number, y: number, w: number, h: number } } | null,
     view: { id: string, open: boolean } | null,
-    veil: { box: { x: number, y: number, w: number, h: number }, fade: number, edge: 'top' | 'bottom', opacity: number, holes: { box: { x: number, y: number, w: number, h: number }, r: number }[] } | null,
   };
-  type GlassWindow = Window & { __glassPosts?: Posted[], __kandoNativeNav?: { shown: (veil?: unknown) => void, tap: (id: unknown) => boolean } };
+  type GlassWindow = Window & { __glassPosts?: Posted[], __kandoNativeNav?: { shown: () => void, tap: (id: unknown) => boolean } };
 
   async function asIOSApp(context: Parameters<typeof seedLocalBoard>[0], { handler = true } = {}) {
     await installTauriStub(context, {});
@@ -591,12 +590,8 @@ test.describe('iOS app native glass bar (#1332)', () => {
   }
   const last = (page: Page) => page.evaluate(() => (window as GlassWindow).__glassPosts?.at(-1) ?? null);
   const lastPost = (page: Page) => expect.poll(() => last(page));
-  /** The native layer's first-draw acknowledgement; `veil`: it also drew the blur behind the bar (#1358) */
-  const shown = (page: Page, veil?: boolean) => page.evaluate(v => (window as GlassWindow).__kandoNativeNav!.shown(v), veil);
-  const veilBackdrop = (page: Page) => appNav(page).evaluate(el => {
-    const style = getComputedStyle(el, '::before') as CSSStyleDeclaration & { webkitBackdropFilter?: string };
-    return style.backdropFilter || style.webkitBackdropFilter || 'none';
-  });
+  /** The native layer's first-draw acknowledgement */
+  const shown = (page: Page) => page.evaluate(() => (window as GlassWindow).__kandoNativeNav!.shown());
   const tap = (page: Page, id: unknown) => page.evaluate(i => (window as GlassWindow).__kandoNativeNav!.tap(i), id);
   const painted = (page: Page) => bar(page).evaluate(el => getComputedStyle(el).filter);
   const backdrop = (locator: ReturnType<Page['locator']>) =>
@@ -654,70 +649,6 @@ test.describe('iOS app native glass bar (#1332)', () => {
     await page.keyboard.press('Tab');
     await expect(page.getByTestId('app-nav-place-statistics')).toBeFocused();
     await lastPost(page).toMatchObject({ focused: 'app-nav-place-statistics' });
-  });
-
-  test('#1358: the native layer draws the blur at the posted veil box; the CSS blur stops only once it acknowledged it', async ({ page, context }) => {
-    await asIOSApp(context);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openBoard(page);
-    // The veil box: the bar's box, rising 2.5rem above it, fading out at its top
-    const nav = (await appNav(page).boundingBox())!;
-    await lastPost(page).toMatchObject({ veil: { edge: 'top', fade: 40, opacity: 1 } });
-    const posted = (await last(page))!.veil!;
-    expect(posted.box.y).toBeCloseTo(nav.y - 40, 0);
-    expect(posted.box.h).toBeCloseTo(nav.height + 40, 0);
-    expect(posted.box.w).toBeCloseTo(390, 0);
-    expect(await veilBackdrop(page)).toContain('blur');
-
-    // An acknowledgement without the blur (an older layer, no filter) keeps the CSS blur
-    await shown(page);
-    await expect(page.locator('html')).toHaveAttribute('data-native-nav', '');
-    await expect(page.locator('html')).not.toHaveAttribute('data-native-veil');
-    expect(await veilBackdrop(page)).toContain('blur');
-
-    // With the native blur the CSS one stops painting; the veil keeps its box for the native layer
-    await shown(page, true);
-    await expect(page.locator('html')).toHaveAttribute('data-native-veil', '');
-    await expect.poll(() => veilBackdrop(page)).toBe('none');
-    await lastPost(page).toMatchObject({ veil: { edge: 'top', fade: 40 } });
-
-    // A popover above the bar (the Mehr panel) reaching into the veil is left clear of the native blur
-    await openMore(page);
-    const panel = (await morePanel(page).boundingBox())!;
-    await expect.poll(async () => (await last(page))!.veil!.holes.length).toBeGreaterThan(0);
-    const hole = (await last(page))!.veil!.holes.find(h => Math.abs(h.box.y + h.box.h - (panel.y + panel.height)) < 2);
-    expect(hole, JSON.stringify((await last(page))!.veil!.holes)).toBeTruthy();
-    await page.keyboard.press('Escape');
-    await expect.poll(async () => (await last(page))!.veil!.holes).toEqual([]);
-
-    // The drag fade reaches the native blur
-    await showColumnPage(page, 0);
-    await pickUp(page, page.locator('#column-open .task-wrapper').first());
-    await lastPost(page).toMatchObject({ veil: { opacity: 0 } });
-    await page.keyboard.press('Escape');
-    await page.mouse.up();
-    await lastPost(page).toMatchObject({ veil: { opacity: 1 } });
-
-    // iPad width: the brand shares the row with the bar, and a native blur over the web view would blur it away: no
-    // native veil, the CSS blur paints again (#1358 D3)
-    await page.setViewportSize({ width: 1024, height: 768 });
-    await lastPost(page).toMatchObject({ veil: null });
-    await expect(page.locator('html')).not.toHaveAttribute('data-native-veil');
-    expect(await veilBackdrop(page)).toContain('blur');
-    await expect(page.getByTestId('app-nav-brand')).toBeVisible();
-  });
-
-  test('#1358: e-ink drops the native blur and the CSS one is back', async ({ page, context }) => {
-    await asIOSApp(context);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openBoard(page);
-    await lastPost(page).toMatchObject({ visible: true });
-    await shown(page, true);
-    await expect(page.locator('html')).toHaveAttribute('data-native-veil', '');
-    await page.evaluate(() => document.documentElement.setAttribute('data-eink', ''));
-    await expect(page.locator('html')).not.toHaveAttribute('data-native-veil');
-    await expect(page.locator('html')).not.toHaveAttribute('data-native-nav');
-    await lastPost(page).toMatchObject({ visible: false, veil: null });
   });
 
   test('390px: a native tap does what the same tap on the web bar does: route, Mehr panel above ⋯, view panel', async ({ page, context }) => {

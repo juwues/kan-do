@@ -60,102 +60,6 @@ export interface NativeNavState {
   focused: string | null
   /** The web still paints its own bar and waits for the native layer's first draw (`shown()`) */
   waiting: boolean
-  /** The blur behind the bar (#1358), drawn natively once the layer acknowledged it (`shown(true)`); null without a bar */
-  veil: NativeNavVeil | null
-}
-
-/**
- * The blur behind the bar (#1358): the veil's box (`.app-nav::before`), full at the bar and fading out over `fade` px
- * towards `edge` (the phone's veil rises above the capsule and fades out at its top, the iPad's hangs below the row and
- * fades out at its bottom), and its opacity (the drag fade, the bar's own fades)
- */
-export interface NativeNavVeil {
-  box: NavBox
-  fade: number
-  edge: 'top' | 'bottom'
-  opacity: number
-  /** Web layers that paint above the bar and reach into the veil (a toast, the intro hint, a popover): left unblurred */
-  holes: NativeNavHole[]
-}
-
-/** A box the native blur leaves clear, with its corner radius */
-export interface NativeNavHole { box: NavBox, r: number }
-
-/**
- * The web layers that paint above the bar (z-index above `--z-bar`, main.css): the intro hint's sheet, the toasts and
- * every popover. A CSS backdrop blur under the bar never reached them; the native blur lies over the whole web view, so
- * it leaves their boxes clear (an opaque sheet hides what is behind it either way).
- */
-export const NATIVE_VEIL_ABOVE = '.intro-hint > *, .kando-toaster > *, [data-reka-popper-content-wrapper] > *'
-
-/** The veil as the browser resolved it: the `::before` insets in px, its own opacity, `--nav-veil-fade` in px and `--nav-veil-dir` */
-export interface VeilStyle { top: number, right: number, bottom: number, left: number, opacity: number, fade: number, dir: string }
-export type ReadVeil = (nav: HTMLElement) => VeilStyle | null
-
-/** A computed length in px: `px` and `rem` (custom properties keep their unit), a bare 0; anything else is NaN */
-export function cssLength(value: string, rootFontPx: number): number {
-  const match = /^\s*(-?[\d.]+)(px|rem)?\s*$/.exec(value)
-  if (!match) return Number.NaN
-  const n = Number.parseFloat(match[1]!)
-  if (match[2] === 'rem') return n * rootFontPx
-  return match[2] === 'px' || n === 0 ? n : Number.NaN
-}
-
-/** The browser's reading of the veil; null where the pseudo element cannot be read */
-export const browserVeil: ReadVeil = (nav) => {
-  const view = nav.ownerDocument.defaultView
-  if (!view) return null
-  const before = view.getComputedStyle(nav, '::before')
-  const own = view.getComputedStyle(nav)
-  const rootPx = Number.parseFloat(view.getComputedStyle(nav.ownerDocument.documentElement).fontSize) || 16
-  return {
-    top: cssLength(before.top, rootPx),
-    right: cssLength(before.right, rootPx),
-    bottom: cssLength(before.bottom, rootPx),
-    left: cssLength(before.left, rootPx),
-    opacity: Number.parseFloat(before.opacity),
-    fade: cssLength(own.getPropertyValue('--nav-veil-fade'), rootPx),
-    dir: own.getPropertyValue('--nav-veil-dir').trim(),
-  }
-}
-
-function overlaps(a: NavBox, b: NavBox): boolean {
-  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
-}
-
-function holesIn(veil: NavBox, doc: Document): NativeNavHole[] {
-  const holes: NativeNavHole[] = []
-  for (const el of doc.querySelectorAll(NATIVE_VEIL_ABOVE)) {
-    const box = boxOf(el)
-    if (box.w <= 0 || box.h <= 0 || !overlaps(box, veil)) continue
-    const r = Number.parseFloat(getComputedStyle(el).borderTopLeftRadius)
-    holes.push({ box, r: Number.isFinite(r) ? round1(Math.min(r, box.w / 2, box.h / 2)) : 0 })
-  }
-  return holes
-}
-
-/**
- * The veil the native layer draws, or null where it keeps the CSS blur: no readable veil, or web content shares the bar's
- * row (the iPad's brand: the native blur lies over the web view and would blur it away)
- */
-function veilOf(nav: HTMLElement, read: ReadVeil): NativeNavVeil | null {
-  const brand = nav.querySelector('[data-testid="app-nav-brand"]')
-  if (brand && boxOf(brand).w > 0) return null
-  const style = read(nav)
-  if (!style) return null
-  const { top, right, bottom, left, fade } = style
-  if (![top, right, bottom, left, fade].every(Number.isFinite)) return null
-  const r = nav.getBoundingClientRect()
-  const box = { x: round1(r.x + left), y: round1(r.y + top), w: round1(r.width - left - right), h: round1(r.height - top - bottom) }
-  if (box.w <= 0 || box.h <= 0) return null
-  const own = Number.isFinite(style.opacity) ? style.opacity : 1
-  return {
-    box,
-    fade: round1(Math.min(Math.max(fade, 0), box.h)),
-    edge: style.dir === 'to top' ? 'top' : 'bottom',
-    opacity: round2(own * opacityUpTo(nav, nav)),
-    holes: holesIn(box, nav.ownerDocument),
-  }
 }
 
 /** Turns any CSS colour the browser computed into sRGB bytes (a canvas in the app, a stub in tests); null when unknown */
@@ -227,10 +131,10 @@ function buttonOf(button: HTMLElement | null, id: string, toRgb: ColorToRgb): Na
  * Reads the live state of the web bar for the native layer. `nav` is AppNav's root (`null` while the route hides the
  * bar). The web decides every state; this only reports what it shows.
  */
-export function readNativeNavState(nav: HTMLElement | null, doc: Document, toRgb: ColorToRgb, waiting: boolean, readVeil: ReadVeil = browserVeil): NativeNavState {
+export function readNativeNavState(nav: HTMLElement | null, doc: Document, toRgb: ColorToRgb, waiting: boolean): NativeNavState {
   const empty: NativeNavState = {
     visible: false, opacity: 0, icons: false, fontSize: 0, tint: null, pill: null, indicator: null,
-    places: [], more: null, view: null, focused: null, waiting, veil: null,
+    places: [], more: null, view: null, focused: null, waiting,
   }
   if (!nav) return empty
   const pill = nav.querySelector<HTMLElement>('[data-testid="app-nav-pill"]')
@@ -271,7 +175,6 @@ export function readNativeNavState(nav: HTMLElement | null, doc: Document, toRgb
     view: buttonOf(nav.querySelector<HTMLElement>(`[data-testid="${NATIVE_NAV_VIEW_ID}"]`), NATIVE_NAV_VIEW_ID, toRgb),
     focused,
     waiting,
-    veil: veilOf(nav, readVeil),
   }
 }
 

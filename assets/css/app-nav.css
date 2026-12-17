@@ -546,8 +546,8 @@
  * a phone with a home indicator (#1337 D1); the iPad's pill, ⋯ and view trigger are the stock 44 pt (Android tablets
  * keep the shared 52 px of coarse pointers).
  * Behind the bar the page blurs away instead of fading into the paper veil (#1337 D2): the veil turns into a backdrop
- * blur with no paper fill, strongest at the bar and gone at its far edge, like the system's soft scroll edge. On iOS 26+
- * the native layer draws that blur itself and this one stops painting (#1358 D2, the block at the end).
+ * blur with no paper fill, strongest at the bar and gone at its far edge, like the system's soft scroll edge, also
+ * under the native Liquid Glass bar of iOS 26+ (the block at the end; a native blur was tried and dropped, #1358 D4).
  *
  * Every selector starts with `html[data-platform="ios"]`, one class and one element above the rule it overrides, so it
  * wins whatever the order. Lengths are divided by `--nav-fit`, like the phone rules above.
@@ -589,10 +589,10 @@ html[data-platform='ios'] {
     --nav-chip: var(--fill-on-canvas);
   }
 
-  /* The veil is a blur, no paper (#1337 D2): full behind the bar, fading out over --nav-veil-fade away from it. Under
-     the native Liquid Glass layer (#1332) the layer draws the system's variable blur at this box instead, once it
-     acknowledged it (`data-native-veil`, the block at the end, #1358 D2); until then, below iOS 26 and wherever the
-     native blur cannot be built, this one paints */
+  /* The veil is a blur, no paper (#1337 D2): full behind the bar, fading out over --nav-veil-fade away from it. It stays
+     the web's also under the native Liquid Glass layer (#1332), which draws above the web view: WebKit composites a
+     backdrop filter with the system's own backdrop layer, untinted, where a UIKit material view laid a grey film, and
+     the system's variable blur filter ignored its mask on the iOS 27 simulator (#1358 D4) */
   html[data-platform='ios']:not([data-eink]) .app-nav::before {
     /* WebKit drew the composited backdrop of a z-index -1 child over the bar's own unlayered content (the iPad's brand
        vanished on the simulator): the blur and the group are both ordered layers instead, the group above */
@@ -770,12 +770,4 @@ html[data-platform='ios']:not([data-eink]) .app-nav-focus .board-view-trigger:is
  * them from the tab order and VoiceOver). */
 html[data-native-nav] .app-nav :is(.app-nav-pill, .app-nav-more, .app-nav-focus) {
   filter: opacity(0);
-}
-
-/* The blur behind the bar (#1358 D2): the native layer draws the system's untinted variable blur at the veil's box
-   (`readNativeNavState` posts it), so the web's CSS blur stops painting once the layer acknowledged it. The veil keeps
-   its box and opacity, which the native blur follows. */
-html[data-native-veil][data-platform='ios']:not([data-eink]) .app-nav::before {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }

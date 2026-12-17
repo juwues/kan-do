@@ -53,21 +53,6 @@ private struct NavIndicator: Decodable {
   let opacity: CGFloat
 }
 
-/// The blur behind the bar (#1358): the veil's box, full at the bar, fading out over `fade` points towards `edge`
-private struct NavVeil: Decodable {
-  let box: NavBox
-  let fade: CGFloat
-  let edge: String
-  let opacity: CGFloat
-  /// Web layers above the bar (a toast, the intro hint, a popover) that the blur leaves clear
-  let holes: [NavHole]?
-}
-
-private struct NavHole: Decodable {
-  let box: NavBox
-  let r: CGFloat
-}
-
 private struct NavState: Decodable {
   let visible: Bool
   let opacity: CGFloat
@@ -81,8 +66,6 @@ private struct NavState: Decodable {
   let view: NavButton?
   let focused: String?
   let waiting: Bool
-  /// Optional: a page from before #1358 posts none
-  let veil: NavVeil?
 }
 
 private func color(_ rgb: [CGFloat]?) -> UIColor? {
@@ -218,119 +201,6 @@ private final class RoundButton {
   }
 }
 
-// MARK: - The blur behind the bar (#1358 D2)
-
-/// The system's variable blur: the blur iOS draws under its own bars, strong at the bar and fading to none at the far
-/// edge, with no tint (a material view laid a grey film over the paper, #1337 D3). It is a `UIVisualEffectView` whose
-/// backdrop layer gets Core Animation's `variableBlur` filter with a gradient mask instead of the material's filters, and
-/// whose tint views are hidden. The filter class is private and reached by name at runtime (a Personal-Team development
-/// build, no App Store review); `make()` returns nil when the class or the backdrop layer is not there, and the web
-/// keeps its CSS blur.
-@available(iOS 26.0, *)
-private final class VariableBlurView: UIView {
-  /// Core Animation's backdrop layer itself: it blurs what lies under it with the filters it holds, with no material
-  override class var layerClass: AnyClass { NSClassFromString("CABackdropLayer") ?? CALayer.self }
-
-  /// About the CSS veil's `blur(0.75rem)`
-  private static let radius: CGFloat = 12
-  /// A new `variableBlur` filter: Core Animation copies a filter when the layer takes it, so a changed mask needs a new
-  /// filter on the layer (changing the one it holds, or its key path, did not reach the screen on the simulator)
-  private let makeFilter: () -> NSObject?
-  private var filter: NSObject?
-  private weak var backdrop: CALayer?
-  private var maskKey = ""
-
-  static func make() -> VariableBlurView? {
-    guard let filterClass = NSClassFromString("CAFilter") as AnyObject as? NSObjectProtocol else {
-      NSLog("kando-glass: no CAFilter, the web keeps its blur")
-      return nil
-    }
-    let create = NSSelectorFromString("filterWithType:")
-    let makeFilter: () -> NSObject? = {
-      guard filterClass.responds(to: create) else { return nil }
-      return filterClass.perform(create, with: "variableBlur")?.takeUnretainedValue() as? NSObject
-    }
-    guard makeFilter() != nil else {
-      NSLog("kando-glass: no variableBlur filter, the web keeps its blur")
-      return nil
-    }
-    let view = VariableBlurView(makeFilter: makeFilter)
-    guard view.backdrop != nil else {
-      NSLog("kando-glass: no backdrop layer in the effect view, the web keeps its blur")
-      return nil
-    }
-    return view
-  }
-
-  private init(makeFilter: @escaping () -> NSObject?) {
-    self.makeFilter = makeFilter
-    super.init(frame: .zero)
-    isUserInteractionEnabled = false
-    backgroundColor = .clear
-    backdrop = NSStringFromClass(type(of: layer)).contains("Backdrop") ? layer : nil
-  }
-
-  required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-  /// Keeps our filter on the backdrop layer (only once it has a mask: a mask-less variable blur draws black) and the
-  /// tint views hidden. UIKit may put the material's filters back on a trait or effect change, so this runs on every
-  /// layout.
-  private func applyFilter() {
-    guard let backdrop, let filter else { return }
-    if (backdrop.filters?.first as AnyObject?) !== filter { backdrop.filters = [filter] }
-  }
-
-  func apply(_ veil: NavVeil) {
-    frame = veil.box.rect
-    // The holes in the veil's own coordinates
-    let holes = (veil.holes ?? []).map { ($0.box.rect.offsetBy(dx: -veil.box.x, dy: -veil.box.y), $0.r) }
-    let holeKey = holes.map { "\($0.0.debugDescription)/\($0.1)" }.joined(separator: ";")
-    let key = "\(bounds.size.width)x\(bounds.size.height) \(veil.fade) \(veil.edge) \(holeKey)"
-    if key != maskKey,
-       let mask = Self.mask(size: bounds.size, fade: veil.fade, fadesAtTop: veil.edge == "top", holes: holes),
-       let next = makeFilter() {
-      maskKey = key
-      next.setValue(Self.radius, forKey: "inputRadius")
-      next.setValue(true, forKey: "inputNormalizeEdges")
-      next.setValue(mask, forKey: "inputMaskImage")
-      filter = next
-    }
-    applyFilter()
-  }
-
-  override func layoutSubviews() {
-    super.layoutSubviews()
-    applyFilter()
-  }
-
-  /// Opaque (full blur) over the bar, falling to clear (no blur) over `fade` points at the edge away from it: the CSS
-  /// veil's mask, `linear-gradient(<dir>, opaque calc(100% - fade), transparent)`
-  private static func mask(size: CGSize, fade: CGFloat, fadesAtTop: Bool, holes: [(CGRect, CGFloat)]) -> CGImage? {
-    guard size.width >= 1, size.height >= 1 else { return nil }
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1
-    // An 8-bit sRGB image: the filter reads no extended-range (half-float) mask
-    format.preferredRange = .standard
-    let image = UIGraphicsImageRenderer(size: CGSize(width: ceil(size.width), height: ceil(size.height)), format: format).image { ctx in
-      let solid = 1 - min(max(fade, 0), size.height) / size.height
-      let colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor] as CFArray
-      guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, solid, 1]) else { return }
-      let h = ceil(size.height)
-      // The filter reads its mask image bottom-up (Core Graphics' origin): draw in the view's top-down coordinates, flipped
-      ctx.cgContext.translateBy(x: 0, y: h)
-      ctx.cgContext.scaleBy(x: 1, y: -1)
-      // From the bar side (opaque) to the fading edge (clear)
-      let start = CGPoint(x: 0, y: fadesAtTop ? h : 0)
-      let end = CGPoint(x: 0, y: fadesAtTop ? 0 : h)
-      ctx.cgContext.drawLinearGradient(gradient, start: start, end: end, options: [])
-      // Layers above the bar stay sharp: clear (no blur) at their boxes
-      ctx.cgContext.setBlendMode(.clear)
-      for (rect, radius) in holes { UIBezierPath(roundedRect: rect, cornerRadius: radius).fill() }
-    }
-    return image.cgImage
-  }
-}
-
 // MARK: - The entry point
 
 /// Found by Rust through the Objective-C runtime (src-tauri/src/ios_glass.rs, D3). Has no availability of its own, so
@@ -361,8 +231,6 @@ private final class GlassBarLayer: NSObject, WKScriptMessageHandler {
   private let indicator = UIView()
   private let lens: UIVisualEffectView
   private let focusRing = UIView()
-  /// The blur behind the bar; nil when the system's variable blur cannot be built (the web keeps its CSS blur)
-  private let blur: VariableBlurView? = VariableBlurView.make()
   private var placeViews: [String: PlaceView] = [:]
   private var more: RoundButton!
   private var view: RoundButton!
@@ -390,12 +258,6 @@ private final class GlassBarLayer: NSObject, WKScriptMessageHandler {
     root.overrideUserInterfaceStyle = .light
     // VoiceOver and the keyboard use the web elements at the same boxes (D2)
     root.accessibilityElementsHidden = true
-
-    // Under the glass, over the web view: the page blurs away towards the bar (#1358)
-    if let blur {
-      blur.isHidden = true
-      root.addSubview(blur)
-    }
 
     indicator.isUserInteractionEnabled = false
     indicator.backgroundColor = softFill
@@ -439,9 +301,7 @@ private final class GlassBarLayer: NSObject, WKScriptMessageHandler {
       // waits, see `apply`), and after this run loop's commit. A bar that is not visible yet (a modal at launch) keeps
       // the web bar until it is
       if next.waiting && root.alpha > 0.5 {
-        // `true`: the blur behind the bar is drawn here too, so the web's CSS blur stops (#1358)
-        let veil = blur != nil ? "true" : "false"
-        DispatchQueue.main.async { [weak self] in self?.call("window.__kandoNativeNav && window.__kandoNativeNav.shown(\(veil))") }
+        DispatchQueue.main.async { [weak self] in self?.call("window.__kandoNativeNav && window.__kandoNativeNav.shown()") }
       }
     } catch {
       NSLog("kando-glass: unreadable state: %@", String(describing: error))
@@ -465,25 +325,11 @@ private final class GlassBarLayer: NSObject, WKScriptMessageHandler {
     if target == 0 { endScrub(tapping: false) }
 
     UIView.performWithoutAnimation {
-      layoutVeil(s, rootAlpha: target)
       layoutPill(s)
       more.apply(s.more)
       view.apply(s.view)
       layoutFocusRing(s)
     }
-  }
-
-  /// The blur sits in the root, which already carries the bar's fade (`rootAlpha`): its own alpha is the rest of the
-  /// veil's posted opacity
-  private func layoutVeil(_ s: NavState, rootAlpha: CGFloat) {
-    guard let blur else { return }
-    guard let veil = s.veil, veil.box.w > 0, veil.box.h > 0 else {
-      blur.isHidden = true
-      return
-    }
-    blur.isHidden = false
-    blur.apply(veil)
-    blur.alpha = rootAlpha > 0.001 ? min(1, veil.opacity / rootAlpha) : 0
   }
 
   private func layoutPill(_ s: NavState) {
