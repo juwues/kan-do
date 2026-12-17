@@ -53,7 +53,7 @@
       :add-disabled="(addSlotRef?.isDrafting ?? false) || (addSlotRef?.blockedByOtherCard ?? false)"
       @add="addSlotRef?.open()"
     >
-      <!-- The round sort button in the title row (#1266), before the add button; below two cards it keeps its place unseen (D1) -->
+      <!-- The round sort button in the title row (#1266), left of the title (#1336); below two cards it keeps its place unseen (D1) -->
       <template v-if="!isProgressColumn" #sort>
         <column-sorting-control
           :status="taskStatus"

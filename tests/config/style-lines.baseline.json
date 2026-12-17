@@ -20,7 +20,7 @@
     "reason": "keep: board and card geometry, motion and states, justified as a whole (the plan's session 4); it may only shrink"
   },
   "components/board/BoardColumnHeader.vue": {
-    "count": 108,
+    "count": 104,
     "reason": "keep: board and card geometry, motion and states, justified as a whole (the plan's session 4); it may only shrink"
   },
   "components/board/BoardColumnNotice.vue": {

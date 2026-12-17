@@ -194,12 +194,12 @@ test.describe('Board Sorting', () => {
     await expect(button).toHaveCSS('opacity', '1');
     await expect(button).toHaveAccessibleName('Sortierung: Manuell sortiert');
     await expect(control).not.toHaveAttribute('data-sort-changed');
-    // In the title row, before the add button, on the title line
+    // Left of the title, the add button right of it (#1336), both on the title line
     const title = (await openColumn.locator('h2').boundingBox())!;
     const sortBox = (await button.boundingBox())!;
     const addBox = (await page.getByTestId('add-task-header-button').boundingBox())!;
-    expect(sortBox.x).toBeGreaterThan(title.x + title.width);
-    expect(addBox.x).toBeGreaterThan(sortBox.x + sortBox.width);
+    expect(sortBox.x + sortBox.width).toBeLessThan(title.x);
+    expect(addBox.x).toBeGreaterThan(title.x + title.width);
     expect(Math.abs(sortBox.y - addBox.y)).toBeLessThanOrEqual(1);
 
     await button.click();
