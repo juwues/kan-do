@@ -49,7 +49,7 @@
           :readonly="!canEditText"
           :required-message="t('task.form.titleRequired')"
           class="text-headline"
-          display-class="font-display max-md:min-h-11"
+          display-class="max-md:min-h-11"
           size="xl"
           :aria-describedby="isSmallerStep ? smallerHintId : undefined"
           @save="(val) => handleTitleSave(val as string)"
