@@ -6,6 +6,7 @@
 import { test, expect } from './helpers/test'
 import { seedLocalBoard } from './helpers/seed'
 import { openSettings } from './helpers/appNav'
+import { showColumnPage } from './helpers/dnd'
 
 // The OS asks for no reduction: only the mode may switch motion off
 test.use({ reducedMotion: 'no-preference' })
@@ -136,6 +137,87 @@ test('a card is a firm 2 px line, the Jetzt card a 3 px ink line, the bar pill a
     return min
   })
   expect(smallest).toBeGreaterThanOrEqual(13)
+})
+
+// Type against its control (#1339): the pill is shorter and its label larger, a card title larger and heavier; the default mode is as before.
+// The Boox in landscape is 881 px wide; the sizes are what the panel's thin strokes need next to the Mac build's proportions.
+test.describe('type proportions on the Boox landscape width', () => {
+  test.use({ viewport: { width: 881, height: 639 } })
+
+  const metrics = (page: import('@playwright/test').Page) => page.evaluate(() => {
+    const read = (sel: string) => {
+      const el = document.querySelector(sel) as HTMLElement
+      const cs = getComputedStyle(el)
+      return { size: parseFloat(cs.fontSize), weight: Number(cs.fontWeight), height: el.getBoundingClientRect().height }
+    }
+    return { label: read('.app-nav-place'), pill: read('.app-nav-pill'), title: read('.task-title-text'), topic: read('.task-topic') }
+  })
+
+  test('on: a 40 px pill with a 15 px / 500 label, 17 px / 500 titles over 15 px topics', async ({ page }) => {
+    await page.goto('/tasks?eink=1')
+    await expect(page.locator('.task').first()).toBeVisible()
+    const m = await metrics(page)
+    expect(m.pill.height).toBe(40)
+    expect(m.label.size).toBe(15)
+    expect(m.label.weight).toBe(500)
+    expect(m.label.size / m.pill.height).toBeGreaterThanOrEqual(0.37)
+    expect(m.title.size).toBe(17)
+    expect(m.title.weight).toBe(500)
+    expect(m.topic.size).toBe(15)
+  })
+
+  test('off: the default 36 px pill, 14 px / 500 label and 15 px / 400 title are untouched', async ({ page }) => {
+    await page.goto('/tasks?eink=0')
+    await expect(page.locator('.task').first()).toBeVisible()
+    const m = await metrics(page)
+    expect(m.pill.height).toBe(36)
+    expect(m.label.size).toBe(14)
+    expect(m.label.weight).toBe(500)
+    expect(m.title.size).toBe(15)
+    expect(m.title.weight).toBe(400)
+    expect(m.topic.size).toBe(14)
+  })
+
+  test('on: a three-line title under a topic keeps room above the footer, as the default card does', async ({ page }) => {
+    const room = async (eink: number) => {
+      await page.goto(`/tasks?eink=${eink}`)
+      await expect(page.locator('.task').first()).toBeVisible()
+      return page.evaluate(() => {
+        const card = [...document.querySelectorAll('.task')].find(c => c.querySelector('.task-topic') && c.querySelector('.task-footer'))!
+        const title = card.querySelector('.task-title-text')!
+        title.textContent = 'Angebot Terrassenbau Familie Hoffmann sorgfältig verschicken und nachfassen bitte'
+        return card.querySelector('.task-footer')!.getBoundingClientRect().top - title.getBoundingClientRect().bottom
+      })
+    }
+    expect(await room(0)).toBeGreaterThan(0)
+    expect(await room(1)).toBeGreaterThan(0) // 17 px lines need the card's extra 10 px (-7.8 px without)
+  })
+
+  test('on: the new card\'s title field has the size and weight of the title it hands over to, in both layouts', async ({ page }) => {
+    for (const width of [881, 661]) {
+      await page.setViewportSize({ width, height: 880 })
+      await page.goto('/tasks?eink=1')
+      await expect(page.locator('.task').first()).toBeVisible()
+      if (width < 768) await showColumnPage(page, 0) // the phone layout shows one column at a time
+      await page.locator('#column-open').getByRole('button', { name: 'Aufgabe hinzufügen' }).click()
+      const input = page.locator('.ncf__input')
+      await expect(input).toBeVisible()
+      const field = await input.evaluate(el => ({ size: getComputedStyle(el).fontSize, weight: getComputedStyle(el).fontWeight }))
+      const title = await page.locator('.task-title-text').first().evaluate(el => ({ size: getComputedStyle(el).fontSize, weight: getComputedStyle(el).fontWeight }))
+      expect(field, `${width} px`).toEqual(title)
+    }
+  })
+
+  test('on, phone layout: the title stays the larger of title and topic', async ({ page }) => {
+    await page.setViewportSize({ width: 661, height: 880 })
+    await page.goto('/tasks?eink=1')
+    await expect(page.locator('.task').first()).toBeVisible()
+    const m = await metrics(page)
+    expect(m.title.size).toBe(17)
+    expect(m.topic.size).toBe(15)
+    expect(m.label.size).toBe(17)
+    expect(m.label.weight).toBe(500)
+  })
 })
 
 // Line weight tells the height (#1268): a page sheet rests like a card (2 px grey), a phone drawer floats like a sheet (2 px ink)
