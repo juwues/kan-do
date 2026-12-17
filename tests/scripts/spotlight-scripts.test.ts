@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 
 // #1311: build output stays out of Spotlight (a `*.noindex` target folder, the proof script) and the profile declares the heavy jobs
@@ -26,7 +26,10 @@ describe('mobile build env (#1311)', () => {
     execFileSync('bash', ['-c', `. scripts/${script}; printf %s "$CARGO_TARGET_DIR"`], { cwd: root, encoding: 'utf8', env: { ...process.env, CARGO_TARGET_DIR: '', ...env } })
 
   // the scripts print the logical path of the checkout (`cd … && pwd`): `/tmp/…` where `root` is `/private/tmp/…`; compare real paths
-  const real = (path: string) => join(realpathSync(dirname(path)), basename(path))
+  const real = (path: string) => {
+    expect(isAbsolute(path), path).toBe(true) // a relative path would resolve against the test's cwd and pass
+    return join(realpathSync(dirname(path)), basename(path))
+  }
 
   it('sends cargo output of the iOS and Android builds to src-tauri/target.noindex', () => {
     for (const script of ['ios-env.sh', 'android-env.sh']) expect(real(target(script))).toBe(`${realpathSync(root)}/src-tauri/target.noindex`)
