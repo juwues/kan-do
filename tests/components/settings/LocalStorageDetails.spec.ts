@@ -6,8 +6,8 @@ import { initDataStorage, resetDataStorage } from '~/lib/dataStorage'
 import type { DataStatus } from '~/types/dataFile'
 import { createFakeDataBackend, type FakeDataBackend } from '../../helpers/fakeDataBackend'
 
-// The folder buttons per platform (docs/features/ios-spike.md): iOS keeps the data file in the app's Documents folder
-// and offers no folder choice at all, in the healthy state and in every problem state; the Mac app offers both.
+// The folder buttons per platform: the Mac app and the iOS app (Files folder picker with a bookmark, #1338) offer the same
+// folder choice, in the healthy state and in every problem state: one folder button, never two of the same job.
 
 const ButtonStub = defineComponent({
   inheritAttrs: false,
@@ -45,16 +45,9 @@ const folderButtons = (wrapper: ReturnType<typeof mountDetails>) =>
 const STATES: DataStatus[] = ['ok', 'missing-file', 'folder-unavailable', 'read-only-corrupt']
 
 describe('LocalStorageDetails folder choice per platform', () => {
-  it.each(STATES)('iOS, %s: no button changes or chooses the folder', async (status) => {
-    runIn('ios')
-    const wrapper = mountDetails()
-    backend.emit({ status })
-    await nextTick()
-    expect(folderButtons(wrapper)).toEqual([])
-  })
-
-  it.each(STATES)('Mac app, %s: one folder button', async (status) => {
-    runIn('macos')
+  it.each(STATES.flatMap((status) => (['ios', 'macos'] as const).map((platform) => [platform, status] as const)))(
+    '%s, %s: one folder button', async (platform, status) => {
+    runIn(platform)
     const wrapper = mountDetails()
     backend.emit({ status })
     await nextTick()

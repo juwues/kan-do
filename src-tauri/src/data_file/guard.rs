@@ -203,7 +203,12 @@ pub fn probe(file: &Path, last: Option<FileStamp>, force_hash: bool, timeout: Du
     }
     let stamp = match stat_timed(file, timeout) {
         Ok(stamp) => stamp,
-        Err(failure) if failure.is_not_found() => return Probe::Missing,
+        Err(failure) if failure.is_not_found() => {
+            return match super::offloaded(file) {
+                Some(reason) => Probe::Unreachable(reason),
+                None => Probe::Missing,
+            };
+        }
         Err(failure) => return Probe::Unreachable(failure.message()),
     };
     if !force_hash && last == Some(stamp) {
