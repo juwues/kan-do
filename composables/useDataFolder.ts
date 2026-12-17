@@ -9,6 +9,8 @@
  * - `flushNow` is the explicit flush the updater (#225) calls before it replaces the app;
  *   `backupNow('pre-update')` is the backup it takes right after
  * - Backups: `refreshBackups`, `backupNow`, `restore` (flush, then Rust backs up and replaces, then reload)
+ * - Every replace that reloads (restore, import, conflict "theirs", folder "use") runs through `replacingState`: writes stay
+ *   frozen until the reload, so the old page cannot write its state back (#1349)
  * - Conflicts and an unavailable folder: `conflict`, `conflictCopies`, `resolveConflict`, `retry`,
  *   `fileToBackups`; `pickImport`/`applyImport`/`exportData` for the portable JSON
  * - `cloudNotice` (#271): the iCloud upload state worth a notice (uploading/pending/error after the grace Rust
@@ -20,7 +22,7 @@
  */
 import { computed, reactive, ref, type InjectionKey, type Ref } from 'vue'
 import { useModuleStateOverride } from '~/composables/useModuleStateOverride'
-import { applyDataStatus, changeLocation, dataState, getDataBackend, inspectFolder, snapshotMirror } from '~/lib/dataStorage'
+import { applyDataStatus, changeLocation, dataState, getDataBackend, inspectFolder, replacingState, snapshotMirror } from '~/lib/dataStorage'
 import { DataError, toDataError } from '~/lib/dataBackendTauri'
 import { buildExport, parseImport, type ImportFailure } from '~/utils/dataFile/exportImport'
 import { restoreBlockedBy } from '~/utils/dataFile/restoreAvailability'
@@ -155,8 +157,13 @@ function moduleDataFolder() {
 
   /** Switches the folder. `use` swaps the data underneath the stores, so the window reloads. */
   async function applyFolder(folder: string, mode: LocationMode): Promise<void> {
-    await changeLocation(folder, mode)
-    if (mode === 'use') reloadApp()
+    if (mode !== 'use') {
+      await changeLocation(folder, mode)
+      return
+    }
+    // The stores still hold the old folder's data: nothing of it may reach the new file before the reload (#1349)
+    await replacingState(() => changeLocation(folder, mode))
+    reloadApp()
   }
 
   /** Recreates a missing file from what the app holds in memory. */
@@ -204,7 +211,7 @@ function moduleDataFolder() {
   /** Flush, then Rust takes the `pre-restore` backup and replaces the file, then the window reloads. */
   async function restore(name: string): Promise<void> {
     await flushQuietly()
-    applyDataStatus(await backend().restore(name))
+    applyDataStatus(await replacingState(() => backend().restore(name)))
     reloadApp()
   }
 
@@ -213,9 +220,13 @@ function moduleDataFolder() {
    * my state as `unsaved` first and only then reloads on their file. A failed backup rejects, no reload.
    */
   async function resolveConflict(choice: ConflictChoice): Promise<void> {
-    applyDataStatus(await backend().resolveConflict(choice))
-    if (choice === 'theirs') reloadApp()
-    else await refreshBackups()
+    if (choice !== 'theirs') {
+      applyDataStatus(await backend().resolveConflict(choice))
+      await refreshBackups()
+      return
+    }
+    applyDataStatus(await replacingState(() => backend().resolveConflict(choice)))
+    reloadApp()
   }
 
   /** "Erneut versuchen": one look at the folder now. */
@@ -260,7 +271,7 @@ function moduleDataFolder() {
   /** Flush, then Rust takes the `pre-restore` backup and replaces the data, then the window reloads. */
   async function applyImport(preview: ImportPreview): Promise<void> {
     await flushQuietly()
-    applyDataStatus(await backend().importApply(preview.text))
+    applyDataStatus(await replacingState(() => backend().importApply(preview.text)))
     reloadApp()
   }
 

@@ -3,6 +3,7 @@ import { test, expect, type Page } from './helpers/test'
 import AxeBuilder from '@axe-core/playwright'
 import { buildBoardStore, buildTasksStore, SEED_TASKS } from './helpers/seed'
 import { settleAnimations } from './helpers/settle'
+import { elapse, installClock } from './helpers/clock'
 
 /** #238: JSON export/import on the web build, against localStorage. */
 
@@ -122,6 +123,20 @@ test.describe('Web data export/import (#238)', () => {
     expect(board).not.toContain('from-file')
     await page.goto('/tasks')
     await expect(page.getByText('Imported task')).toBeVisible()
+  })
+
+  test('an import while a Jetzt timer runs keeps the imported board after the reload (#1349)', async ({ page }) => {
+    // The seed's Jetzt task runs a timer; its `pagehide` flush once wrote the old board back over the import
+    await installClock(page)
+    await page.reload()
+    await expect(section(page)).toBeVisible()
+    await elapse(page, 5000)
+    const task = { ...SEED_TASKS[0]!, id: 'imported-1', title: 'Imported task' }
+    await pickFile(page, 'board.json', envelope([task]))
+    await page.getByTestId('data-restore-confirm').click()
+    await page.waitForLoadState('load')
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('tasks-store') ?? '')).toContain('imported-1')
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('tasks-store') ?? '')).not.toContain('seed-progress-1')
   })
 
   test('has no serious a11y violations, page and modal', async ({ page }) => {
