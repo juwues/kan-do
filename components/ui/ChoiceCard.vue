@@ -4,9 +4,9 @@
 @category input
 @description The one card for a bigger choice: a full-width answer row with an icon, a label, an optional hint and a mark at the end. Works as a go-on card, a radio card or a checkbox card.
 @usage
-- `<ChoiceCard icon="i-ph-desktop" @click="open">{{ label }}</ChoiceCard>`: a go-on card, the mark at the end is the arrow
-- Inside a `RadioGroupRoot` give it a `value` and it is a radio card (the mark is the radio dot): `<ChoiceCard value="fresh" icon="i-ph-plus-circle"><template #hint>{{ hint }}</template>{{ label }}</ChoiceCard>`
-- With `v-model` it is a checkbox card, one of several answers ticked on their own, in a `<fieldset>` with a legend: `<ChoiceCard v-model="notion" icon="i-ph-notebook"><template #hint>{{ hint }}</template>Notion</ChoiceCard>`
+- `<ChoiceCard icon="i-lucide-monitor" @click="open">{{ label }}</ChoiceCard>`: a go-on card, the mark at the end is the arrow
+- Inside a `RadioGroupRoot` give it a `value` and it is a radio card (the mark is the radio dot): `<ChoiceCard value="fresh" icon="i-lucide-circle-plus"><template #hint>{{ hint }}</template>{{ label }}</ChoiceCard>`
+- With `v-model` it is a checkbox card, one of several answers ticked on their own, in a `<fieldset>` with a legend: `<ChoiceCard v-model="notion" icon="i-lucide-notebook"><template #hint>{{ hint }}</template>Notion</ChoiceCard>`
 - A card that cannot be picked gets `disabled` and its reason as the hint
 - Attributes (`data-testid`, `aria-*`, `disabled`) and the click land on the control
 @avoid
@@ -45,7 +45,7 @@
       class="flex size-6 shrink-0 items-center justify-center rounded-sm border-[1.5px] border-accented text-primary group-data-[state=checked]:border-primary"
       aria-hidden="true"
     >
-      <UIcon name="i-ph-check-bold" class="size-4 scale-0 transition-transform duration-(--duration-fast) group-data-[state=checked]:scale-100 motion-reduce:transition-none" />
+      <UIcon name="i-lucide-check" class="size-4 scale-0 transition-transform duration-(--duration-fast) group-data-[state=checked]:scale-100 motion-reduce:transition-none" />
     </span>
     <span
       v-else-if="isRadio"
@@ -66,7 +66,7 @@ import { ICONS } from '~/lib/icons';
 defineOptions({ name: 'ChoiceCard' });
 
 const props = defineProps<{
-  /** The icon before the label (a bundled icon name: a Phosphor or a service icon) */
+  /** The icon before the label (a bundled icon name: a Lucide or a service icon) */
   icon: string;
   /** Makes it a radio card: the value inside the surrounding `RadioGroupRoot` */
   value?: string;

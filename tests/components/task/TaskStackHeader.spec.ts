@@ -27,7 +27,7 @@ describe('TaskStackHeader (#148, #578)', () => {
     expect(wrapper!.find('.task-stack-caption').exists()).toBe(false)
     const button = wrapper!.find('.u-button')
     expect(button.text()).toBe('')
-    expect(button.attributes('data-icon')).toBe('i-ph-x')
+    expect(button.attributes('data-icon')).toBe('i-lucide-x')
     expect(wrapper!.text()).not.toContain('Schließen')
   })
 

@@ -27,7 +27,7 @@ export function informUnreachable(source: IntegrationSourceId, toast: Toast = re
     color: 'warning',
     // Two sentences: longer than the 5 s of a one-line error
     duration: 8000,
-    icon: 'i-ph-wifi-slash',
+    icon: 'i-lucide-wifi-off',
   })
   return true
 }

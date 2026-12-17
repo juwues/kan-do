@@ -11,7 +11,7 @@ export default {
     { id: 'display', label: 'display, 36 px', props: { text: { $t: 'task.field.notes' }, tag: 'h2', size: 'display' } },
     { id: 'hero', label: 'hero, 48 px (36 on a phone)', props: { text: { $t: 'task.field.notes' }, tag: 'h2', size: 'hero' } },
     { id: 'label', label: 'label, 12 px (a field group of the task sheet)', props: { text: { $t: 'task.field.properties' }, tag: 'h3', size: 'label' } },
-    { id: 'label-icon', label: 'label with icon', props: { text: { $t: 'task.field.properties' }, tag: 'h3', size: 'label', icon: 'i-ph-sliders' } },
+    { id: 'label-icon', label: 'label with icon', props: { text: { $t: 'task.field.properties' }, tag: 'h3', size: 'label', icon: 'i-lucide-sliders-vertical' } },
   ],
   states: [],
   content: [

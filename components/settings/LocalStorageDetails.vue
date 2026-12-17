@@ -38,7 +38,7 @@
       <UButton v-if="!choosesBelow && !isIOS" ref="changeButton" variant="soft" color="neutral" data-testid="data-folder-change" @click="onChangeFolder">
         {{ t('settings.data.changeFolder') }}
       </UButton>
-      <UButton v-if="!isMobile" variant="ghost" color="neutral" icon="i-ph-folder-open" :class="choosesBelow ? '' : 'max-sm:-ms-2'" data-testid="data-folder-reveal" @click="onReveal">
+      <UButton v-if="!isMobile" variant="ghost" color="neutral" icon="i-lucide-folder-open" :class="choosesBelow ? '' : 'max-sm:-ms-2'" data-testid="data-folder-reveal" @click="onReveal">
         {{ t('settings.data.reveal') }}
       </UButton>
     </div>
@@ -47,7 +47,7 @@
       <UAlert
         :color="isFailure ? 'error' : 'neutral'"
         variant="flat"
-        :icon="isFailure ? 'i-ph-warning-circle' : 'i-ph-info'"
+        :icon="isFailure ? 'i-lucide-circle-alert' : 'i-lucide-info'"
         role="status"
         :description="problemText"
       />

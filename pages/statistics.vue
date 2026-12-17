@@ -28,7 +28,7 @@
         >
           <summary class="-mx-2 flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-md px-2 text-default hover:bg-muted focus-ring">
             {{ t('statistics.allTasks', { n: records.length }) }}
-            <UIcon name="i-ph-caret-down" class="size-4 shrink-0 text-muted group-open:rotate-180" aria-hidden="true" />
+            <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0 text-muted group-open:rotate-180" aria-hidden="true" />
           </summary>
           <TasksTable v-if="listOpened" class="mt-4" :tasks="records" :show-completed-date="true" @row-click="handleTaskClick" />
         </PageSheet>

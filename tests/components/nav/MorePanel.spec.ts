@@ -66,7 +66,7 @@ describe('MorePanel: the Mehr panel (#470)', () => {
     for (const section of sections) expect(section.findAll('h2, h3')).toHaveLength(1)
     const places = sections[1]!
     for (const id of ['more-trash', 'more-settings']) {
-      expect(places.find(`[data-testid="${id}"] [class*="i-ph-arrow-right"], [data-testid="${id}"] svg, [data-testid="${id}"] .iconify`).exists() || places.find(`[data-testid="${id}"]`).html().includes('arrow-right')).toBe(true)
+      expect(places.find(`[data-testid="${id}"] [class*="i-lucide-arrow-right"], [data-testid="${id}"] svg, [data-testid="${id}"] .iconify`).exists() || places.find(`[data-testid="${id}"]`).html().includes('arrow-right')).toBe(true)
     }
     expect(w.find('[data-testid="more-day-close"]').html()).not.toContain('arrow-right')
     expect(w.find('[data-testid="more-commands"]').html()).not.toContain('arrow-right')

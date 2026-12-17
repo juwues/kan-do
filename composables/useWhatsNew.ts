@@ -79,7 +79,7 @@ function moduleWhatsNew() {
     toast.add({
       id: TOAST_ID,
       title: translate('whatsNew.toast.updated', { version }),
-      icon: 'i-ph-sparkle',
+      icon: 'i-lucide-sparkle',
       color: 'neutral',
       duration: 10000,
       actions: entries.length === 0

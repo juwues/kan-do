@@ -37,19 +37,19 @@ describe('TopicMark (#431)', () => {
     useTopicStylesStore().setStyle('Work', { hue: 'green', symbol: 'briefcase' })
     useTopicStylesStore().setStyle('Plain', { symbol: 'leaf' })
     const work = mountMark({ topic: 'Work' })
-    expect(work.find('i').attributes('data-icon')).toBe('i-ph-briefcase-fill')
+    expect(work.find('i').attributes('data-icon')).toBe('i-lucide-briefcase')
     expect(work.find('[data-testid="topic-mark"]').attributes('style')).toContain('var(--topic-green)')
     expect(work.find('.topic-mark__dot').exists()).toBe(false)
 
     const plain = mountMark({ topic: 'Plain' })
-    expect(plain.find('i').attributes('data-icon')).toBe('i-ph-leaf-fill')
+    expect(plain.find('i').attributes('data-icon')).toBe('i-lucide-leaf')
     expect(plain.find('[data-testid="topic-mark"]').attributes('style')).toContain('var(--ui-text-muted)')
   })
 
   it('shows an explicit hue and symbol (the editor preview) without asking the resolver', () => {
     const wrapper = mountMark({ hue: 'pink', symbol: 'star' })
     expect(wrapper.find('[data-testid="topic-mark"]').attributes('data-hue')).toBe('pink')
-    expect(wrapper.find('i').attributes('data-icon')).toBe('i-ph-star-fill')
+    expect(wrapper.find('i').attributes('data-icon')).toBe('i-lucide-star')
     expect(mountMark({ hue: null, symbol: null }).find('[data-testid="topic-mark"]').exists()).toBe(false)
   })
 

@@ -101,7 +101,7 @@ describe('seeded violations (#78)', () => {
         '    <UCard class="bg-elevated" />',
         '    <UChip class="md:bg-[color:var(--x)]" />',
         '    <UAlert class="items-center w-full mt-2 flex-wrap" />',
-        '    <UIcon name="i-ph-x" class="text-muted size-4" />',
+        '    <UIcon name="i-lucide-x" class="text-muted size-4" />',
         '    <UButton class="text-center" @click="() => go()">b</UButton>',
         '    <p class="text-muted bg-muted">no kit tag</p>',
         '  </div>',

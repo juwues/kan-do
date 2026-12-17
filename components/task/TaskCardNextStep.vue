@@ -27,7 +27,7 @@
         <div :key="lineKey" class="flex min-w-0 items-center gap-1.5" :data-acknowledged="acknowledged ? '' : undefined">
           <template v-if="shown">
             <span v-if="static" class="flex size-7 shrink-0 items-center justify-center text-muted" aria-hidden="true">
-              <UIcon name="i-ph-circle" class="size-5" />
+              <UIcon name="i-lucide-circle" class="size-5" />
             </span>
             <UButton
               v-else
@@ -43,7 +43,7 @@
               @keydown.stop
             >
               <UIcon
-                :name="acknowledged ? 'i-ph-check-circle-fill' : 'i-ph-circle'"
+                :name="acknowledged ? 'i-lucide-circle-check' : 'i-lucide-circle'"
                 class="size-5"
                 :class="acknowledged ? 'task-next-step__check--acknowledged text-primary' : undefined"
                 aria-hidden="true"
@@ -59,7 +59,7 @@
           <template v-else>
             <!-- All ticked (test round 2, user): just the double check, left aligned; the count follows it, the meaning is read out -->
             <span class="flex size-7 shrink-0 items-center justify-center text-muted" data-testid="task-next-step-all-done">
-              <UIcon name="i-ph-checks" class="size-5" aria-hidden="true" />
+              <UIcon name="i-lucide-check-check" class="size-5" aria-hidden="true" />
               <span class="sr-only">{{ t('task.subtasks.allDoneCard') }}</span>
             </span>
           </template>

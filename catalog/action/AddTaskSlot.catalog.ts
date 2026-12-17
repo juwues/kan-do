@@ -11,13 +11,13 @@ export default {
   source: 'app',
   alternatives: [],
   variants: [
-    { id: 'progress', label: 'Jetzt', props: { status: 1, label: { $t: 'task.createAdHoc' }, icon: 'i-ph-lightning' } },
+    { id: 'progress', label: 'Jetzt', props: { status: 1, label: { $t: 'task.createAdHoc' }, icon: 'i-lucide-zap' } },
   ],
   states: [
-    { id: 'focus', state: 'focus', props: { status: 1, label: { $t: 'task.createAdHoc' }, icon: 'i-ph-lightning' } },
-    { id: 'disabled', state: 'disabled', label: 'hidden during a drag (inert, invisible)', props: { status: 1, label: { $t: 'task.createAdHoc' }, icon: 'i-ph-lightning', hidden: true } },
+    { id: 'focus', state: 'focus', props: { status: 1, label: { $t: 'task.createAdHoc' }, icon: 'i-lucide-zap' } },
+    { id: 'disabled', state: 'disabled', label: 'hidden during a drag (inert, invisible)', props: { status: 1, label: { $t: 'task.createAdHoc' }, icon: 'i-lucide-zap', hidden: true } },
   ],
   content: [
-    { id: 'long-text', case: 'long-text', label: 'long German label', props: { status: 1, label: { $t: 'board.dropToComplete' }, icon: 'i-ph-lightning' } },
+    { id: 'long-text', case: 'long-text', label: 'long German label', props: { status: 1, label: { $t: 'board.dropToComplete' }, icon: 'i-lucide-zap' } },
   ],
 } satisfies CatalogEntry

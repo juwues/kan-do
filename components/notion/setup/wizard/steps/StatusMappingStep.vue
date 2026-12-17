@@ -111,7 +111,7 @@
       v-if="duplicateStatuses.length > 0"
       color="warning"
       variant="flat"
-      icon="i-ph-warning"
+      icon="i-lucide-triangle-alert"
       class="md:col-span-2"
     >
       <template #description>

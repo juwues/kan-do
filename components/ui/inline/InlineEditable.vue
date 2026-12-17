@@ -90,7 +90,7 @@
       <!-- Edit Indicator (Pencil) - Always visible for editable affordance -->
       <UIcon
         v-if="!isEditing && showEditIcon"
-        name="i-ph-pencil-simple"
+        name="i-lucide-pencil"
         class="ml-1.5 size-4 text-muted opacity-40 transition-opacity group-hover:opacity-70"
       />
     </div>

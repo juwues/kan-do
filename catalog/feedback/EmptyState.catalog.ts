@@ -1,4 +1,5 @@
 import type { CatalogEntry } from '../types'
+import { ICONS } from '../../lib/icons.ts'
 
 /** Description, usage and avoid come from the doc block of `components/ui/EmptyState.vue` (the manifest). */
 export default {
@@ -6,11 +7,11 @@ export default {
   source: 'app',
   alternatives: ['EmptyNote', 'UAlert'],
   variants: [
-    { id: 'default', props: { icon: 'i-ph-trash-light', subline: { $t: 'trash.emptyHint' } }, slot: { $t: 'trash.empty' } },
-    { id: 'no-subline', props: { icon: 'i-ph-tag-light' }, slot: { $t: 'settings.topics.emptyTopics' } },
+    { id: 'default', props: { icon: ICONS.delete, subline: { $t: 'trash.emptyHint' } }, slot: { $t: 'trash.empty' } },
+    { id: 'no-subline', props: { icon: 'i-lucide-tag' }, slot: { $t: 'settings.topics.emptyTopics' } },
   ],
   states: [],
   content: [
-    { id: 'empty', case: 'empty', props: { icon: 'i-ph-tag-light', subline: { $t: 'settings.topics.emptyTopicsHint' } }, slot: { $t: 'settings.topics.emptyTopics' } },
+    { id: 'empty', case: 'empty', props: { icon: 'i-lucide-tag', subline: { $t: 'settings.topics.emptyTopicsHint' } }, slot: { $t: 'settings.topics.emptyTopics' } },
   ],
 } satisfies CatalogEntry

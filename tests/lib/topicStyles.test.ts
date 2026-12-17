@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { HUES, TOPIC_SYMBOLS, hueOfSourceColor, isHue, symbolOf } from '~/lib/topicStyles'
 
-const ph = JSON.parse(readFileSync(resolve(__dirname, '../../node_modules/@iconify-json/ph/icons.json'), 'utf8')) as { icons: Record<string, unknown> }
+const lucide = JSON.parse(readFileSync(resolve(__dirname, '../../node_modules/@iconify-json/lucide/icons.json'), 'utf8')) as { icons: Record<string, unknown>, aliases?: Record<string, unknown> }
 
 describe('topicStyles (#431)', () => {
   it('has nine hues and 24 symbols with unique keys', () => {
@@ -13,11 +13,13 @@ describe('topicStyles (#431)', () => {
     expect(new Set(TOPIC_SYMBOLS.map(s => s.key)).size).toBe(24)
   })
 
-  it('every symbol class is a literal Phosphor fill icon that resolves in @iconify-json/ph', () => {
+  it('every symbol class is a literal Lucide icon that resolves in @iconify-json/lucide, one glyph per symbol', () => {
     for (const symbol of TOPIC_SYMBOLS) {
-      expect(symbol.icon).toBe(`i-ph-${symbol.key}-fill`)
-      expect(ph.icons[`${symbol.key}-fill`], symbol.key).toBeDefined()
+      expect(symbol.icon).toMatch(/^i-lucide-[a-z0-9-]+$/)
+      const name = symbol.icon.replace('i-lucide-', '')
+      expect(lucide.icons[name] ?? lucide.aliases?.[name], symbol.key).toBeDefined()
     }
+    expect(new Set(TOPIC_SYMBOLS.map(s => s.icon)).size).toBe(24)
   })
 
   it('maps Notion colour names 1:1 and default to gray', () => {
@@ -48,8 +50,8 @@ describe('topicStyles (#431)', () => {
     expect(isHue('blue')).toBe(true)
     expect(isHue('teal')).toBe(false)
     expect(isHue(3)).toBe(false)
-    expect(symbolOf('rocket-launch')?.icon).toBe('i-ph-rocket-launch-fill')
-    expect(symbolOf('i-ph-rocket-launch-fill')).toBeUndefined()
+    expect(symbolOf('rocket-launch')?.icon).toBe('i-lucide-rocket')
+    expect(symbolOf('i-lucide-rocket')).toBeUndefined()
     expect(symbolOf(null)).toBeUndefined()
   })
 })

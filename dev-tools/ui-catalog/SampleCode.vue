@@ -15,12 +15,12 @@
   <details class="group max-w-full min-w-0" data-kd-sample-code @toggle="onToggle">
     <summary class="inline-flex min-h-6 cursor-pointer list-none items-center gap-1 rounded-sm text-xs text-muted underline underline-offset-2 outline-none hover:text-default focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
       Code<span class="sr-only"> of {{ label }}</span>
-      <UIcon name="i-ph-caret-down" class="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+      <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
     </summary>
     <div v-if="open" class="mt-1 overflow-hidden rounded-md bg-(--fill-on-canvas)">
       <div class="flex items-center justify-between gap-2 pt-1 pr-1 pl-3">
         <span class="text-xs text-muted">Vue template</span>
-        <UButton color="neutral" variant="ghost" :icon="copyState === 'copied' ? 'i-ph-check' : 'i-ph-copy'" :label="COPY_LABELS[copyState]" @click="copy" />
+        <UButton color="neutral" variant="ghost" :icon="copyState === 'copied' ? 'i-lucide-check' : 'i-lucide-copy'" :label="COPY_LABELS[copyState]" @click="copy" />
         <span class="sr-only" role="status">{{ copyState === 'idle' ? '' : COPY_LABELS[copyState] }}</span>
       </div>
       <pre

@@ -110,7 +110,7 @@ describe('tier and area (derived, never tagged)', () => {
 
 describe('usedValues (kd#127: /ui shows what the app uses first)', () => {
   const sources: [string, string][] = [
-    ['a.vue', '<UButton size="sm" color="neutral" :variant="quiet" class="x">A</UButton>\n<UButton\n  size="lg"\n  icon="i-ph-x"\n/>'],
+    ['a.vue', '<UButton size="sm" color="neutral" :variant="quiet" class="x">A</UButton>\n<UButton\n  size="lg"\n  icon="i-lucide-x"\n/>'],
     ['b.vue', '<LazyUButton size="sm" variant="ghost" /><UButtonGroup size="xl" />'],
   ]
 

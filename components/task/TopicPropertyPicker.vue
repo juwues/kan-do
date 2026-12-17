@@ -67,7 +67,7 @@ Only the Thema and Aktivität rows of the task sheet; other properties use `Task
               <!-- The leading spaces keep the accessible name "<Name> <N Aufgaben> bearbeiten" spaced in every engine; layout drops them -->
               <span class="shrink-0 text-xs text-muted">{{ ` ${t('settings.topics.taskCount', { n: count }, count)}` }}</span>
               <span class="sr-only">{{ ` ${t('topic.picker.rowEdit')}` }}</span>
-              <UIcon name="i-ph-pencil-simple" class="size-4 shrink-0 text-muted" aria-hidden="true" />
+              <UIcon name="i-lucide-pencil" class="size-4 shrink-0 text-muted" aria-hidden="true" />
             </button>
           </li>
         </ul>
@@ -80,7 +80,7 @@ Only the Thema and Aktivität rows of the task sheet; other properties use `Task
         variant="ghost"
         block
         class="justify-start"
-        :icon="inEditMode ? 'i-ph-check' : 'i-ph-pencil-simple'"
+        :icon="inEditMode ? 'i-lucide-check' : 'i-lucide-pencil'"
         :label="inEditMode ? t('topic.picker.done') : t('topic.picker.edit')"
         :data-testid="`${kind}-edit-toggle`"
         @keydown.enter.stop
@@ -94,7 +94,7 @@ Only the Thema and Aktivität rows of the task sheet; other properties use `Task
         variant="ghost"
         block
         class="justify-start"
-        icon="i-ph-sliders-horizontal"
+        icon="i-lucide-sliders-horizontal"
         :label="t('topic.picker.manage')"
         data-testid="topic-manage-link"
       />

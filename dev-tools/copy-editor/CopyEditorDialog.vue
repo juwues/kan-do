@@ -78,7 +78,7 @@ const item = (key: string): CommandPaletteItem => ({
   suffix: currentValue(key, 'en'),
   description: key,
   // The key being edited carries a check, an already edited one a pencil.
-  icon: key === selectedKey.value ? 'i-ph-check' : edits.value[key] ? 'i-ph-pencil-simple' : undefined,
+  icon: key === selectedKey.value ? 'i-lucide-check' : edits.value[key] ? 'i-lucide-pencil' : undefined,
   onSelect: () => { selectedKey.value = key; view.value = 'edit' },
 })
 

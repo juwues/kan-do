@@ -22,7 +22,7 @@
           to="/settings?tab=sources"
           color="neutral"
           variant="ghost"
-          icon="i-ph-folder-open"
+          icon="i-lucide-folder-open"
           data-testid="notion-data-link"
         >
           {{ t('settings.data.link') }}
@@ -98,7 +98,7 @@
                   <UButton
                     variant="ghost"
                     color="neutral"
-                    icon="i-ph-pencil-simple"
+                    icon="i-lucide-pencil"
                     @click="() => { isEditingDatabase = true; }"
                   >
                     {{ t('notion.settings.connection.changeDatabase') }}

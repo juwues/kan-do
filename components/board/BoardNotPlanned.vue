@@ -77,7 +77,7 @@
       <BoardEmptyState
         v-else-if="boardEmpty && !isDrafting"
         class="not-planned__note"
-        icon="i-ph-tray-light"
+        icon="i-lucide-inbox"
         :lead="t('board.emptyBoard.all.lead')"
         :action="t('board.notPlanned.create')"
         data-testid="not-planned-board-empty"
@@ -90,7 +90,7 @@
         <EmptyNote data-testid="not-planned-empty">
           {{ t('board.notPlanned.empty') }}
         </EmptyNote>
-        <UButton color="neutral" variant="soft" icon="i-ph-plus" data-testid="not-planned-create" @click="addTask">
+        <UButton color="neutral" variant="soft" icon="i-lucide-plus" data-testid="not-planned-create" @click="addTask">
           {{ t('board.notPlanned.create') }}
         </UButton>
       </div>

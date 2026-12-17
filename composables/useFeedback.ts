@@ -570,7 +570,7 @@ function moduleFeedback() {
     const toast = hasInjectionContext() ? useToast() : useNuxtApp().vueApp.runWithContext(() => useToast())
     toast.add({
       title: translate('feedback.sentToast', { number }),
-      icon: 'i-ph-chat-teardrop-text',
+      icon: 'i-lucide-message-square-text',
       color: 'neutral',
       actions: [{
         label: translate('feedback.review.openInBrowser'),
@@ -608,7 +608,7 @@ function moduleFeedback() {
 
   function notifyClipboardFailed(): void {
     const toast = hasInjectionContext() ? useToast() : useNuxtApp().vueApp.runWithContext(() => useToast())
-    toast.add({ title: translate('feedback.screenshot.clipboardFailedToast'), icon: 'i-ph-warning-circle', color: 'warning' })
+    toast.add({ title: translate('feedback.screenshot.clipboardFailedToast'), icon: 'i-lucide-circle-alert', color: 'warning' })
   }
 
   const gh = <T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH', path: string, requestBody?: unknown) =>
@@ -736,7 +736,7 @@ function moduleFeedback() {
   /** Relay path: the sent report is in a private repository, so the toast has no number and no link. */
   function notifyRelaySent(): void {
     const toast = hasInjectionContext() ? useToast() : useNuxtApp().vueApp.runWithContext(() => useToast())
-    toast.add({ title: translate('feedback.sentRelayToast'), icon: 'i-ph-chat-teardrop-text', color: 'neutral' })
+    toast.add({ title: translate('feedback.sentRelayToast'), icon: 'i-lucide-message-square-text', color: 'neutral' })
   }
 
   /**

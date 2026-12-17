@@ -78,7 +78,7 @@ export const useTaskOperations = () => {
       id: 'wip-limit',
       title: translate('board.wip.refusedTitle'),
       description: translate('board.wip.refusedReason'),
-      icon: 'i-ph-prohibit',
+      icon: 'i-lucide-ban',
       color: 'neutral',
       duration: 5000,
     });

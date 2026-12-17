@@ -58,7 +58,7 @@ describe('ColumnSortingControl', () => {
       const button = mountControl(TaskStatus.Open, sorting as ColumnSorting | undefined).find('button')
       expect(button.attributes('data-round')).toBe('md')
       expect(button.text()).toBe('')
-      expect(button.find('[data-icon]').attributes('data-icon')).toBe('i-ph-arrows-down-up')
+      expect(button.find('[data-icon]').attributes('data-icon')).toBe('i-lucide-arrow-down-up')
     }
   })
 

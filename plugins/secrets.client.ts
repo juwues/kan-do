@@ -60,7 +60,7 @@ export default defineNuxtPlugin({
             title: translate('secrets.unavailableTitle'),
             description: translate('secrets.unavailableBody'),
             color: 'warning',
-            icon: 'i-ph-key',
+            icon: 'i-lucide-key',
             duration: 8000,
           })
         })

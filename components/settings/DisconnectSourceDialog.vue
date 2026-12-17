@@ -42,7 +42,7 @@
           v-if="plan && plan.unsyncedCount > 0"
           color="warning"
           variant="flat"
-          icon="i-ph-warning"
+          icon="i-lucide-triangle-alert"
           :title="t('sources.disconnect.unsyncedTitle')"
           :description="canSync
             ? t('sources.disconnect.unsyncedReachable', { n: plan.unsyncedCount, source: sourceName }, plan.unsyncedCount)
@@ -54,7 +54,7 @@
           v-if="failure"
           color="error"
           variant="flat"
-          icon="i-ph-x-circle"
+          icon="i-lucide-circle-x"
           role="alert"
           :title="failure === 'credentials' ? t('sources.disconnect.credentialsFailedTitle') : t('sources.disconnect.syncFailedTitle')"
           :description="failure === 'credentials'

@@ -22,7 +22,7 @@ export default {
     {
       id: 'error',
       label: 'an error toast over an open dialog',
-      props: { size: 'sm', title: { $t: 'sync.warning.title' }, description: { $t: 'sync.warning.untouched' }, toast: { title: { $t: 'errors.title.error' }, description: { $t: 'errors.copyTitleFailed' }, color: 'error', icon: 'i-ph-warning' } },
+      props: { size: 'sm', title: { $t: 'sync.warning.title' }, description: { $t: 'sync.warning.untouched' }, toast: { title: { $t: 'errors.title.error' }, description: { $t: 'errors.copyTitleFailed' }, color: 'error', icon: 'i-lucide-triangle-alert' } },
       slots: { body: { $t: 'sync.warning.choiceNoHint' } },
       actions: [{ $t: 'common.cancel' }, { $t: 'common.apply' }],
     },

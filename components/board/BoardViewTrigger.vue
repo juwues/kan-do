@@ -35,7 +35,7 @@
         data-testid="view-trigger"
       >
         <UChip :show="changed" color="primary" size="md" inset>
-          <UIcon name="i-ph-sliders-horizontal" class="size-5" aria-hidden="true" />
+          <UIcon name="i-lucide-sliders-horizontal" class="size-5" aria-hidden="true" />
         </UChip>
       </UButton>
     </UTooltip>

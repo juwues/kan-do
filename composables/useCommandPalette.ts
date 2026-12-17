@@ -136,13 +136,13 @@ export function buildCommandGroups({ t, task, canMove, moveTargets = [], current
       ...PRIORITY_OPTIONS.map((opt): CommandPaletteItem => ({
         id: `priority-${opt.priority}`,
         label: t('commandPalette.setPriority', { priority: getPriorityLabel(opt.priority) }),
-        icon: normalizePriority(task.priority) === opt.priority ? 'i-ph-check' : opt.icon,
+        icon: normalizePriority(task.priority) === opt.priority ? 'i-lucide-check' : opt.icon,
         onSelect: () => actions.setPriority(id, opt.priority),
       })),
       ...TIMEBOX_PRESETS.map((preset): CommandPaletteItem => ({
         id: `timebox-${preset.minutes}`,
         label: t('commandPalette.setTimebox', { minutes: preset.minutes }),
-        icon: task.timeBoxSeconds === preset.seconds ? 'i-ph-check' : 'i-ph-timer',
+        icon: task.timeBoxSeconds === preset.seconds ? 'i-lucide-check' : 'i-lucide-timer',
         onSelect: () => actions.setTimebox(id, preset.seconds),
       })),
     ]
@@ -177,40 +177,40 @@ export function buildCommandGroups({ t, task, canMove, moveTargets = [], current
   const cmd = (id: string, label: string, icon: string, onSelect: () => void): GlobalRow => ({ id, label, icon, onSelect })
 
   const actionRows: GlobalRow[] = [
-    cmd('add', t('commandPalette.addTask'), 'i-ph-plus', actions.addTask),
-    cmd('day-close', t('commandPalette.dayClose'), 'i-ph-sun-horizon', actions.openDayClose),
+    cmd('add', t('commandPalette.addTask'), 'i-lucide-plus', actions.addTask),
+    cmd('day-close', t('commandPalette.dayClose'), 'i-lucide-sunrise', actions.openDayClose),
   ]
   const placeRows: GlobalRow[] = [
-    nav('all', t('commandPalette.openAll'), 'i-ph-list-checks', '/all', actions.openAll),
-    nav('today', t('commandPalette.openToday'), 'i-ph-kanban', '/tasks', actions.openToday),
-    nav('statistics', t('commandPalette.openStatistics'), 'i-ph-chart-bar', '/statistics', actions.openStatistics),
+    nav('all', t('commandPalette.openAll'), 'i-lucide-list-checks', '/all', actions.openAll),
+    nav('today', t('commandPalette.openToday'), 'i-lucide-square-kanban', '/tasks', actions.openToday),
+    nav('statistics', t('commandPalette.openStatistics'), 'i-lucide-chart-column', '/statistics', actions.openStatistics),
     nav('trash', t('commandPalette.openTrash'), ICONS.delete, '/trash', actions.openTrash),
-    nav('settings', t('commandPalette.openSettings'), 'i-ph-gear', '/settings', actions.openSettings),
+    nav('settings', t('commandPalette.openSettings'), 'i-lucide-settings', '/settings', actions.openSettings),
   ]
   const dataRows: GlobalRow[] = []
   if (actions.openGithubSettings) {
-    dataRows.push(nav('github-access', t('commandPalette.openGithubAccess'), 'i-ph-key', '/settings/github', actions.openGithubSettings))
+    dataRows.push(nav('github-access', t('commandPalette.openGithubAccess'), 'i-lucide-key', '/settings/github', actions.openGithubSettings))
   }
   if (actions.openDataFolder) {
-    dataRows.push(nav('data-folder', t('commandPalette.openDataFolder'), 'i-ph-folder-open', '/settings?tab=sources', actions.openDataFolder))
+    dataRows.push(nav('data-folder', t('commandPalette.openDataFolder'), 'i-lucide-folder-open', '/settings?tab=sources', actions.openDataFolder))
   }
   if (actions.openDataTransfer) {
-    dataRows.push(nav('data-transfer', t('commandPalette.openDataTransfer'), 'i-ph-download-simple', '/settings/data', actions.openDataTransfer))
+    dataRows.push(nav('data-transfer', t('commandPalette.openDataTransfer'), 'i-lucide-download', '/settings/data', actions.openDataTransfer))
   }
   // Goes to /settings/data too, but starts the reset question there: it is not "the page I am on", so no `to`
-  dataRows.push(cmd('reset-app', t('commandPalette.resetApp'), 'i-ph-eraser', actions.resetApp))
+  dataRows.push(cmd('reset-app', t('commandPalette.resetApp'), 'i-lucide-eraser', actions.resetApp))
   const appRows: GlobalRow[] = []
   if (actions.checkForUpdates) {
-    appRows.push(cmd('check-updates', t('commandPalette.checkForUpdates'), 'i-ph-arrow-circle-up', actions.checkForUpdates))
+    appRows.push(cmd('check-updates', t('commandPalette.checkForUpdates'), 'i-lucide-circle-arrow-up', actions.checkForUpdates))
   }
   if (actions.openUpdates) {
-    appRows.push(nav('updates', t('commandPalette.openUpdates'), 'i-ph-info', '/settings/updates', actions.openUpdates))
+    appRows.push(nav('updates', t('commandPalette.openUpdates'), 'i-lucide-info', '/settings/updates', actions.openUpdates))
   }
   if (actions.sendFeedback) {
-    appRows.push(cmd('send-feedback', t('commandPalette.sendFeedback'), 'i-ph-chat-teardrop-text', actions.sendFeedback))
+    appRows.push(cmd('send-feedback', t('commandPalette.sendFeedback'), 'i-lucide-message-square-text', actions.sendFeedback))
   }
   if (actions.openWhatsNew) {
-    appRows.push(cmd('whats-new', t('commandPalette.openWhatsNew'), 'i-ph-sparkle', actions.openWhatsNew))
+    appRows.push(cmd('whats-new', t('commandPalette.openWhatsNew'), 'i-lucide-sparkle', actions.openWhatsNew))
   }
 
   const here = currentPath === null ? null : normalizePath(currentPath)

@@ -50,7 +50,7 @@
           to="/settings/github"
           variant="soft"
           color="neutral"
-          icon="i-ph-key"
+          icon="i-lucide-key"
           data-testid="updates-open-github"
         >
           {{ t('settings.updates.openGithub') }}
@@ -82,7 +82,7 @@
         </SectionHeader>
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <p class="min-w-0 font-mono text-sm break-all text-highlighted" data-selectable data-testid="updates-log-path">{{ logPath }}</p>
-          <UButton variant="ghost" color="neutral" icon="i-ph-folder-open" data-testid="updates-log-reveal" @click="onRevealLog">
+          <UButton variant="ghost" color="neutral" icon="i-lucide-folder-open" data-testid="updates-log-reveal" @click="onRevealLog">
             {{ t('settings.updates.revealLog') }}
           </UButton>
         </div>

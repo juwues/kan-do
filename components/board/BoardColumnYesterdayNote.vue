@@ -45,7 +45,7 @@
             @click="open = !open"
           >
             <UIcon
-              name="i-ph-check"
+              name="i-lucide-check"
               class="yesterday-note__tick"
               aria-hidden="true"
             />

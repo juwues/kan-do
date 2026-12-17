@@ -35,7 +35,7 @@
       <div class="flex items-center gap-1">
         <UTooltip :text="t('feedback.annotate.undo')">
           <UButton
-            icon="i-ph-arrow-counter-clockwise"
+            icon="i-lucide-rotate-ccw"
             variant="ghost"
             color="neutral"
             :disabled="!annotations.length"
@@ -83,7 +83,7 @@
         v-if="captureFailure"
         color="error"
         variant="flat"
-        icon="i-ph-x-circle"
+        icon="i-lucide-circle-x"
         role="alert"
         :description="captureFailure === 'too_large' ? t('feedback.screenshot.tooLarge') : t('feedback.screenshot.failed')"
       />
@@ -106,9 +106,9 @@ const { rawShot, annotations, maskPrivate, captureFailure, addAnnotation, undoAn
 
 const tool = ref<AnnotationTool>('rect')
 const tools = computed(() => [
-  { tool: 'rect' as const, icon: 'i-ph-rectangle', label: t('feedback.annotate.rect') },
+  { tool: 'rect' as const, icon: 'i-lucide-rectangle-horizontal', label: t('feedback.annotate.rect') },
   { tool: 'arrow' as const, icon: ICONS.arrowTool, label: t('feedback.annotate.arrow') },
-  { tool: 'redact' as const, icon: 'i-ph-eye-slash', label: t('feedback.annotate.redact') },
+  { tool: 'redact' as const, icon: 'i-lucide-eye-off', label: t('feedback.annotate.redact') },
 ])
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)

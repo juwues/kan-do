@@ -16,6 +16,12 @@
   .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
   .top-safe-3 { top: calc(0.75rem + env(safe-area-inset-top, 0px)); }
   .px-safe { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+
+  /* === Icons === */
+
+  /* A 40 px empty-state graphic (#1335): Lucide draws one 2-unit stroke, which at 40 px is 3.3 px and outweighs the
+     16 px icons beside text. 1.25 units (2.1 px) keeps the hero as light as Phosphor's light weight was. */
+  .icon-hero-stroke, .icon-hero-stroke * { stroke-width: 1.25; }
 }
 
 /* Document scroll bar (#669, #580). Classic bars take width from the layout, so a page that starts or stops scrolling

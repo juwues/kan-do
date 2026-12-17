@@ -44,6 +44,6 @@ export default {
     { id: 'step-back', case: 'icon-only', label: 'step control: back', props: { icon: ICONS.back, square: true, 'aria-label': { $t: 'board.quickAdd.back' }, variant: 'ghost', color: 'neutral' } },
     { id: 'step-forward', case: 'icon-only', label: 'step control: forward', props: { icon: ICONS.forward, square: true, 'aria-label': { $t: 'board.quickAdd.skip' }, variant: 'ghost', color: 'neutral' } },
     { id: 'block', case: 'long-text', label: 'block with long German label', props: { block: true, variant: 'soft', color: 'neutral' }, slot: { $t: 'board.dropToComplete' } },
-    { id: 'icon-leading', case: 'long-text', label: 'long German label with icon', props: { icon: 'i-ph-warning' }, slot: { $t: 'board.dropToComplete' } },
+    { id: 'icon-leading', case: 'long-text', label: 'long German label with icon', props: { icon: 'i-lucide-triangle-alert' }, slot: { $t: 'board.dropToComplete' } },
   ],
 } satisfies CatalogEntry

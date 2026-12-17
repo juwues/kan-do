@@ -20,7 +20,7 @@
         <section aria-labelledby="trash-heading">
           <h2 id="trash-heading" ref="headingEl" tabindex="-1" class="sr-only">{{ t('trash.listHeading') }}</h2>
           <PageSheet v-if="count === 0">
-            <EmptyState icon="i-ph-trash-light" :subline="t('trash.emptyHint')" data-testid="trash-empty-state">
+            <EmptyState :icon="ICONS.delete" :subline="t('trash.emptyHint')" data-testid="trash-empty-state">
               {{ t('trash.empty') }}
             </EmptyState>
           </PageSheet>
@@ -29,7 +29,7 @@
             v-else
             color="neutral"
             variant="flat"
-            icon="i-ph-info"
+            icon="i-lucide-info"
             class="items-center"
             data-testid="trash-note"
             @keydown.esc.stop="confirming && cancelEmpty()"
@@ -81,6 +81,7 @@ import SectionHeader from '~/components/ui/SectionHeader.vue'
 import { nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EmptyState from '~/components/ui/EmptyState.vue'
+import { ICONS } from '~/lib/icons'
 import TrashEntryRow from '~/components/trash/TrashEntryRow.vue'
 import { useTrash } from '~/composables/useTrash'
 

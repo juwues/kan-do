@@ -275,12 +275,12 @@ export function navTree(rows: ManifestRow[], view: CatalogView, noSample: Readon
   })
   const overview = view.kind === 'overview'
   return [[
-    ...(view.kind === 'search' ? [{ label: `Results: ${view.query}`, icon: 'i-ph-magnifying-glass', to: to(view), ...page(true) }] : []),
-    ...(view.kind === 'gaps' ? [{ label: 'Without a live sample', icon: 'i-ph-circle-dashed', to: to(view), ...page(true) }] : []),
-    { label: 'Overview', icon: 'i-ph-squares-four', to: to({ kind: 'overview' }), ...page(overview) },
+    ...(view.kind === 'search' ? [{ label: `Results: ${view.query}`, icon: 'i-lucide-search', to: to(view), ...page(true) }] : []),
+    ...(view.kind === 'gaps' ? [{ label: 'Without a live sample', icon: 'i-lucide-circle-dashed', to: to(view), ...page(true) }] : []),
+    { label: 'Overview', icon: 'i-lucide-layout-grid', to: to({ kind: 'overview' }), ...page(overview) },
     {
       label: 'Tokens',
-      icon: 'i-ph-palette',
+      icon: 'i-lucide-palette',
       to: to({ kind: 'tokens' }),
       ...TRIGGER,
       defaultOpen: inTier('tokens'),
@@ -292,7 +292,7 @@ export function navTree(rows: ManifestRow[], view: CatalogView, noSample: Readon
     },
     {
       label: 'Kit',
-      icon: 'i-ph-cube',
+      icon: 'i-lucide-box',
       to: to({ kind: 'kit' }),
       ...TRIGGER,
       // the overview opens the kit: the first thing to look at
@@ -302,7 +302,7 @@ export function navTree(rows: ManifestRow[], view: CatalogView, noSample: Readon
     },
     {
       label: 'Feature parts',
-      icon: 'i-ph-puzzle-piece',
+      icon: 'i-lucide-puzzle',
       to: to({ kind: 'parts' }),
       ...TRIGGER,
       defaultOpen: inTier('parts'),
@@ -310,6 +310,6 @@ export function navTree(rows: ManifestRow[], view: CatalogView, noSample: Readon
       children: partGroups(rows).map(group),
     },
   ], [
-    { label: 'Everything on one page', icon: 'i-ph-rows', to: to({ kind: 'all' }), ...page(place.v === 'all') },
+    { label: 'Everything on one page', icon: 'i-lucide-rows-2', to: to({ kind: 'all' }), ...page(place.v === 'all') },
   ]]
 }

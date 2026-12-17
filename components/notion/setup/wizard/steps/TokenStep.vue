@@ -23,7 +23,7 @@
       <UAlert
         color="warning"
         variant="flat"
-        icon="i-ph-warning"
+        icon="i-lucide-triangle-alert"
         :title="t('notion.token.hintTitle')"
         :description="infoMessage"
       />

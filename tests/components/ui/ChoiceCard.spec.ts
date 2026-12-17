@@ -6,7 +6,7 @@ import ChoiceCard from '~/components/ui/ChoiceCard.vue'
 
 describe('ChoiceCard (kd#178)', () => {
   it('without a value it is one native button with the go-on mark; the click and attributes land on it', async () => {
-    const wrapper = mount(ChoiceCard, { props: { icon: 'i-ph-desktop' }, attrs: { 'data-testid': 'card' }, slots: { default: 'Noch nirgends' } })
+    const wrapper = mount(ChoiceCard, { props: { icon: 'i-lucide-monitor' }, attrs: { 'data-testid': 'card' }, slots: { default: 'Noch nirgends' } })
     expect(wrapper.element.tagName).toBe('BUTTON')
     expect(wrapper.attributes('type')).toBe('button')
     expect(wrapper.attributes('data-testid')).toBe('card')
@@ -17,7 +17,7 @@ describe('ChoiceCard (kd#178)', () => {
   })
 
   it('shows the hint under the label', () => {
-    const wrapper = mount(ChoiceCard, { props: { icon: 'i-ph-plus-circle' }, slots: { default: 'Neu starten', hint: 'Leeres Board' } })
+    const wrapper = mount(ChoiceCard, { props: { icon: 'i-lucide-circle-plus' }, slots: { default: 'Neu starten', hint: 'Leeres Board' } })
     expect(wrapper.text()).toContain('Neu starten')
     expect(wrapper.text()).toContain('Leeres Board')
   })
@@ -25,8 +25,8 @@ describe('ChoiceCard (kd#178)', () => {
   it('with a value it is a radio card of the surrounding group, with the radio mark', () => {
     const wrapper = mount({
       render: () => h(RadioGroupRoot, { modelValue: 'fresh' }, () => [
-        h(ChoiceCard, { value: 'fresh', icon: 'i-ph-plus-circle' }, () => 'Neu starten'),
-        h(ChoiceCard, { value: 'samples', icon: 'i-ph-sparkle' }, () => 'Mit Beispielaufgaben'),
+        h(ChoiceCard, { value: 'fresh', icon: 'i-lucide-circle-plus' }, () => 'Neu starten'),
+        h(ChoiceCard, { value: 'samples', icon: 'i-lucide-sparkle' }, () => 'Mit Beispielaufgaben'),
       ]),
     })
     const radios = wrapper.findAll('[role="radio"]')
@@ -38,7 +38,7 @@ describe('ChoiceCard (kd#178)', () => {
 
   it('has the 12 px corner of buttons and fields and a checked radio card is a wash fill, never an outline or a solid green (kd#200)', () => {
     const wrapper = mount({
-      render: () => h(RadioGroupRoot, { modelValue: 'fresh' }, () => [h(ChoiceCard, { value: 'fresh', icon: 'i-ph-plus-circle' }, () => 'Neu starten')]),
+      render: () => h(RadioGroupRoot, { modelValue: 'fresh' }, () => [h(ChoiceCard, { value: 'fresh', icon: 'i-lucide-circle-plus' }, () => 'Neu starten')]),
     })
     const classes = wrapper.find('[role="radio"]').classes()
     expect(classes).toContain('rounded-md')
@@ -83,7 +83,7 @@ describe('ChoiceCard (kd#178)', () => {
   })
 
   it('without a v-model it is not a checkbox card', () => {
-    const wrapper = mount(ChoiceCard, { props: { icon: 'i-ph-desktop' } })
+    const wrapper = mount(ChoiceCard, { props: { icon: 'i-lucide-monitor' } })
     expect(wrapper.find('[role="checkbox"]').exists()).toBe(false)
   })
 })

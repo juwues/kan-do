@@ -323,12 +323,12 @@ const uiScaleHelp = computed(() =>
 )
 
 const manageLinks = computed(() => [
-  { to: '/settings/topics', icon: 'i-ph-tag', label: t('settings.subpages.topics.label'), description: t('settings.subpages.topics.description') },
-  { to: '/settings/data', icon: 'i-ph-database', label: t('settings.subpages.data.label'), description: t(isDesktop ? 'settings.subpages.data.descriptionDesktop' : 'settings.subpages.data.descriptionWeb') },
+  { to: '/settings/topics', icon: 'i-lucide-tag', label: t('settings.subpages.topics.label'), description: t('settings.subpages.topics.description') },
+  { to: '/settings/data', icon: 'i-lucide-database', label: t('settings.subpages.data.label'), description: t(isDesktop ? 'settings.subpages.data.descriptionDesktop' : 'settings.subpages.data.descriptionWeb') },
   ...(hasDesktopWindow
     ? [
-        { to: '/settings/updates', icon: 'i-ph-arrow-circle-up', label: t('settings.subpages.updates.label'), description: t('settings.subpages.updates.description') },
-        { to: '/settings/github', icon: 'i-ph-key', label: t('settings.subpages.github.label'), description: t('settings.subpages.github.description') },
+        { to: '/settings/updates', icon: 'i-lucide-circle-arrow-up', label: t('settings.subpages.updates.label'), description: t('settings.subpages.updates.description') },
+        { to: '/settings/github', icon: 'i-lucide-key', label: t('settings.subpages.github.label'), description: t('settings.subpages.github.description') },
       ]
     : []),
 ])

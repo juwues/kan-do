@@ -96,11 +96,11 @@ const answerLabelId = useId()
         <div class="space-y-2">
           <p :id="answerLabelId" class="text-sm font-medium text-highlighted">{{ t('sync.warning.question') }}</p>
           <RadioGroupRoot v-model="answer" class="space-y-2" :aria-labelledby="answerLabelId">
-            <ChoiceCard value="yes" icon="i-ph-check-circle" data-testid="sync-warning-yes">
+            <ChoiceCard value="yes" icon="i-lucide-circle-check" data-testid="sync-warning-yes">
               {{ t('sync.warning.choiceYes') }}
               <template #hint>{{ t('sync.warning.choiceYesHint', { source: sourceName }) }}</template>
             </ChoiceCard>
-            <ChoiceCard value="no" icon="i-ph-question" data-testid="sync-warning-no">
+            <ChoiceCard value="no" icon="i-lucide-circle-question-mark" data-testid="sync-warning-no">
               {{ t('sync.warning.choiceNo') }}
               <template #hint>{{ t('sync.warning.choiceNoHint') }}</template>
             </ChoiceCard>

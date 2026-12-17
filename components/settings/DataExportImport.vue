@@ -35,7 +35,7 @@
       v-if="errorText"
       color="error"
       variant="flat"
-      icon="i-ph-x-circle"
+      icon="i-lucide-circle-x"
       role="alert"
       :description="errorText"
       data-testid="data-transfer-error"

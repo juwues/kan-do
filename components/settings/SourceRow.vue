@@ -67,7 +67,7 @@
         ref="menuButton"
         color="neutral"
         variant="ghost"
-        icon="i-ph-dots-three-bold"
+        icon="i-lucide-ellipsis"
         class="-me-2 shrink-0 max-md:-me-3"
         :aria-label="t('sources.row.actionsNamed', { source: row.name })"
         :data-testid="`source-actions-${row.id}`"
@@ -112,13 +112,13 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   const items: DropdownMenuItem[] = []
   const leaving: DropdownMenuItem[] = []
   if (props.row.canSetDefault) {
-    items.push({ label: t('sources.row.setDefault'), icon: 'i-ph-check-circle', onSelect: () => emit('setDefault', id) })
+    items.push({ label: t('sources.row.setDefault'), icon: 'i-lucide-circle-check', onSelect: () => emit('setDefault', id) })
   }
   if (props.row.canConfigure) {
-    items.push({ label: t('sources.row.settings', { source: sourceCompound(name, locale.value) }), icon: 'i-ph-gear', onSelect: () => emit('openSettings', id) })
+    items.push({ label: t('sources.row.settings', { source: sourceCompound(name, locale.value) }), icon: 'i-lucide-settings', onSelect: () => emit('openSettings', id) })
   }
   if (props.row.canDisconnect) {
-    leaving.push({ label: t('sources.row.disconnect'), icon: 'i-ph-plugs', onSelect: () => emit('disconnect', id) })
+    leaving.push({ label: t('sources.row.disconnect'), icon: 'i-lucide-unplug', onSelect: () => emit('disconnect', id) })
   }
   return [items, leaving].filter((group) => group.length)
 })

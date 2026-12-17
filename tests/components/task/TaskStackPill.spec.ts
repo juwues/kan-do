@@ -31,7 +31,7 @@ describe('TaskStackPill (#504)', () => {
     expect(w.find('[data-prop-kind]').attributes('data-prop-kind')).toBe('topic')
     expect(w.find('[data-testid="topic-mark"]').exists()).toBe(true)
     expect(w.find('.task-stack-pill__text').text()).toBe('Design')
-    expect(w.find('.task-stack-pill__count .icon').attributes('data-name')).toBe('i-ph-stack')
+    expect(w.find('.task-stack-pill__count .icon').attributes('data-name')).toBe('i-lucide-layers')
     expect(w.find('.task-stack-pill__count').text()).toBe('3')
     expect(w.text()).not.toContain('Aufgaben')
   })

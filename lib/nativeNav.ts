@@ -18,7 +18,7 @@ export const NATIVE_NAV_VIEW_ID = 'view-trigger'
 export interface NavBox { x: number, y: number, w: number, h: number }
 export type Rgb = [number, number, number]
 
-/** Icon keys the native layer maps to SF Symbols (the web's Phosphor icons in AppNav's PLACE_ICONS) */
+/** Icon keys the native layer maps to SF Symbols (the web's Lucide icons in AppNav's PLACE_ICONS) */
 export type NativeNavIcon = 'recap' | 'all' | 'board' | 'statistics' | 'settings' | 'trash'
 
 export interface NativeNavPlace {
@@ -102,7 +102,7 @@ function iconOf(place: HTMLElement): NativeNavIcon | null {
   if (id === `${NATIVE_NAV_PLACE_PREFIX}more`) {
     const icon = place.querySelector('[data-icon]')?.getAttribute('data-icon') ?? ''
     if (icon.includes('trash')) return 'trash'
-    if (icon.includes('gear')) return 'settings'
+    if (icon.includes('settings')) return 'settings'
     return null
   }
   const key = id.slice(NATIVE_NAV_PLACE_PREFIX.length)

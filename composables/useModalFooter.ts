@@ -9,7 +9,7 @@ export interface ModalFooterAction {
   key: string;
   /** Button label (German UI) */
   label: string;
-  /** Phosphor icon name (e.g., 'i-ph-play') */
+  /** Lucide icon name (e.g., 'i-lucide-play') */
   icon?: string;
   /** Button color */
   color?: ButtonProps['color'];

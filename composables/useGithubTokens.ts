@@ -284,7 +284,7 @@ function moduleGithubTokens() {
     toast.add({
       id: toastId,
       title: translate('settings.github.removedToast', { name: translate(`settings.github.${GITHUB_ENTRY_KEY[entry]}.title`) }),
-      icon: 'i-ph-key',
+      icon: 'i-lucide-key',
       color: 'neutral',
       duration: REMOVE_UNDO_WINDOW_MS,
       'onUpdate:open': (open: boolean) => {

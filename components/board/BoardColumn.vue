@@ -136,7 +136,7 @@
            tasks wait there (#802), and the connection when one exists without tasks -->
       <BoardEmptyState
         v-if="showEmptyHint"
-        icon="i-ph-sun-horizon-light"
+        icon="i-lucide-sunrise"
         :lead="t('board.emptyOpenHint')"
         :action="t('board.addTask')"
         data-testid="open-empty-hint"

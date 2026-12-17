@@ -21,7 +21,7 @@ describe('TaskSourceIcon (#323)', () => {
   })
 
   it('maps each source to a bundled ph icon, never a brand logo (#745)', () => {
-    expect(render('local').attributes('name')).toBe('i-ph-desktop')
+    expect(render('local').attributes('name')).toBe('i-lucide-monitor')
     expect(render('notion').attributes('name')).toBe('i-kdsource-notion')
     expect(render('todoist').attributes('name')).toBe('i-kdsource-todoist')
   })
@@ -33,7 +33,7 @@ describe('TaskSourceIcon (#323)', () => {
 
   it.each([undefined, 'bogus'])('falls back to the Local icon for source %s without throwing (#360)', (source) => {
     const w = render(source)
-    expect(w.attributes('name')).toBe('i-ph-desktop')
+    expect(w.attributes('name')).toBe('i-lucide-monitor')
     expect(w.attributes('aria-label')).toBe('Lokal')
   })
 })

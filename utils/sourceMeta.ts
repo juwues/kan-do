@@ -27,7 +27,7 @@ const moveKeys = (id: SourceId) => ({
 })
 
 export const SOURCE_META: Record<SourceId, SourceMeta> = {
-  local: { nameKey: 'source.name.local', ...moveKeys('local'), icon: 'i-ph-desktop' },
+  local: { nameKey: 'source.name.local', ...moveKeys('local'), icon: 'i-lucide-monitor' },
   notion: { nameKey: 'source.name.notion', ...moveKeys('notion'), icon: 'i-kdsource-notion' },
   todoist: { nameKey: 'source.name.todoist', ...moveKeys('todoist'), icon: 'i-kdsource-todoist' },
   reminders: { nameKey: 'source.name.reminders', ...moveKeys('reminders'), icon: 'i-kdsource-reminders' },
