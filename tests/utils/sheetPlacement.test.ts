@@ -19,12 +19,13 @@ describe('sheetPlacement', () => {
   })
 
   it('has one frame height that follows the width, or the window when that is shorter (#870)', () => {
-    expect(sheetHeight(720, 728)).toBe(388)
-    expect(sheetHeight(720, 1000)).toBe(388)
+    // the card's ratio plus the notice allowance (#1340): 388 + 44
+    expect(sheetHeight(720, 728)).toBe(432)
+    expect(sheetHeight(720, 1000)).toBe(432)
     expect(sheetHeight(720, 300)).toBe(300)
-    expect(sheetHeight(568, 728)).toBe(306)
+    expect(sheetHeight(568, 728)).toBe(350)
     expect(sheetHeight(0, 0)).toBe(0)
-    expect(sheetHeight(720, 1000, 0.5)).toBe(360)
+    expect(sheetHeight(720, 1000, 0.5)).toBe(404)
     expect(cardRatio(0, 0)).toBeCloseTo(8.25 / 15.3)
     expect(cardRatio(200, 100)).toBe(0.5)
   })

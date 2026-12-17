@@ -34,7 +34,7 @@ describe('display and layout (kd#180)', () => {
   })
 
   it('no heading writes the display face by hand: SectionHeader and PageHeader carry them (the column header and the wordmark keep their CSS)', () => {
-    const allowed = /BoardColumnHeader\.vue$|PageHeader\.vue$|SectionHeader\.vue$|TaskDetailContent\.vue$/
+    const allowed = /BoardColumnHeader\.vue$|PageHeader\.vue$|SectionHeader\.vue$/
     expect(hits(/\bfont-display\b/, shipped.filter(p => !allowed.test(p)))).toEqual([])
   })
 
