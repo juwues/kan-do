@@ -148,14 +148,26 @@ html[data-eink] {
 
 /* Weight: the panel quantises a 400 stroke to a hairline, so a card's title steps up to 500 (#1339; Figtree is variable). The
  * app bar's labels are 500 already; 600 stays a key figure's weight (DESIGN.md "The One Role Rule"), the size carries them. */
-html[data-eink] .task-title-text {
+html[data-eink] .task-title-text,
+html[data-eink] .ncf__input { /* the new card's title field is the title it hands over to: same size and weight, or the text jumps on save */
   font-weight: 500;
+}
+
+/* A card above the phone width is a fixed box (`--task-card-height`, title clamped to 3 lines under a topic): at the new 17 px a
+ * three-line title needs 8 px more than it has and runs into the footer (measured at 881 px: 66.3 px of title, -7.8 px of room;
+ * the default card has 1.3 px), so the box grows by 10 px (0.625rem). Every consumer of the token (the Jetzt slot, the drop
+ * zone, the sheet's ratio) follows. The phone card is a min-height box and grows with its title. */
+@media (--desktop) {
+  html[data-eink] {
+    --task-card-height: 8.875rem;
+  }
 }
 
 /* The phone layout's card type step (TaskCard.vue: the card 1rem, the topic `--text-title`) would put the topic (17 px now) above
  * the title (16 px): the title takes the new `--text-title`, the topic the new `--text-sm`, so the title stays the larger. */
 @media (--phone) {
-  html[data-eink] .task {
+  html[data-eink] .task,
+  html[data-eink] .ncf {
     font-size: var(--text-title);
   }
   html[data-eink] .task-topic {
