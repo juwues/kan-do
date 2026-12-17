@@ -382,3 +382,112 @@ describe('seedDesktopStores (dev seed on desktop, #413)', () => {
     expect(blocked.calls).not.toContain('set:tasks-store')
   })
 })
+
+describe('bookkeeping is held until a real edit (#1328)', () => {
+  const setCalls = (backend: { calls: string[] }) => backend.calls.filter(call => call.startsWith('set:'))
+  // Rust's serde_json map sorts keys, Pinia serializes in declaration order: the comparison must not care
+  const fileTasks = { carryOverByTaskId: { a: { days: 1, lastOn: '2026-12-15', keptAtDays: null } }, lastSyncTimestamp: '2026-12-15T08:00:00.000Z', tasks: [{ id: 'a', title: 'A' }] }
+  const tasksState = (over: Record<string, unknown> = {}) => ({ tasks: [{ title: 'A', id: 'a' }], lastSyncTimestamp: '2026-12-15T08:00:00.000Z', carryOverByTaskId: { a: { lastOn: '2026-12-15', days: 1, keptAtDays: null } }, ...over })
+
+  async function viewed() {
+    const backend = createFakeDataBackend({
+      envelope: envelope({
+        'tasks-store': fileTasks,
+        'taskStatistics': { completionRecords: [], dayEndInFlight: { '2026-12-15': 2 } },
+        'integration-health-store': { sources: { notion: { status: 'healthy', lastError: null, lastSuccessfulSync: 1 } } },
+        'board-store': { columns: [1] },
+      }),
+    })
+    await initDataStorage({ backend })
+    return backend
+  }
+
+  it('re-serializing the stored state in another key order writes nothing', async () => {
+    const backend = await viewed()
+    appStorage.setItem('tasks-store', JSON.stringify(tasksState()))
+    expect(setCalls(backend)).toEqual([])
+  })
+
+  it('a change only to sync stamps, carry-over, day-end counts or source health goes to the mirror, not to Rust', async () => {
+    const backend = await viewed()
+    const carried = { a: { days: 2, lastOn: '2026-12-16', keptAtDays: null } }
+    appStorage.setItem('tasks-store', JSON.stringify(tasksState({ lastSyncTimestamp: '2026-12-16T08:00:00.000Z', carryOverByTaskId: carried })))
+    appStorage.setItem('taskStatistics', JSON.stringify({ completionRecords: [], dayEndInFlight: { '2026-12-15': 2, '2026-12-16': 3 } }))
+    appStorage.setItem('integration-health-store', JSON.stringify({ sources: { notion: { status: 'offline', lastError: 'x', lastSuccessfulSync: 1 } } }))
+
+    expect(setCalls(backend)).toEqual([])
+    // The app (and an export) still sees what it computed
+    expect(JSON.parse(appStorage.getItem('tasks-store') as string).carryOverByTaskId).toEqual(carried)
+    expect(snapshotMirror()['taskStatistics']).toEqual({ completionRecords: [], dayEndInFlight: { '2026-12-15': 2, '2026-12-16': 3 } })
+  })
+
+  it('the next real edit sends itself and every held store', async () => {
+    const backend = await viewed()
+    appStorage.setItem('tasks-store', JSON.stringify(tasksState({ lastSyncTimestamp: '2026-12-16T08:00:00.000Z' })))
+    appStorage.setItem('taskStatistics', JSON.stringify({ completionRecords: [], dayEndInFlight: { '2026-12-16': 3 } }))
+    expect(setCalls(backend)).toEqual([])
+
+    appStorage.setItem('board-store', JSON.stringify({ columns: [2] }))
+
+    expect(setCalls(backend).sort()).toEqual(['set:board-store', 'set:taskStatistics', 'set:tasks-store'])
+    expect((backend.sets['tasks-store'] as { lastSyncTimestamp: string }).lastSyncTimestamp).toBe('2026-12-16T08:00:00.000Z')
+    expect(backend.sets['taskStatistics']).toEqual({ completionRecords: [], dayEndInFlight: { '2026-12-16': 3 } })
+
+    // Sent once: a later bookkeeping change is held again, against what was sent
+    appStorage.setItem('taskStatistics', JSON.stringify({ completionRecords: [], dayEndInFlight: { '2026-12-16': 4 } }))
+    expect(setCalls(backend)).toHaveLength(3)
+  })
+
+  it('a store re-serialized unchanged is no edit and carries nothing held along', async () => {
+    const backend = await viewed()
+    appStorage.setItem('tasks-store', JSON.stringify(tasksState({ lastSyncTimestamp: '2026-12-16T08:00:00.000Z' })))
+    appStorage.setItem('board-store', JSON.stringify({ columns: [1] }))
+    expect(setCalls(backend)).toEqual([])
+  })
+
+  it('a real edit of the same store carries its own bookkeeping along', async () => {
+    const backend = await viewed()
+    appStorage.setItem('tasks-store', JSON.stringify(tasksState({ lastSyncTimestamp: '2026-12-16T08:00:00.000Z' })))
+    appStorage.setItem('tasks-store', JSON.stringify(tasksState({ lastSyncTimestamp: '2026-12-16T08:00:00.000Z', tasks: [{ id: 'a', title: 'B' }] })))
+    expect(setCalls(backend)).toEqual(['set:tasks-store'])
+    expect(backend.sets['tasks-store']).toMatchObject({ lastSyncTimestamp: '2026-12-16T08:00:00.000Z', tasks: [{ id: 'a', title: 'B' }] })
+  })
+
+  it('a held store that returns to what was sent is no longer held', async () => {
+    const backend = await viewed()
+    appStorage.setItem('taskStatistics', JSON.stringify({ completionRecords: [], dayEndInFlight: { '2026-12-16': 3 } }))
+    appStorage.setItem('taskStatistics', JSON.stringify({ completionRecords: [], dayEndInFlight: { '2026-12-15': 2 } }))
+    appStorage.setItem('board-store', JSON.stringify({ columns: [2] }))
+    expect(setCalls(backend)).toEqual(['set:board-store'])
+  })
+
+  it('a store the file does not hold yet is written on its first change, bookkeeping or not', async () => {
+    const backend = await viewed()
+    appStorage.setItem('propertyOptions', JSON.stringify({ options: [], lastSyncTimestamp: 5 }))
+    expect(setCalls(backend)).toEqual(['set:propertyOptions'])
+  })
+
+  it('a change outside the bookkeeping fields of a bookkeeping store is a real edit', async () => {
+    const backend = await viewed()
+    appStorage.setItem('taskStatistics', JSON.stringify({ completionRecords: [{ taskId: 'a' }], dayEndInFlight: { '2026-12-15': 2 } }))
+    expect(setCalls(backend)).toEqual(['set:taskStatistics'])
+  })
+
+  it('frozen writes drop held stores too', async () => {
+    const backend = await viewed()
+    appStorage.setItem('tasks-store', JSON.stringify(tasksState({ lastSyncTimestamp: '2026-12-16T08:00:00.000Z' })))
+    freezeWrites()
+    appStorage.setItem('board-store', JSON.stringify({ columns: [2] }))
+    expect(setCalls(backend)).toEqual([])
+  })
+
+  it('a seeded desktop board counts as sent', async () => {
+    const backend = createFakeDataBackend({ envelope: envelope({}) })
+    await initDataStorage({ backend })
+    localStorage.setItem('tasks-store', JSON.stringify(fileTasks))
+    expect(await seedDesktopStores(localStorage)).toBe(true)
+    const before = setCalls(backend).length
+    appStorage.setItem('tasks-store', JSON.stringify(tasksState({ lastSyncTimestamp: '2026-12-16T08:00:00.000Z' })))
+    expect(setCalls(backend)).toHaveLength(before)
+  })
+})

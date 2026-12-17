@@ -7,6 +7,7 @@ import type { SourceProblem } from '../lib/integrationHealth'
 import type { ReadableSecretEntry } from '../lib/secrets'
 import { appStorage } from '../lib/dataStorage'
 import { useKeychainStatus } from '../composables/useKeychainStatus'
+import { SourceNotConfiguredError } from '../integrations/sources/types'
 
 /** What `healthOf` answers for Local: it has no upstream that can fail. */
 const LOCAL_HEALTH: SourceHealth = { status: 'healthy', lastError: null, lastSuccessfulSync: null }
@@ -24,6 +25,18 @@ function storedLastSyncTimestamp(): number | null {
 
 /** The secret entry holding an integration's token (Reminders has none: macOS holds its permission). */
 const TOKEN_ENTRY: Partial<Record<IntegrationSourceId, ReadableSecretEntry>> = { notion: 'notion-token', todoist: 'todoist-token' }
+
+/** Whether a `SourceNotConfiguredError` marked `unavailableHere` is the error or one of its causes. */
+function isUnavailableHere(error: unknown): boolean {
+  const seen = new Set<unknown>()
+  let current: unknown = error
+  while (typeof current === 'object' && current !== null && !seen.has(current)) {
+    seen.add(current)
+    if (current instanceof SourceNotConfiguredError && current.unavailableHere) return true
+    current = (current as { cause?: unknown }).cause
+  }
+  return false
+}
 
 /** Set by the deserializer while a stored blob in the old shape is read, consumed by `afterHydrate` right after. */
 let hydratedLegacyShape = false
@@ -100,6 +113,8 @@ export const useIntegrationHealthStore = defineStore('integrationHealth', () => 
     // A token this device cannot reach (no secret store on Android, a locked Keychain) is not a broken connection: the
     // card of the failure would be written into the data file other devices share. Stay as the file says.
     if (failure === 'broken' && useKeychainStatus().unavailable.value.includes(TOKEN_ENTRY[source] as ReadableSecretEntry)) return before
+    // Nor is a source this device cannot run at all (Apple Reminders off macOS, #1328): the Mac keeps reading it.
+    if (isUnavailableHere(error)) return before
     if (failure === 'offline') markOffline(source, message)
     else if (failure === 'broken') markBroken(source, message)
     else markDegraded(source, message)

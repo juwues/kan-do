@@ -14,11 +14,17 @@ import type { SourceCapabilities, SourceId } from '~/types/taskSource'
 /** The source cannot be called: its credentials or configuration are missing. */
 export class SourceNotConfiguredError extends Error {
   readonly source: SourceId
+  /**
+   * This device cannot run the source at all (Apple Reminders off macOS, #1328), so the failure says nothing about the
+   * connection: `integrationHealth.recordFailure` keeps the state the shared data file holds instead of `broken`.
+   */
+  readonly unavailableHere: boolean
 
-  constructor(source: SourceId, message: string) {
+  constructor(source: SourceId, message: string, options: { unavailableHere?: boolean } = {}) {
     super(message)
     this.name = 'SourceNotConfiguredError'
     this.source = source
+    this.unavailableHere = options.unavailableHere ?? false
   }
 }
 

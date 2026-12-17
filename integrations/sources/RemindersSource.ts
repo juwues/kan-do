@@ -2,8 +2,8 @@
  * @module integrations/sources/RemindersSource
  * @description Apple Reminders as a task source (#551, epic #481 slice 2, ADR 015 addendum "Reminders source"): an
  * adapter over `lib/reminders.ts`, the typed wrapper of the native EventKit bridge (#550, ADR 022). Desktop only: on the
- * web every call answers `unsupported`, which is `SourceNotConfiguredError` here (the source is `broken` until it is
- * reconnected on a Mac). `lib/reminders.ts` imports `@tauri-apps/api` lazily, so a board without Reminders loads nothing
+ * web every call answers `unsupported`, which is `SourceNotConfiguredError` here, marked `unavailableHere`: the health
+ * store keeps what the shared data file says instead of writing `broken` from a device that cannot run it (#1328). `lib/reminders.ts` imports `@tauri-apps/api` lazily, so a board without Reminders loads nothing
  * native.
  *
  * What the adapter does: reads the open reminders (and those completed today) of every list not set to Off, and writes
@@ -83,7 +83,7 @@ export interface RemindersSourceDeps {
 /** Whatever the bridge rejects with, as the taxonomy of the sources: `unsupported` is "not set up". */
 function fromBridge(error: unknown): unknown {
   return error instanceof RemindersError && error.kind === 'unsupported'
-    ? new SourceNotConfiguredError('reminders', 'Apple Reminders is not available here (macOS desktop app only)')
+    ? new SourceNotConfiguredError('reminders', 'Apple Reminders is not available here (macOS desktop app only)', { unavailableHere: true })
     : error
 }
 

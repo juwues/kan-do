@@ -163,6 +163,8 @@ describe('fetchActive', () => {
     const error = await source.fetchActive().catch((e: unknown) => e)
     expect(error).toBeInstanceOf(SourceNotConfiguredError)
     expect(classifySyncFailure(error)).toBe('broken')
+    // #1328: the device cannot run Reminders at all, which the health store must not write into the shared file
+    expect((error as SourceNotConfiguredError).unavailableHere).toBe(true)
   })
 
   it('isConfigured follows the permission the last call saw (desktop only)', async () => {
