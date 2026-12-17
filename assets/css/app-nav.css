@@ -541,12 +541,13 @@
  * material is left out. The iPad's top bar (desktop width) takes the glass with labels only, like the stock iPad tab
  * bar (#1326 D2). E-ink mode keeps its solid lines: no glass under `data-eink`.
  *
- * Size (#1337 D1, measured against the stock tab bar in Files on the iOS 27 simulators and Apple Music on iOS 26): the
- * phone capsule is the stock 62 pt and sits the stock 20 pt above the screen edge on a phone with a home indicator; the
- * iPad's pill, ⋯ and view trigger are the stock 44 pt (Android tablets keep the shared 52 px of coarse pointers).
+ * Size: the phone capsule, ⋯ and view trigger are a compact 54 pt (#1358 D1, the user's ask: the 62 pt stock tab bar
+ * looked too large beside the slim custom bars of other apps, 47-56 pt) and sit the stock 20 pt above the screen edge on
+ * a phone with a home indicator (#1337 D1); the iPad's pill, ⋯ and view trigger are the stock 44 pt (Android tablets
+ * keep the shared 52 px of coarse pointers).
  * Behind the bar the page blurs away instead of fading into the paper veil (#1337 D2): the veil turns into a backdrop
  * blur with no paper fill, strongest at the bar and gone at its far edge, like the system's soft scroll edge, also
- * under the native Liquid Glass bar of iOS 26+ (the block at the end).
+ * under the native Liquid Glass bar of iOS 26+ (the block at the end; a native blur was tried and dropped, #1358 D4).
  *
  * Every selector starts with `html[data-platform="ios"]`, one class and one element above the rule it overrides, so it
  * wins whatever the order. Lengths are divided by `--nav-fit`, like the phone rules above.
@@ -575,7 +576,7 @@ html[data-platform='ios'] {
     --ios-bar-bottom: max(0.75rem, calc(env(safe-area-inset-bottom, 0px) - 0.875rem));
     /* The blur rises this far above the capsule and fades out over it */
     --nav-veil-fade: 2.5rem;
-    --ios-bar-height: 3.875rem;
+    --ios-bar-height: 3.375rem;
     /* capsule + its bottom room + 0.5rem air */
     --phone-bar-offset: calc(var(--ios-bar-height) + var(--ios-bar-bottom) + 0.5rem);
   }
@@ -590,7 +591,8 @@ html[data-platform='ios'] {
 
   /* The veil is a blur, no paper (#1337 D2): full behind the bar, fading out over --nav-veil-fade away from it. It stays
      the web's also under the native Liquid Glass layer (#1332), which draws above the web view: WebKit composites a
-     backdrop filter with the system's own backdrop layer, untinted, where a UIKit material view laid a grey film */
+     backdrop filter with the system's own backdrop layer, untinted, where a UIKit material view laid a grey film, and
+     the system's variable blur filter ignored its mask on the iOS 27 simulator (#1358 D4) */
   html[data-platform='ios']:not([data-eink]) .app-nav::before {
     /* WebKit drew the composited backdrop of a z-index -1 child over the bar's own unlayered content (the iPad's brand
        vanished on the simulator): the blur and the group are both ordered layers instead, the group above */

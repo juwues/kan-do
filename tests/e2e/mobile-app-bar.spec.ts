@@ -372,22 +372,37 @@ test.describe('iOS app tab bar (#1326)', () => {
     // The accessible name stays the label (the icon is hidden from assistive tech)
     await expect(today).toHaveAccessibleName('Heute');
 
-    // Capsule, ⋯ and view trigger: one row, as tall as the capsule (62px), apart, inside the viewport, group centred
+    // Capsule, ⋯ and view trigger: one row, as tall as the capsule (54px, #1358 D1), apart, inside the viewport, group centred
     const boxes = await Promise.all([bar(page), moreButton(page), page.getByTestId('view-trigger')].map(async l => (await l.boundingBox())!));
     const [pill, more, trigger] = boxes;
     for (const box of boxes) {
-      expect(box.height).toBeCloseTo(62, 0);
+      expect(box.height).toBeCloseTo(54, 0);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(390);
       expect(Math.abs(box.y - pill.y)).toBeLessThanOrEqual(1);
     }
-    expect(more.width).toBeCloseTo(62, 0);
-    expect(trigger.width).toBeCloseTo(62, 0);
+    expect(more.width).toBeCloseTo(54, 0);
+    expect(trigger.width).toBeCloseTo(54, 0);
     expect(more.x).toBeGreaterThanOrEqual(pill.x + pill.width);
     expect(trigger.x).toBeGreaterThanOrEqual(more.x + more.width);
     expect(Math.abs(pill.x - (390 - trigger.x - trigger.width))).toBeLessThanOrEqual(2);
 
-    // The pages clear the taller bar: the offset covers the capsule and its room below (no inset in the test browser)
+    // #1358 D1: in the compact capsule every place's icon and label stay inside the pill (it keeps 0.25rem padding)
+    const overflow = await bar(page).evaluate((pillEl) => {
+      const p = pillEl.getBoundingClientRect();
+      const out: string[] = [];
+      for (const place of pillEl.querySelectorAll('a.app-nav-place')) {
+        const range = document.createRange();
+        range.selectNodeContents(place);
+        for (const r of [place.querySelector('.app-nav-place-icon')!.getBoundingClientRect(), range.getBoundingClientRect()]) {
+          if (r.top < p.top || r.bottom > p.bottom) out.push(`${place.textContent?.trim()}: ${r.top}-${r.bottom} outside ${p.top}-${p.bottom}`);
+        }
+      }
+      return out;
+    });
+    expect(overflow).toEqual([]);
+
+    // The pages clear the bar: the offset covers the capsule and its room below (no inset in the test browser)
     const offset = await page.evaluate(() => {
       const probe = document.createElement('div');
       probe.style.cssText = 'position:absolute;height:var(--phone-bar-offset);visibility:hidden';
@@ -396,7 +411,7 @@ test.describe('iOS app tab bar (#1326)', () => {
       probe.remove();
       return h;
     });
-    expect(offset).toBeCloseTo(62 + 12 + 8, 0);
+    expect(offset).toBeCloseTo(54 + 12 + 8, 0);
     expect(pill.y).toBeGreaterThanOrEqual(844 - offset);
     expect(844 - (pill.y + pill.height)).toBeCloseTo(12, 0);
     // #1337 D1: with the home indicator's 34pt inset the capsule sits the stock 20pt above the edge (the test browser
