@@ -17,7 +17,7 @@
  * Veil (#615): cards scroll under the bar. Behind the pills a paper veil (`.app-nav::before`, 80% -> 62% -> 0 of
  * `--ui-page-bg`) hangs `--app-bar-veil-hang` (1.75rem) below the desktop row and rises 1.5rem above the phone pill, so
  * cards dissolve into the paper instead of ending at the pill's edge. The veil takes no pointer events (the
- * `.titlebar` drag strip and the page stay usable under it).
+ * `.titlebar` drag strip and the page stay usable under it). The iOS app draws a blur there instead (#1337, the iOS block).
  *
  * Rückblick (#428): while the new-day recap is open the pill is Rückblick + Statistik; leaving the recap turns Rückblick
  * into the pair Alle + Heute on the same timeline.
@@ -541,6 +541,13 @@
  * material is left out. The iPad's top bar (desktop width) takes the glass with labels only, like the stock iPad tab
  * bar (#1326 D2). E-ink mode keeps its solid lines: no glass under `data-eink`.
  *
+ * Size (#1337 D1, measured against the stock tab bar in Files on the iOS 27 simulators and Apple Music on iOS 26): the
+ * phone capsule is the stock 62 pt and sits the stock 20 pt above the screen edge on a phone with a home indicator; the
+ * iPad's pill, ⋯ and view trigger are the stock 44 pt (Android tablets keep the shared 52 px of coarse pointers).
+ * Behind the bar the page blurs away instead of fading into the paper veil (#1337 D2): the veil turns into a backdrop
+ * blur with no paper fill, strongest at the bar and gone at its far edge, like the system's soft scroll edge, also
+ * under the native Liquid Glass bar of iOS 26+ (the block at the end).
+ *
  * Every selector starts with `html[data-platform="ios"]`, one class and one element above the rule it overrides, so it
  * wins whatever the order. Lengths are divided by `--nav-fit`, like the phone rules above.
  */
@@ -549,12 +556,25 @@ html[data-platform='ios'] {
   --nav-glass-filter: blur(1rem) saturate(1.8);
   /* A light top edge and a faint rim catch the light on the glass, under the nav pill's shadow */
   --nav-glass-rim: inset 0 1px 0 color-mix(in srgb, var(--ui-bg) 90%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--ui-bg) 50%, transparent);
+  /* The blur behind the bar (#1337 D2) and how far it fades out past the bar: the iPad's hang below its row */
+  --nav-veil-blur: blur(0.75rem);
+  --nav-veil-fade: var(--app-bar-veil-hang);
+}
+
+/* The iPad's top bar: the stock 44 pt pill, ⋯ and view trigger (#1337 D1); the view trigger reads the same variable */
+@media (--desktop) {
+  html[data-platform='ios'] {
+    --app-nav-pill-height: 2.75rem;
+  }
 }
 
 @media (--phone) {
   html[data-platform='ios'] {
-    /* The capsule sits low like the stock bar: into the home indicator's inset, never closer than 0.75rem to the edge */
-    --ios-bar-bottom: max(0.75rem, calc(env(safe-area-inset-bottom, 0px) - 0.5rem));
+    /* The capsule sits as low as the stock bar: 20 pt above the edge with the home indicator's 34 pt inset (#1337 D1),
+       never closer than 0.75rem to the edge */
+    --ios-bar-bottom: max(0.75rem, calc(env(safe-area-inset-bottom, 0px) - 0.875rem));
+    /* The blur rises this far above the capsule and fades out over it */
+    --nav-veil-fade: 2.5rem;
     --ios-bar-height: 3.875rem;
     /* capsule + its bottom room + 0.5rem air */
     --phone-bar-offset: calc(var(--ios-bar-height) + var(--ios-bar-bottom) + 0.5rem);
@@ -566,6 +586,24 @@ html[data-platform='ios'] {
      label keeps 4.5:1 over the glass also where the recap photo darkens it */
   html[data-platform='ios']:not([data-eink]) .app-nav {
     --nav-chip: var(--fill-on-canvas);
+  }
+
+  /* The veil is a blur, no paper (#1337 D2): full behind the bar, fading out over --nav-veil-fade away from it. It stays
+     the web's also under the native Liquid Glass layer (#1332), which draws above the web view: WebKit composites a
+     backdrop filter with the system's own backdrop layer, untinted, where a UIKit material view laid a grey film */
+  html[data-platform='ios']:not([data-eink]) .app-nav::before {
+    /* WebKit drew the composited backdrop of a z-index -1 child over the bar's own unlayered content (the iPad's brand
+       vanished on the simulator): the blur and the group are both ordered layers instead, the group above */
+    z-index: 0;
+    background: none;
+    -webkit-backdrop-filter: var(--nav-veil-blur);
+    backdrop-filter: var(--nav-veil-blur);
+    -webkit-mask-image: linear-gradient(var(--nav-veil-dir), var(--ui-bg) calc(100% - var(--nav-veil-fade)), transparent);
+    mask-image: linear-gradient(var(--nav-veil-dir), var(--ui-bg) calc(100% - var(--nav-veil-fade)), transparent);
+  }
+
+  html[data-platform='ios']:not([data-eink]) .app-nav-group {
+    z-index: 1;
   }
 
   html[data-platform='ios']:not([data-eink]) .app-nav-pill,
@@ -612,6 +650,11 @@ html[data-platform='ios'] {
   @media (--phone) {
     html[data-platform='ios'] .app-nav {
       padding-bottom: var(--ios-bar-bottom);
+    }
+
+    /* The blur rises --nav-veil-fade above the capsule (the paper veil rose 1.5rem, and e-ink's solid veil still does) */
+    html[data-platform='ios']:not([data-eink]) .app-nav::before {
+      inset: calc(var(--nav-veil-fade) * -1) 0 0;
     }
 
     html[data-platform='ios'] .app-nav-pill,
