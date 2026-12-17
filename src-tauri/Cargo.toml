@@ -48,18 +48,19 @@ libc = "0.2"
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2 = "0.6"
 # The data folder picker and its bookmark (#1338, `ios_folder.rs`): the Swift class answers through a block.
+# Coordinated reads and writes of the data folder (`NSFileCoordinator`, #1362) and its iCloud upload state (`NSURL`).
 block2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSString"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSArray", "NSData", "NSDictionary", "NSError", "NSFileCoordinator", "NSString", "NSURL", "NSValue"] }
 
 # Keychain access is macOS-only (#223); other targets answer `Unsupported`.
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring-core = "1"
 apple-native-keyring-store = { version = "1", features = ["keychain"] }
 # Native web view snapshot for the feedback screenshot (#247); `NSURL` reads the iCloud upload state of the data
-# file (#271). Same versions as the tree already holds
+# file (#271); `NSFileCoordinator` builds here only so its unit tests run on the Mac (#1362, on at runtime on iOS only). Same versions as the tree already holds
 # through Tauri/wry, so no new package enters the lockfile.
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSError", "NSString", "NSURL", "NSValue", "NSDate", "NSTimeZone", "NSPredicate", "NSCalendar"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSArray", "NSData", "NSDictionary", "NSError", "NSFileCoordinator", "NSString", "NSURL", "NSValue", "NSDate", "NSTimeZone", "NSPredicate", "NSCalendar"] }
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSResponder", "NSWindow", "NSColor", "NSColorSpace"] }
 objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "WKWebView", "WKSnapshotConfiguration", "block2"] }
 block2 = "0.6"

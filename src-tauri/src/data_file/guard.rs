@@ -64,6 +64,9 @@ pub fn run_timed<T: Send + 'static>(
         .map_err(IoFailure::Failed)?;
     match receiver.recv_timeout(timeout) {
         Ok(Ok(value)) => Ok(value),
+        // An operation that itself answers "timed out" (the coordinator refusing a file whose earlier coordination is
+        // stuck, #1362; a network volume's ETIMEDOUT) is a missed deadline for every caller: folder unavailable.
+        Ok(Err(error)) if error.kind() == io::ErrorKind::TimedOut => Err(IoFailure::TimedOut),
         Ok(Err(error)) => Err(IoFailure::Failed(error)),
         Err(_) => {
             abandoned.store(true, Ordering::SeqCst);
@@ -96,7 +99,12 @@ fn set_nocache(_file: &fs::File) -> bool {
 }
 
 /// `fs::read` through [`open_uncached`]: the bytes the server holds now, not the ones the OS cached.
+/// On iOS the read runs inside a coordinated read, which also has iCloud download an evicted file first (#1362).
 pub(crate) fn read_uncached(path: &Path) -> io::Result<Vec<u8>> {
+    super::coordinate::read(path, || read_plain(path))
+}
+
+fn read_plain(path: &Path) -> io::Result<Vec<u8>> {
     use std::io::Read;
     let mut file = open_uncached(path)?;
     let mut bytes = Vec::new();
@@ -317,6 +325,16 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("kando-guard-{name}-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn an_operation_that_answers_timed_out_reads_as_the_deadline() {
+        // The coordinator refuses a file whose earlier coordination is stuck as `TimedOut` (#1362): every caller then
+        // treats it like a missed deadline (folder unavailable), not as a plain I/O error.
+        let refused = run_timed(Duration::from_secs(5), |_| Err::<(), _>(io::Error::new(io::ErrorKind::TimedOut, "stuck")));
+        assert!(matches!(refused, Err(IoFailure::TimedOut)));
+        let failed = run_timed(Duration::from_secs(5), |_| Err::<(), _>(io::Error::other("denied")));
+        assert!(matches!(failed, Err(IoFailure::Failed(_))));
     }
 
     #[test]

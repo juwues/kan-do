@@ -11,6 +11,7 @@
 //!   unreadable file or a file that vanished is never touched: the app runs from memory.
 //! - [`data_init`] is the only path that creates the file, and it refuses to overwrite one.
 //! - Every write goes through [`write_atomic`]; a crash mid-write leaves the previous valid file.
+//!   On iOS it, and every read of the folder, runs inside an `NSFileCoordinator` accessor ([`coordinate`], #1362).
 //!
 //! Safety rules added by #224 (ADR 011), all in the same choke point:
 //! - [`Shared::gate`] stats the file before every write and, when size/mtime moved, hashes it: a hash
@@ -25,6 +26,7 @@
 
 pub(crate) mod backup;
 mod cloud;
+mod coordinate;
 mod guard;
 
 #[cfg(test)]
@@ -1163,6 +1165,12 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 pub(crate) fn write_atomic_with(path: &Path, bytes: &[u8], before_rename: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
+    // On iOS the whole write, rename and `before_rename` check included, runs inside one coordinated write (#1362).
+    coordinate::write(path, || write_atomic_plain(path, bytes, before_rename))
+}
+
+/// [`write_atomic_with`] without the file coordination.
+pub(crate) fn write_atomic_plain(path: &Path, bytes: &[u8], before_rename: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
     let dir = path.parent().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "path has no parent"))?;
     let tmp = dir.join(format!("{TMP_PREFIX}-{}-{}", std::process::id(), TMP_COUNTER.fetch_add(1, Ordering::SeqCst)));
     let staged = (|| {
@@ -1392,7 +1400,15 @@ fn read_state(path: &Path, timeout: Duration) -> FileState {
         Err(IoFailure::Failed(error)) if matches!(error.kind(), io::ErrorKind::IsADirectory | io::ErrorKind::InvalidData) => {
             FileState::Corrupt
         }
-        Err(failure) => FileState::Unavailable(failure.message()),
+        Err(failure) => {
+            // A coordinated read waits for iCloud to download an evicted file; one that runs past the deadline asks for
+            // the download again, so "Erneut versuchen" finds it there (a dataless file has no placeholder, #1362); so does
+            // one refused because an earlier coordination of the file is still stuck (`coordinate`, `run_timed` maps it).
+            if matches!(failure, IoFailure::TimedOut) && guards_placeholders_on(std::env::consts::OS) {
+                ios_folder::request_download(path);
+            }
+            FileState::Unavailable(failure.message())
+        }
     }
 }
 
