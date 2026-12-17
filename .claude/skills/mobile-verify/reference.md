@@ -33,7 +33,7 @@ leaves it running; `idb kill` stops it: stop what you started. `idb ui describe-
 accessibility tree), so find targets in a screenshot (iPhone 17: 1206 x 2622 px = 402 x 874 pt). Probed 2026-12-16 on Xcode 27.0
 with iOS 27.0 simulators.
 `idb ui key` (Escape 41, Tab 43) does not reach the WKWebView on the iPad simulator: hardware-keyboard behaviour is not provable
-by an agent, say so in the proof. A dead `/tmp/idb/state` (stale pid) breaks the client: delete it and retry.
+by an agent, say so in the proof. `npm run touch` drops dead entries of `/tmp/idb/state` itself; a raw `idb` call after another run may need it deleted.
 
 ## WebKit inspector (simulator web view)
 

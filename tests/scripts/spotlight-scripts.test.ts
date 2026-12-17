@@ -48,7 +48,8 @@ describe('mobile build env (#1311)', () => {
   })
 })
 
-describe('scripts/spotlight-check.sh (#1311)', () => {
+// each case spawns a bash script: under an xcodebuild's load the default 15 s was missed once
+describe('scripts/spotlight-check.sh (#1311)', { timeout: 60_000 }, () => {
   const check = (dir: string, mdfind: string, ps?: string) =>
     spawnSync('bash', ['scripts/spotlight-check.sh', dir, '--wait', '3'], { cwd: root, encoding: 'utf8', env: { ...process.env, PATH: stubs({ mdfind, sleep: 'exit 0', ...(ps ? { ps } : {}) }) } })
 
