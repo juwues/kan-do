@@ -527,7 +527,9 @@ test.describe('at 390px', () => {
     for (const row of await list.getByTestId('subtask-row').all()) {
       expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(PHONE_FLOOR)
     }
-    expect(await undersizedControls(page, { within: '[data-testid="task-detail-tabs"]' })).toEqual([])
+    // `scroll`: the drawer is capped at 85dvh and its body scrolls, so the add row can sit at the fold, cut by the drawer's edge (28.7 px of a
+    // 44 px box on a loaded CI runner, #1357); the helper measures each control whole after scrolling it into view
+    expect(await undersizedControls(page, { within: '[data-testid="task-detail-tabs"]', scroll: true })).toEqual([])
 
     // All ticked: the question and its button, measured too
     for (const box of await list.getByRole('checkbox').all()) {
@@ -536,7 +538,7 @@ test.describe('at 390px', () => {
     // The question has opened and is brought into view whole (it opens at the top of the tab)
     await settleAnimations(page)
     await expect(list.getByTestId('subtask-all-done')).toBeInViewport({ ratio: 1 })
-    expect(await undersizedControls(page, { within: '[data-testid="subtask-checklist"]' })).toEqual([])
+    expect(await undersizedControls(page, { within: '[data-testid="subtask-checklist"]', scroll: true })).toEqual([])
   })
 
   test('the undo toast over the drawer: whole inside the window, by role inside the drawer, a tap on its action undoes and the drawer stays (#991)', async ({ context, page }) => {
