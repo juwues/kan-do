@@ -7,7 +7,7 @@
 //! never gates a write and is iCloud only: every other folder answers [`CloudProbe::NotCloud`].
 //!
 //! The reader is injectable (`Shared::cfg.cloud_reader`) so tests need no iCloud; the real one reads the
-//! ubiquitous-item attributes of the file through `NSURL` on macOS and is a stub elsewhere.
+//! ubiquitous-item attributes of the file through `NSURL` on macOS and iOS (#1362) and is a stub elsewhere.
 
 use std::io;
 use std::path::Path;
@@ -110,7 +110,7 @@ pub fn system_reader(path: &Path) -> io::Result<CloudProbe> {
 
 /// Reads `NSURLIsUbiquitousItemKey` and the upload keys of `path`. A fresh `NSURL` is built for every
 /// read: resource values are cached per instance. A plain file answers `nil` for every key.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 fn read_system(path: &Path) -> io::Result<CloudProbe> {
     use objc2_foundation::{
         NSArray, NSError, NSNumber, NSString, NSURLIsUbiquitousItemKey, NSURLUbiquitousItemIsUploadedKey,
@@ -141,13 +141,13 @@ fn read_system(path: &Path) -> io::Result<CloudProbe> {
     ))
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "ios")))]
 fn read_system(_path: &Path) -> io::Result<CloudProbe> {
     Ok(CloudProbe::NotCloud)
 }
 
 /// The mapping from the four attributes (`None` = `nil`) to a probe. Pure, so it runs on every target.
-#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "macos", target_os = "ios", test)), allow(dead_code))]
 fn classify(ubiquitous: Option<bool>, uploaded: Option<bool>, uploading: Option<bool>, failure: Option<String>) -> CloudProbe {
     if ubiquitous != Some(true) {
         return CloudProbe::NotCloud;

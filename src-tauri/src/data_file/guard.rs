@@ -96,7 +96,12 @@ fn set_nocache(_file: &fs::File) -> bool {
 }
 
 /// `fs::read` through [`open_uncached`]: the bytes the server holds now, not the ones the OS cached.
+/// On iOS the read runs inside a coordinated read, which also has iCloud download an evicted file first (#1362).
 pub(crate) fn read_uncached(path: &Path) -> io::Result<Vec<u8>> {
+    super::coordinate::read(path, || read_plain(path))
+}
+
+fn read_plain(path: &Path) -> io::Result<Vec<u8>> {
     use std::io::Read;
     let mut file = open_uncached(path)?;
     let mut bytes = Vec::new();
