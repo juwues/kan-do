@@ -590,6 +590,7 @@
       "paths": [
         "lib/taskTimers.ts",
         "lib/liveTime.ts",
+        "lib/timerWriter.ts",
         "vitest.config.ts",
         "composables/useTaskTimerDriver.ts",
         "composables/useWorkSessionTracking.ts",

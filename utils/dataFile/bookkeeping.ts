@@ -34,11 +34,25 @@ function keptCarryOver(value: unknown): unknown {
   return kept
 }
 
+/**
+ * The tasks without their `timerId` (#1343): the interval handle of the page that runs a Jetzt timer, set anew by every
+ * page load's arming (`useTaskTimerDriver`). Everything else in a task is content.
+ */
+function tasksWithoutTimerId(value: unknown): unknown {
+  if (!Array.isArray(value)) return value
+  return value.map((task: unknown) => {
+    if (!isRecord(task) || !('timerId' in task)) return task
+    const { timerId: _timerId, ...rest } = task
+    return rest
+  })
+}
+
 /** Top-level state keys per persist key whose change alone is bookkeeping. */
 export const BOOKKEEPING_PATHS: Readonly<Record<string, readonly BookkeepingField[]>> = {
   // When this device last synced (and the Local board's first refresh), and the carried-over counter (#99) the board
-  // mount and every status change recompute for the current day; its Keep stays a real edit
-  'tasks-store': ['lastSyncTimestamp', { key: 'carryOverByTaskId', userPart: keptCarryOver }],
+  // mount and every status change recompute for the current day; its Keep stays a real edit. A task's `timerId`, which
+  // every page load's timer arming sets anew (#1343); the rest of each task stays content
+  'tasks-store': ['lastSyncTimestamp', { key: 'carryOverByTaskId', userPart: keptCarryOver }, { key: 'tasks', userPart: tasksWithoutTimerId }],
   // The day-end "in flight" count (#537), recomputed on mount, return and every status change
   'taskStatistics': ['dayEndInFlight'],
   // Status, last error and last successful sync per source: what this device saw of the connection

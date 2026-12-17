@@ -21,6 +21,7 @@ import type { IntegrationSourceId, SourceId } from "~/types/taskSource";
 import { disarmTaskTimer } from "~/lib/taskTimers";
 import { isLandedCandidate } from "~/lib/createLookup";
 import { discardLiveSeconds, liveSecondsOf } from "~/lib/liveTime";
+import { sanitizeTimerWriter, type TimerWriter } from "~/lib/timerWriter";
 import { generateTaskId, legacyTaskSource, normalizePendingDeletes, normalizeTasks, sourceCan, sourceSyncsTime } from "~/lib/taskSources";
 import { applySubtaskWrite, copySubtask, generateSubtaskId, mergeFetchedSubtasks, originSubtaskPagesOf, subtaskPagesOf, type SubtaskWrite } from "~/lib/subtasks";
 import { DEFAULT_PRIORITY, normalizePriority } from "~/lib/priority";
@@ -354,6 +355,14 @@ export const useTasksStore = defineStore("tasks", () => {
    * `validAfterMidnight`.
    */
   const afterMidnight = ref<AfterMidnightCount | null>(null);
+  /**
+   * Which device writes the running timer of a task and when it last wrote it (#1343), by task id: the device that put
+   * the task into Jetzt, then each of its timer writes. Another device that has the shared data file open only shows
+   * the running time until the stamp is `TIMER_HANDOVER_MS` old (`lib/timerWriter`, the timer driver decides). Additive:
+   * older data has none ({}), and a task without a valid stamp is written by whichever device runs its timer, as before.
+   * Read it through `timerWriterOf`; written only with a timer write, never at hydration.
+   */
+  const timerWriters = ref<Record<string, TimerWriter>>({});
   /**
    * The stamp of the marker model the stored tasks follow (#793): `MARKER_MODEL` once `notPlanned` counts on a Wartet
    * task too. Data stored before has none: `beforeHydrate` clears it, the stored value comes back if there is one, and
@@ -1690,7 +1699,8 @@ export const useTasksStore = defineStore("tasks", () => {
    * queued entry in place, as the last per-second tick did before the checkpoints.
    * A push of the task in flight (#313) counts as superseded by it: see `markPendingSync` revisions.
    * `awaySeconds` (of `seconds`): counted while the user was away from the window, in `awaySpans`; only those are
-   * noted for the new day's check when a timer ran across midnight (#356).
+   * noted for the new day's check when a timer ran across midnight (#356). `writer`: the device that writes this
+   * timer, stamped with the seconds (#1343).
    * @returns false for an unknown task, a count that is not a positive number, or while a batch operation holds updates
    */
   function addTrackedSeconds(
@@ -1698,12 +1708,15 @@ export const useTasksStore = defineStore("tasks", () => {
     seconds: number,
     awaySeconds = 0,
     awaySpans: ReadonlyArray<readonly [number, number]> = [],
+    writer?: TimerWriter,
   ): boolean {
     const task = tasks.value.find((el) => el.id === taskId);
     if (!task || !Number.isFinite(seconds) || seconds <= 0 || batchOperationInProgress.value) return false;
 
     const total = task.timeSpentSeconds + seconds;
     updateTask(taskId, { timeSpentSeconds: total });
+    // The device that writes the timer says so with every write (#1343): another device on the file stays silent
+    if (writer) stampTimerWriter(taskId, writer);
     // A timer that ran across midnight: what it counts from there on while the user is away is noted for the new
     // day's check (#356, D3 o); a second counted with the user in the window is never noted
     const counted = validAfterMidnight.value;
@@ -1726,6 +1739,41 @@ export const useTasksStore = defineStore("tasks", () => {
       }
     }
     return true;
+  }
+
+  /** The valid stamps whose task still exists: what a write of the record keeps (malformed data and gone tasks drop out). */
+  function keptTimerWriters(): Record<string, TimerWriter> {
+    const stored: unknown = timerWriters.value;
+    const kept: Record<string, TimerWriter> = {};
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return kept;
+    for (const [id, raw] of Object.entries(stored)) {
+      const writer = sanitizeTimerWriter(raw);
+      if (writer && tasks.value.some((el) => el.id === id)) kept[id] = writer;
+    }
+    return kept;
+  }
+
+  /** The device that writes the timer of `taskId` (#1343); null when none is stamped or the stamp is malformed. */
+  function timerWriterOf(taskId: string): TimerWriter | null {
+    const stored: unknown = timerWriters.value;
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored) || !Object.prototype.hasOwnProperty.call(stored, taskId)) return null;
+    return sanitizeTimerWriter((stored as Record<string, unknown>)[taskId]);
+  }
+
+  /** Stamps `writer` as the device that writes the timer of `taskId` (#1343). No-op for an unknown task or a malformed stamp. */
+  function stampTimerWriter(taskId: string, writer: TimerWriter): void {
+    const valid = sanitizeTimerWriter(writer);
+    if (!valid || !tasks.value.some((el) => el.id === taskId)) return;
+    timerWriters.value = { ...keptTimerWriters(), [taskId]: valid };
+  }
+
+  /** The timer of `taskId` stopped: its stamp goes (no write when there is none). */
+  function dropTimerWriter(taskId: string): void {
+    const stored: unknown = timerWriters.value;
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored) || !Object.prototype.hasOwnProperty.call(stored, taskId)) return;
+    const kept = keptTimerWriters();
+    mapHelpers.delete(kept, taskId);
+    timerWriters.value = kept;
   }
 
   /**
@@ -2765,6 +2813,7 @@ export const useTasksStore = defineStore("tasks", () => {
     carryOverByTaskId,
     pendingDeletes,
     afterMidnight,
+    timerWriters,
     markerModel,
     
     // Getters
@@ -2838,6 +2887,9 @@ export const useTasksStore = defineStore("tasks", () => {
     replaceTasksWith,
     updateTaskTimespent,
     addTrackedSeconds,
+    timerWriterOf,
+    stampTimerWriter,
+    dropTimerWriter,
     setTimeSpent,
     beginAfterMidnight,
     clearAfterMidnight,

@@ -55,7 +55,7 @@ async function instantiateAll() {
  * store holds the full shape the app writes (a hand-made blob would differ in defaults and turn the first save into a
  * real change). Then a second device opens that file.
  */
-async function yesterdaysBoard() {
+async function yesterdaysBoard(patch: (file: Record<string, unknown>) => void = () => {}) {
   const { localSeedTasks, seedTasksStore, seedBoardStore } = await import('~/lib/seedBoard')
   const list = localSeedTasks(YESTERDAY)
   const seed = {
@@ -81,6 +81,7 @@ async function yesterdaysBoard() {
   await nextTick()
   board.unmount()
   const file = JSON.parse(JSON.stringify({ ...seed, ...mac.sets })) as Record<string, unknown>
+  patch(file)
   return boot(file)
 }
 
@@ -143,6 +144,31 @@ describe('a device that is only viewed writes nothing (#1328)', () => {
     expect((backend.sets['tasks-store'] as { carryOverByTaskId: Record<string, { lastOn: string }> }).carryOverByTaskId['seed-open-1']?.lastOn).toBe('2026-12-16')
     expect((backend.sets['taskStatistics'] as { dayEndInFlight: Record<string, number> }).dayEndInFlight['2026-12-16']).toBeDefined()
     board.unmount()
+  })
+
+  it('a Jetzt timer the other device writes is shown, not written: arming and 90 s of ticks stay off the file (#1343)', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    vi.setSystemTime(YESTERDAY)
+    // The Mac wrote the running timer of the Jetzt task 5 s ago
+    const backend = await yesterdaysBoard((file) => {
+      (file['tasks-store'] as Record<string, unknown>).timerWriters = { 'seed-progress-1': { device: 'mac', at: YESTERDAY.getTime() - 5000 } }
+    })
+    const { useTaskTimerDriver } = await import('~/composables/useTaskTimerDriver')
+    const { useTasksStore } = await import('~/store/tasks')
+    const { liveTimeSpent } = await import('~/lib/liveTime')
+    const tasks = useTasksStore()
+    const driver = useTaskTimerDriver()
+    driver.start()
+    vi.advanceTimersByTime(90_000)
+    await nextTick()
+    await nextTick()
+
+    expect(tasks.task('seed-progress-1')!.timerId).not.toBeNull()
+    expect(liveTimeSpent(tasks.task('seed-progress-1')!)).toBe(1800 + 90)
+    expect(sets(backend.calls)).toEqual([])
+    driver.stop()
+    await nextTick()
+    expect(sets(backend.calls)).toEqual([])
   })
 
   it('reopening on the same day writes nothing either', async () => {

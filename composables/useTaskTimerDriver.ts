@@ -1,7 +1,7 @@
 /**
  * @composable useTaskTimerDriver
  * @description App-level driver of the task timers (#352): a task in Jetzt is timed by exactly one running
- * timer for exactly as long as it is in Jetzt, whichever page is open. The task's status decides, not a card:
+ * timer per page for exactly as long as it is in Jetzt, whichever page is open. The task's status decides, not a card:
  * `start()` arms every Jetzt task and watches the Jetzt ids, arming a task that enters Jetzt and disarming one
  * that leaves it or is removed. Called once from `app.vue`.
  * @responsibility
@@ -23,6 +23,13 @@
  *   and from then on, the rest of the stretch first, the store notes what the timer counts while the user is away
  *   from the window (`lib/appPresence`, `beginAfterMidnight`), for the new day's check to ask the user about (`useNewDay().check`; it removes nothing itself). Each tick
  *   is tagged away or present; a second counted with the user in the window is never noted. The wall-clock stretch of the away ticks (`lib/liveTime` spans) goes to the store with the seconds, for the Statistik work sessions to be cut by it. A task that enters Jetzt anew starts without such a note
+ * - One device writes a running timer (#1343): when devices share the data file, only the device that put the task into
+ *   Jetzt writes its seconds (its stamp in `tasks-store.timerWriters`, renewed with each write); another device counts
+ *   for its display only (`lib/timerWriter`). Once the stamp is `TIMER_HANDOVER_MS` old, that device takes the timer
+ *   over, after one fresh look at the file answers `ok`, and writes from then on what it counted since its page armed the
+ *   timer. The writing device itself, after a silence that long (sleep, throttled page), makes the same look before its
+ *   next write. The passive writes (checkpoint, midnight, `pagehide`, page hidden) follow this; a stop writes the count
+ *   on any device except one that only shows the timer while its writer is active (that device counted it). Work sessions open only where this device writes the timer
  * - `stopTaskTimer` is the one explicit stop (day close, delete, disconnect); `resumeTaskTimer` undoes it for a
  *   task that stayed in Jetzt because the operation that stopped it failed
  */
@@ -31,6 +38,8 @@ import { armTaskTimer, disarmAllTaskTimers, disarmTaskTimer, isResumeEntry, isTa
 import { LIVE_CHECKPOINT_SECONDS, addLiveSeconds, discardLiveSeconds, forgetLiveAwaySpans, liveAwaySecondsOf, liveAwaySpansOf, liveSecondsOf, liveTimeSpent, settleLiveAwaySpans, unsavedLiveSecondsIds } from '~/lib/liveTime'
 import { AWAY_GRACE_MS, isAway, startPresence, stopPresence } from '~/lib/appPresence'
 import { useTasksStore } from '~/store/tasks'
+import { applyDataStatus, dataState, getDataBackend } from '~/lib/dataStorage'
+import { TIMER_HANDOVER_MS, pendingTimerLooks, timerWriteDecision } from '~/lib/timerWriter'
 import { beginWorkSession, endAllWorkSessions, endWorkSession } from '~/composables/useWorkSessionTracking'
 import { TaskStatus } from '~/types/taskStatus'
 import { dayKey } from '~/utils/recapDay'
@@ -48,12 +57,87 @@ function startOfLocalDay(now: number): number {
   return date.getTime()
 }
 
+/** How long a look at the data file that did not answer `ok` keeps this device from asking again (#1343). */
+const LOOK_AGAIN_MS = 15_000
+
+/** The timers whose next write waits for a look at the data file: the device's own, after a long silence (#1343). */
+const needsLook = new Set<string>()
+
+/** Per timer, when a look that did not answer `ok` may be asked again (#1343). */
+const lookAgainAt = new Map<string, number>()
+
+/** This device's id on the shared data file; empty on web, where no other device writes the same data. */
+function thisDevice(): string {
+  return dataState.available ? dataState.deviceId : ''
+}
+
+/**
+ * Whether this device writes the timer of `taskId` now (#1343): `write`, `view` (another device does) or `wait` (a
+ * look at the data file has to answer first: a hand-over, or this device's first write after a long silence).
+ * `startLook`: ask for that look now (not from `pagehide`, where nothing asynchronous finishes).
+ */
+function writerState(taskId: string, now: number = Date.now(), startLook = true): 'write' | 'view' | 'wait' {
+  const device = thisDevice()
+  if (!device) return 'write'
+  if (pendingTimerLooks.has(taskId)) return 'wait'
+  const decision = timerWriteDecision(useTasksStore().timerWriterOf(taskId), device, now)
+  if (decision === 'view') return 'view'
+  if (decision === 'write' && !needsLook.has(taskId)) return 'write'
+  // A look that did not answer ok: a hand-over stays a viewer's, while this device's own timer still waits (its
+  // midnight split and its seconds are held for the next look, never handled as a viewer's)
+  if ((lookAgainAt.get(taskId) ?? 0) > now) return decision === 'write' ? 'wait' : 'view'
+  if (startLook) lookAtDataFile(taskId)
+  return 'wait'
+}
+
+/**
+ * One fresh look at the data file before this device writes a timer it may not own any more (#1343): a write of
+ * another device since this page loaded turns the status into `conflict`, and then this device writes nothing for the
+ * timer (the user reloads). On `ok` it takes the timer (stamps itself) and writes what it collected.
+ */
+function lookAtDataFile(taskId: string): void {
+  const backend = getDataBackend()
+  if (!backend) {
+    settleLook(taskId, dataState.status === 'ok')
+    return
+  }
+  pendingTimerLooks.add(taskId)
+  backend.retry().then(
+    (payload) => {
+      applyDataStatus(payload)
+      settleLook(taskId, payload.status === 'ok')
+    },
+    () => settleLook(taskId, false),
+  )
+}
+
+function settleLook(taskId: string, ok: boolean): void {
+  pendingTimerLooks.delete(taskId)
+  // The timer stopped meanwhile (the task left Jetzt, the driver stopped): nothing to take
+  if (!clocks.has(taskId)) return
+  const now = Date.now()
+  if (!ok) {
+    lookAgainAt.set(taskId, now + LOOK_AGAIN_MS)
+    return
+  }
+  needsLook.delete(taskId)
+  lookAgainAt.delete(taskId)
+  const device = thisDevice()
+  const tasksStore = useTasksStore()
+  if (!device || timerWriteDecision(tasksStore.timerWriterOf(taskId), device, now) === 'view') return
+  tasksStore.stampTimerWriter(taskId, { device, at: now })
+  beginWorkSession(taskId)
+  advance(taskId, now)
+  commitLiveTime(taskId)
+}
+
 /**
  * Writes the seconds a task's timer has collected into the store. A task that is gone has nothing to write them
  * to: they go with it. Whatever the task's status is now (a stop after a move out of Jetzt still counts what
- * the timer ran).
+ * the timer ran). `how`: `stop` writes on any device but one whose writer is still active (#1343, D5); `tick` and
+ * `flush` only where this device writes the timer, and only `tick` may ask for the look a hand-over needs.
  */
-function commitLiveTime(taskId: string): void {
+function commitLiveTime(taskId: string, how: 'tick' | 'flush' | 'stop' = 'tick'): void {
   const seconds = liveSecondsOf(taskId)
   if (seconds <= 0) return
   const tasksStore = useTasksStore()
@@ -61,7 +145,18 @@ function commitLiveTime(taskId: string): void {
     discardLiveSeconds(taskId)
     return
   }
-  if (tasksStore.addTrackedSeconds(taskId, seconds, liveAwaySecondsOf(taskId), liveAwaySpansOf(taskId))) {
+  const device = thisDevice()
+  if (how === 'stop') {
+    // A device that only shows the timer while its writer is active (a pull or a store replace moved the task out of
+    // Jetzt here, or the user did within 2 minutes of the writer's last save): the writer counted this time, so this
+    // device's display count is not added (#1343, D5)
+    if (device && timerWriteDecision(tasksStore.timerWriterOf(taskId), device, Date.now()) === 'view') {
+      discardLiveSeconds(taskId)
+      return
+    }
+  } else if (writerState(taskId, Date.now(), how === 'tick') !== 'write') return
+  const writer = device ? { device, at: Date.now() } : undefined
+  if (tasksStore.addTrackedSeconds(taskId, seconds, liveAwaySecondsOf(taskId), liveAwaySpansOf(taskId), writer)) {
     discardLiveSeconds(taskId)
     settleLiveAwaySpans(taskId)
   }
@@ -90,7 +185,7 @@ export function exactTimeSpent(task: { id: string; timeSpentSeconds?: number | n
 /** Writes the collected seconds of every task: before the page can go away and before anything reads the stored time. */
 function flushLiveTime(): void {
   for (const taskId of clocks.keys()) advance(taskId)
-  for (const taskId of unsavedLiveSecondsIds()) commitLiveTime(taskId)
+  for (const taskId of unsavedLiveSecondsIds()) commitLiveTime(taskId, 'flush')
 }
 
 function onPageHide(): void {
@@ -114,12 +209,14 @@ export function stopTaskTimer(taskId: string): boolean {
 
 /** `stopTaskTimer` without counting the time since the last tick: for a tick that finds its task gone or out of Jetzt. */
 function endTimer(taskId: string): boolean {
-  commitLiveTime(taskId)
+  commitLiveTime(taskId, 'stop')
   const wasArmed = disarmTaskTimer(taskId)
   clocks.delete(taskId)
+  forgetTimerLook(taskId)
   forgetLiveAwaySpans(taskId)
   endWorkSession(taskId)
   const tasksStore = useTasksStore()
+  tasksStore.dropTimerWriter(taskId)
   const task = tasksStore.task(taskId)
   if (task && task.timerId !== null) {
     tasksStore.updateTask(taskId, { timerId: null })
@@ -130,13 +227,26 @@ function endTimer(taskId: string): boolean {
 
 let stopWatching: WatchStopHandle | null = null
 
-function armJetztTask(taskId: string): void {
+function forgetTimerLook(taskId: string): void {
+  needsLook.delete(taskId)
+  lookAgainAt.delete(taskId)
+}
+
+/**
+ * Arms the timer of a Jetzt task. `entered`: the task just entered Jetzt on this device, which makes this device the
+ * one that writes its timer (#1343); arming at page load stamps nothing (a device that is only looked at writes nothing).
+ */
+function armJetztTask(taskId: string, entered = false): void {
   const tasksStore = useTasksStore()
   const handle = armTaskTimer(taskId, () => tick(taskId))
   const now = Date.now()
   clocks.set(taskId, { at: now, carryMs: 0, day: dayKey(new Date(now)) })
+  forgetTimerLook(taskId)
   tasksStore.updateTask(taskId, { timerId: handle })
-  beginWorkSession(taskId)
+  const device = thisDevice()
+  if (entered && device) tasksStore.stampTimerWriter(taskId, { device, at: now })
+  // Work sessions are written where the timer is (#1343); a hand-over opens one when it takes the timer
+  if (writerState(taskId, now) === 'write') beginWorkSession(taskId)
 }
 
 /**
@@ -147,7 +257,7 @@ function armJetztTask(taskId: string): void {
 export function resumeTaskTimer(taskId: string): boolean {
   const task = useTasksStore().task(taskId)
   if (!task || task.status !== TaskStatus.Progress || isTaskTimerArmed(taskId)) return false
-  armJetztTask(taskId)
+  armJetztTask(taskId, true)
   return true
 }
 
@@ -159,6 +269,8 @@ function advance(taskId: string, now: number = Date.now()): void {
   const clock = clocks.get(taskId)
   if (!clock) return
   const elapsedMs = now - clock.at + clock.carryMs
+  // The wall-clock silence since the last count, without the carry (a held midnight stretch is no silence)
+  const silentMs = now - clock.at
   clock.at = now
   // A clock set back: nothing passed that can be told, count on from here
   if (elapsedMs < 0) {
@@ -167,10 +279,14 @@ function advance(taskId: string, now: number = Date.now()): void {
   }
   const seconds = Math.floor(elapsedMs / 1000)
   clock.carryMs = elapsedMs - seconds * 1000
+  // Silent this long (sleep, a throttled page): another device may have taken the timer over meanwhile (#1343)
+  if (silentMs >= TIMER_HANDOVER_MS && thisDevice()) needsLook.add(taskId)
   // A page that ran no tick for longer than the grace was not one the user worked in
   const away = isAway(now) || elapsedMs > AWAY_GRACE_MS
   let after = seconds
   const today = dayKey(new Date(now))
+  // Another device writes this timer (#1343): its midnight is that device's to note; here only the day moves on
+  if (today > clock.day && writerState(taskId, now) === 'view') clock.day = today
   if (today > clock.day) {
     // Across midnight (also after a sleep, over several midnights): the stretch up to the midnight that starts today,
     // the crossing second included, and everything collected belong to the day before. Only once they are written
@@ -216,6 +332,8 @@ export function useTaskTimerDriver() {
     stopWatching = null
     disarmAllTaskTimers()
     clocks.clear()
+    needsLook.clear()
+    lookAgainAt.clear()
     stopPresence()
     endAllWorkSessions()
   }
@@ -247,7 +365,7 @@ export function useTaskTimerDriver() {
           // Entered Jetzt by the user's hand: whatever an earlier run counted after midnight is no longer asked about (#356).
           // A resume of the Now window's pause (#405) is the same run going on: its note stays
           if (!isResumeEntry(id)) tasksStore.clearAfterMidnight(id)
-          armJetztTask(id)
+          armJetztTask(id, true)
         }
       },
       { flush: 'sync' },
