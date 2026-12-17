@@ -222,3 +222,41 @@ fn an_offloaded_icloud_file_is_unavailable_not_missing() {
     assert_ne!(status.status, Status::FolderUnavailable);
     assert_ne!(status.status, Status::MissingFile);
 }
+
+#[test]
+fn the_icloud_placeholder_guard_is_ios_only() {
+    // The Mac has nothing that downloads a placeholder: there the guard would keep the folder unavailable for good.
+    assert!(guards_placeholders_on("ios"));
+    assert!(!guards_placeholders_on("macos"));
+    assert!(!guards_placeholders_on("android"));
+}
+
+#[test]
+fn a_resolver_that_hangs_leaves_load_and_status_free() {
+    let fixture = Fixture::new();
+    let picked = fixture.other_folder("picked");
+    picked_folder_on_disk(&fixture, &picked, b"bookmark-a");
+
+    // A Files provider that never answers (offline iCloud at launch).
+    let (release, gate) = std::sync::mpsc::channel::<()>();
+    let gate = Arc::new(StdMutex::new(gate));
+    let resolver: Arc<BookmarkResolver> = Arc::new(move |_bookmark: &[u8]| {
+        let _ = gate.lock().unwrap().recv();
+        Err("released".into())
+    });
+    let data = Arc::new(data_file_with(&fixture, resolver));
+    let loading = {
+        let data = Arc::clone(&data);
+        thread::spawn(move || data.load())
+    };
+    // The lock is free meanwhile: a status call answers before the load's deadline.
+    thread::sleep(Duration::from_millis(100));
+    let started = Instant::now();
+    let _ = data.status();
+    assert!(started.elapsed() < Duration::from_millis(500), "status waited for the resolver");
+
+    let loaded = loading.join().unwrap();
+    assert_eq!(loaded.state.status, Status::FolderUnavailable);
+    assert!(loaded.state.error.as_deref().unwrap().starts_with("folder access:"));
+    let _ = release.send(());
+}

@@ -947,6 +947,15 @@ impl Shared {
         }
     }
 
+    /// Runs the bookmark resolver within the I/O deadline; a resolver that does not answer in time is a failure.
+    fn resolve_timed(&self, bookmark: Vec<u8>) -> Result<ios_folder::Resolved, String> {
+        let resolver = Arc::clone(&self.cfg.resolver);
+        match run_timed(self.cfg.timing.io_timeout, move |_| Ok(resolver(&bookmark))) {
+            Ok(resolved) => resolved,
+            Err(failure) => Err(failure.message()),
+        }
+    }
+
     /// While the stored bookmark does not resolve, every look tries it again (the provider may be back).
     fn reopen_bookmark(&self) {
         let bookmark = {
@@ -957,7 +966,7 @@ impl Shared {
             inner.bookmark.clone()
         };
         let Some(bookmark) = bookmark else { return };
-        let resolved = (self.cfg.resolver)(&bookmark);
+        let resolved = self.resolve_timed(bookmark.clone());
         let mut inner = self.lock();
         // A load or a folder switch meanwhile owns the state.
         if inner.access_error.is_none() || inner.bookmark.as_ref() != Some(&bookmark) {
@@ -1270,9 +1279,18 @@ fn bookmark_for(picked: Option<&Picked>, folder: &Path, default_folder: &Path) -
 /// the error line. A missing data file must never read as "missing" then, or "Neu anlegen" would write an empty board
 /// over it once the download lands (#1338).
 pub(crate) fn offloaded(file: &Path) -> Option<String> {
+    if !(cfg!(test) || guards_placeholders_on(std::env::consts::OS)) {
+        return None;
+    }
     ios_folder::cloud_placeholder(file)?;
     ios_folder::request_download(file);
     Some("the data file is in iCloud and not downloaded yet".into())
+}
+
+/// The placeholder guard runs on iOS only: there the download is requested, while on the Mac nothing would download the
+/// file and the folder would stay unavailable for good (the Mac app keeps its behaviour, #1338).
+fn guards_placeholders_on(os: &str) -> bool {
+    os == "ios"
 }
 
 /// The error line of a folder whose bookmark does not resolve.
@@ -1487,6 +1505,15 @@ impl DataFile {
     /// `backup_error` (not cleared by `load`) and the edits are lost.
     pub fn load(&self) -> LoadResult {
         let shared = &self.shared;
+        // A stored bookmark (iOS, #1338) is resolved before the lock is taken and within the I/O deadline: a Files
+        // provider that is slow or offline at launch must not stall the writer, the watcher or a status call.
+        let mut resolved_early = match read_location(&shared.cfg.config_dir) {
+            LocationState::Found(location) => location.bookmark_bytes().map(|bookmark| {
+                let resolved = shared.resolve_timed(bookmark.clone());
+                (bookmark, resolved)
+            }),
+            _ => None,
+        };
         let mut inner = shared.lock();
         if inner.dirty && inner.status.allows_write() {
             let _ = shared.write_locked(&mut inner);
@@ -1523,7 +1550,11 @@ impl DataFile {
                 match bookmark {
                     // A folder outside the app container (iOS, #1338): its access is opened before the first read.
                     Some(bookmark) => {
-                        let resolved = (shared.cfg.resolver)(&bookmark);
+                        let resolved = match resolved_early.take() {
+                            Some((early, resolved)) if early == bookmark => resolved,
+                            // The pointer changed between the two reads: the next look resolves it, outside the lock.
+                            _ => Err("the data folder pointer changed during the load".into()),
+                        };
                         shared.apply_resolved(&mut inner, bookmark, resolved);
                     }
                     None if cfg!(target_os = "ios") => {
