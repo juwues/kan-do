@@ -187,12 +187,14 @@ describe('one device writes a running timer (#1343)', () => {
     expect(tasks.timerWriterOf('a')).toEqual({ device: 'mac', at: Date.now() })
   })
 
-  it('an explicit stop on the device that only shows the timer writes its count there and drops the stamp', () => {
+  it('a stop on the device that only shows the timer adds no count (the other device counted it) and drops the stamp', () => {
     board({ device: 'android', at: T0 })
     driver.start()
     vi.advanceTimersByTime(40 * SEC)
+    // A pull or a store replace that moves the task out of Jetzt here: the writing device already stored this time
     tasks.updateTask('a', { status: TaskStatus.Waiting })
-    expect(stored('a')).toBe(140)
+    expect(stored('a')).toBe(100)
+    expect(shown('a')).toBe(100)
     expect(tasks.timerWriterOf('a')).toBeNull()
 
     tasks.updateTask('b', { status: TaskStatus.Progress })
@@ -234,6 +236,38 @@ describe('one device writes a running timer (#1343)', () => {
     expect(stored('a')).toBe(110)
     expect(tasks.timerWriterOf('a')).toEqual({ device: 'android', at: T0 })
     expect(retry).not.toHaveBeenCalled()
+  })
+
+  it('a stop after the other device went quiet writes what this device counted', () => {
+    board({ device: 'android', at: T0 - 5 * MIN })
+    retry.mockImplementation(() => new Promise(() => {}))
+    driver.start()
+    vi.advanceTimersByTime(40 * SEC)
+    expect(stored('a')).toBe(100)
+    tasks.updateTask('a', { status: TaskStatus.Waiting })
+    expect(stored('a')).toBe(140)
+  })
+
+  it('the writing device keeps the midnight split while a rejected look holds its write back', async () => {
+    const evening = new Date(2026, 11, 17, 23, 50, 0).getTime()
+    vi.setSystemTime(evening)
+    board({ device: 'mac', at: evening })
+    driver.start()
+    vi.advanceTimersByTime(10 * SEC)
+    expect(stored('a')).toBe(110)
+    // The Mac sleeps over midnight; the first look after it fails, the next one answers ok
+    retry.mockImplementationOnce(() => Promise.reject(new Error('ipc')))
+    vi.setSystemTime(new Date(2026, 11, 18, 0, 20, 0).getTime())
+    await vi.advanceTimersByTimeAsync(1 * SEC)
+    expect(stored('a')).toBe(110)
+    expect(tasks.afterMidnight).toBeNull()
+    await vi.advanceTimersByTimeAsync(16 * SEC)
+    // Up to midnight to the day before, the rest noted for the new day's check, as on one device
+    // 23:50:10 to 00:20:17, written up to the last checkpoint
+    expect(shown('a')).toBe(110 + 1790 + 17)
+    expect(stored('a')).toBeGreaterThanOrEqual(110 + 1790 + 17 - 10)
+    expect(tasks.afterMidnight?.day).toBe('2026-12-18')
+    expect(tasks.afterMidnight!.seconds).toBeGreaterThan(19 * 60)
   })
 
   it('a midnight on the device that only shows the timer writes nothing and starts no note', () => {

@@ -28,8 +28,8 @@
  *   for its display only (`lib/timerWriter`). Once the stamp is `TIMER_HANDOVER_MS` old, that device takes the timer
  *   over, after one fresh look at the file answers `ok`, and writes from then on what it counted since its page armed the
  *   timer. The writing device itself, after a silence that long (sleep, throttled page), makes the same look before its
- *   next write. The passive writes (checkpoint, midnight, `pagehide`, page hidden) follow this; an explicit stop writes
- *   on any device (it is the user's edit there). Work sessions open only where this device writes the timer
+ *   next write. The passive writes (checkpoint, midnight, `pagehide`, page hidden) follow this; a stop writes the count
+ *   on any device except one that only shows the timer while its writer is active (that device counted it). Work sessions open only where this device writes the timer
  * - `stopTaskTimer` is the one explicit stop (day close, delete, disconnect); `resumeTaskTimer` undoes it for a
  *   task that stayed in Jetzt because the operation that stopped it failed
  */
@@ -83,7 +83,9 @@ function writerState(taskId: string, now: number = Date.now(), startLook = true)
   const decision = timerWriteDecision(useTasksStore().timerWriterOf(taskId), device, now)
   if (decision === 'view') return 'view'
   if (decision === 'write' && !needsLook.has(taskId)) return 'write'
-  if ((lookAgainAt.get(taskId) ?? 0) > now) return 'view'
+  // A look that did not answer ok: a hand-over stays a viewer's, while this device's own timer still waits (its
+  // midnight split and its seconds are held for the next look, never handled as a viewer's)
+  if ((lookAgainAt.get(taskId) ?? 0) > now) return decision === 'write' ? 'wait' : 'view'
   if (startLook) lookAtDataFile(taskId)
   return 'wait'
 }
@@ -132,8 +134,8 @@ function settleLook(taskId: string, ok: boolean): void {
 /**
  * Writes the seconds a task's timer has collected into the store. A task that is gone has nothing to write them
  * to: they go with it. Whatever the task's status is now (a stop after a move out of Jetzt still counts what
- * the timer ran). `how`: `stop` writes on any device (the user's edit there); `tick` and `flush` only where this
- * device writes the timer (#1343), and only `tick` may ask for the look a hand-over needs.
+ * the timer ran). `how`: `stop` writes on any device but one whose writer is still active (#1343, D5); `tick` and
+ * `flush` only where this device writes the timer, and only `tick` may ask for the look a hand-over needs.
  */
 function commitLiveTime(taskId: string, how: 'tick' | 'flush' | 'stop' = 'tick'): void {
   const seconds = liveSecondsOf(taskId)
@@ -143,8 +145,16 @@ function commitLiveTime(taskId: string, how: 'tick' | 'flush' | 'stop' = 'tick')
     discardLiveSeconds(taskId)
     return
   }
-  if (how !== 'stop' && writerState(taskId, Date.now(), how === 'tick') !== 'write') return
   const device = thisDevice()
+  if (how === 'stop') {
+    // A device that only shows the timer while its writer is active (a pull or a store replace moved the task out of
+    // Jetzt here, or the user did within 2 minutes of the writer's last save): the writer counted this time, so this
+    // device's display count is not added (#1343, D5)
+    if (device && timerWriteDecision(tasksStore.timerWriterOf(taskId), device, Date.now()) === 'view') {
+      discardLiveSeconds(taskId)
+      return
+    }
+  } else if (writerState(taskId, Date.now(), how === 'tick') !== 'write') return
   const writer = device ? { device, at: Date.now() } : undefined
   if (tasksStore.addTrackedSeconds(taskId, seconds, liveAwaySecondsOf(taskId), liveAwaySpansOf(taskId), writer)) {
     discardLiveSeconds(taskId)
@@ -259,6 +269,8 @@ function advance(taskId: string, now: number = Date.now()): void {
   const clock = clocks.get(taskId)
   if (!clock) return
   const elapsedMs = now - clock.at + clock.carryMs
+  // The wall-clock silence since the last count, without the carry (a held midnight stretch is no silence)
+  const silentMs = now - clock.at
   clock.at = now
   // A clock set back: nothing passed that can be told, count on from here
   if (elapsedMs < 0) {
@@ -268,7 +280,7 @@ function advance(taskId: string, now: number = Date.now()): void {
   const seconds = Math.floor(elapsedMs / 1000)
   clock.carryMs = elapsedMs - seconds * 1000
   // Silent this long (sleep, a throttled page): another device may have taken the timer over meanwhile (#1343)
-  if (elapsedMs >= TIMER_HANDOVER_MS && thisDevice()) needsLook.add(taskId)
+  if (silentMs >= TIMER_HANDOVER_MS && thisDevice()) needsLook.add(taskId)
   // A page that ran no tick for longer than the grace was not one the user worked in
   const away = isAway(now) || elapsedMs > AWAY_GRACE_MS
   let after = seconds
