@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   androidArgs, assertForeground, DAILY_ID, DEV_ID, iosCommand, isEmulator, parseAdbDevices, parseAllowList, parseArgs, parseForeground, parseSimulators,
-  pickAndroid, pickSimulator, TouchError,
+  pickAndroid, pickSimulator, pruneIdbState, TouchError,
 } from '../../scripts/touch/core.mjs'
 
 // Real shapes (2026-12-16), ids made up
@@ -155,5 +155,17 @@ describe('iosCommand', () => {
     expect(iosCommand(IPHONE, 'swipe', [1, 2, 3, 4], 300)).toEqual(['idb', ['ui', 'swipe', '--udid', IPHONE, '--duration', '0.3', '1', '2', '3', '4']])
     expect(iosCommand(IPHONE, 'drag', [1, 2, 3, 4], 1000)).toEqual(['idb', ['ui', 'drag-and-drop', '--udid', IPHONE, '--press-duration', '0.7', '--duration', '1', '--release-duration', '0.1', '1', '2', '3', '4']])
     expect(iosCommand(IPHONE, 'shot', [], 0, '/tmp/a.png')).toEqual(['xcrun', ['simctl', 'io', IPHONE, 'screenshot', '/tmp/a.png']])
+  })
+})
+
+describe('idb state (#1362)', () => {
+  const state = JSON.stringify([{ udid: IPHONE, host: 'localhost', port: 1, pid: 111 }, { udid: 'B', host: 'localhost', port: 2, pid: 222 }])
+  it('drops the entries whose process is gone', () => {
+    expect(JSON.parse(pruneIdbState(state, pid => pid === 222)!)).toEqual([{ udid: 'B', host: 'localhost', port: 2, pid: 222 }])
+  })
+  it('leaves a state with live entries, an empty list and unreadable text alone', () => {
+    expect(pruneIdbState(state, () => true)).toBeNull()
+    expect(pruneIdbState('[]', () => false)).toBeNull()
+    expect(pruneIdbState('not json', () => false)).toBeNull()
   })
 })

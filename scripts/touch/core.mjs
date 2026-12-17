@@ -188,6 +188,21 @@ export function iosCommand(udid, verb, numbers, ms, file = null) {
   }
 }
 
+/**
+ * The idb client's state file (`/tmp/idb/state`, a JSON list of companions) without the entries whose process is gone: a dead
+ * entry from another run makes every `idb ui` call fail (#1362). Null when nothing needs to change.
+ * @param {string} text
+ * @param {(pid: number) => boolean} alive
+ * @returns {string | null}
+ */
+export function pruneIdbState(text, alive) {
+  let entries
+  try { entries = JSON.parse(text) } catch { return null }
+  if (!Array.isArray(entries)) return null
+  const live = entries.filter(e => !(Number.isInteger(e?.pid) && !alive(e.pid)))
+  return live.length === entries.length ? null : JSON.stringify(live)
+}
+
 /** Where a missing tool is installed from, for the message */
 export const INSTALL_HINT = {
   adb: 'brew install --cask android-platform-tools (or scripts/android-env.sh puts the SDK on PATH)',
