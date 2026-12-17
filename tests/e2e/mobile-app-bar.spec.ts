@@ -399,6 +399,67 @@ test.describe('iOS app tab bar (#1326)', () => {
     expect(offset).toBeCloseTo(62 + 12 + 8, 0);
     expect(pill.y).toBeGreaterThanOrEqual(844 - offset);
     expect(844 - (pill.y + pill.height)).toBeCloseTo(12, 0);
+    // #1337 D1: with the home indicator's 34pt inset the capsule sits the stock 20pt above the edge (the test browser
+    // has no inset, so the declared length, read from the style sheet since the computed one has env() resolved to 0, is
+    // resolved with 34px put in for it)
+    const withInset = await page.evaluate(() => {
+      const declared = (rules: CSSRuleList): string => {
+        for (const rule of Array.from(rules)) {
+          const value = rule instanceof CSSStyleRule ? rule.style.getPropertyValue('--ios-bar-bottom') : '';
+          if (value) return value;
+          const nested = 'cssRules' in rule ? declared((rule as CSSGroupingRule).cssRules) : '';
+          if (nested) return nested;
+        }
+        return '';
+      };
+      const raw = Array.from(document.styleSheets).map(sheet => declared(sheet.cssRules)).find(Boolean) ?? '';
+      const probe = document.createElement('div');
+      probe.style.cssText = `position:absolute;visibility:hidden;height:${raw.replaceAll(/env\(safe-area-inset-bottom,\s*0px\)/g, '34px')}`;
+      document.body.append(probe);
+      const h = probe.getBoundingClientRect().height;
+      probe.remove();
+      return h;
+    });
+    expect(withInset).toBeCloseTo(20, 0);
+  });
+
+  /** The veil behind the bar (`.app-nav::before`) as the browser computed it */
+  const veilStyle = (page: Page) => appNav(page).evaluate(el => {
+    const style = getComputedStyle(el, '::before') as CSSStyleDeclaration & { webkitBackdropFilter?: string, webkitMaskImage?: string };
+    return {
+      backdrop: style.backdropFilter || style.webkitBackdropFilter || 'none',
+      background: style.backgroundImage,
+      mask: style.maskImage || style.webkitMaskImage || 'none',
+      top: style.top,
+      bottom: style.bottom,
+      visibility: style.visibility,
+    };
+  });
+
+  test('#1337: no paper veil behind the bar: the page blurs away, rising 2.5rem above the capsule, hanging below the iPad row', async ({ page, context }) => {
+    await asIOSApp(context);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBoard(page);
+    const phone = await veilStyle(page);
+    expect(phone.backdrop).toContain('blur');
+    expect(phone.background).toBe('none');
+    expect(phone.mask).toContain('linear-gradient');
+    expect(phone.top).toBe('-40px');
+    expect(phone.visibility).toBe('visible');
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect.poll(async () => (await veilStyle(page)).bottom).toBe('-28px');
+    const ipad = await veilStyle(page);
+    expect(ipad.backdrop).toContain('blur');
+    expect(ipad.background).toBe('none');
+    // WebKit drew the composited blur of a z-index -1 child over the iPad's brand: the blur and the group are ordered
+    // layers, the group above (the brand vanished on the simulator before)
+    const layers = await appNav(page).evaluate(el => ({
+      veil: getComputedStyle(el, '::before').zIndex,
+      group: getComputedStyle(el.querySelector('.app-nav-group')!).zIndex,
+    }));
+    expect(layers).toEqual({ veil: '0', group: '1' });
+    await expect(page.getByTestId('app-nav-brand')).toBeVisible();
   });
 
   test('390px: every label keeps 4.5:1 over the glass on the board', async ({ page, context }) => {
@@ -457,6 +518,12 @@ test.describe('iOS app tab bar (#1326)', () => {
     const pill = (await bar(page).boundingBox())!;
     expect(pill.y).toBeLessThan(100); // on top
     await expect(page.locator('[data-app-nav] .app-nav-place-icon').first()).toBeHidden();
+    // #1337 D1: the stock iPad tab bar's 44pt for the pill, ⋯ and the view trigger (was the coarse pointer's 52)
+    for (const part of [bar(page), moreButton(page), page.getByTestId('view-trigger')]) {
+      expect((await part.boundingBox())!.height).toBeCloseTo(44, 0);
+    }
+    expect((await moreButton(page).boundingBox())!.width).toBeCloseTo(44, 0);
+    expect((await page.getByTestId('view-trigger').boundingBox())!.width).toBeCloseTo(44, 0);
   });
 
   test('e-ink mode in the iOS app: the solid-line look, no glass', async ({ page, context }) => {
@@ -477,6 +544,10 @@ test.describe('iOS app tab bar (#1326)', () => {
       await expect(page.locator('[data-app-nav] .app-nav-place-icon')).toHaveCount(0);
       expect(await backdrop(bar(page))).toBe('none');
       expect(await backdrop(moreButton(page))).toBe('none');
+      // #1337 changes only the iOS veil: here it stays the paper gradient, no blur
+      const veil = await veilStyle(page);
+      expect(veil.background).toContain('linear-gradient');
+      expect(veil.backdrop).toBe('none');
     }
   });
 });
@@ -553,6 +624,12 @@ test.describe('iOS app native glass bar (#1332)', () => {
     await shown(page);
     await expect(page.locator('html')).toHaveAttribute('data-native-nav', '');
     await lastPost(page).toMatchObject({ waiting: false, visible: true });
+    // #1337 D2: the blur behind the bar stays the web's under the native glass (it draws above the web view)
+    const veil = await appNav(page).evaluate(el => {
+      const style = getComputedStyle(el, '::before') as CSSStyleDeclaration & { webkitBackdropFilter?: string };
+      return { backdrop: style.backdropFilter || style.webkitBackdropFilter || 'none', visibility: style.visibility, filter: style.filter };
+    });
+    expect(veil).toEqual({ backdrop: expect.stringContaining('blur'), visibility: 'visible', filter: 'none' });
     for (const part of [bar(page), moreButton(page), page.locator('.app-nav-focus')]) {
       await expect(part).toHaveCSS('filter', 'opacity(0)');
       await expect(part).toHaveCSS('visibility', 'visible');
