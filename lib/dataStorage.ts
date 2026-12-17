@@ -80,6 +80,22 @@ export function isWritesFrozen(): boolean {
 }
 
 /**
+ * Runs a whole-state replace that the caller follows with a reload (import, restore, "Andere Version laden", folder
+ * switch "use"; #1349) with writes frozen from its start: a store write of the old page landing during or after the
+ * replace (the Jetzt timer's `pagehide` flush, a deferred save) would put the old state back over the new one. A
+ * failed replace lifts the freeze again and rethrows: the old data stays, so writes must work. Flush before, not inside.
+ */
+export async function replacingState<T>(replace: () => T | Promise<T>): Promise<T> {
+  freezeWrites()
+  try {
+    return await replace()
+  } catch (error) {
+    unfreezeWrites()
+    throw error
+  }
+}
+
+/**
  * Runs `fn` with `appStorage.setItem` dropping writes for the stores that hold a secret path, and keeps
  * that window open until the stores' pending `$subscribe` flush has happened (`await nextTick()` after
  * `fn`): `$patch` notifies synchronously, a plain state assignment through Pinia's async watcher.

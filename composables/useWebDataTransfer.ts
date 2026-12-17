@@ -5,11 +5,12 @@
  * @responsibility
  * - `exportData`: flush pending store writes, build the envelope (secrets stripped) and download it
  * - `pickImport`: file chooser, then `parseImport` before anything is written
- * - `applyImport`: optional safety download, replace only `PERSISTED_KEYS` (secrets of this browser kept), reload
+ * - `applyImport`: optional safety download, replace only `PERSISTED_KEYS` (secrets of this browser kept) with writes
+ *   frozen until the reload (#1349), reload
  */
 import { getActivePinia } from 'pinia'
 import { nextTick, ref } from 'vue'
-import { appStorage, PERSISTED_KEYS } from '~/lib/dataStorage'
+import { appStorage, PERSISTED_KEYS, replacingState } from '~/lib/dataStorage'
 import { buildExport, parseImport } from '~/utils/dataFile/exportImport'
 import { commitReplace, planReplace, storesFromBlobs, WebTransferError, type StoredBlobs } from '~/utils/dataFile/webReplace'
 import { reloadApp } from '~/utils/reloadApp'
@@ -120,7 +121,9 @@ export function useWebDataTransfer() {
     const parsed = parseImport(preview.text)
     if (!parsed.ok) throw new WebTransferError('write', parsed.reason)
     const envelope = JSON.parse(parsed.text) as { stores: DataStores }
-    commitReplace(localStorage, planReplace(readBlobs(), envelope.stores))
+    // Frozen from the replace on: the old page's last writes (the Jetzt timer's `pagehide` flush) would put the old
+    // board back before the reload reads it (#1349). A failed commit rolls back and lifts the freeze.
+    await replacingState(() => commitReplace(localStorage, planReplace(readBlobs(), envelope.stores)))
     reloadApp()
   }
 

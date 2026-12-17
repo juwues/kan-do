@@ -4,6 +4,7 @@ const reloadApp = vi.fn()
 vi.mock('~/utils/reloadApp', () => ({ reloadApp }))
 
 const { useWebDataTransfer } = await import('~/composables/useWebDataTransfer')
+const { appStorage, isWritesFrozen, resetDataStorage } = await import('~/lib/dataStorage')
 
 const ENVELOPE = (stores: Record<string, unknown>) => JSON.stringify({
   schemaVersion: 1, writtenAt: '2026-01-02T10:00:00.000Z', writtenBy: 'x', appVersion: '1', stores,
@@ -12,6 +13,7 @@ const ENVELOPE = (stores: Record<string, unknown>) => JSON.stringify({
 describe('useWebDataTransfer', () => {
   beforeEach(() => {
     localStorage.clear()
+    resetDataStorage()
     reloadApp.mockReset()
     vi.stubGlobal('useRuntimeConfig', () => ({ public: { clientVersion: '9.9.9' } }))
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() }))
@@ -30,6 +32,17 @@ describe('useWebDataTransfer', () => {
     expect(reloadApp).toHaveBeenCalledOnce()
   })
 
+  it('drops the old page\'s writes after the replace, so the reload finds the imported board (#1349)', async () => {
+    localStorage.setItem('tasks-store', JSON.stringify({ tasks: [{ id: 'seed', timeSpentSeconds: 1800 }] }))
+    const { applyImport } = useWebDataTransfer()
+    const text = ENVELOPE({ 'tasks-store': { tasks: [{ id: 'imported-1' }] } })
+    await applyImport({ text, fileName: 'f.json', taskCount: 1, schemaVersion: 1, writtenAt: null }, { safetyDownload: true })
+    // The Jetzt timer's flush on `pagehide`, while the reload is under way
+    appStorage.setItem('tasks-store', JSON.stringify({ tasks: [{ id: 'seed', timeSpentSeconds: 1801 }] }))
+    expect(JSON.parse(localStorage.getItem('tasks-store') as string)).toEqual({ tasks: [{ id: 'imported-1' }] })
+    expect(reloadApp).toHaveBeenCalledOnce()
+  })
+
   it('leaves data intact and does not reload when the write fails', async () => {
     localStorage.setItem('tasks-store', 'old')
     const original = Storage.prototype.setItem
@@ -43,6 +56,10 @@ describe('useWebDataTransfer', () => {
     vi.restoreAllMocks()
     expect(localStorage.getItem('tasks-store')).toBe('old')
     expect(reloadApp).not.toHaveBeenCalled()
+    // Nothing was replaced: the page keeps writing
+    expect(isWritesFrozen()).toBe(false)
+    appStorage.setItem('tasks-store', 'edited')
+    expect(localStorage.getItem('tasks-store')).toBe('edited')
   })
 
   it('stops before the replace when the safety download fails', async () => {
@@ -54,6 +71,7 @@ describe('useWebDataTransfer', () => {
       .rejects.toMatchObject({ kind: 'safety' })
     expect(localStorage.getItem('tasks-store')).toBe('old')
     expect(reloadApp).not.toHaveBeenCalled()
+    expect(isWritesFrozen()).toBe(false)
   })
 
   it('exports without secrets', async () => {
