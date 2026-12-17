@@ -2,6 +2,7 @@ import { test, expect, type Page } from './helpers/test'
 import { seedRemindersBoard, SEED_TASKS, dayKeyDaysAhead } from './helpers/seed'
 import { persistedStores, setRemindersStatus, setReminderCompleted, stubState, type TauriStubState } from './helpers/tauriStub'
 import { taskMenu } from './helpers/taskMenu'
+import { closeMore, openMore } from './helpers/appNav'
 
 /**
  * Apple Reminders as a task source (#551, epic #481 slice 2). The connect UI is slice 3, so the seed connects the source
@@ -124,7 +125,11 @@ test.describe('Apple Reminders source (#551)', () => {
     await page.reload()
     // The cached board stays as it was
     await expect(column(page, 'open').getByText('Milch kaufen')).toBeVisible()
-    await expect.poll(async () => ((await persistedStores(page))['integration-health-store']?.sources as Record<string, { status?: string }> | undefined)?.reminders?.status).toBe('broken')
+    // The source needs attention on this device; its health is bookkeeping and stays off the data file until a real
+    // edit (#1328), so the file still holds what it had
+    await expect((await openMore(page)).getByTestId('sync-problem-reminders')).toBeVisible()
+    expect(((await persistedStores(page))['integration-health-store']?.sources as Record<string, { status?: string }> | undefined)?.reminders?.status).not.toBe('broken')
+    await closeMore(page)
     await expect(page.getByRole('dialog')).toHaveCount(0)
     expect(await remindersCalls(page, 'reminders_set_completed')).toHaveLength(0)
     // The bridge refused at the status check: no list is read

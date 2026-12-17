@@ -13,6 +13,11 @@
  * Secrets: `setItem` strips `SECRET_STATE_PATHS` (lib/secrets.ts) before the mirror and the file see
  * the value, so no bootstrap ordering can put a token into the data file. `withoutPersistence` keeps the
  * start-up token apply from counting as a user edit (#255 N1, ADR 008).
+ *
+ * Bookkeeping (#1328): a change that touches only the fields the app rewrites by itself (`BOOKKEEPING_PATHS`: sync
+ * stamps, board-day counters, source health) goes to the mirror and is held; every held store goes to Rust right after
+ * the next `setItem` that changes anything else. A device that is only looked at therefore never writes the shared file.
+ * Nothing held is sent on exit: it is recomputed on the next start.
  */
 import { nextTick, reactive } from 'vue'
 import { emptyDataStatus } from '~/lib/dataStatus'
@@ -22,6 +27,7 @@ import { isDataEnvelope, storesToMirror } from '~/utils/dataFile/envelope'
 import { runMigrations, type MigrationOptions } from '~/utils/dataFile/migrations'
 import { SECRET_STATE_LOCATIONS } from '~/lib/secrets'
 import { stripSecretPaths } from '~/utils/dataFile/stripSecrets'
+import { jsonEqual, onlyBookkeepingChanged } from '~/utils/dataFile/bookkeeping'
 import { isTauri } from '~/utils/isTauri'
 import { createTauriBackend, toDataError, type DataError } from '~/lib/dataBackendTauri'
 
@@ -98,6 +104,25 @@ interface Runtime {
   mirror: Map<string, string>
   /** Nothing is handed to Rust (a failed migration must not overwrite the file). */
   readOnly: boolean
+  /** Per key, the value Rust holds: what the file had at load, then what was last handed over. */
+  sent: Map<string, unknown>
+  /** Bookkeeping-only changes not handed over yet, per key (#1328). */
+  held: Map<string, unknown>
+}
+
+function newRuntime(backend: DataBackend, mirror: Map<string, string>, readOnly: boolean): Runtime {
+  const sent = new Map<string, unknown>()
+  for (const [key, value] of mirror) sent.set(key, JSON.parse(value) as unknown)
+  return { backend, mirror, readOnly, sent, held: new Map() }
+}
+
+/** Hands one store to Rust and notes it as what Rust holds. */
+function send(active: Runtime, key: string, state: unknown): void {
+  active.sent.set(key, state)
+  active.backend.set(key, state).catch((error: unknown) => {
+    // Disk failures arrive as a `data-status` event; this is the IPC itself failing.
+    if (import.meta.dev) console.warn('[dataStorage] data_set failed', toDataError(error).kind)
+  })
 }
 
 let runtime: Runtime | null = null
@@ -152,10 +177,24 @@ export const appStorage = {
     const clean = stripSecretPaths(key, state) ? JSON.stringify(state) : value
     active.mirror.set(key, clean)
     if (active.readOnly) return
-    active.backend.set(key, state).catch((error: unknown) => {
-      // Disk failures arrive as a `data-status` event; this is the IPC itself failing.
-      if (import.meta.dev) console.warn('[dataStorage] data_set failed', toDataError(error).kind)
-    })
+    if (active.sent.has(key)) {
+      const sent = active.sent.get(key)
+      // What Rust already holds (a store re-serialized after a no-op mutation): nothing to send, and not an edit that
+      // may carry held bookkeeping along (Rust would skip it as well)
+      if (jsonEqual(state, sent)) {
+        active.held.delete(key)
+        return
+      }
+      // Bookkeeping only (#1328): held until a real edit
+      if (onlyBookkeepingChanged(key, sent, state)) {
+        active.held.set(key, state)
+        return
+      }
+    }
+    active.held.delete(key)
+    send(active, key, state)
+    for (const [heldKey, heldState] of active.held) send(active, heldKey, heldState)
+    active.held.clear()
   },
 }
 
@@ -186,7 +225,7 @@ export async function initDataStorage(deps: InitDeps = {}): Promise<DataStatusPa
     const detail = toDataError(error)
     if (import.meta.dev) console.warn('[dataStorage] data_load failed, running read-only', detail.kind)
     const status = unreachableStatus(detail)
-    runtime = { backend, mirror: new Map(), readOnly: true }
+    runtime = newRuntime(backend, new Map(), true)
     dataState.available = true
     applyDataStatus(status)
     return status
@@ -217,7 +256,7 @@ export async function initDataStorage(deps: InitDeps = {}): Promise<DataStatusPa
     }
   }
 
-  runtime = { backend, mirror, readOnly }
+  runtime = newRuntime(backend, mirror, readOnly)
   dataState.available = true
   applyDataStatus(status)
 
@@ -253,6 +292,7 @@ export async function seedDesktopStores(source: Pick<Storage, 'getItem'>): Promi
   if (!entries.length) return false
   for (const [key, value] of entries) {
     active.mirror.set(key, JSON.stringify(value))
+    active.sent.set(key, value)
     await active.backend.set(key, value)
   }
   await active.backend.flush()

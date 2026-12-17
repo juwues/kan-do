@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useIntegrationHealthStore } from '../../store/integrationHealth'
 import { useKeychainStatus } from '../../composables/useKeychainStatus'
+import { SourceNotConfiguredError } from '../../integrations/sources/types'
 
 describe('IntegrationHealth Store - per source (#318)', () => {
   beforeEach(() => {
@@ -80,6 +81,30 @@ describe('IntegrationHealth Store - per source (#318)', () => {
       const store = useIntegrationHealthStore()
       store.recordFailure('todoist', notConfigured)
       expect(store.statusOf('todoist')).toBe('broken')
+    })
+  })
+
+  describe('a source this device cannot run at all (#1328: Apple Reminders off macOS)', () => {
+    it('keeps the state the data file holds instead of marking it broken', () => {
+      const store = useIntegrationHealthStore()
+      store.recordSuccessfulSync('reminders', 1000)
+      const before = store.healthOf('reminders')
+      store.recordFailure('reminders', new SourceNotConfiguredError('reminders', 'not here', { unavailableHere: true }))
+      expect(store.healthOf('reminders')).toEqual(before)
+    })
+
+    it('also when the error arrives wrapped as the cause of another one', () => {
+      const store = useIntegrationHealthStore()
+      store.recordSuccessfulSync('reminders', 1000)
+      const inner = new SourceNotConfiguredError('reminders', 'not here', { unavailableHere: true })
+      store.recordFailure('reminders', new Error('fetch failed', { cause: inner }))
+      expect(store.statusOf('reminders')).toBe('healthy')
+    })
+
+    it('a Reminders source that is only not set up is still broken', () => {
+      const store = useIntegrationHealthStore()
+      store.recordFailure('reminders', new SourceNotConfiguredError('reminders', 'no access'))
+      expect(store.statusOf('reminders')).toBe('broken')
     })
   })
 })
