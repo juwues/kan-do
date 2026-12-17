@@ -23,6 +23,8 @@ vi.mock('~/store/tasks', () => ({
     updateTask: updateTaskMock,
     addPendingTimeUpdate: addPendingTimeUpdateMock,
     removeTask: removeTaskMock,
+    dropTimerWriter: vi.fn(),
+    timerWriterOf: () => null,
     get tasksDone() { return tasksDoneMock.value },
     get tasksProgress() { return tasksProgressMock.value },
     get tasksWaiting() { return tasksWaitingMock.value },

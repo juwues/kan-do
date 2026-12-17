@@ -131,7 +131,11 @@ describe('work sessions written by the timer driver (#600)', () => {
     // The machine sleeps for an hour: timers are frozen, the clock jumps
     vi.setSystemTime(T0 + 62 * MIN)
     vi.advanceTimersByTime(MIN)
-    expect(stats.workSessions).toEqual([{ start: T0, end: T0 + 2 * MIN }, { start: T0 + 63 * MIN, end: T0 + 63 * MIN }])
+    // The wake writes nothing yet (#1343: the timer driver's look at the data file answers first); the next beat
+    // opens the new session from the wake on
+    expect(stats.workSessions).toEqual([{ start: T0, end: T0 + 2 * MIN }])
+    vi.advanceTimersByTime(MIN)
+    expect(stats.workSessions).toEqual([{ start: T0, end: T0 + 2 * MIN }, { start: T0 + 63 * MIN, end: T0 + 64 * MIN }])
   })
 
   it('writes nothing for demo tasks, an un-onboarded board or while the data status blocks writes', () => {
@@ -187,7 +191,16 @@ describe('work sessions written by the timer driver (#600)', () => {
 
     dataState.status = 'ok'
     vi.advanceTimersByTime(MIN)
-    expect(stats.workSessions).toEqual([{ start: T0, end: T0 + 2 * MIN }, { start: T0 + 64 * MIN, end: T0 + 64 * MIN }])
+    expect(stats.workSessions).toEqual([{ start: T0, end: T0 + 2 * MIN }, { start: T0 + 63 * MIN, end: T0 + 64 * MIN }])
+
+    // Still blocked at the beat after the wake: the session starts when the write goes through, not at the wake
+    vi.setSystemTime(T0 + 130 * MIN)
+    dataState.status = 'folder-unavailable' as typeof dataState.status
+    vi.advanceTimersByTime(MIN)
+    vi.advanceTimersByTime(MIN)
+    dataState.status = 'ok'
+    vi.advanceTimersByTime(MIN)
+    expect(stats.workSessions.at(-1)).toEqual({ start: T0 + 133 * MIN, end: T0 + 133 * MIN })
   })
 
   it('pagehide persists the current end', () => {
