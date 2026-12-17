@@ -413,14 +413,17 @@ test.describe('iOS app tab bar (#1326)', () => {
         return '';
       };
       const raw = Array.from(document.styleSheets).map(sheet => declared(sheet.cssRules)).find(Boolean) ?? '';
+      // The minifier may write the fallback as `0` or drop it: replace any spelling, and fail loudly when none is there
+      const length = raw.replaceAll(/env\(\s*safe-area-inset-bottom\s*(,[^)]*)?\)/g, '34px');
+      if (length === raw) return { raw, h: Number.NaN };
       const probe = document.createElement('div');
-      probe.style.cssText = `position:absolute;visibility:hidden;height:${raw.replaceAll(/env\(safe-area-inset-bottom,\s*0px\)/g, '34px')}`;
+      probe.style.cssText = `position:absolute;visibility:hidden;height:${length}`;
       document.body.append(probe);
       const h = probe.getBoundingClientRect().height;
       probe.remove();
-      return h;
+      return { raw, h };
     });
-    expect(withInset).toBeCloseTo(20, 0);
+    expect(withInset.h, `declared --ios-bar-bottom: ${withInset.raw}`).toBeCloseTo(20, 0);
   });
 
   /** The veil behind the bar (`.app-nav::before`) as the browser computed it */
@@ -534,6 +537,11 @@ test.describe('iOS app tab bar (#1326)', () => {
     expect(await backdrop(bar(page))).toBe('none');
     expect(await backdrop(moreButton(page))).toBe('none');
     expect(await backdrop(page.getByTestId('view-trigger'))).toBe('none');
+    // #1337 leaves e-ink's solid veil as it was: no blur, and it rises the old 1.5rem, not the blur's 2.5rem
+    const veil = await veilStyle(page);
+    expect(veil.backdrop).toBe('none');
+    expect(veil.mask).toBe('none');
+    expect(veil.top).toBe('-24px');
   });
 
   test('outside the iOS app the bar is unchanged: no icons, no glass', async ({ page }) => {

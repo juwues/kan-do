@@ -652,8 +652,8 @@ html[data-platform='ios'] {
       padding-bottom: var(--ios-bar-bottom);
     }
 
-    /* The blur rises --nav-veil-fade above the capsule (the paper veil rose 1.5rem) */
-    html[data-platform='ios'] .app-nav::before {
+    /* The blur rises --nav-veil-fade above the capsule (the paper veil rose 1.5rem, and e-ink's solid veil still does) */
+    html[data-platform='ios']:not([data-eink]) .app-nav::before {
       inset: calc(var(--nav-veil-fade) * -1) 0 0;
     }
 
