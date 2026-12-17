@@ -5,6 +5,7 @@
 # One port per concurrent worker (max 5 workers: dev-server ports, Playwright CPU, shared visual baselines).
 WF_PORTS=3101-3105
 WF_MAX_WORKERS=5
+WF_LOAD_MAX=30   # worker starts hold at the load the E2E slot waits at (scripts/e2e-run.mjs), not 1.5 x CPUs: E2E runs take that slot themselves
 
 # GitHub's issue status carries the phase alone (#909, agent-workflow docs/phase-label-cutover.md): no phase:* labels.
 WF_PHASE_LABELS=off
@@ -154,12 +155,13 @@ wf_proto_preview_delete() { node "$(git rev-parse --show-toplevel)/scripts/worke
 # in the profile was not enough). The gate runs on the diff with the PR's own E2E-specs lines removed, so the line cannot
 # satisfy itself; tier full / skip / style and anything the gate cannot answer pass (the merge hook decides those).
 # $3 = the PR's base (default main; next for a sprint PR, #955), so the gate picks the tier the merge will run.
+# WF_CHANGED_HEAD replaces HEAD (empty: no git narrowing, so a test does not depend on the branch it runs on).
 wf_e2e_selection_check() {
   local root; root=$(git rev-parse --show-toplevel 2>/dev/null)
   [ -n "$root" ] && [ -f "$root/scripts/e2e-gate.mjs" ] && command -v node >/dev/null && command -v jq >/dev/null || return 0
   local files decision named missing spec
   files=$(printf '%s\n' "$2" | jq -R 'select(length > 0) | {path: .}' | jq -s .) || return 0
-  decision=$(jq -n --argjson files "$files" --arg head "$(git rev-parse HEAD 2>/dev/null)" --arg base "${3:-main}" '{files: $files, body: "", baseRefName: $base, headRefOid: $head}' \
+  decision=$(jq -n --argjson files "$files" --arg head "${WF_CHANGED_HEAD-$(git rev-parse HEAD 2>/dev/null)}" --arg base "${3:-main}" '{files: $files, body: "", baseRefName: $base, headRefOid: $head}' \
     | (cd "$root" && node --disable-warning=ExperimentalWarning scripts/e2e-gate.mjs 2>/dev/null)) || return 0
   [ "$(printf '%s' "$decision" | jq -r '.tier // empty')" ] || return 0
   case "$(printf '%s' "$decision" | jq -r .tier)" in targeted|sprint) ;; *) return 0 ;; esac
