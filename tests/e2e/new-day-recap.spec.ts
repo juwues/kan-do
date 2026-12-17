@@ -1943,7 +1943,7 @@ test.describe('Recap to Alle (#490)', () => {
       requestAnimationFrame(sample)
     })
     await (button === 'plan' ? planButton(page) : continueButton(page)).click()
-    await expect(recap(page)).toHaveCount(0, { timeout: 5000 })
+    await expect(recap(page)).toHaveCount(0, { timeout: 15_000 }) // above the held 4 s curtain (#1352)
     await settleAnimations(page)
     return page.evaluate(() => {
       const w = window as unknown as { __film: Frame[], __filmOn: boolean }
@@ -1962,10 +1962,13 @@ test.describe('Recap to Alle (#490)', () => {
         await expect(recap(page)).toBeVisible()
         await expect(board(page).locator('.board')).toHaveAttribute('data-place', 'today')
 
+        // Hold the curtain so the sampler sees enough frames on a loaded runner (#1352, as #350): the 1.3 s lift gave `lifting.length > 30` only above ~23 fps, and a
+        // starved runner (CPU throttled 20x: 2 frames) failed it. The component reads the duration from this variable; unlayered, it beats the layered `data-pace='lift'` rule
+        await page.addStyleTag({ content: '.recap-stage { --recap-curtain-duration: 4000ms; }' })
         const frames = await film(page, 'plan')
         // The curtain starts only once the board stands on Alle: from its first frame on there is no Heute and no move
         const lifting = frames.filter(frame => frame.closing)
-        expect(lifting.length).toBeGreaterThan(30) // the curtain runs 1.4 s
+        expect(lifting.length).toBeGreaterThan(30) // the curtain is held for 4 s above: that needs only ~8 fps
         expect(lifting.every(frame => frame.place === 'all' && frame.path === '/all')).toBe(true)
         expect(frames.some(frame => frame.moving)).toBe(false)
         expect(new Set(frames.filter(frame => frame.place === 'all').map(frame => frame.openLeft)).size).toBe(1)
