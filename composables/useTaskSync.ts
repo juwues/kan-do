@@ -974,6 +974,12 @@ export const useTaskSync = () => {
     if (!isIntegrationSourceId(task.source)) return;
     const sourceFault = pushFailureScope(error) === 'source';
     const alreadyKnown = retry || (sourceFault && health.needsAttention(task.source));
+    // A source this device cannot run at all (Apple Reminders off macOS, #1328): the task keeps its marker for a device
+    // that can, and nothing marks the connection broken in the shared data file
+    if (error instanceof SourceNotConfiguredError && error.unavailableHere) {
+      console.error(`[TaskSync] ${syncContext} (source unavailable on this device):`, error);
+      return;
+    }
     if (!alreadyKnown) {
       if (error instanceof SourceNotConfiguredError && isIntegrationSourceId(error.source)) handleError(error.message, setupContextOf(error.source));
       else handleSyncError(error, syncContext, task.source);

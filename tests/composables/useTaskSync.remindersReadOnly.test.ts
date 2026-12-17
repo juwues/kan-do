@@ -9,7 +9,7 @@ import { setActivePinia, createPinia } from 'pinia'
 import { TaskStatus } from '~/types/taskStatus'
 import type { Task } from '~/types/task'
 import type { SourceId } from '~/types/taskSource'
-import { SourceReadOnlyError, type TaskSourceAdapter } from '~/integrations/sources/types'
+import { SourceNotConfiguredError, SourceReadOnlyError, type TaskSourceAdapter } from '~/integrations/sources/types'
 
 const handleErrorMock = vi.fn()
 vi.mock('~/composables/useErrorHandler', () => ({
@@ -43,6 +43,7 @@ import { useTaskDeletion } from '~/composables/useTaskDeletion'
 import { useTasksStore } from '~/store/tasks'
 import { useBoardStore } from '~/store/board'
 import { useTrashStore } from '~/store/trash'
+import { useIntegrationHealthStore } from '~/store/integrationHealth'
 import { buildMoveTargets } from '~/composables/useTaskMoveTargets'
 /* eslint-enable import/first */
 
@@ -142,5 +143,17 @@ describe('a Reminders task is read-only through every useTaskSync entry point (#
     expect(adapters.reminders.update).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1', status: TaskStatus.Done }), expect.objectContaining({ previousStatus: TaskStatus.Open }))
     expect(tasksStore.task('r1')!.pendingSync).toBeUndefined()
     expectNoWritesBeyondUpdate()
+  })
+
+  it('a done tick on a device that cannot run Reminders keeps its marker and marks nothing broken (#1328)', async () => {
+    const health = useIntegrationHealthStore()
+    health.recordSuccessfulSync('reminders', 1000)
+    adapters.reminders.update.mockRejectedValue(new SourceNotConfiguredError('reminders', 'not here', { unavailableHere: true }))
+    tasksStore.setTasks([reminder('r1')])
+    await useTaskSync().updateTaskStatus({ taskId: 'r1', status: TaskStatus.Done })
+    // The Mac that can run it sends the tick later
+    expect(tasksStore.task('r1')!.pendingSync).toBeDefined()
+    expect(handleErrorMock).not.toHaveBeenCalledWith(expect.anything(), 'reminders_access')
+    expect(health.statusOf('reminders')).toBe('healthy')
   })
 })

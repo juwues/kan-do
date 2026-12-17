@@ -445,6 +445,15 @@ describe('bookkeeping is held until a real edit (#1328)', () => {
     expect(setCalls(backend)).toEqual([])
   })
 
+  it('the user\'s Keep on a carry-over nudge (keptAtDays) is a real edit, the day count beside it is not', async () => {
+    const backend = await viewed()
+    appStorage.setItem('tasks-store', JSON.stringify(tasksState({ carryOverByTaskId: { a: { days: 2, lastOn: '2026-12-16', keptAtDays: null }, b: { days: 0, lastOn: '2026-12-16', keptAtDays: null } } })))
+    expect(setCalls(backend)).toEqual([])
+    appStorage.setItem('tasks-store', JSON.stringify(tasksState({ carryOverByTaskId: { a: { days: 2, lastOn: '2026-12-16', keptAtDays: 2 }, b: { days: 0, lastOn: '2026-12-16', keptAtDays: null } } })))
+    expect(setCalls(backend)).toEqual(['set:tasks-store'])
+    expect((backend.sets['tasks-store'] as { carryOverByTaskId: Record<string, { keptAtDays: number | null }> }).carryOverByTaskId.a?.keptAtDays).toBe(2)
+  })
+
   it('a real edit of the same store carries its own bookkeeping along', async () => {
     const backend = await viewed()
     appStorage.setItem('tasks-store', JSON.stringify(tasksState({ lastSyncTimestamp: '2026-12-16T08:00:00.000Z' })))
