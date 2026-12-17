@@ -1403,12 +1403,8 @@ fn read_state(path: &Path, timeout: Duration) -> FileState {
         Err(failure) => {
             // A coordinated read waits for iCloud to download an evicted file; one that runs past the deadline asks for
             // the download again, so "Erneut versuchen" finds it there (a dataless file has no placeholder, #1362); so does
-            // one refused because an earlier coordination of the file is still stuck (`coordinate`).
-            let timed_out = match &failure {
-                IoFailure::TimedOut => true,
-                IoFailure::Failed(error) => error.kind() == io::ErrorKind::TimedOut,
-            };
-            if timed_out && guards_placeholders_on(std::env::consts::OS) {
+            // one refused because an earlier coordination of the file is still stuck (`coordinate`, `run_timed` maps it).
+            if matches!(failure, IoFailure::TimedOut) && guards_placeholders_on(std::env::consts::OS) {
                 ios_folder::request_download(path);
             }
             FileState::Unavailable(failure.message())
