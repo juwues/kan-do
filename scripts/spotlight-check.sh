@@ -43,6 +43,7 @@ while [ "$SECONDS" -lt "$end" ]; do
   fi
   sleep 5
 done
-busy=$(ps -A -o %cpu=,comm= 2>/dev/null | awk '/mds_stores/ && $1 > 50 {print $1; exit}')
+# awk reads all of ps's output (an early `exit` would send ps a SIGPIPE and `pipefail` would end the script with 141, #1345); a failing ps only drops the hint
+busy=$(ps -A -o %cpu=,comm= 2>/dev/null | awk '/mds_stores/ && $1 > 50 && !hit {print $1; hit = 1}') || busy=""
 echo "unknown: the control file was not indexed within ${WAIT} s, Spotlight is behind (no verdict)${busy:+; mds_stores runs at ${busy}% CPU, rerun when it is idle}"
 exit 2
