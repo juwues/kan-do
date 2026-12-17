@@ -50,7 +50,7 @@
               @click="showConsumers = !showConsumers"
             >
               {{ consumers }}
-              <UIcon name="i-ph-caret-down" class="size-4 shrink-0 text-muted transition-transform motion-reduce:transition-none" :class="showConsumers ? 'rotate-180' : ''" aria-hidden="true" />
+              <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0 text-muted transition-transform motion-reduce:transition-none" :class="showConsumers ? 'rotate-180' : ''" aria-hidden="true" />
             </button>
           </dd>
         </div>
@@ -189,7 +189,7 @@
       <details v-if="headingLevel === 2 && hasBehaviour" :id="`component-${row.name}-behaviour`" ref="behaviour" class="group max-w-3xl scroll-mt-20 pt-2" data-kd-component-behaviour @toggle="behaviourOpen = ($event.target as HTMLDetailsElement).open">
         <summary class="inline-flex min-h-6 cursor-pointer list-none items-center gap-1 rounded-sm text-sm font-semibold text-highlighted underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
           Behaviour
-          <UIcon name="i-ph-caret-down" class="size-4 shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+          <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
         </summary>
         <!-- rendered only when open: the one-page view holds every card at once and its ready time has a budget -->
         <div v-if="behaviourOpen" class="space-y-3 pt-2">

@@ -71,7 +71,7 @@ To check desktop behaviour without touching your own data, use the sandboxed run
 
 ## Architecture orientation
 
-- **Stack**: Nuxt 4 (Vue Composition API), Pinia, Nuxt UI + Tailwind, Phosphor icons, vue-i18n. The desktop app is a Tauri v2 wrapper around the same frontend (`src-tauri/`, Rust).
+- **Stack**: Nuxt 4 (Vue Composition API), Pinia, Nuxt UI + Tailwind, Lucide icons, vue-i18n. The desktop app is a Tauri v2 wrapper around the same frontend (`src-tauri/`, Rust).
 - **State**: Pinia stores in `store/` use the Setup API (`defineStore('id', () => ...)`) with `acceptHMRUpdate()`; use `Record<string, T>`, not `Map`, so state serialises; helpers in `utils/mapHelpers.ts`.
 - **One orchestrator**: [composables/useTaskSync.ts](composables/useTaskSync.ts) is the only place that mutates both the store and an upstream service. Nothing outside it switches on a source name.
 - **Task sources and identity** ([ADR 015](docs/adr/015-task-source-identity-and-persisted-shape.md)): each task has `source` (`local | notion | todoist`) and `externalId`. `id` is the stable app-level identity; integrations only ever see `externalId`. Adapters live in `integrations/sources/`.
@@ -96,7 +96,7 @@ Deep detail per subsystem lives in path-scoped rule files in [.claude/rules/](.c
 ## Conventions
 
 - **Components**: `defineOptions({ name: 'ComponentName' })`; a `@component` / `@description` / `@usage` / `@responsibility` header doc block; props via `defineProps<Props>()`, emits via `defineEmits<{...}>()`, v-model via `defineModel<T>()`. Never mutate Pinia state in templates; go through store actions. Gate browser APIs with `if (import.meta.client)`, dev logs with `if (import.meta.dev)`.
-- **Styling**: Nuxt UI semantic tokens first; no raw hex, no palette classes, no arbitrary `[bracket]` values (ESLint enforces); component overrides in `app.config.ts`; Phosphor icons (`ph:`) only, because other collections are not bundled and the desktop CSP blocks them. The `custom-forest` palette is frozen; changing it is a recorded decision in DESIGN.md. Rules and recurring patterns: [DESIGN.md](DESIGN.md).
+- **Styling**: Nuxt UI semantic tokens first; no raw hex, no palette classes, no arbitrary `[bracket]` values (ESLint enforces); component overrides in `app.config.ts`; Lucide icons (`i-lucide-*`) only, because other collections are not bundled and the desktop CSP blocks them. The `custom-forest` palette is frozen; changing it is a recorded decision in DESIGN.md. Rules and recurring patterns: [DESIGN.md](DESIGN.md).
 - **Fonts**: served locally from `public/fonts/`, declared via the `fonts` section of `nuxt.config.ts` (`@nuxt/fonts`, `src` keeps it local-only). Tokens `--font-sans` / `--font-display` live in `assets/css/main.css`; use the `font-display` utility class for headings.
 - **Language**: code, comments, commits, docs in English. UI copy is German by default, English supported, always via i18n keys (`const { t } = useI18n()`; outside setup `translate()` from `lib/i18n.ts`); no hard-coded strings in templates (ESLint `no-raw-text`). Both `i18n/locales/de.json` and `en.json` need every key: `npm run i18n:check`. Copy wording goes through the term registry [docs/copy/terms.json](docs/copy/terms.json) (rules: [docs/copy/voice.md](docs/copy/voice.md)). Locale resolution: [ADR 006](docs/adr/006-i18n-routing-and-locale-detection.md).
 - **Privacy**: mark task text (title, notes, topic, custom values) with `data-private` so feedback screenshots mask it.

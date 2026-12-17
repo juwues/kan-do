@@ -97,7 +97,7 @@
             color="neutral"
             variant="ghost"
             square
-            icon="i-ph-info"
+            icon="i-lucide-info"
             class="capacity-divider__info"
             data-testid="capacity-info"
             :aria-label="t('board.capacity.infoLabel')"

@@ -69,12 +69,12 @@ watch(conflictOpen, (open) => { if (open) conflictWanted.value = true; }, { imme
 useConflictAutoOpen();
 
 const NOTICES = {
-  'read-only-newer-schema': { text: 'newerSchema', color: 'warning', icon: 'i-ph-warning' },
-  'read-only-corrupt': { text: 'corrupt', color: 'warning', icon: 'i-ph-warning' },
-  'missing-file': { text: 'missing', color: 'warning', icon: 'i-ph-warning' },
-  'write-failed': { text: 'writeFailed', color: 'error', icon: 'i-ph-warning-circle' },
-  conflict: { text: 'conflict', color: 'warning', icon: 'i-ph-warning' },
-  'folder-unavailable': { text: 'folderUnavailable', color: 'error', icon: 'i-ph-warning-circle' },
+  'read-only-newer-schema': { text: 'newerSchema', color: 'warning', icon: 'i-lucide-triangle-alert' },
+  'read-only-corrupt': { text: 'corrupt', color: 'warning', icon: 'i-lucide-triangle-alert' },
+  'missing-file': { text: 'missing', color: 'warning', icon: 'i-lucide-triangle-alert' },
+  'write-failed': { text: 'writeFailed', color: 'error', icon: 'i-lucide-circle-alert' },
+  conflict: { text: 'conflict', color: 'warning', icon: 'i-lucide-triangle-alert' },
+  'folder-unavailable': { text: 'folderUnavailable', color: 'error', icon: 'i-lucide-circle-alert' },
 } as const;
 
 const isCloudNotice = computed(
@@ -87,11 +87,11 @@ const notice = computed(() => {
   if (entry) return { ...entry, text: t(`settings.data.notice.${entry.text}`) };
   // Healthy file, but a sync client left copies behind: non-blocking, never above warning.
   if (conflictCopies.value.length > 0) {
-    return { text: t('settings.data.notice.conflictCopies'), color: 'warning' as const, icon: 'i-ph-copy' };
+    return { text: t('settings.data.notice.conflictCopies'), color: 'warning' as const, icon: 'i-lucide-copy' };
   }
   // The data is safe locally, the cloud copy is late (any reason): quiet and neutral, clears itself.
   if (cloudShown.value) {
-    return { text: t('settings.data.notice.cloudPending'), color: 'neutral' as const, icon: 'i-ph-cloud-slash' };
+    return { text: t('settings.data.notice.cloudPending'), color: 'neutral' as const, icon: 'i-lucide-cloud-off' };
   }
   return null;
 });

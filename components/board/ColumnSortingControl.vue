@@ -39,7 +39,7 @@
           :aria-label="label"
         >
           <UChip :show="changed" color="primary" size="md">
-            <UIcon name="i-ph-arrows-down-up" class="size-5" aria-hidden="true" />
+            <UIcon name="i-lucide-arrow-down-up" class="size-5" aria-hidden="true" />
           </UChip>
         </UButton>
       </UTooltip>

@@ -195,23 +195,23 @@ export default withNuxt([
     }
   },
   {
-    // Icon rule: Phosphor only (`i-ph-*` / `ph:*`). Heroicons are banned (DESIGN.md, backlog C10).
+    // Icon rule: Lucide only (`i-lucide-*` / `lucide:*`). Heroicons are banned (DESIGN.md, backlog C10).
     // Other uninstalled collections (`i-lucide-*`) are caught by tests/config/icons-bundled.test.ts.
     // Task timers (#352): `task.timerId` is never passed to clearInterval; stopTaskTimer(id) is the only way.
     files: ['**/*.ts', '**/*.vue'],
     ignores: ['tests/**', 'eslint.config.mjs'],
     rules: {
       'no-restricted-syntax': ['error',
-        { selector: 'Literal[value=/heroicons/]', message: 'Use a Phosphor icon (i-ph-*) instead of Heroicons.' },
-        { selector: 'TemplateElement[value.raw=/heroicons/]', message: 'Use a Phosphor icon (i-ph-*) instead of Heroicons.' },
+        { selector: 'Literal[value=/heroicons/]', message: 'Use a Lucide icon (i-lucide-*) instead of Heroicons.' },
+        { selector: 'TemplateElement[value.raw=/heroicons/]', message: 'Use a Lucide icon (i-lucide-*) instead of Heroicons.' },
         {
           selector: "CallExpression:matches([callee.name='clearInterval'], [callee.property.name='clearInterval']) > MemberExpression.arguments[property.name='timerId']",
           message: 'Never clearInterval(task.timerId): stop a task timer through stopTaskTimer(id) from lib/taskTimers.ts (#352).'
         }
       ],
       'vue/no-restricted-syntax': ['error',
-        { selector: 'VLiteral[value=/heroicons/]', message: 'Use a Phosphor icon (i-ph-*) instead of Heroicons.' },
-        { selector: 'VText[value=/heroicons/]', message: 'Use a Phosphor icon (i-ph-*) instead of Heroicons.' }
+        { selector: 'VLiteral[value=/heroicons/]', message: 'Use a Lucide icon (i-lucide-*) instead of Heroicons.' },
+        { selector: 'VText[value=/heroicons/]', message: 'Use a Lucide icon (i-lucide-*) instead of Heroicons.' }
       ]
     }
   },

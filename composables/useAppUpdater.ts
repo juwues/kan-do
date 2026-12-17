@@ -231,7 +231,7 @@ function moduleAppUpdater() {
     state.toastShown = true
     toast.add({
       title: translate('updates.toast.available', { version: found.version }),
-      icon: 'i-ph-arrow-circle-up',
+      icon: 'i-lucide-circle-arrow-up',
       color: 'neutral',
       duration: 10000,
       actions: [
@@ -249,7 +249,7 @@ function moduleAppUpdater() {
   function announceUpToDate(): void {
     toast.add({
       title: translate('updates.toast.upToDate'),
-      icon: 'i-ph-check-circle',
+      icon: 'i-lucide-circle-check',
       color: 'neutral',
       duration: 4000,
     })

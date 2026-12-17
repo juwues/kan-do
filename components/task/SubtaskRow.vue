@@ -33,7 +33,7 @@
       color="neutral"
       variant="ghost"
       square
-      icon="i-ph-dots-six-vertical"
+      icon="i-lucide-grip-vertical"
       :aria-label="t('task.subtasks.move', { title: row.title })"
       aria-keyshortcuts="ArrowUp ArrowDown"
       data-testid="subtask-handle"

@@ -77,7 +77,7 @@ export function useNextNotes(buildInfo: NextBuildInfo | null) {
     toast().add({
       id: NEXT_NOTES_TOAST_ID,
       title: translate('kandoNext.notes.toast', { build: buildInfo.build, count: fresh.length }, fresh.length),
-      icon: 'i-ph-sparkle',
+      icon: 'i-lucide-sparkle',
       color: 'neutral',
       duration: 10000,
       actions: [{ label: translate('kandoNext.notes.title'), color: 'neutral', variant: 'soft', onClick: () => { state.open = true } }],

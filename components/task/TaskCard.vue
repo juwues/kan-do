@@ -82,7 +82,7 @@
       aria-hidden="true"
       @animationend="checkPopping = false"
     >
-      <UIcon name="i-ph-check" class="size-5" />
+      <UIcon name="i-lucide-check" class="size-5" />
     </span>
     <!-- Topic first (#584): the topic row leads, the title sits below it. Both keep room for the Done corner check. -->
     <p v-if="task.topic" class="task-topic mb-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted" :class="textRoom" data-private>
@@ -112,7 +112,7 @@
       class="task-next-step mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted"
       data-testid="task-sub-item-hint"
     >
-      <UIcon name="i-ph-tree-view" class="size-4 shrink-0" aria-hidden="true" />
+      <UIcon name="i-lucide-list-tree" class="size-4 shrink-0" aria-hidden="true" />
       <span class="truncate">{{ t('notionSubItems.cardHint', { n: subItemCount }, subItemCount) }}</span>
     </p>
     <!-- In-card done confirmation (#124): fades in over the card, holds, fades out to its content.
@@ -126,10 +126,10 @@
     >
       <!-- Faster than planned (#295): the message takes the check's place -->
       <span v-if="isFasterThanPlan" class="task-confirm__message">
-        <UIcon name="i-ph-rocket-launch-fill" class="task-confirm__rocket" />
+        <UIcon name="i-lucide-rocket" class="task-confirm__rocket" />
         <span>{{ t('task.fasterThanPlan') }}</span>
       </span>
-      <UIcon v-else name="i-ph-check-bold" class="task-confirm__icon" />
+      <UIcon v-else name="i-lucide-check" class="task-confirm__icon" />
     </span>
     <!-- Completion burst (#692): the earned celebration around the card; decorative, owns its ~0.9 s lifetime -->
     <TaskCompletionBurst v-if="burstPlaying" @done="burstPlaying = false" />
@@ -150,7 +150,7 @@
           <TaskSourceIcon v-if="showSourceIcon" :source="task.source" />
           <UIcon
             v-if="savePending"
-            name="i-ph-cloud-arrow-up"
+            name="i-lucide-cloud-upload"
             class="task-save-pending size-4 shrink-0 text-muted"
             role="img"
             :aria-label="savePendingLabel"

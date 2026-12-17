@@ -14,10 +14,10 @@
     </p>
 
     <div v-if="pendingEdits.length" class="flex flex-wrap items-center gap-2">
-      <UButton v-if="needsTranslation.length" color="neutral" :loading="phase === 'translating'" :disabled="phase !== 'idle'" icon="i-ph-translate" data-testid="copy-editor-translate" @click="translateDrafts">
+      <UButton v-if="needsTranslation.length" color="neutral" :loading="phase === 'translating'" :disabled="phase !== 'idle'" icon="i-lucide-languages" data-testid="copy-editor-translate" @click="translateDrafts">
         {{ phase === 'translating' ? 'Agent is translating…' : `Translate ${needsTranslation.length} with the agent` }}
       </UButton>
-      <UButton color="primary" :loading="phase === 'publishing'" :disabled="phase !== 'idle' || needsTranslation.length > 0" icon="i-ph-rocket-launch" data-testid="copy-editor-push" :aria-describedby="needsTranslation.length ? 'copy-editor-push-reason' : undefined" @click="publishEdits">
+      <UButton color="primary" :loading="phase === 'publishing'" :disabled="phase !== 'idle' || needsTranslation.length > 0" icon="i-lucide-rocket" data-testid="copy-editor-push" :aria-describedby="needsTranslation.length ? 'copy-editor-push-reason' : undefined" @click="publishEdits">
         {{ phase === 'publishing' ? 'Publishing…' : 'Publish to main' }}
       </UButton>
       <p v-if="needsTranslation.length" id="copy-editor-push-reason" class="w-full text-sm text-default" data-testid="copy-editor-push-reason">Publish is blocked: {{ needsTranslation.length }} {{ needsTranslation.length === 1 ? 'edit has' : 'edits have' }} a language not translated yet. {{ phase === 'translating' ? 'The agent is translating now; then review the drafts below.' : 'Click “Translate”, review the drafts below, then publish.' }}</p>
@@ -28,7 +28,7 @@
       <p v-for="line in progress.notes" :key="line" class="text-muted">{{ line }}</p>
     </div>
 
-    <UAlert v-if="errors.length" color="error" variant="flat" :ui="{ root: 'text-error-800', description: 'opacity-100' }" icon="i-ph-warning-circle" title="Not published, your edits are kept" data-testid="copy-editor-error">
+    <UAlert v-if="errors.length" color="error" variant="flat" :ui="{ root: 'text-error-800', description: 'opacity-100' }" icon="i-lucide-circle-alert" title="Not published, your edits are kept" data-testid="copy-editor-error">
       <template #description>
         <p v-for="line in errors" :key="line" class="whitespace-pre-wrap">{{ line }}</p>
       </template>
@@ -52,7 +52,7 @@
       </li>
     </ul>
 
-    <UAlert v-if="result && result.landed === 'main'" color="success" variant="flat" :ui="{ root: 'text-success-800', description: 'opacity-100' }" icon="i-ph-check-circle" :title="`Published ${result.edits} ${result.edits === 1 ? 'edit' : 'edits'} on main (${result.commit?.slice(0, 7)})`" data-testid="copy-editor-done">
+    <UAlert v-if="result && result.landed === 'main'" color="success" variant="flat" :ui="{ root: 'text-success-800', description: 'opacity-100' }" icon="i-lucide-circle-check" :title="`Published ${result.edits} ${result.edits === 1 ? 'edit' : 'edits'} on main (${result.commit?.slice(0, 7)})`" data-testid="copy-editor-done">
       <template #description>
         <p>{{ result.files }} files in the commit; the tests follow the new copy.</p>
         <p v-if="result.followUp.rewritten.length">{{ result.followUp.rewritten.length }} tests and snapshots rewritten.</p>
@@ -62,7 +62,7 @@
       </template>
     </UAlert>
 
-    <UAlert v-else-if="result" color="warning" variant="flat" :ui="{ root: 'text-warning-800', description: 'opacity-100' }" icon="i-ph-git-pull-request" :title="`Not on main: the &quot;${result.failure?.stage}&quot; step failed, a PR waits for you`" data-testid="copy-editor-done">
+    <UAlert v-else-if="result" color="warning" variant="flat" :ui="{ root: 'text-warning-800', description: 'opacity-100' }" icon="i-lucide-git-pull-request" :title="`Not on main: the &quot;${result.failure?.stage}&quot; step failed, a PR waits for you`" data-testid="copy-editor-done">
       <template #description>
         <a v-if="result.prUrl" :href="result.prUrl" target="_blank" rel="noopener" class="underline">{{ result.prUrl }}</a>
         <p v-else>Branch {{ result.branch }}</p>

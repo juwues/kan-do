@@ -63,7 +63,7 @@
         <template v-else-if="resolvedSlot !== undefined">{{ resolvedSlot }}</template>
       </component>
     </FixtureScope>
-    <UButton v-if="replay && !preview" color="neutral" variant="outline" size="sm" icon="i-ph-arrow-counter-clockwise" label="Replay" @click="replays += 1" />
+    <UButton v-if="replay && !preview" color="neutral" variant="outline" size="sm" icon="i-lucide-rotate-ccw" label="Replay" @click="replays += 1" />
   </div>
 </template>
 

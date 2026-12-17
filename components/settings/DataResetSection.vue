@@ -38,7 +38,7 @@
         </p>
         <!-- The losses: icon and text on the sheet itself, no boxed alert inside the sheet (no card in a card) -->
         <div class="flex items-start gap-2 text-default" data-testid="reset-note">
-          <UIcon name="i-ph-warning" class="mt-0.5 size-4 shrink-0 text-warning-700" aria-hidden="true" />
+          <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-4 shrink-0 text-warning-700" aria-hidden="true" />
           <div class="space-y-1">
             <p v-if="!desktop">{{ t('settings.data.reset.noteWeb') }}</p>
             <p>{{ t('settings.data.reset.unsynced') }}</p>
@@ -48,7 +48,7 @@
           {{ t('settings.data.reset.upstream') }} {{ t('settings.data.reset.kept') }}<template v-if="desktop"> {{ t('settings.data.reset.noteDesktop') }}</template>
         </p>
         <div v-if="failure" class="flex items-start gap-2 text-default" role="alert" data-testid="reset-failure">
-          <UIcon name="i-ph-x-circle" class="mt-0.5 size-4 shrink-0 text-error-700" aria-hidden="true" />
+          <UIcon name="i-lucide-circle-x" class="mt-0.5 size-4 shrink-0 text-error-700" aria-hidden="true" />
           <p>{{ failureText }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">

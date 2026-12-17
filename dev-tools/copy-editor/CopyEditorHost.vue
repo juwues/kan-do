@@ -92,7 +92,7 @@ onMounted(() => {
   unregister = registerPaletteExtension(() => [{
     id: 'copy-editor',
     label: 'Developer',
-    items: [{ id: 'copy-editor-mode', label: 'Edit UI copy: text selection mode', icon: 'i-ph-cursor-text', kbds: ['alt', 'shift', 'K'], onSelect: enterMode }],
+    items: [{ id: 'copy-editor-mode', label: 'Edit UI copy: text selection mode', icon: 'i-lucide-text-cursor', kbds: ['alt', 'shift', 'K'], onSelect: enterMode }],
   }])
   stopPicker = startPicker(keys => openEditor(keys[0] ?? null, keys), () => !mode.value || dialogOpen.value)
   window.addEventListener('keydown', onKeydown, true)

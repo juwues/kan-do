@@ -24,22 +24,22 @@ export interface TaskStatusConfig {
 export const TASK_STATUS_CONFIG: Record<TaskStatus, TaskStatusConfig> = {
   [TaskStatus.Open]: {
     labelKey: 'taskStatus.open',
-    icon: 'i-ph-circle',
+    icon: 'i-lucide-circle',
     color: 'neutral',
   },
   [TaskStatus.Progress]: {
     labelKey: 'taskStatus.progress',
-    icon: 'i-ph-play-circle',
+    icon: 'i-lucide-circle-play',
     color: 'info',
   },
   [TaskStatus.Waiting]: {
     labelKey: 'taskStatus.waiting',
-    icon: 'i-ph-pause-circle',
+    icon: 'i-lucide-circle-pause',
     color: 'warning',
   },
   [TaskStatus.Done]: {
     labelKey: 'taskStatus.done',
-    icon: 'i-ph-check-circle',
+    icon: 'i-lucide-circle-check',
     color: 'success',
   },
   [TaskStatus.Backlog]: {

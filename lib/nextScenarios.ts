@@ -17,17 +17,17 @@ export interface NextScenario {
 }
 
 export const NEXT_SCENARIOS: readonly NextScenario[] = [
-  { id: 'local', mode: 'local', icon: 'i-ph-kanban' },
-  { id: 'localSubtasks', mode: 'local', options: { subtasks: true }, icon: 'i-ph-list-checks' },
-  { id: 'dayClose', mode: 'dayclose', icon: 'i-ph-sun-horizon' },
-  { id: 'dayCloseAllDone', mode: 'dayclose', options: { allDone: true }, icon: 'i-ph-trophy' },
-  { id: 'newDay', mode: 'newday', icon: 'i-ph-sun' },
-  { id: 'newDayBack', mode: 'newday-back', icon: 'i-ph-sun-dim' },
-  { id: 'newDayNotice', mode: 'newday-notice', icon: 'i-ph-info' },
-  { id: 'demo', mode: 'demo', icon: 'i-ph-plant' },
+  { id: 'local', mode: 'local', icon: 'i-lucide-square-kanban' },
+  { id: 'localSubtasks', mode: 'local', options: { subtasks: true }, icon: 'i-lucide-list-checks' },
+  { id: 'dayClose', mode: 'dayclose', icon: 'i-lucide-sunrise' },
+  { id: 'dayCloseAllDone', mode: 'dayclose', options: { allDone: true }, icon: 'i-lucide-trophy' },
+  { id: 'newDay', mode: 'newday', icon: 'i-lucide-sun' },
+  { id: 'newDayBack', mode: 'newday-back', icon: 'i-lucide-sun-dim' },
+  { id: 'newDayNotice', mode: 'newday-notice', icon: 'i-lucide-info' },
+  { id: 'demo', mode: 'demo', icon: 'i-lucide-sprout' },
   { id: 'notion', mode: 'notion', icon: 'i-kdsource-notion' },
-  { id: 'notionSubItems', mode: 'notion', options: { subItems: true }, icon: 'i-ph-tree-structure' },
-  { id: 'mixed', mode: 'mixed', icon: 'i-ph-stack' },
+  { id: 'notionSubItems', mode: 'notion', options: { subItems: true }, icon: 'i-lucide-network' },
+  { id: 'mixed', mode: 'mixed', icon: 'i-lucide-layers' },
 ]
 
 /** The scenario with `id`, or undefined. */

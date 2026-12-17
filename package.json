@@ -80,7 +80,6 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@cloudflare/workers-types": "5.20261201.1",
-    "@iconify-json/ph": "^1.2.2",
     "@iconify/collections": "^1.0.773",
     "@intlify/eslint-plugin-vue-i18n": "4.5.1",
     "@nuxt/devtools": "^4.3.0",
@@ -112,6 +111,7 @@
     "@dnd-kit/dom": "^0.5.3",
     "@dnd-kit/vue": "^0.5.3",
     "@formkit/auto-animate": "^0.11.0",
+    "@iconify-json/lucide": "^1.2.167",
     "@internationalized/date": "^3.12.4",
     "@notionhq/client": "^5.34.0",
     "@nuxt/fonts": "^1.2.2",

@@ -13,7 +13,7 @@
 - Left segment names the grouping property the way a card shows it: topic = TopicMark + neutral name (hue only on
   the mark); priority 1-3 = the real TaskPriorityBadge as the segment itself (no hairline after it); activity,
   custom/Notion value and the empty group = the plain name
-- Right segment is the stack icon (`i-ph-stack`), the count and the trailing `DisclosureCaret` (#610: a stack is a block that opens, the chevron points down on the face and up on the header's pill, `open`); it never shrinks, a large count widens it only
+- Right segment is the stack icon (`i-lucide-layers`), the count and the trailing `DisclosureCaret` (#610: a stack is a block that opens, the chevron points down on the face and up on the header's pill, `open`); it never shrinks, a large count widens it only
 - The property segment is capped at 10rem and is cut in the middle (`MiddleEllipsis`, kd#119: stacks of "Karriere: Bewerbung" and
   "Karriere: Weiterbildung" stay apart; the cap is a look decision, tune here); the full
   name stays in the stack control's accessible name, so there is no tooltip. The pill is decorative: the
@@ -32,7 +32,7 @@
       </template>
     </span>
     <span class="task-stack-pill__count">
-      <u-icon name="i-ph-stack" class="task-stack-pill__icon" />
+      <u-icon name="i-lucide-layers" class="task-stack-pill__icon" />
       <span data-private>{{ count }}</span>
       <!-- The chevron turns with the stack's own motion, not the 300 ms of a block that opens (#610) -->
       <DisclosureCaret :open="open" class="task-stack-pill__caret [--disclosure-caret-duration:var(--stack-transition-duration)]" />

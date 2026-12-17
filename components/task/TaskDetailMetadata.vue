@@ -25,7 +25,7 @@
       <TaskCarryOverDots :day="carryOverDay" decorative />
       {{ t('task.carryOver.label', { n: carryOverDay }) }}
     </span>
-    <UBadge v-if="adhoc" color="neutral" variant="subtle" icon="i-ph-lightning" data-testid="task-adhoc-label">{{ t('task.detail.adhocBadge') }}</UBadge>
+    <UBadge v-if="adhoc" color="neutral" variant="subtle" icon="i-lucide-zap" data-testid="task-adhoc-label">{{ t('task.detail.adhocBadge') }}</UBadge>
   </p>
 </template>
 

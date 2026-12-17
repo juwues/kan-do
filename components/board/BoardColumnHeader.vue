@@ -65,7 +65,7 @@
             color="neutral"
             variant="ghost"
             square
-            icon="i-ph-plus"
+            icon="i-lucide-plus"
             :data-testid="addTestId ?? 'add-task-header-button'"
             :aria-label="t('board.addTask')"
             :disabled="addDisabled"

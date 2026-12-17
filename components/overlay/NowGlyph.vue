@@ -8,7 +8,7 @@
 - Only inside `NowWindow`'s pause and done buttons
 - Takes the button's text colour; decorative (`aria-hidden`), the button carries the accessible name
 @avoid
-- Not for other icons: the app's icons are Phosphor through `UIcon` (`ph:`), and a Phosphor set has no weight that matches the system's symbols
+- Not for other icons: the app's icons are Lucide through `UIcon` (`lucide:`), and the Lucide set has no glyph style that matches the system's symbols
 @responsibility
 - Draws one of `pause`, `play`, `check` on a 20 x 20 box in `currentColor`; the size comes from the consumer (`.now-glyph`)
 - Filled glyphs (pause, play) get a rounded join the way the system draws them; the check is a 2.8 stroke with round caps, the weight that reads as one with the filled shapes at 20 px

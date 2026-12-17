@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 import { ICONS } from '~/lib/icons'
 
 // Ratchet for the semantic icon map (#67). `lib/icons.ts` is the one place a mapped meaning names its
-// icon; call sites bind `ICONS.<meaning>`. One notation: `i-ph-*`. The Iconify form `ph:<name>` is only
+// icon; call sites bind `ICONS.<meaning>`. One notation: `i-lucide-*`. The Iconify form `lucide:<name>` is only
 // valid in `nuxt.config.ts` (`icon.clientBundle.icons`). Comments count: reword a doc comment rather than
 // whitelisting it. Walks the repo like icons-bundled.test.ts (same skip list).
 
@@ -17,14 +17,14 @@ const NOTATION_FILES = new Set(['nuxt.config.ts'])
 
 // Every glyph a mapped meaning (or a competitor that lost, #67 Decisions) is drawn with.
 const MAPPED_GLYPHS = [
-  'caret-left', 'caret-left-bold', 'caret-right', 'caret-right-bold', 'arrow-left', 'arrow-right',
-  'x', 'trash', 'archive', 'arrow-square-out', 'arrow-up-right', 'corners-out', 'repeat', 'calendar-dot', 'hand-waving',
+  'chevron-left', 'chevron-right', 'arrow-left', 'arrow-right',
+  'x', 'trash', 'archive', 'external-link', 'arrow-up-right', 'maximize-2', 'repeat', 'calendar-1', 'hand',
 ]
 
-const LITERAL_NOTATION = /(?<![\w-])(?:i-)?ph:[a-z]/
-const MAPPED_LITERAL = new RegExp(`(?<![\\w-])i-ph-(?:${MAPPED_GLYPHS.join('|')})(?![\\w-])`)
+const LITERAL_NOTATION = /(?<![\w-])(?:i-)?lucide:[a-z]/
+const MAPPED_LITERAL = new RegExp(`(?<![\\w-])i-lucide-(?:${MAPPED_GLYPHS.join('|')})(?![\\w-])`)
 
-/** `ph:<name>` / `i-ph:<name>` spellings in `text`. */
+/** `lucide:<name>` / `i-lucide:<name>` spellings in `text`. */
 export function findLiteralNotation(text: string): string[] {
   return text.split('\n').filter(line => LITERAL_NOTATION.test(line))
 }
@@ -47,7 +47,7 @@ function sourceFiles(dir: string): string[] {
 const rel = (file: string) => file.replace(`${root}/`, '')
 
 describe('icon map ratchet', () => {
-  it('app source uses the i-ph-* notation (ph:<name> only in nuxt.config.ts)', () => {
+  it('app source uses the i-lucide-* notation (lucide:<name> only in nuxt.config.ts)', () => {
     const offenders: string[] = []
     for (const file of sourceFiles(root)) {
       if (NOTATION_FILES.has(rel(file))) continue
@@ -66,22 +66,22 @@ describe('icon map ratchet', () => {
   })
 
   it('catches offenders and lets the allowed spellings pass', () => {
-    expect(findLiteralNotation('<UIcon name="ph:clock" />')).toHaveLength(1)
-    expect(findLiteralNotation('<UIcon name="i-ph:clock" />')).toHaveLength(1)
-    expect(findLiteralNotation('<UIcon name="i-ph-clock" /> x:y sm:max-w-md')).toEqual([])
-    expect(findMappedLiterals('<UIcon name="i-ph-trash" />')).toHaveLength(1)
-    expect(findMappedLiterals('icon: "i-ph-caret-left-bold"')).toHaveLength(1)
-    expect(findMappedLiterals('<UIcon name="i-ph-x-circle" /> i-ph-trash-simple i-ph-caret-left-circle')).toEqual([])
+    expect(findLiteralNotation('<UIcon name="lucide:clock" />')).toHaveLength(1)
+    expect(findLiteralNotation('<UIcon name="i-lucide:clock" />')).toHaveLength(1)
+    expect(findLiteralNotation('<UIcon name="i-lucide-clock" /> x:y sm:max-w-md')).toEqual([])
+    expect(findMappedLiterals('<UIcon name="i-lucide-trash" />')).toHaveLength(1)
+    expect(findMappedLiterals('icon: "i-lucide-chevron-left"')).toHaveLength(1)
+    expect(findMappedLiterals('<UIcon name="i-lucide-circle-x" /> i-lucide-archive-restore i-lucide-circle-chevron-left')).toEqual([])
     expect(findMappedLiterals('<UIcon :name="ICONS.delete" />')).toEqual([])
   })
 
   it('the map and its allowed files exist and use the notation', () => {
-    for (const file of MAP_FILES) expect(readFileSync(join(root, file), 'utf8')).toContain('i-ph-')
-    for (const glyph of Object.values(ICONS)) expect(glyph).toMatch(/^i-ph-[a-z0-9-]+$/)
+    for (const file of MAP_FILES) expect(readFileSync(join(root, file), 'utf8')).toContain('i-lucide-')
+    for (const glyph of Object.values(ICONS)) expect(glyph).toMatch(/^i-lucide-[a-z0-9-]+$/)
   })
 
   it('every mapped glyph is a listed competitor, so the ratchet covers the whole map', () => {
-    for (const glyph of Object.values(ICONS)) expect(MAPPED_GLYPHS).toContain(glyph.replace('i-ph-', ''))
+    for (const glyph of Object.values(ICONS)) expect(MAPPED_GLYPHS).toContain(glyph.replace('i-lucide-', ''))
   })
 
   it('the theme takes close and external from the map', async () => {

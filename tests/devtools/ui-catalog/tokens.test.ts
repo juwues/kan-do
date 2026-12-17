@@ -101,7 +101,7 @@ describe('summarizeAppConfig', () => {
     const summary = summarizeAppConfig({
       colors: { primary: 'custom-forest' },
       radius: { sm: '0.25rem' },
-      icons: { close: 'i-ph-x' },
+      icons: { close: 'i-lucide-x' },
       modal: { slots: { header: 'x' }, variants: { overlay: {} } },
       button: { defaultVariants: { size: 'md', color: 'primary' } },
       weird: { nothing: 1 },

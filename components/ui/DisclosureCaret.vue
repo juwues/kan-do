@@ -16,7 +16,7 @@
 -->
 <template>
   <UIcon
-    name="i-ph-caret-down"
+    name="i-lucide-chevron-down"
     class="disclosure-caret size-4 shrink-0 text-muted"
     :class="{ 'disclosure-caret--open': open }"
     aria-hidden="true"

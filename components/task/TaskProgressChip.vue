@@ -71,7 +71,7 @@
       >
         <span class="chip__fill" aria-hidden="true" />
         <span class="chip__content">
-          <UIcon name="i-ph-clock" class="chip__icon" aria-hidden="true" />
+          <UIcon name="i-lucide-clock" class="chip__icon" aria-hidden="true" />
           <span v-if="hasBox" class="chip__spent"><span class="chip__spent-inner">{{ spentLabel }}</span></span>
           <span class="chip__box">{{ hasBox ? boxLabel : spentLabel }}</span>
         </span>

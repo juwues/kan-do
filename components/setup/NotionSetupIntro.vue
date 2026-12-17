@@ -23,10 +23,10 @@
         </span>
         {{ t('onboarding.flow.notion.intro.diagramNotion') }}
       </span>
-      <UIcon name="i-ph-arrows-left-right" class="size-6 text-muted" />
+      <UIcon name="i-lucide-arrow-left-right" class="size-6 text-muted" />
       <span class="flex flex-col items-center gap-1 text-xs text-muted">
         <span class="flex size-14 items-center justify-center rounded-lg border border-default bg-default">
-          <UIcon name="i-ph-kanban" class="size-6 text-highlighted" />
+          <UIcon name="i-lucide-square-kanban" class="size-6 text-highlighted" />
         </span>
         {{ t('onboarding.flow.notion.intro.diagramKanDo') }}
       </span>
@@ -49,8 +49,8 @@ defineOptions({ name: 'NotionSetupIntro' })
 
 const { t } = useI18n()
 const needs = computed(() => [
-  { label: t('onboarding.flow.notion.intro.account'), icon: 'i-ph-user-circle' },
-  { label: t('onboarding.flow.notion.intro.database'), icon: 'i-ph-database' },
-  { label: t('onboarding.flow.notion.intro.token'), icon: 'i-ph-key' },
+  { label: t('onboarding.flow.notion.intro.account'), icon: 'i-lucide-circle-user' },
+  { label: t('onboarding.flow.notion.intro.database'), icon: 'i-lucide-database' },
+  { label: t('onboarding.flow.notion.intro.token'), icon: 'i-lucide-key' },
 ])
 </script>

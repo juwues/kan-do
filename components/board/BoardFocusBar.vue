@@ -40,7 +40,7 @@
       </p>
       <UTooltip :text="t(pill.clearKey)" :disabled="isPhone">
         <UButton
-          icon="i-ph-x-bold"
+          :icon="ICONS.close"
           color="neutral"
           variant="ghost"
           class="board-focus-bar__end"
@@ -65,6 +65,7 @@ import { useIsPhone } from '~/composables/useIsDesktop'
 import { useBoardView } from '~/composables/useBoardView'
 import { getPriorityLabel } from '~/utils/taskStatusMappings'
 import { MOTION } from '~/lib/motionTokens'
+import { ICONS } from '~/lib/icons'
 
 defineOptions({ name: 'BoardFocusBar' })
 

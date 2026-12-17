@@ -98,7 +98,7 @@ interface Props {
   focusFallback?: () => HTMLElement | null;
 }
 
-const props = withDefaults(defineProps<Props>(), { showButton: true, hidden: false, icon: 'i-ph-plus', inCard: false, planned: false });
+const props = withDefaults(defineProps<Props>(), { showButton: true, hidden: false, icon: 'i-lucide-plus', inCard: false, planned: false });
 
 const emit = defineEmits<{
   open: [];

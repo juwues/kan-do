@@ -39,7 +39,7 @@
         <LoadingLine v-else-if="loading" class="min-h-(--field-h)">{{ t('notion.database.loading') }}</LoadingLine>
       
         <!-- Show error state -->
-        <UAlert v-else-if="error" color="error" variant="flat" icon="i-ph-warning-circle" :title="error" :description="t('notion.database.errorHint')" />
+        <UAlert v-else-if="error" color="error" variant="flat" icon="i-lucide-circle-alert" :title="error" :description="t('notion.database.errorHint')" />
       
         <!-- Show empty state -->
         <div v-else class="text-toned">
@@ -60,7 +60,7 @@
         <SetupFactList :label="t('notion.database.note.optional')" :items="optionalFields" />
       </div>
       <p class="flex items-start gap-2 text-xs text-muted">
-        <UIcon name="i-ph-info" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <UIcon name="i-lucide-info" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>{{ t('notion.database.note.hint') }}</span>
       </p>
     </div>
@@ -142,14 +142,14 @@ const emit = defineEmits<{
 const { t } = useI18n();
 /** The minimum schema (#441): what a task database needs, and what Kan-do can use besides */
 const requiredFields = computed(() => [
-  { label: t('notion.database.note.title'), icon: 'i-ph-text-aa' },
-  { label: t('notion.database.note.status'), icon: 'i-ph-circle-half' },
+  { label: t('notion.database.note.title'), icon: 'i-lucide-type' },
+  { label: t('notion.database.note.status'), icon: 'i-lucide-contrast' },
 ]);
 const optionalFields = computed(() => [
-  { label: t('notion.database.note.dueDate'), icon: 'i-ph-calendar-blank' },
-  { label: t('notion.database.note.priority'), icon: 'i-ph-flag' },
-  { label: t('notion.database.note.timeBox'), icon: 'i-ph-hourglass' },
-  { label: t('notion.database.note.timeSpent'), icon: 'i-ph-timer' },
+  { label: t('notion.database.note.dueDate'), icon: 'i-lucide-calendar' },
+  { label: t('notion.database.note.priority'), icon: 'i-lucide-flag' },
+  { label: t('notion.database.note.timeBox'), icon: 'i-lucide-hourglass' },
+  { label: t('notion.database.note.timeSpent'), icon: 'i-lucide-timer' },
 ]);
 const featureFlags = useFeatureFlags();
 

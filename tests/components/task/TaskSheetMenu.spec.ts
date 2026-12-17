@@ -6,7 +6,7 @@ import type { MoveTarget } from '~/composables/useTaskMoveTargets'
 const UButton = { inheritAttrs: false, template: '<button v-bind="$attrs"><slot /></button>' }
 const UDropdownMenu = { props: ['items'], template: '<div data-testid="menu"><slot /></div>' }
 
-const target: MoveTarget = { source: 'notion', name: 'Notion', menuName: 'Notion', targetPhrase: 'zu Notion', icon: 'i-ph-notion', hint: '', disabled: false }
+const target: MoveTarget = { source: 'notion', name: 'Notion', menuName: 'Notion', targetPhrase: 'zu Notion', icon: 'i-kdsource-notion', hint: '', disabled: false }
 
 type Item = { label: string; type?: string; checked?: boolean; onUpdateChecked?: (on: boolean) => void; color?: string; disabled?: boolean; description?: string; children?: Item[]; onSelect?: (event?: Event) => void }
 

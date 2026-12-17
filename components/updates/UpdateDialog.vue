@@ -44,7 +44,7 @@
           v-if="failureText"
           :color="failureColor"
           variant="flat"
-          :icon="failureColor === 'warning' ? 'i-ph-warning' : 'i-ph-x-circle'"
+          :icon="failureColor === 'warning' ? 'i-lucide-triangle-alert' : 'i-lucide-circle-x'"
           role="alert"
           :description="failureText"
           data-testid="update-error"

@@ -4,7 +4,7 @@
 @category display
 @description A wrapping row of neutral badges with an icon each, for what a setup needs or a schema holds: "Das brauchst du" in the Notion intro, "Nötig" and "Optional" at the database step.
 @usage
-- `<SetupFactList :label="t('...')" :items="[{ label: t('...'), icon: 'i-ph-key' }]" />`
+- `<SetupFactList :label="t('...')" :items="[{ label: t('...'), icon: 'i-lucide-key' }]" />`
 - `label` names the list for screen readers
 @avoid
 - Not for a choice or a filter (`ChoiceChip` is a button)

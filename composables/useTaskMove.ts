@@ -106,7 +106,7 @@ export function useTaskMove() {
       id: `move-failed-${rejection.taskId}`,
       title: translate('task.move.failed'),
       description: translate('task.move.failedDescription', { title: shortTitle(rejection.title), source: sourceName(rejection.fromSource) }),
-      icon: 'i-ph-warning',
+      icon: 'i-lucide-triangle-alert',
       color: 'error',
       duration: FAILURE_TOAST_MS,
       actions: [
