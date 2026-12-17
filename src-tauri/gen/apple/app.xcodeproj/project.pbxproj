@@ -19,6 +19,7 @@
 		C6BD59C055C986EA4A77FDA2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AF1DE57E7D9CF13BB2E0E038 /* Assets.xcassets */; };
 		C869023DDFE275D42F3FBF29 /* libapp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 39EEC6A55698228E08917A52 /* libapp.a */; };
 		D42B7FB679FBE08C06EFEBD2 /* KandoGlassBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A6C26840F1A557EA4B1F59A /* KandoGlassBar.swift */; };
+		DAFC085F15E8F8537D0CA1F7 /* KandoFolderAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C1145806BF9EA3AEB5058CF /* KandoFolderAccess.swift */; };
 		E68F6CFDAED6503ABB4044A5 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CE1209BFDECB28E00189B168 /* Metal.framework */; };
 /* End PBXBuildFile section */
 
@@ -29,6 +30,7 @@
 		0E2B15F176E4B041AE33EEEA /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
 		1631E4CFBB715FFDBF919C8C /* main.rs */ = {isa = PBXFileReference; path = main.rs; sourceTree = "<group>"; };
 		17B52554D60D361AFE791C3E /* lib.rs */ = {isa = PBXFileReference; path = lib.rs; sourceTree = "<group>"; };
+		1C1145806BF9EA3AEB5058CF /* KandoFolderAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KandoFolderAccess.swift; sourceTree = "<group>"; };
 		1E81BD6B453D87B7F7B1597B /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
 		22BFC6AA3DA60E5EAD0DBE5B /* identifier_migration.rs */ = {isa = PBXFileReference; path = identifier_migration.rs; sourceTree = "<group>"; };
 		237F20FC51CBD40C7BFDE2C6 /* perf_probe.rs */ = {isa = PBXFileReference; path = perf_probe.rs; sourceTree = "<group>"; };
@@ -53,11 +55,13 @@
 		9FACFFCB6E3743955F72464C /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
 		ACEDC51912E452E227D1DE3C /* logging.rs */ = {isa = PBXFileReference; path = logging.rs; sourceTree = "<group>"; };
 		AF1DE57E7D9CF13BB2E0E038 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B4024FEE4DF447DB955B4646 /* tests_bookmark.rs */ = {isa = PBXFileReference; path = tests_bookmark.rs; sourceTree = "<group>"; };
 		B449779FD7E09694A429D31C /* tests.rs */ = {isa = PBXFileReference; path = tests.rs; sourceTree = "<group>"; };
 		B5260F804B7A8D7E21291169 /* webview_rate.rs */ = {isa = PBXFileReference; path = webview_rate.rs; sourceTree = "<group>"; };
 		B628B20AE7933EB348719481 /* mobile.rs */ = {isa = PBXFileReference; path = mobile.rs; sourceTree = "<group>"; };
 		B6AA99913DCEA0C4EE189313 /* updater.rs */ = {isa = PBXFileReference; path = updater.rs; sourceTree = "<group>"; };
 		B8A4F109489B4FA3EB956446 /* ios_scroll.rs */ = {isa = PBXFileReference; path = ios_scroll.rs; sourceTree = "<group>"; };
+		BB5B5E7A397A386BBD684C0B /* ios_folder.rs */ = {isa = PBXFileReference; path = ios_folder.rs; sourceTree = "<group>"; };
 		CE1209BFDECB28E00189B168 /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
 		CE3EFC83875F5ACB4596EAB2 /* tests_cloud.rs */ = {isa = PBXFileReference; path = tests_cloud.rs; sourceTree = "<group>"; };
 		CFCCF96FD69F31FEA4F18017 /* guard.rs */ = {isa = PBXFileReference; path = guard.rs; sourceTree = "<group>"; };
@@ -139,6 +143,7 @@
 				FEFB7979C82E8E075EC76AB7 /* gh_cli.rs */,
 				40BE2C0E5E33A0C48A30A3D2 /* github.rs */,
 				22BFC6AA3DA60E5EAD0DBE5B /* identifier_migration.rs */,
+				BB5B5E7A397A386BBD684C0B /* ios_folder.rs */,
 				FBF9963C731EF5A002997AEF /* ios_glass.rs */,
 				B8A4F109489B4FA3EB956446 /* ios_scroll.rs */,
 				17B52554D60D361AFE791C3E /* lib.rs */,
@@ -190,6 +195,7 @@
 				43F23D9414D179F67B723BFB /* backup.rs */,
 				579E03CBFA9972458B32E887 /* cloud.rs */,
 				CFCCF96FD69F31FEA4F18017 /* guard.rs */,
+				B4024FEE4DF447DB955B4646 /* tests_bookmark.rs */,
 				CE3EFC83875F5ACB4596EAB2 /* tests_cloud.rs */,
 				E735D989246057812FD586C6 /* tests_safety.rs */,
 			);
@@ -214,6 +220,7 @@
 		FB1C68C0357A1866B3D27465 /* app */ = {
 			isa = PBXGroup;
 			children = (
+				1C1145806BF9EA3AEB5058CF /* KandoFolderAccess.swift */,
 				4A6C26840F1A557EA4B1F59A /* KandoGlassBar.swift */,
 				682535EEFE1DA20BE07B123C /* main.mm */,
 				329C38BE5E8B40354375D0D0 /* bindings */,
@@ -316,6 +323,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DAFC085F15E8F8537D0CA1F7 /* KandoFolderAccess.swift in Sources */,
 				D42B7FB679FBE08C06EFEBD2 /* KandoGlassBar.swift in Sources */,
 				53CDD0ACFBE8BDF1550B2E53 /* main.mm in Sources */,
 			);

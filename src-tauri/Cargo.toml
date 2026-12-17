@@ -34,6 +34,8 @@ tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2.9"
 sha2 = "0.10"
 uuid = { version = "1", features = ["v4"] }
+# The iOS folder bookmark in `data-location.json` (#1338); already in the tree.
+base64 = "0.22"
 # Timestamps for the updater state (#225); `time` and `tokio` are already in the tree via Tauri.
 time = { version = "0.3", features = ["formatting"] }
 tokio = { version = "1", features = ["time", "sync"] }
@@ -45,6 +47,9 @@ libc = "0.2"
 # iOS: the root scroll view's `bounces` (#1300), a plain `msg_send!`; the version the lockfile already holds for macOS.
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2 = "0.6"
+# The data folder picker and its bookmark (#1338, `ios_folder.rs`): the Swift class answers through a block.
+block2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSString"] }
 
 # Keychain access is macOS-only (#223); other targets answer `Unsupported`.
 [target.'cfg(target_os = "macos")'.dependencies]

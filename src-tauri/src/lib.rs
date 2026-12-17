@@ -11,6 +11,7 @@ mod data_file;
 mod gh_cli;
 mod github;
 mod identifier_migration;
+mod ios_folder;
 mod ios_glass;
 mod ios_scroll;
 mod logging;
@@ -146,6 +147,7 @@ pub fn run() {
       data_file::data_init,
       data_file::data_inspect_folder,
       data_file::data_set_location,
+      data_file::data_pick_folder,
       data_file::data_reveal,
       updater::update_check,
       updater::update_install,

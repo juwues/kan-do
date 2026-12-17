@@ -2,7 +2,7 @@
 @component LocalStorageDetails
 @kind block
 @category display
-@description The details of the "Lokal" source (desktop only): the data folder, last-saved time, the iCloud upload line, "Ordner ändern…" and "Im Finder zeigen", and, when the data file is not healthy, one sentence that says so with the actions that state allows.
+@description The details of the "Lokal" source (the apps, not the web): the data folder, last-saved time, the iCloud upload line, "Ordner ändern…" and "Im Finder zeigen", and, when the data file is not healthy, one sentence that says so with the actions that state allows.
 @usage
 - `<LocalStorageDetails />`
 - Inside the Lokal row of the Speicherorte tab (`SourceRow` `#details` slot)
@@ -12,8 +12,8 @@
 - Not the notice about the data file's state (`DataStorageNotice`)
 @responsibility
 - Show the folder (middle-ellipsised, full path in the tooltip), last-saved time and schema version; for an iCloud folder one muted line with the upload state (#271)
-- "Ordner ändern…" opens the native picker, then DataFolderChangeModal; focus returns to the button
-- Every non-ok state: one sentence (error colour only for a failure, the raw error line) and its actions (start fresh, retry, resolve, choose folder; the iOS app offers no folder choice in any state)
+- "Ordner ändern…" opens the native picker (on iOS the Files folder picker, whose bookmark Rust keeps, #1338), then DataFolderChangeModal; focus returns to the button
+- Every non-ok state: one sentence (error colour only for a failure, the raw error line) and its actions (start fresh, retry, resolve, choose folder)
 - Sync-client conflict copies on a healthy file: one muted line pointing to the copies on /settings/data
 - Starts with `DataStorageNotice` (no "Details" link here), which also hosts the conflict modal
 -->
@@ -35,7 +35,7 @@
     </p>
     <div class="flex flex-wrap gap-2">
       <!-- A problem that already offers "Ordner wählen…" below is the only folder button (no two of the same job) -->
-      <UButton v-if="!choosesBelow && !isIOS" ref="changeButton" variant="soft" color="neutral" data-testid="data-folder-change" @click="onChangeFolder">
+      <UButton v-if="!choosesBelow" ref="changeButton" variant="soft" color="neutral" data-testid="data-folder-change" @click="onChangeFolder">
         {{ t('settings.data.changeFolder') }}
       </UButton>
       <UButton v-if="!isMobile" variant="ghost" color="neutral" icon="i-ph-folder-open" :class="choosesBelow ? '' : 'max-sm:-ms-2'" data-testid="data-folder-reveal" @click="onReveal">
@@ -65,7 +65,7 @@
         <UButton v-if="status === 'read-only-corrupt'" to="/settings/data" variant="soft" color="neutral" data-testid="data-folder-backups">
           {{ t('settings.data.backups.open') }}
         </UButton>
-        <UButton v-if="status !== 'conflict' && !isIOS" ref="chooseButton" variant="soft" color="neutral" data-testid="data-folder-choose" @click="onChangeFolder">
+        <UButton v-if="status !== 'conflict'" ref="chooseButton" variant="soft" color="neutral" data-testid="data-folder-choose" @click="onChangeFolder">
           {{ t('settings.data.chooseFolder') }}
         </UButton>
       </div>
@@ -84,18 +84,13 @@ import { openConflict } from '~/composables/useDataConflictFlow';
 import { useDataFolder, type FolderChoice } from '~/composables/useDataFolder';
 import { useLocaleFormat } from '~/composables/useLocaleFormat';
 import { middleEllipsis } from '~/utils/middleEllipsis';
-import { isIOSApp, isMobileApp } from '~/utils/mobileApp';
+import { isMobileApp } from '~/utils/mobileApp';
 
 defineOptions({ name: 'LocalStorageDetails' });
 
 const { t } = useI18n();
 /** No Finder to reveal the folder in: the "Im Finder zeigen" button does nothing on Android and iOS */
 const isMobile = isMobileApp();
-/**
- * iOS keeps the data file in the app's Documents folder (visible in the Files app): a folder picked elsewhere needs a
- * security-scoped bookmark Rust does not hold yet (docs/features/ios-spike.md), so there is no folder to change to.
- */
-const isIOS = isIOSApp();
 const { formatDateTime } = useLocaleFormat();
 const dataFolder = useDataFolder();
 const { state, status, conflictCopies } = dataFolder;
