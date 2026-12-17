@@ -49,8 +49,8 @@ describe('mobile build env (#1311)', () => {
 })
 
 describe('scripts/spotlight-check.sh (#1311)', () => {
-  const check = (dir: string, mdfind: string) =>
-    spawnSync('bash', ['scripts/spotlight-check.sh', dir, '--wait', '3'], { cwd: root, encoding: 'utf8', env: { ...process.env, PATH: stubs({ mdfind, sleep: 'exit 0' }) } })
+  const check = (dir: string, mdfind: string, ps?: string) =>
+    spawnSync('bash', ['scripts/spotlight-check.sh', dir, '--wait', '3'], { cwd: root, encoding: 'utf8', env: { ...process.env, PATH: stubs({ mdfind, sleep: 'exit 0', ...(ps ? { ps } : {}) }) } })
 
   it('says excluded when only the control is indexed', () => {
     const dir = mkdtempSync(join(tmp, 'ex-'))
@@ -71,6 +71,34 @@ describe('scripts/spotlight-check.sh (#1311)', () => {
     const run = check(dir, 'true')
     expect(run.status).toBe(2)
     expect(run.stdout).toContain('unknown')
+  })
+
+  // #1345: the busy hint reads `ps -A`; an early `awk` exit sent `ps` a SIGPIPE and `pipefail` ended the script with 141 instead of 2. The stub prints
+  // the match first and enough after it (~400 KB) to fill the pipe, as a real process list on a loaded machine does
+  const BUSY_PS = 'echo "99.5 mds_stores"; head -c 400000 /dev/zero | tr "\\0" x | fold -w 80'
+
+  it('says unknown with the busy hint when mds_stores is busy and ps prints a lot after it (#1345)', () => {
+    const dir = mkdtempSync(join(tmp, 'bz-'))
+    const run = check(dir, 'true', BUSY_PS)
+    expect(run.status).toBe(2)
+    expect(run.stdout).toContain('unknown')
+    expect(run.stdout).toContain('mds_stores runs at 99.5% CPU, rerun when it is idle')
+  })
+
+  it('says unknown without the hint when mds_stores is idle (#1345)', () => {
+    const dir = mkdtempSync(join(tmp, 'id-'))
+    const run = check(dir, 'true', 'echo "3.0 mds_stores"; echo "99.0 other"')
+    expect(run.status).toBe(2)
+    expect(run.stdout).toContain('unknown')
+    expect(run.stdout).not.toContain('mds_stores runs at')
+  })
+
+  it('still says unknown when ps itself fails (#1345)', () => {
+    const dir = mkdtempSync(join(tmp, 'pf-'))
+    const run = check(dir, 'true', 'exit 1')
+    expect(run.status).toBe(2)
+    expect(run.stdout).toContain('unknown')
+    expect(run.stdout).not.toContain('mds_stores runs at')
   })
 
   it('removes its files on every path and refuses a missing folder', () => {
