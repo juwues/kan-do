@@ -318,12 +318,11 @@ onBeforeUnmount(resetSyncValidation);
 
 /* A phone (#1367): the page dots are fixed under the status bar (BoardPageDots, `--page-dots-strip`), so the stack
    starts below the safe-area inset and the strip; the 0.75rem gap makes it 2rem from the top where the inset is 0 (web,
-   Android). The column pages below reserve the inset again for when the page is scrolled up (board.css): at rest the
-   board moves up by the inset under the stack's foot, so the gap to the column title is the same on every phone. */
+   Android). The column pages below keep their own inset for the page scrolled past the stack (board.css): pulling the
+   board up by it would leave the stack's foot under the status bar at the end of the scroll. */
 @media (--phone) {
   .board-notices {
     padding-top: calc(env(safe-area-inset-top, 0px) + var(--page-dots-strip) + 0.75rem);
-    margin-bottom: calc(-1 * env(safe-area-inset-top, 0px));
   }
 }
 </style>
