@@ -9,7 +9,10 @@
  * - `cutWorkSessions`: the one way to cut the list while a session may be open (the time the user takes off after a night), so the open session is re-anchored
  * - A heartbeat more than 3 minutes after the previous one means the machine slept or the page was frozen: the old session
  *   keeps its last `end` and a new one starts, so sleep is never counted as work
- * - Write nothing while the board is not onboarded, while the desktop data status blocks writes (ADR 011), or for demo tasks
+ * - Write nothing while the board is not onboarded, while the desktop data status blocks writes (ADR 011), while the
+ *   driver's look at the data file is pending (#1343: after a silence another device may have taken the timer), or for demo tasks
+ * - The driver calls `beginWorkSession` only where this device writes the timer (#1343): a device that only shows a
+ *   timer another device writes opens no session
  * - Own the heartbeat interval (not a task timer: it lives here, not in `lib/taskTimers`); it runs only while a timer is
  *   armed (retrying the open while a write is blocked), is cleared when the last timer stops and on HMR dispose
  */
@@ -17,6 +20,7 @@ import { useBoardStore } from '~/store/board'
 import { useTaskStatisticsStore } from '~/store/taskStatistics'
 import { dataState } from '~/lib/dataStorage'
 import { isDemoTaskId } from '~/lib/demoIds'
+import { pendingTimerLooks } from '~/lib/timerWriter'
 import { WORK_SESSION_HEARTBEAT_MS, WORK_SESSION_MERGE_GAP_MS } from '~/lib/workSessions'
 
 const armed = new Set<string>()
@@ -25,13 +29,15 @@ let openStart: number | null = null
 /** When the open session's end was last moved; the sleep check compares the next beat with it. */
 let lastBeat = 0
 let heartbeat: number | null = null
+/** When the beat that found the machine had slept ran: the next session starts there, opened by the beat after it. */
+let wokeAt: number | null = null
 
 function onboarded(): boolean {
   return useBoardStore().boardConfig.sources !== null
 }
 
 function canWrite(): boolean {
-  return onboarded() && !(dataState.available && dataState.status !== 'ok')
+  return onboarded() && !(dataState.available && dataState.status !== 'ok') && pendingTimerLooks.size === 0
 }
 
 function stopHeartbeat(): void {
@@ -54,8 +60,13 @@ function startHeartbeat(): void {
 function open(now: number): void {
   if (openStart !== null || !onboarded()) return
   startHeartbeat()
+  const from = wokeAt
+  // Only the beat right after a wake starts the session at the wake; a write that stays blocked starts it later
+  wokeAt = null
   if (!canWrite()) return
-  openStart = useTaskStatisticsStore().openWorkSession(now)
+  const store = useTaskStatisticsStore()
+  openStart = store.openWorkSession(from ?? now)
+  if (from !== null && now > from) store.extendWorkSession(openStart, now)
   lastBeat = now
 }
 
@@ -70,9 +81,12 @@ function beat(): void {
     return
   }
   if (now - lastBeat > WORK_SESSION_MERGE_GAP_MS) {
-    // Slept or frozen: the old session ends at its last beat, a new one starts now (retried per beat while blocked)
+    // Slept or frozen: the old session ends at its last beat, a new one starts now. It is opened by the next beat
+    // (retried per beat while blocked): the timer driver's look at the data file (#1343) answers first, so nothing is
+    // written after the silence when another device has taken the timer over meanwhile
     openStart = null
-    open(now)
+    wokeAt = now
+    lastBeat = now
     return
   }
   if (canWrite()) useTaskStatisticsStore().extendWorkSession(openStart, now)
@@ -90,6 +104,7 @@ function closeSession(): void {
     useTaskStatisticsStore().extendWorkSession(openStart, now - lastBeat > WORK_SESSION_MERGE_GAP_MS ? lastBeat : now)
   }
   openStart = null
+  wokeAt = null
   stopHeartbeat()
 }
 

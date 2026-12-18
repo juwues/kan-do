@@ -628,6 +628,8 @@ export async function installTauriStub(context: BrowserContext, options: TauriSt
         return options.directory ? data.pick : data.openTarget
       }
       if (cmd === 'plugin:dialog|save') return data.saveTarget
+      // iOS's Files folder picker (#1338): answers like the desktop picker
+      if (cmd === 'data_pick_folder') return data.pick
       if (cmd === 'data_load') {
         data.generation += 1
         data.appliedSeq = {}

@@ -10,12 +10,12 @@ const root = resolve(__dirname, '../..')
 const tmp = mkdtempSync(join(tmpdir(), 'e2e-selection-'))
 afterAll(() => rmSync(tmp, { recursive: true, force: true }))
 
-/** Runs the check in the real checkout with a given list of changed files; `null` = passed. */
+/** Runs the check in the real checkout with a given list of changed files; `null` = passed. WF_CHANGED_HEAD='' keeps the gate off the branch's real git diff (doc-block-only and changed-line narrowing), as in `gateSpecs`. */
 function check(files: string[], body: string, base?: string): string | null {
   const bodyFile = join(tmp, 'body.md')
   writeFileSync(bodyFile, body)
   try {
-    execFileSync('bash', ['-c', `source .claude/issue-workflow.sh; wf_e2e_selection_check "${bodyFile}" "$FILES" ${base ?? ''}`], { cwd: root, stdio: 'pipe', env: { ...process.env, FILES: files.join('\n') } })
+    execFileSync('bash', ['-c', `source .claude/issue-workflow.sh; wf_e2e_selection_check "${bodyFile}" "$FILES" ${base ?? ''}`], { cwd: root, stdio: 'pipe', env: { ...process.env, FILES: files.join('\n'), WF_CHANGED_HEAD: '' } })
     return null
   } catch (err) {
     return String((err as { stdout: Buffer }).stdout)

@@ -106,10 +106,11 @@ html[data-eink] {
   --stack-front-content-opacity: 0.7;
 }
 
-/* The app bar's pill on a tablet-width screen: the coarse-pointer 3.25rem of app-nav.css is too tall on the panel; 2.75rem
- * (44 px) is still a finger target. The phone layout keeps its own height. */
+/* The app bar's pill on a tablet-width screen: the coarse-pointer 3.25rem of app-nav.css is too tall on the panel. 2.5rem
+ * (40 px) with the 15 px / 500 label below keeps the label at 0.37 of the pill, the Mac build's 0.39 (#1339); the segments
+ * inside are 36 px high and wider than 44 px. The phone layout keeps its own height. */
 html[data-eink] {
-  --app-nav-pill-height: 2.75rem;
+  --app-nav-pill-height: 2.5rem;
 }
 
 /* The Jetzt card carries its lifted line always, not only while the focus overlay (gone here) is on. */
@@ -133,11 +134,45 @@ html[data-eink] .kando-dnd-preview {
 html[data-eink] {
   --text-xs: 0.8125rem;
   --text-label: 0.8125rem;
+  /* The two middle steps rise one step too (#1339): at the panel's DPI a control keeps its size from the Mac build while
+   * its text, drawn in hairline strokes, looks small in it. `--text-sm` (15 px, was 14: buttons, fields, rows, a card's
+   * topic line) and `--text-title` (17 px, was 15: a card title, the phone pill's label). Display sizes stay. */
+  --text-sm: 0.9375rem;
+  --text-title: 1.0625rem;
 
   /* The footer of a task card (task-footer.css): ink two steps deeper, the badge fill a visible grey step, the dots dark enough to survive the quantising */
   --footer-ink: var(--ui-color-neutral-800);
   --footer-ink-quiet: var(--ui-color-neutral-600);
   --footer-fill: var(--ui-color-neutral-200);
+}
+
+/* Weight: the panel quantises a 400 stroke to a hairline, so a card's title steps up to 500 (#1339; Figtree is variable). The
+ * app bar's labels are 500 already; 600 stays a key figure's weight (DESIGN.md "The One Role Rule"), the size carries them. */
+html[data-eink] .task-title-text,
+html[data-eink] .ncf__input { /* the new card's title field is the title it hands over to: same size and weight, or the text jumps on save */
+  font-weight: 500;
+}
+
+/* A card above the phone width is a fixed box (`--task-card-height`, title clamped to 3 lines under a topic): at the new 17 px a
+ * three-line title needs 8 px more than it has and runs into the footer (measured at 881 px: 66.3 px of title, -7.8 px of room;
+ * the default card has 1.3 px), so the box grows by 10 px (0.625rem). Every consumer of the token (the Jetzt slot, the drop
+ * zone, the sheet's ratio) follows. The phone card is a min-height box and grows with its title. */
+@media (--desktop) {
+  html[data-eink] {
+    --task-card-height: 8.875rem;
+  }
+}
+
+/* The phone layout's card type step (TaskCard.vue: the card 1rem, the topic `--text-title`) would put the topic (17 px now) above
+ * the title (16 px): the title takes the new `--text-title`, the topic the new `--text-sm`, so the title stays the larger. */
+@media (--phone) {
+  html[data-eink] .task,
+  html[data-eink] .ncf {
+    font-size: var(--text-title);
+  }
+  html[data-eink] .task-topic {
+    font-size: var(--text-sm);
+  }
 }
 
 /* The High priority badge keeps its warning tint (task-footer.css), a step deeper so the badge still has a body */

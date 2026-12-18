@@ -11,6 +11,7 @@
 //!   unreadable file or a file that vanished is never touched: the app runs from memory.
 //! - [`data_init`] is the only path that creates the file, and it refuses to overwrite one.
 //! - Every write goes through [`write_atomic`]; a crash mid-write leaves the previous valid file.
+//!   On iOS it, and every read of the folder, runs inside an `NSFileCoordinator` accessor ([`coordinate`], #1362).
 //!
 //! Safety rules added by #224 (ADR 011), all in the same choke point:
 //! - [`Shared::gate`] stats the file before every write and, when size/mtime moved, hashes it: a hash
@@ -25,8 +26,11 @@
 
 pub(crate) mod backup;
 mod cloud;
+mod coordinate;
 mod guard;
 
+#[cfg(test)]
+mod tests_bookmark;
 #[cfg(test)]
 mod tests_cloud;
 #[cfg(test)]
@@ -41,6 +45,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
@@ -49,6 +54,8 @@ use self::backup::{
     backup_dir, backup_names, device6, is_conflict_copy_name, is_plain_file_name, list_backups, local_day, parse_backup_name,
     prune, scan_conflict_copies, write_backup, BackupEntry, BackupKind, ConflictCopy,
 };
+use crate::ios_folder::{self, BookmarkResolver, Picked};
+
 use self::cloud::{system_reader, CloudProbe, CloudReader, CloudSync, CloudTracker, CLOUD_GRACE_SECS};
 use self::guard::{
     probe, read_timed, read_uncached, run_timed, stamp_of, write_guarded, write_timed, ConflictInfo, ConflictState, Expect, FileStamp, IoFailure, Probe,
@@ -309,6 +316,16 @@ pub struct FolderInfo {
 struct Location {
     folder: String,
     device_id: String,
+    /// iOS only (#1338): the security-scoped bookmark of a folder picked outside the app container, base64. Absent in
+    /// every older pointer file and on every other platform; read tolerantly (an undecodable value counts as absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    bookmark: Option<String>,
+}
+
+impl Location {
+    fn bookmark_bytes(&self) -> Option<Vec<u8>> {
+        self.bookmark.as_deref().and_then(|text| base64::engine::general_purpose::STANDARD.decode(text).ok())
+    }
 }
 
 type StatusCallback = dyn Fn(&StatusPayload) + Send + Sync;
@@ -320,6 +337,8 @@ struct Config {
     timing: Timing,
     clock: Box<Clock>,
     cloud_reader: Arc<CloudReader>,
+    /// Resolves the iOS folder bookmark (#1338); injectable so the tests need no iOS.
+    resolver: Arc<BookmarkResolver>,
     on_status: Box<StatusCallback>,
 }
 
@@ -363,11 +382,24 @@ struct Inner {
     backoff: Duration,
     /// The unsaved-state backup for the exit path was already taken for the current edits.
     exit_saved: bool,
+    /// iOS (#1338): the bookmark of the folder in use, kept so every rewrite of the pointer keeps it.
+    bookmark: Option<Vec<u8>>,
+    /// Why the stored bookmark did not resolve: the folder stays unavailable, and every look tries the bookmark again.
+    access_error: Option<String>,
+    /// The folder the picker returned last, with its bookmark: `set_location` stores it only for that folder.
+    picked: Option<Picked>,
 }
 
 impl Inner {
     fn file_path(&self) -> PathBuf {
         self.folder.join(FILE_NAME)
+    }
+
+    /// The folder just switched to: its bookmark (or none) from now on; the pick is spent.
+    fn use_bookmark(&mut self, bookmark: Option<Vec<u8>>) {
+        self.bookmark = bookmark;
+        self.access_error = None;
+        self.picked = None;
     }
 
     /// Edits that are not in the file. Every `data_set` is a store mutation (the persistence plugin only
@@ -767,7 +799,7 @@ impl Shared {
                 let located = if inner.location_saved {
                     Ok(())
                 } else {
-                    save_location(&self.cfg.config_dir, &inner.folder, &inner.device_id)
+                    save_location(&self.cfg.config_dir, &inner.folder, &inner.device_id, inner.bookmark.as_deref())
                 };
                 match located {
                     Ok(()) => {
@@ -810,7 +842,8 @@ impl Shared {
     /// state did not move meanwhile. Called by the watcher thread, on window focus and by "Erneut versuchen".
     fn watch_tick(&self) {
         let timing = &self.cfg.timing;
-        let (generation, status, file, folder, last_stamp, seen_hash, reread) = {
+        self.reopen_bookmark();
+        let (generation, status, file, folder, last_stamp, seen_hash, reread, access_error) = {
             let inner = self.lock();
             if inner.shutdown || !inner.location_saved {
                 return;
@@ -825,7 +858,8 @@ impl Shared {
             // says: a network share (SMB) can serve a half-synced or stale read and later the complete bytes under
             // the same size and mtime, and the modal must not keep saying "unreadable" for a file that is fine.
             let reread = inner.status == Status::Conflict && inner.conflict.as_ref().is_some_and(|state| !state.theirs.readable);
-            (inner.generation, inner.status, inner.file_path(), inner.folder.clone(), stamp, seen_hash, reread)
+            let access_error = inner.access_error.clone();
+            (inner.generation, inner.status, inner.file_path(), inner.folder.clone(), stamp, seen_hash, reread, access_error)
         };
         let main = matches!(
             status,
@@ -837,7 +871,11 @@ impl Shared {
                 | Status::Conflict
         );
         let file_for_cloud = file.clone();
-        let mut found = main.then(|| probe(&file, last_stamp, reread, timing.io_timeout, timing.settle));
+        let mut found = main.then(|| match &access_error {
+            // The bookmark still does not resolve: nothing at the stored path can be read (#1338).
+            Some(reason) => Probe::Unreachable(bookmark_failure(reason)),
+            None => probe(&file, last_stamp, reread, timing.io_timeout, timing.settle),
+        });
         // A file that disappears must stay gone for two looks: sync clients replace files by delete + create.
         if matches!(found, Some(Probe::Missing)) && matches!(status, Status::Ok | Status::WriteFailed) {
             thread::sleep(timing.settle);
@@ -879,6 +917,64 @@ impl Shared {
         } else if let Some(Some(answer)) = cloud {
             self.apply_cloud(&mut inner, answer);
         }
+    }
+
+    /// Takes a resolved bookmark (#1338): the folder where it is now. A stale bookmark, or a folder found at a new path,
+    /// is renewed and stored at once, so the bookmark's own path stays current (a bookmark whose folder was deleted and
+    /// made again at its old path does not resolve, seen on the simulator). A failure keeps the folder unavailable until
+    /// a later look resolves it.
+    fn apply_resolved(&self, inner: &mut Inner, bookmark: Vec<u8>, resolved: Result<ios_folder::Resolved, String>) {
+        match resolved {
+            Ok(resolved) => {
+                let moved = resolved.folder != inner.folder;
+                let renew = moved || resolved.stale;
+                inner.folder = resolved.folder;
+                inner.bookmark = Some(match resolved.fresh {
+                    Some(fresh) if renew => fresh,
+                    _ => bookmark,
+                });
+                inner.access_error = None;
+                if renew {
+                    // Only the pointer: the next launch finds the folder without the stale bookmark. A failure here
+                    // is harmless, the old bookmark still resolves.
+                    if let Err(error) = save_location(&self.cfg.config_dir, &inner.folder, &inner.device_id, inner.bookmark.as_deref()) {
+                        log::warn!("data: the renewed folder bookmark was not stored: {error}");
+                    }
+                }
+            }
+            Err(reason) => {
+                inner.bookmark = Some(bookmark);
+                inner.access_error = Some(reason);
+            }
+        }
+    }
+
+    /// Runs the bookmark resolver within the I/O deadline; a resolver that does not answer in time is a failure.
+    fn resolve_timed(&self, bookmark: Vec<u8>) -> Result<ios_folder::Resolved, String> {
+        let resolver = Arc::clone(&self.cfg.resolver);
+        match run_timed(self.cfg.timing.io_timeout, move |_| Ok(resolver(&bookmark))) {
+            Ok(resolved) => resolved,
+            Err(failure) => Err(failure.message()),
+        }
+    }
+
+    /// While the stored bookmark does not resolve, every look tries it again (the provider may be back).
+    fn reopen_bookmark(&self) {
+        let bookmark = {
+            let inner = self.lock();
+            if inner.shutdown || inner.access_error.is_none() {
+                return;
+            }
+            inner.bookmark.clone()
+        };
+        let Some(bookmark) = bookmark else { return };
+        let resolved = self.resolve_timed(bookmark.clone());
+        let mut inner = self.lock();
+        // A load or a folder switch meanwhile owns the state.
+        if inner.access_error.is_none() || inner.bookmark.as_ref() != Some(&bookmark) {
+            return;
+        }
+        self.apply_resolved(&mut inner, bookmark, resolved);
     }
 
     /// Feeds one answer of the cloud reader to the tracker; announces only a changed payload.
@@ -1069,6 +1165,12 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 pub(crate) fn write_atomic_with(path: &Path, bytes: &[u8], before_rename: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
+    // On iOS the whole write, rename and `before_rename` check included, runs inside one coordinated write (#1362).
+    coordinate::write(path, || write_atomic_plain(path, bytes, before_rename))
+}
+
+/// [`write_atomic_with`] without the file coordination.
+pub(crate) fn write_atomic_plain(path: &Path, bytes: &[u8], before_rename: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
     let dir = path.parent().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "path has no parent"))?;
     let tmp = dir.join(format!("{TMP_PREFIX}-{}-{}", std::process::id(), TMP_COUNTER.fetch_add(1, Ordering::SeqCst)));
     let staged = (|| {
@@ -1126,9 +1228,10 @@ fn fsync_plain(file: &File) -> io::Result<()> {
     file.sync_data()
 }
 
-fn save_location(config_dir: &Path, folder: &Path, device_id: &str) -> io::Result<()> {
+fn save_location(config_dir: &Path, folder: &Path, device_id: &str, bookmark: Option<&[u8]>) -> io::Result<()> {
     fs::create_dir_all(config_dir)?;
-    let location = Location { folder: folder.to_string_lossy().into_owned(), device_id: device_id.to_string() };
+    let bookmark = bookmark.map(|bytes| base64::engine::general_purpose::STANDARD.encode(bytes));
+    let location = Location { folder: folder.to_string_lossy().into_owned(), device_id: device_id.to_string(), bookmark };
     let bytes = serde_json::to_vec_pretty(&location).map_err(io::Error::other)?;
     write_atomic(&config_dir.join(LOCATION_FILE), &bytes)
 }
@@ -1161,6 +1264,46 @@ fn follow_moved_container(stored: &Path, default_folder: &Path) -> PathBuf {
         (Some((old_root, rest)), Some((root, _))) if old_root != root => root.join(rest),
         _ => stored.to_path_buf(),
     }
+}
+
+/// True when both paths lie in the same iOS app container (`.../Containers/Data/Application/<UUID>/`).
+fn in_same_app_container(path: &Path, default_folder: &Path) -> bool {
+    match (split_app_container(path), split_app_container(default_folder)) {
+        (Some((root, _)), Some((own, _))) => root == own,
+        _ => false,
+    }
+}
+
+/// The bookmark to store with `folder` (#1338): the picker's, when `folder` is the folder picked last and lies
+/// outside the app's own container. A folder inside it needs no access and follows the container across updates
+/// (`follow_moved_container`); every other way to a folder (desktop, Android) never has a pick.
+fn bookmark_for(picked: Option<&Picked>, folder: &Path, default_folder: &Path) -> Option<Vec<u8>> {
+    picked
+        .filter(|picked| picked.folder == folder && !in_same_app_container(folder, default_folder))
+        .map(|picked| picked.bookmark.clone())
+}
+
+/// When iCloud has offloaded `file` (only its `.<name>.icloud` placeholder is there): asks for the download and returns
+/// the error line. A missing data file must never read as "missing" then, or "Neu anlegen" would write an empty board
+/// over it once the download lands (#1338).
+pub(crate) fn offloaded(file: &Path) -> Option<String> {
+    if !(cfg!(test) || guards_placeholders_on(std::env::consts::OS)) {
+        return None;
+    }
+    ios_folder::cloud_placeholder(file)?;
+    ios_folder::request_download(file);
+    Some("the data file is in iCloud and not downloaded yet".into())
+}
+
+/// The placeholder guard runs on iOS only: there the download is requested, while on the Mac nothing would download the
+/// file and the folder would stay unavailable for good (the Mac app keeps its behaviour, #1338).
+fn guards_placeholders_on(os: &str) -> bool {
+    os == "ios"
+}
+
+/// The error line of a folder whose bookmark does not resolve.
+fn bookmark_failure(reason: &str) -> String {
+    format!("folder access: {reason}")
 }
 
 /// What `data-location.json` holds. `Unreadable` is not a first run: the pointer exists but cannot
@@ -1245,9 +1388,11 @@ fn read_state(path: &Path, timeout: Duration) -> FileState {
             Some(parsed) => FileState::Valid { parsed: Box::new(parsed), hash: sha256_hex(&bytes) },
             None => FileState::Corrupt,
         },
-        // No file in a folder that is itself gone is not "no file": the folder is unavailable.
-        Err(failure) if failure.is_not_found() => match path.parent().map(fs::metadata) {
-            Some(Err(error)) => FileState::Unavailable(error.to_string()),
+        // No file in a folder that is itself gone is not "no file": the folder is unavailable. Nor is an offloaded
+        // iCloud file: the download is asked for and the folder waits (#1338).
+        Err(failure) if failure.is_not_found() => match (path.parent().map(fs::metadata), offloaded(path)) {
+            (Some(Err(error)), _) => FileState::Unavailable(error.to_string()),
+            (_, Some(reason)) => FileState::Unavailable(reason),
             _ => FileState::Missing,
         },
         // A directory or garbage where the file should be is a file problem; everything else
@@ -1255,7 +1400,15 @@ fn read_state(path: &Path, timeout: Duration) -> FileState {
         Err(IoFailure::Failed(error)) if matches!(error.kind(), io::ErrorKind::IsADirectory | io::ErrorKind::InvalidData) => {
             FileState::Corrupt
         }
-        Err(failure) => FileState::Unavailable(failure.message()),
+        Err(failure) => {
+            // A coordinated read waits for iCloud to download an evicted file; one that runs past the deadline asks for
+            // the download again, so "Erneut versuchen" finds it there (a dataless file has no placeholder, #1362); so does
+            // one refused because an earlier coordination of the file is still stuck (`coordinate`, `run_timed` maps it).
+            if matches!(failure, IoFailure::TimedOut) && guards_placeholders_on(std::env::consts::OS) {
+                ios_folder::request_download(path);
+            }
+            FileState::Unavailable(failure.message())
+        }
     }
 }
 
@@ -1283,7 +1436,7 @@ impl DataFile {
         DataFile::with_parts(config_dir, default_folder, app_version, timing, clock, Arc::new(system_reader), on_status)
     }
 
-    /// Like [`DataFile::with_clock`] with an injectable reader of the cloud upload state (#271).
+    /// Like [`DataFile::with_parts`] with the platform's bookmark resolver (iOS, #1338).
     pub fn with_parts(
         config_dir: PathBuf,
         default_folder: PathBuf,
@@ -1291,6 +1444,23 @@ impl DataFile {
         timing: Timing,
         clock: Box<Clock>,
         cloud_reader: Arc<CloudReader>,
+        on_status: Box<StatusCallback>,
+    ) -> DataFile {
+        let resolver: Arc<BookmarkResolver> = Arc::new(ios_folder::resolve_bookmark);
+        DataFile::with_resolver(config_dir, default_folder, app_version, timing, clock, cloud_reader, resolver, on_status)
+    }
+
+    /// Like [`DataFile::with_clock`] with an injectable reader of the cloud upload state (#271) and resolver of the
+    /// iOS folder bookmark (#1338).
+    #[allow(clippy::too_many_arguments)]
+    pub fn with_resolver(
+        config_dir: PathBuf,
+        default_folder: PathBuf,
+        app_version: String,
+        timing: Timing,
+        clock: Box<Clock>,
+        cloud_reader: Arc<CloudReader>,
+        resolver: Arc<BookmarkResolver>,
         on_status: Box<StatusCallback>,
     ) -> DataFile {
         let inner = Inner {
@@ -1322,11 +1492,14 @@ impl DataFile {
             retry_at: None,
             backoff: timing.backoff.0,
             exit_saved: false,
+            bookmark: None,
+            access_error: None,
+            picked: None,
         };
         let shared = Arc::new(Shared {
             inner: Mutex::new(inner),
             cv: Condvar::new(),
-            cfg: Config { config_dir, default_folder, app_version, timing, clock, cloud_reader, on_status },
+            cfg: Config { config_dir, default_folder, app_version, timing, clock, cloud_reader, resolver, on_status },
             writes: AtomicUsize::new(0),
             poke: Mutex::new(false),
             poke_cv: Condvar::new(),
@@ -1348,6 +1521,15 @@ impl DataFile {
     /// `backup_error` (not cleared by `load`) and the edits are lost.
     pub fn load(&self) -> LoadResult {
         let shared = &self.shared;
+        // A stored bookmark (iOS, #1338) is resolved before the lock is taken and within the I/O deadline: a Files
+        // provider that is slow or offline at launch must not stall the writer, the watcher or a status call.
+        let mut resolved_early = match read_location(&shared.cfg.config_dir) {
+            LocationState::Found(location) => location.bookmark_bytes().map(|bookmark| {
+                let resolved = shared.resolve_timed(bookmark.clone());
+                (bookmark, resolved)
+            }),
+            _ => None,
+        };
         let mut inner = shared.lock();
         if inner.dirty && inner.status.allows_write() {
             let _ = shared.write_locked(&mut inner);
@@ -1372,15 +1554,30 @@ impl DataFile {
         inner.daily_scanned = false;
         inner.daily_day = None;
         inner.daily_attempt = None;
+        inner.bookmark = None;
+        inner.access_error = None;
 
         match read_location(&shared.cfg.config_dir) {
             LocationState::Found(location) => {
                 inner.location_saved = true;
+                let bookmark = location.bookmark_bytes();
                 inner.folder = PathBuf::from(location.folder);
-                if cfg!(target_os = "ios") {
-                    inner.folder = follow_moved_container(&inner.folder, &shared.cfg.default_folder);
-                }
                 inner.device_id = location.device_id;
+                match bookmark {
+                    // A folder outside the app container (iOS, #1338): its access is opened before the first read.
+                    Some(bookmark) => {
+                        let resolved = match resolved_early.take() {
+                            Some((early, resolved)) if early == bookmark => resolved,
+                            // The pointer changed between the two reads: the next look resolves it, outside the lock.
+                            _ => Err("the data folder pointer changed during the load".into()),
+                        };
+                        shared.apply_resolved(&mut inner, bookmark, resolved);
+                    }
+                    None if cfg!(target_os = "ios") => {
+                        inner.folder = follow_moved_container(&inner.folder, &shared.cfg.default_folder);
+                    }
+                    None => {}
+                }
             }
             LocationState::Absent => {
                 inner.location_saved = false;
@@ -1404,7 +1601,11 @@ impl DataFile {
             }
         }
         let timeout = shared.cfg.timing.io_timeout;
-        let state = read_state(&inner.file_path(), timeout);
+        let state = match &inner.access_error {
+            // Without the folder's access no read can be trusted: the folder is unavailable, never "missing".
+            Some(reason) => FileState::Unavailable(bookmark_failure(reason)),
+            None => read_state(&inner.file_path(), timeout),
+        };
         if !matches!(state, FileState::Unavailable(_)) {
             remove_stale_temp_files(&inner.folder);
         }
@@ -1434,7 +1635,7 @@ impl DataFile {
                 envelope = Some(parsed.raw);
                 if !inner.location_saved {
                     // A file in the default folder without a pointer (the pointer was deleted): adopt it.
-                    let adopted = save_location(&shared.cfg.config_dir, &inner.folder, &inner.device_id);
+                    let adopted = save_location(&shared.cfg.config_dir, &inner.folder, &inner.device_id, inner.bookmark.as_deref());
                     inner.location_saved = adopted.is_ok();
                 }
             }
@@ -1635,6 +1836,7 @@ impl DataFile {
         if !is_writable(folder) {
             return Err(DataError::NotWritable);
         }
+        let bookmark = bookmark_for(inner.picked.as_ref(), folder, &shared.cfg.default_folder);
         let timeout = shared.cfg.timing.io_timeout;
         let target = folder.join(FILE_NAME);
         let existing = read_state(&target, timeout);
@@ -1660,9 +1862,10 @@ impl DataFile {
                 FileState::Corrupt => Err(DataError::TargetCorrupt),
                 FileState::Unavailable(_) => unreachable!("handled above"),
                 FileState::Valid { parsed, hash } => {
-                    save_location(&shared.cfg.config_dir, folder, &inner.device_id)?;
+                    save_location(&shared.cfg.config_dir, folder, &inner.device_id, bookmark.as_deref())?;
                     inner.location_saved = true;
                     inner.folder = folder.to_path_buf();
+                    inner.use_bookmark(bookmark);
                     inner.status =
                         if parsed.schema_version > SCHEMA_VERSION { Status::ReadOnlyNewerSchema } else { Status::Ok };
                     let seen = LastSeen { hash, written_by: parsed.written_by, written_at: parsed.written_at.clone(), lineage: parsed.lineage };
@@ -1702,10 +1905,11 @@ impl DataFile {
                     IoFailure::TimedOut => DataError::Unavailable { message: failure.message() },
                     IoFailure::Failed(error) => DataError::from(error),
                 })?;
-                save_location(&shared.cfg.config_dir, folder, &inner.device_id)?;
+                save_location(&shared.cfg.config_dir, folder, &inner.device_id, bookmark.as_deref())?;
                 shared.writes.fetch_add(1, Ordering::SeqCst);
                 inner.location_saved = true;
                 inner.folder = folder.to_path_buf();
+                inner.use_bookmark(bookmark);
                 inner.status = Status::Ok;
                 let seen = LastSeen { hash, written_by: inner.device_id.clone(), written_at, lineage: Some(lineage) };
                 inner.set_seen(seen, stamp_of(&target, timeout));
@@ -1757,6 +1961,11 @@ impl DataFile {
             .name("kan-do-data-watcher".into())
             .spawn(move || watcher_loop(worker))
             .expect("spawn data watcher thread");
+    }
+
+    /// Keeps the picker's answer (#1338): `set_location` stores its bookmark only with this folder.
+    pub fn remember_pick(&self, picked: Picked) {
+        self.shared.lock().picked = Some(picked);
     }
 
     /// Wakes the watcher now (the window gained focus).
@@ -2193,6 +2402,19 @@ pub async fn data_inspect_folder(window: tauri::Window, app: AppHandle, folder: 
     blocking(app, move |data| data.inspect_folder(Path::new(&folder))).await
 }
 
+/// iOS (#1338): opens the Files folder picker; the folder's path, or `None` when cancelled. The bookmark stays in Rust
+/// for the `data_set_location` that follows. Other platforms pick through the dialog plugin or Android's bridge.
+#[tauri::command]
+pub async fn data_pick_folder(window: tauri::Window, app: AppHandle) -> Result<Option<String>, DataError> {
+    ensure_main_window(&window)?;
+    let picked = ios_folder::pick_folder(&app).await.map_err(|message| DataError::Io { message })?;
+    Ok(picked.map(|picked| {
+        let folder = picked.folder.to_string_lossy().into_owned();
+        app.state::<DataFile>().remember_pick(picked);
+        folder
+    }))
+}
+
 #[tauri::command]
 pub async fn data_set_location(window: tauri::Window, app: AppHandle, folder: String, mode: LocationMode) -> Result<LoadResult, DataError> {
     ensure_main_window(&window)?;
@@ -2521,7 +2743,7 @@ mod tests {
         let newer = json!({ "schemaVersion": 99, "writtenAt": "x", "writtenBy": "y", "appVersion": "z", "stores": { "tasks-store": { "tasks": [7] } } });
         let bytes = serde_json::to_vec(&newer).unwrap();
         fs::write(fixture.file(), &bytes).unwrap();
-        save_location(&fixture.config, &fixture.folder, "device").unwrap();
+        save_location(&fixture.config, &fixture.folder, "device", None).unwrap();
 
         let data = fixture.data_file(FAST);
         let loaded = data.load();
@@ -2541,7 +2763,7 @@ mod tests {
         let older = json!({ "schemaVersion": 1, "writtenAt": "x", "writtenBy": "y", "appVersion": "z", "stores": { "board-store": { "boardConfig": { "taskService": "notion" } } } });
         let bytes = serde_json::to_vec(&older).unwrap();
         fs::write(fixture.file(), &bytes).unwrap();
-        save_location(&fixture.config, &fixture.folder, "device").unwrap();
+        save_location(&fixture.config, &fixture.folder, "device", None).unwrap();
 
         let data = fixture.data_file(FAST);
         let loaded = data.load();
@@ -2780,7 +3002,7 @@ mod tests {
         let fixture = Fixture::new();
         let newer = json!({ "schemaVersion": 99, "writtenAt": "x", "writtenBy": "y", "appVersion": "z", "stores": {} });
         fs::write(fixture.file(), serde_json::to_vec(&newer).unwrap()).unwrap();
-        save_location(&fixture.config, &fixture.folder, "device").unwrap();
+        save_location(&fixture.config, &fixture.folder, "device", None).unwrap();
         let data = fixture.data_file(FAST);
         data.load();
         let target = fixture.other_folder("cloud");
@@ -2937,7 +3159,7 @@ mod tests {
         let fixture = Fixture::new();
         let raw = r#"{"schemaVersion":1,"writtenAt":"t","writtenBy":"d","appVersion":"1","stores":{"tasks-store":{"zebra":1,"alpha":2,"mid":{"y":0,"b":1},"ratio":0.30000000000000004,"tiny":2.2250738585072014e-308,"third":0.3333333333333333,"big":123456789012345680000.0,"odd":8.41e21}}}"#;
         fs::write(fixture.file(), raw).unwrap();
-        save_location(&fixture.config, &fixture.folder, "device").unwrap();
+        save_location(&fixture.config, &fixture.folder, "device", None).unwrap();
         let data = fixture.data_file(FAST);
         let generation = data.load().generation;
         let loaded: Value = data.shared.lock().stores.get("tasks-store").cloned().unwrap();

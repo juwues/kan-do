@@ -14,10 +14,20 @@ import { homedir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import {
   androidArgs, assertForeground, iosCommand, INSTALL_HINT, parseAdbDevices, parseAllowList, parseArgs, parseForeground, parseSimulators,
-  pickAndroid, pickSimulator, TouchError, USAGE,
+  pickAndroid, pickSimulator, pruneIdbState, TouchError, USAGE,
 } from './touch/core.mjs'
 
 const allowPath = resolve(homedir(), '.config', 'kan-do', 'devices')
+const idbStatePath = '/tmp/idb/state'
+
+/** Drops idb companions that died (another run's leftovers) before a call, so a stale state file cannot fail it */
+function pruneStaleIdbState() {
+  if (!existsSync(idbStatePath)) return
+  const pruned = pruneIdbState(readFileSync(idbStatePath, 'utf8'), (pid) => {
+    try { process.kill(pid, 0); return true } catch (error) { return error.code === 'EPERM' }
+  })
+  if (pruned !== null) writeFileSync(idbStatePath, pruned)
+}
 
 function run(cmd, args, { binary = false } = {}) {
   const r = spawnSync(cmd, args, { encoding: binary ? 'buffer' : 'utf8', maxBuffer: 64 * 1024 * 1024 })
@@ -48,6 +58,7 @@ function ios(opts) {
   const sim = pickSimulator(parseSimulators(run('xcrun', ['simctl', 'list', 'devices'])), allow, opts.device)
   if (opts.verb === 'shot') mkdirSync(dirname(resolve(opts.file)), { recursive: true })
   const [cmd, args] = iosCommand(sim.udid, opts.verb, opts.numbers, opts.ms, opts.file)
+  if (cmd === 'idb') pruneStaleIdbState()
   run(cmd, args)
   console.log(`${sim.udid} (${sim.name}): ${opts.verb === 'shot' ? `screenshot ${opts.file}` : `${opts.verb} ${opts.numbers.join(' ')}${opts.ms ? ` ${opts.ms} ms` : ''}`}`)
 }

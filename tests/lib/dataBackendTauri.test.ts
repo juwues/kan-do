@@ -83,3 +83,23 @@ describe('createTauriBackend data_set ordering stamp', () => {
     expect(setCalls()[0]?.generation).toBe(3)
   })
 })
+
+describe('createTauriBackend pickFolder on iOS (#1338)', () => {
+  const g = globalThis as unknown as { window?: Record<string, unknown> }
+
+  it('opens the Files folder picker through Rust, which keeps the bookmark', async () => {
+    g.window = { __TAURI_INTERNALS__: {}, __KANDO_PLATFORM__: 'ios' }
+    try {
+      invoke.mockImplementation(async (command: string) => (command === 'data_pick_folder' ? '/private/var/mobile/Sync/Kan-do' : null))
+      const backend = createTauriBackend()
+
+      expect(await backend.pickFolder('/data')).toBe('/private/var/mobile/Sync/Kan-do')
+      expect(invoke.mock.calls.map(([command]) => command)).toEqual(['data_pick_folder'])
+
+      invoke.mockImplementation(async () => null)
+      expect(await backend.pickFolder()).toBeNull()
+    } finally {
+      delete g.window
+    }
+  })
+})
