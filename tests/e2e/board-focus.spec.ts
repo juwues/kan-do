@@ -5,7 +5,7 @@ import { clearFilters, closeView, filterHidden, filterPillTexts, openView, pickL
 import { pickUp, hover, dropSettled } from './helpers/dnd'
 
 /**
- * #161, #1131: the board's view. The sliders icon beside ⋯ opens one panel: topic and priority chips filter Offen, Wartet
+ * #161, #1131: the board's view. The filter icon beside ⋯ opens one panel: topic and priority chips filter Offen, Wartet
  * and Erledigt (several at once; within a property any, across properties all) and show one pill per property ("Thema:
  * Baustelle oder Büro", each with its ✕), then "n ausgeblendet". A card in Jetzt is never hidden. Gruppieren splits Offen
  * under quiet labels; a drag into another lane keeps

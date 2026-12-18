@@ -2,7 +2,7 @@
 @component BoardViewTrigger
 @kind primitive
 @category navigation
-@description The one entry to every view option of the board: a round, muted sliders icon in the app bar that opens the view panel, with a dot while the board shows anything but the plain view.
+@description The one entry to every view option of the board: a round, muted filter icon (three bars, shorter from top to bottom) in the app bar that opens the view panel, with a dot while the board shows anything but the plain view.
 @usage
 - `<BoardViewTrigger />`
 - Rendered by `AppNav` next to the ⋯ pill, on the board route only
@@ -35,7 +35,7 @@
         data-testid="view-trigger"
       >
         <UChip :show="changed" color="primary" size="md" inset>
-          <UIcon name="i-lucide-sliders-horizontal" class="size-5" aria-hidden="true" />
+          <UIcon name="i-lucide-list-filter" class="size-5" aria-hidden="true" />
         </UChip>
       </UButton>
     </UTooltip>

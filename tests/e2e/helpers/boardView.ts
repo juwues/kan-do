@@ -1,6 +1,6 @@
 /**
  * @module boardView
- * @description E2E helpers for the board's view panel (#1131): the sliders icon beside ⋯ opens one panel (portalled to
+ * @description E2E helpers for the board's view panel (#1131): the filter icon beside ⋯ opens one panel (portalled to
  * <body>) with Filtern, Anzeigen (Gruppieren and Karten stapeln, one segmented choice each) and the link of Heute and
  * Alle; a filter shows one pill per filtered property above the columns. Helpers wait
  * on the panel, never on a guessed duration.
@@ -8,10 +8,10 @@
 
 import { expect, type Locator, type Page } from '@playwright/test'
 
-/** The sliders icon in the app bar ("Ansicht", or "Ansicht, angepasst" while the place is not the plain view). */
+/** The filter icon in the app bar ("Ansicht", or "Ansicht, angepasst" while the place is not the plain view). */
 export const viewTrigger = (page: Page): Locator => page.getByTestId('view-trigger')
 
-/** The panel behind the sliders icon. */
+/** The panel behind the filter icon. */
 export const viewPanel = (page: Page): Locator => page.getByTestId('view-panel')
 
 /** Opens the panel (no-op when it is open) and waits until it is shown. */
