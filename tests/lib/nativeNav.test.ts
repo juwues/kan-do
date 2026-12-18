@@ -12,7 +12,7 @@ function setBox(el: Element, x: number, y: number, w: number, h: number) {
 }
 
 /** AppNav's DOM in the shape of components/nav/AppNav.vue (iOS: an icon in each place) */
-function mountBar({ third = false, dot = false, open = false, recap = false } = {}) {
+function mountBar({ third = false, thirdIcon = 'i-lucide-settings', thirdLabel = 'Einstellungen', dot = false, open = false, recap = false } = {}) {
   document.body.innerHTML = `
     <nav data-testid="app-nav">
       <div class="app-nav-group">
@@ -25,7 +25,7 @@ function mountBar({ third = false, dot = false, open = false, recap = false } = 
                  <a class="app-nav-place" data-testid="app-nav-place-board" aria-current="page"><span class="app-nav-place-icon" data-icon="i-lucide-square-kanban"></span>Heute</a>
                </div>`}
           <a class="app-nav-place" data-testid="app-nav-place-statistics"><span class="app-nav-place-icon" data-icon="i-lucide-chart-column"></span>Statistik</a>
-          ${third ? '<div class="app-nav-third" style="opacity: 0.5"><a class="app-nav-place app-nav-third-link" data-testid="app-nav-place-more"><span class="app-nav-third-label"><span class="app-nav-place-icon" data-icon="i-lucide-settings"></span>Einstellungen</span></a></div>' : ''}
+          ${third ? `<div class="app-nav-third" style="opacity: 0.5"><a class="app-nav-place app-nav-third-link" data-testid="app-nav-place-more"><span class="app-nav-third-label"><span class="app-nav-place-icon" data-icon="${thirdIcon}"></span>${thirdLabel}</span></a></div>` : ''}
         </div>
         <button class="app-nav-more ${open ? 'is-open' : ''}" aria-label="Mehr" data-testid="app-nav-more">${dot ? '<span data-slot="base" style="background-color: orange"></span>' : ''}</button>
         <div class="app-nav-focus"><button class="board-view-trigger" aria-label="Ansicht" data-testid="view-trigger"></button></div>
@@ -72,6 +72,11 @@ describe('readNativeNavState (#1332)', () => {
     const state = readNativeNavState(mountBar({ third: true }), document, toRgb, false)
     const third = state.places.find(p => p.id === 'app-nav-place-more')!
     expect(third).toMatchObject({ icon: 'settings', label: 'Einstellungen', opacity: 0.5 })
+  })
+
+  it('the Lucide trash glyph of the trash page maps to the native trash symbol (#1335)', () => {
+    const state = readNativeNavState(mountBar({ third: true, thirdIcon: 'i-lucide-trash-2', thirdLabel: 'Papierkorb' }), document, toRgb, false)
+    expect(state.places.find(p => p.id === 'app-nav-place-more')).toMatchObject({ icon: 'trash', label: 'Papierkorb' })
   })
 
   it('⋯ and the view button: label, box, open state and the status dot with its colour', () => {
