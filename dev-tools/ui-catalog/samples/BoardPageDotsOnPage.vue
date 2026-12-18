@@ -32,7 +32,7 @@ const props = defineProps<{ page: number, offsetPx: number, live: boolean, count
 
 <style scoped>
 .page-dots-frame {
-  --page-dots-strip: 1.25rem; /* the board container sets it on a phone (board.css); the frame stands in for that container */
+  --page-dots-strip: 1.25rem; /* `:root` sets it on a phone (board.css); the frame stands in for it */
   position: relative;
   isolation: isolate;
   overflow: clip;
