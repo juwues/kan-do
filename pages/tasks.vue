@@ -13,13 +13,13 @@
 <template>
   <main data-task-sheet-return :inert="recap.isOpen.value || dayClose.isOpen.value || undefined" :data-recap-cover="coverBoard || undefined">
     <h1 class="sr-only">{{ t('board.pageHeading') }}</h1>
-    <DataStorageNotice class="relative z-10 mx-auto mt-3 w-auto max-w-3xl" />
-    <!-- The new day's two notes: the notice that offers the fresh start on a day the user has not planned (#387), and
-         the question about time the timer counted after midnight (#356). They stack when both apply; the first one
-         shown takes the top margin (a phone: it starts below the page dots) -->
-    <div class="relative z-10 mx-3 flex max-w-3xl flex-col gap-2 md:mx-auto">
-      <NewDayNote class="first:mt-8 md:first:mt-3" />
-      <NewDayTimeNote class="first:mt-8 md:first:mt-3" />
+    <!-- The notices above the board, stacked: the data file's state, the notice that offers the fresh start on a day the
+         user has not planned (#387), and the question about time the timer counted after midnight (#356). On a phone the
+         stack starts below the status bar and the page dots (#1367, `.board-notices` in board.css) -->
+    <div class="board-notices relative z-10 mx-3 flex max-w-3xl flex-col gap-2 md:mx-auto">
+      <DataStorageNotice />
+      <NewDayNote />
+      <NewDayTimeNote />
     </div>
 
     <Board />
