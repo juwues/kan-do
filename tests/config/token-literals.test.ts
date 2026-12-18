@@ -288,7 +288,7 @@ describe('the 4 px grid (#591)', () => {
   })
 
   it('flags width and height of an icon class (a UIcon tag\'s own class or one named *icon*), not other boxes', () => {
-    expect(scale('Icon.vue', `<template><UIcon name="i-ph-x" class="glyph" /><div class="box" /></template>\n<style>\n.glyph { width: 0.875rem; height: 1rem; }\n.box { width: 0.875rem; }\n.chip__icon { width: 13px; height: 1.25rem; }\n.row__icon--open { width: 100%; }\n</style>`))
+    expect(scale('Icon.vue', `<template><UIcon name="i-lucide-x" class="glyph" /><div class="box" /></template>\n<style>\n.glyph { width: 0.875rem; height: 1rem; }\n.box { width: 0.875rem; }\n.chip__icon { width: 13px; height: 1.25rem; }\n.row__icon--open { width: 100%; }\n</style>`))
       .toEqual(['3: width:', '5: width:'])
   })
 

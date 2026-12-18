@@ -70,11 +70,11 @@ const tooltip = computed(() => t('task.priorityTooltip', { priority: priorityLab
 const priorityIcon = computed(() => {
   switch (priorityValue.value) {
     case 2:
-      return "i-ph-number-circle-two";
+      return "i-lucide-signal-medium";
     case HIGH:
-      return "i-ph-exclamation-mark";
+      return "i-lucide-signal-high";
     default:
-      return "i-ph-number-circle-one";
+      return "i-lucide-signal-low";
   }
 });
 

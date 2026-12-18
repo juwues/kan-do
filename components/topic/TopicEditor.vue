@@ -34,7 +34,7 @@
         data-testid="topic-name-input"
       />
       <p v-if="nameLocked" :id="gateId" class="flex items-start gap-1.5 text-body text-muted" data-testid="topic-name-gate">
-        <UIcon name="i-ph-cloud" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <UIcon name="i-lucide-cloud" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>{{ t('topic.editor.nameGate') }}</span>
       </p>
       <p v-else-if="mergeWith" class="text-body text-muted" role="status" data-testid="topic-merge-note" data-private>
@@ -58,7 +58,7 @@
         >
           <template #option="{ option }">
             <span v-if="option.key" class="topic-swatch__dot" :style="{ backgroundColor: `var(--topic-${option.key})` }" />
-            <span v-else class="topic-swatch__dot topic-swatch__dot--none"><UIcon name="i-ph-prohibit" class="size-3" /></span>
+            <span v-else class="topic-swatch__dot topic-swatch__dot--none"><UIcon name="i-lucide-ban" class="size-3" /></span>
           </template>
         </SwatchRadioGroup>
         <p v-if="notionHue && hue === null" class="text-body text-muted" data-testid="topic-color-hint">
@@ -80,7 +80,7 @@
           color="neutral"
           variant="soft"
           :label="symbolLabel"
-          trailing-icon="i-ph-caret-down"
+          trailing-icon="i-lucide-chevron-down"
           :aria-label="t('topic.editor.symbolButton', { value: symbolLabel })"
           :aria-expanded="pickerOpen"
           :aria-controls="pickerOpen ? gridId : undefined"

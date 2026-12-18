@@ -29,7 +29,7 @@
           class="max-lg:hidden"
           color="neutral"
           variant="ghost"
-          icon="i-ph-sidebar-simple"
+          icon="i-lucide-panel-left"
           square
           :aria-label="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
           :aria-expanded="!collapsed"
@@ -42,7 +42,7 @@
           class="lg:hidden"
           color="neutral"
           variant="ghost"
-          icon="i-ph-list"
+          icon="i-lucide-list"
           square
           aria-label="Open navigation"
           aria-haspopup="dialog"
@@ -168,7 +168,7 @@
             <!-- every manifest row counts (#1155 D3): a feature part without an entry is a gap too; the number moves when an entry gains a sample -->
             <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
               <p class="flex items-center gap-2 text-default" data-kd-coverage>
-                <UIcon name="i-ph-circle-dashed" class="size-4 shrink-0 text-muted" aria-hidden="true" />
+                <UIcon name="i-lucide-circle-dashed" class="size-4 shrink-0 text-muted" aria-hidden="true" />
                 <span>{{ coverage.covered }} of {{ coverage.total }} with a live sample</span>
               </p>
               <!-- the gap list (#1172): a view of its own, so it can be linked and the back button works -->

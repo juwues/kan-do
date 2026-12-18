@@ -57,10 +57,17 @@ export const sheetWidth = (viewportWidth: number): number => Math.max(0, Math.mi
 
 /**
  * The sheet's frame height as a share of its width (#870, #1016): the card's own shape, `--task-card-height` over
- * `--task-card-width` (8.25 rem / 15.3 rem, 388 px at 720), whatever the task holds. This is the fallback; the shell reads
+ * `--task-card-width` (8.25 rem / 15.3 rem, 388 px at 720) plus `SHEET_NOTICE_ALLOWANCE` (#1340: 432 px at 720), whatever the task holds. This is the fallback; the shell reads
  * the live ratio from the two properties (`cardRatio`), so a later card change carries over.
  */
 export const SHEET_FRAME_RATIO = 8.25 / 15.3;
+
+/**
+ * Extra height of the frame over the card's ratio (#1340, user, 2026-12-17): room for the carried-over notice, so the property
+ * column does not scroll for a usual task with it open (the column needs 27 px more than 388 px gives; the notice has a fixed
+ * height, so the allowance is a constant, not a second ratio). 44 px: 432 px at 720.
+ */
+export const SHEET_NOTICE_ALLOWANCE = 44;
 
 /** The ratio of a card box (height over width); the fallback when the box has no size. */
 export const cardRatio = (width: number, height: number): number => (width > 0 && height > 0 ? height / width : SHEET_FRAME_RATIO);
@@ -70,7 +77,7 @@ export const cardRatio = (width: number, height: number): number => (width > 0 &
  * #846): its height follows the width and the window, never the content, so every task opens the same shape. A window too
  * short for it gives the sheet `maxHeight`; the open tab scrolls inside.
  */
-export const sheetHeight = (width: number, maxHeight: number, ratio: number = SHEET_FRAME_RATIO): number => Math.max(0, Math.min(Math.round(width * ratio), maxHeight));
+export const sheetHeight = (width: number, maxHeight: number, ratio: number = SHEET_FRAME_RATIO): number => (width > 0 ? Math.max(0, Math.min(Math.round(width * ratio) + SHEET_NOTICE_ALLOWANCE, maxHeight)) : 0);
 
 /** The tallest the sheet may be in a window of this height with this top inset (default: the margin); above that its columns scroll. */
 export const sheetMaxHeight = (viewportHeight: number, top: number = SHEET_MARGIN): number => Math.max(0, viewportHeight - Math.max(SHEET_MARGIN, top) - SHEET_MARGIN);

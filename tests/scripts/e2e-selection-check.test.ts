@@ -26,7 +26,8 @@ const gateSpecs = (files: string[], base = 'main'): string[] =>
   JSON.parse(execFileSync('node', ['--disable-warning=ExperimentalWarning', 'scripts/e2e-gate.mjs'], { cwd: root, input: JSON.stringify({ files: files.map(path => ({ path })), body: '', baseRefName: base, headRefOid: '' }) }).toString()).specs as string[]
 
 describe('wf_e2e_selection_check (#699)', () => {
-  const files = ['components/task/TaskMorphShell.vue', 'utils/sheetPlacement.ts']
+  // Both are mapped to the same specs as the sheet files, but a branch that edits the sheet shell or its geometry changes the real git diff the gate reads (doc-block-only, changed lines), which narrows the selection: files a sheet PR does not touch keep this test independent of the branch (#1340)
+  const files = ['composables/useSheetSpotlight.ts', 'assets/css/board-focus-overlay.css']
 
   it('names the specs the line misses', () => {
     const out = check(files, 'E2E-specs: smoke\n')

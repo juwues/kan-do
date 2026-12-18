@@ -24,7 +24,7 @@
     variant="flat"
     :orientation="isPhone ? 'vertical' : 'horizontal'"
     color="neutral"
-    icon="i-ph-moon"
+    icon="i-lucide-moon"
     :title="t('board.newDayTimeNote.title', { duration })"
     :actions="actions"
     class="kando-notice-actions"

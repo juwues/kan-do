@@ -32,7 +32,7 @@
           v-if="blockedText"
           color="error"
           variant="flat"
-          icon="i-ph-x-circle"
+          icon="i-lucide-circle-x"
           role="alert"
           :description="blockedText"
         />
@@ -42,7 +42,7 @@
         </template>
 
         <p v-else-if="existing === 'none'" class="flex items-start gap-2 text-body">
-          <UIcon name="i-ph-copy" class="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
+          <UIcon name="i-lucide-copy" class="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
           <span>
             <span class="block font-medium text-highlighted">{{ t('settings.data.modal.copyMine') }}</span>
             <span class="text-muted">{{ t('settings.data.modal.copyMineBody') }}</span>
@@ -67,7 +67,7 @@
           v-if="errorText"
           color="error"
           variant="flat"
-          icon="i-ph-x-circle"
+          icon="i-lucide-circle-x"
           role="alert"
           :description="errorText"
         />

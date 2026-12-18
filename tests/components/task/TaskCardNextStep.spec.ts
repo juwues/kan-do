@@ -21,7 +21,7 @@ describe('TaskCardNextStep', () => {
     expect(wrapper.emitted('tick')).toEqual([['s1']])
     expect(wrapper.get('[data-testid="task-next-step-title"]').text()).toBe('Eins')
     expect(wrapper.get('[data-testid="task-next-step-title"]').classes()).toContain('line-through')
-    expect(wrapper.get('[data-icon]').attributes('data-icon')).toBe('i-ph-check-circle-fill')
+    expect(wrapper.get('[data-icon]').attributes('data-icon')).toBe('i-lucide-circle-check')
     expect(wrapper.get('[data-testid="task-next-step-count"]').text()).toContain('1/2')
 
     // A second press during the hold does nothing

@@ -71,7 +71,7 @@
       <add-task-slot
         :status="TaskStatus.Progress"
         :label="t('task.createAdHoc')"
-        icon="i-ph-lightning"
+        icon="i-lucide-zap"
         :show-button="isEmpty && !props.isDragging"
         @open="openAdHocTaskCreation"
       />

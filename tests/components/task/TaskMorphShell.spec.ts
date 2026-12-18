@@ -88,8 +88,8 @@ describe('TaskMorphShell', () => {
     expect(grow!.options.duration).toBe(340)
     const [from, to] = grow!.keyframes
     expect(from).toMatchObject({ left: '500px', top: '300px', width: '288px', height: '132px' })
-    // The frame is 720 x 388 (the card's ratio) around the card's centre (644, 366), whatever the content's natural height is
-    expect(to).toMatchObject({ left: '284px', top: '172px', width: '720px', height: '388px' })
+    // The frame is 720 x 432 (the card's ratio plus the notice allowance, #1340) around the card's centre (644, 366), whatever the content's natural height is
+    expect(to).toMatchObject({ left: '284px', top: '150px', width: '720px', height: '432px' })
     expect(panel()?.style.left).toBe('284px')
     // The card's face scales by the sheet's width over the card's, from the panel's corner, and dissolves
     const face = recorded.filter((entry) => entry.keyframes.some((frame) => typeof frame.transform === 'string' && String(frame.transform).startsWith('scale(')) && entry.keyframes.length === 2)
@@ -101,7 +101,7 @@ describe('TaskMorphShell', () => {
     addCard('t1', rect(980, 650, 288, 132))
     await mountShell({ open: true, originId: 't1' })
     const [, to] = panelAnimation()!.keyframes
-    expect(to).toMatchObject({ left: '544px', top: '396px' })
+    expect(to).toMatchObject({ left: '544px', top: '352px' })
   })
 
   it('stays below the app bar for a card high in the window (#518)', async () => {
@@ -131,7 +131,7 @@ describe('TaskMorphShell', () => {
     addCard('t1', rect(100, 300, 288, 132))
     await mountShell({ open: true, originId: 't1' })
     const [, to] = panelAnimation()!.keyframes
-    expect(to).toMatchObject({ left: '16px', top: '186px', width: '668px', height: '360px' })
+    expect(to).toMatchObject({ left: '16px', top: '164px', width: '668px', height: '404px' })
     expect(panel()?.style.maxHeight).toBe('768px')
   })
 
@@ -149,14 +149,14 @@ describe('TaskMorphShell', () => {
     const scaleIn = recorded.find((entry) => entry.target === panel() && entry.keyframes.some((frame) => frame.transform === 'scale(0.97)'))
     expect(scaleIn?.options.duration).toBe(160)
     expect(panel()?.style.left).toBe('280px')
-    expect(panel()?.style.top).toBe('206px')
+    expect(panel()?.style.top).toBe('184px')
   })
 
   it('treats a card scrolled out of the window as no origin', async () => {
     addCard('t1', rect(500, 1200, 288, 132))
     await mountShell({ open: true, originId: 't1' })
     expect(panelAnimation()).toBeUndefined()
-    expect(panel()?.style.top).toBe('206px')
+    expect(panel()?.style.top).toBe('184px')
   })
 
   it('opens at the same place with reduced motion, with a 1 ms fade and no grow', async () => {
@@ -165,7 +165,7 @@ describe('TaskMorphShell', () => {
     await mountShell({ open: true, originId: 't1' })
     expect(panelAnimation()).toBeUndefined()
     expect(panel()?.style.left).toBe('284px')
-    expect(panel()?.style.top).toBe('172px')
+    expect(panel()?.style.top).toBe('150px')
     const fades = recorded.filter((entry) => entry.target === panel())
     expect(fades.map((entry) => entry.options.duration)).toEqual([1])
   })

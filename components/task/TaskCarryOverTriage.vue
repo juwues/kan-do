@@ -31,7 +31,7 @@
       <!-- Empty until Keep: out of the flow then, so the question and its answers share the line (#846) -->
       <div role="status" :class="kept ? 'w-full py-1.5 pe-2' : 'absolute'" data-testid="carry-over-kept-status">
         <div v-if="kept" class="flex items-start gap-3" data-testid="carry-over-kept">
-          <UIcon name="i-ph-check-circle" class="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+          <UIcon name="i-lucide-circle-check" class="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
           <div>
             <p class="text-body font-medium text-highlighted">{{ t('task.carryOver.kept') }}</p>
             <p class="mt-1 text-body text-muted">{{ t('task.carryOver.keptTip') }}</p>
@@ -44,7 +44,7 @@
           <UButton
             color="neutral"
             variant="soft"
-            icon="i-ph-check"
+            icon="i-lucide-check"
             data-testid="carry-over-keep"
             @click="handleKeep"
           >
@@ -55,7 +55,7 @@
             ref="splitButton"
             color="neutral"
             variant="soft"
-            icon="i-ph-sparkle"
+            icon="i-lucide-sparkle"
             :loading="splitPending"
             data-testid="carry-over-split"
             @click="handleSplit"
@@ -81,7 +81,7 @@
       <UButton
         color="neutral"
         variant="ghost"
-        icon="i-ph-push-pin"
+        icon="i-lucide-pin"
         data-testid="carry-over-keep"
         @click="handleKeep"
       >
@@ -90,7 +90,7 @@
       <UButton
         color="neutral"
         variant="ghost"
-        icon="i-ph-arrows-in-simple"
+        icon="i-lucide-minimize-2"
         data-testid="carry-over-smaller"
         @click="emit('smaller')"
       >

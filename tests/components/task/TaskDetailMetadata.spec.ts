@@ -6,7 +6,7 @@ import { setTestLocale } from '../../helpers/i18n'
 const UTooltip = { props: ['text'], template: '<span class="tooltip"><slot /></span>' }
 const render = (props: Record<string, unknown> = {}) =>
   mount(TaskDetailMetadata, {
-    props: { icon: 'i-ph-house', createdAt: '25.11.2026', ...props },
+    props: { icon: 'i-lucide-house', createdAt: '25.11.2026', ...props },
     global: { stubs: { UTooltip, UIcon: true, UBadge: true } },
   })
 

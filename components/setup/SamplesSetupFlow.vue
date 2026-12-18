@@ -24,7 +24,7 @@
       <p class="mt-2 text-body text-default">{{ t('onboarding.flow.samples.intro') }}</p>
     </div>
     <div class="flex gap-3 rounded-md border border-default bg-elevated p-4" data-testid="samples-reset-note">
-      <UIcon name="i-ph-arrow-counter-clockwise" class="mt-0.5 size-5 shrink-0 text-toned" aria-hidden="true" />
+      <UIcon name="i-lucide-rotate-ccw" class="mt-0.5 size-5 shrink-0 text-toned" aria-hidden="true" />
       <p class="text-body text-default">{{ t('onboarding.flow.samples.resetNote') }}</p>
     </div>
     <UButton color="primary" block data-testid="samples-confirm" @click="confirm">

@@ -10,7 +10,7 @@
 - Only task-level actions of the sheet (card actions are TaskCardContextMenu)
 - Not for actions used all the time (those are rows of the sheet)
 @responsibility
-- One quiet ghost icon button (`i-ph-dots-three-bold`, aria label `task.detail.menuLabel`) that opens a dropdown, end-aligned: open in source, move to source (a sub-menu of the targets, disabled ones with their hint, as in the card menu); the task's own entries, "Kam spontan dazu" and "ID kopieren"; Delete last in the error tone. Groups are set apart by the menu's separator
+- One quiet ghost icon button (`i-lucide-ellipsis`, aria label `task.detail.menuLabel`) that opens a dropdown, end-aligned: open in source, move to source (a sub-menu of the targets, disabled ones with their hint, as in the card menu); the task's own entries, "Kam spontan dazu" and "ID kopieren"; Delete last in the error tone. Groups are set apart by the menu's separator
 - Open and move only exist on boards with a connected source; a Local board's menu holds the task's own entries and Delete
 - Planning for today (#1130, replaces the sheet's Heute switch of #795): an action, not a checkbox (D3): "Für heute einplanen" or, when planned, "Nicht für heute planen" (decided terms plan-for-today / not-today), emitting `update:planned`; on a Jetzt task it is disabled with the hint "Jetzt gehört immer zu heute." (`plannedFixed`); no entry for a done task (`planned` undefined). First of the task's own entries
 - "Kam spontan dazu" (ad-hoc work, #846; reverses the switch in Metadaten of #796) is a checkbox entry: the check mark carries the state, selecting it emits `update:adhoc` and keeps the menu open, so the label under the title is seen to follow
@@ -25,7 +25,7 @@
       color="neutral"
       variant="ghost"
       square
-      icon="i-ph-dots-three-bold"
+      icon="i-lucide-ellipsis"
       :aria-label="t('task.detail.menuLabel')"
       data-testid="task-menu"
     />
@@ -81,7 +81,7 @@ const groups = computed<DropdownMenuItem[][]>(() => {
   if (props.moveTargets.length > 0) {
     source.push({
       label: t('task.contextMenu.moveToSource'),
-      icon: 'i-ph-swap',
+      icon: 'i-lucide-arrow-left-right',
       children: props.moveTargets.map(target => ({
         label: target.menuName,
         icon: target.icon,
@@ -98,7 +98,7 @@ const groups = computed<DropdownMenuItem[][]>(() => {
     ? []
     : [{
         label: props.planned ? t('task.contextMenu.notToday') : t('task.contextMenu.planForToday'),
-        icon: props.planned ? 'i-ph-sun-dim' : 'i-ph-sun',
+        icon: props.planned ? 'i-lucide-sun-dim' : 'i-lucide-sun',
         disabled: props.plannedFixed === true,
         ...(props.plannedFixed ? { description: t('task.field.plannedTodayHint') } : {}),
         onSelect: () => emit('update:planned', !props.planned),
@@ -108,13 +108,13 @@ const groups = computed<DropdownMenuItem[][]>(() => {
     {
       type: 'checkbox',
       label: t('task.field.adhocSwitch'),
-      icon: 'i-ph-lightning',
+      icon: 'i-lucide-zap',
       checked: props.adhoc === true,
       onUpdateChecked: (on: boolean) => emit('update:adhoc', on),
       // The menu stays open, so the check mark and the label under the title are seen to follow
       onSelect: (event: Event) => event.preventDefault(),
     },
-    { label: t('task.contextMenu.copyId'), icon: 'i-ph-copy', onSelect: () => emit('copy-id') },
+    { label: t('task.contextMenu.copyId'), icon: 'i-lucide-copy', onSelect: () => emit('copy-id') },
   ]
   return [source, own, destructive].filter(group => group.length > 0)
 })

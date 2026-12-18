@@ -5,14 +5,14 @@ import { join, resolve } from 'node:path'
 import collections from '@iconify/collections/collections.json'
 
 // Icons from a collection that is not bundled are fetched from api.iconify.design at runtime, which
-// the desktop CSP blocks (ADR 012, #228, #261). Only `ph` and our own `kdsource` marks (assets/icons/source, #904) are bundled (`simple-icons` left with the brand logos, #745, #753),
+// the desktop CSP blocks (ADR 012, #228, #261). Only `lucide` (#1335, Phosphor `ph` before) and our own `kdsource` marks (assets/icons/source, #904) are bundled (`simple-icons` left with the brand logos, #745, #753),
 // so this is an allow-list: any other collection fails, whatever its name.
 //
 // The scan walks the repo instead of a folder list, so a new top-level folder is covered by default.
 // `nuxt.config.ts` `icon.clientBundle.scan.globInclude` must name every folder that names an icon: a test below checks it.
 
 const root = resolve(__dirname, '../..')
-const BUNDLED = ['ph', 'kdsource']
+const BUNDLED = ['lucide', 'kdsource']
 // Not app source: dependencies, build output, Rust, tests (their fixtures name foreign icons on purpose),
 // docs and assets. Dot directories (.git, .nuxt, .output, .claude, ...) are skipped as well.
 const SKIP_DIRS = new Set(['node_modules', 'src-tauri', 'tests', 'docs', 'release-notes', 'public'])
@@ -57,7 +57,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('icon collections', () => {
-  it('source only names icons from the bundled collection (ph)', () => {
+  it('source only names icons from the bundled collection (lucide)', () => {
     const offenders: string[] = []
     for (const file of sourceFiles(root)) {
       for (const hit of findUnbundledIcons(readFileSync(file, 'utf8'))) offenders.push(`${file.replace(`${root}/`, '')}: ${hit}`)
@@ -68,14 +68,16 @@ describe('icon collections', () => {
   it('is an allow-list: a collection nobody listed (i-solar-home) is caught', () => {
     expect(findUnbundledIcons('<UIcon name="i-solar-home" />')).toEqual(['i-solar-home'])
     expect(findUnbundledIcons('class="i-madeup-collection-icon"')).toEqual(['i-madeup-collection-icon'])
-    expect(findUnbundledIcons('<UIcon name="i-lucide:home" />')).toEqual(['i-lucide:home'])
+    expect(findUnbundledIcons('<UIcon name="i-ph:house" />')).toEqual(['i-ph:house'])
+    expect(findUnbundledIcons('<UIcon name="i-ph-trash" />')).toEqual(['i-ph-trash'])
+    expect(findUnbundledIcons("icon: 'ph:play'")).toEqual(["'ph:play'"])
     expect(findUnbundledIcons("icon: 'solar:home'")).toEqual(["'solar:home'"])
   })
 
   it('accepts the bundled collections', () => {
-    expect(findUnbundledIcons('<UIcon name="i-ph-play" class="i-ph-check-square" />')).toEqual([])
-    expect(findUnbundledIcons('<UIcon name="i-ph:clock-countdown" />')).toEqual([])
-    expect(findUnbundledIcons("icon: 'ph:play'")).toEqual([])
+    expect(findUnbundledIcons('<UIcon name="i-lucide-play" class="i-lucide-square-check" />')).toEqual([])
+    expect(findUnbundledIcons('<UIcon name="i-lucide:timer-reset" />')).toEqual([])
+    expect(findUnbundledIcons("icon: 'lucide:play'")).toEqual([])
   })
 
   it('catches the removed simple-icons collection (#753)', () => {
@@ -111,7 +113,7 @@ describe('icon collections', () => {
     const globs = [...(config.match(/globInclude:\s*\[([\s\S]*?)\]/)?.[1] ?? '').matchAll(/'([^']+)'/g)].map(m => m[1]!)
     const folders = new Set(globs.flatMap(g => g.match(/^\{([^}]+)\}\//)?.[1]?.split(',') ?? []))
     const rootFiles = new Set(globs.filter(g => !g.includes('/')))
-    const names = /i-ph-|i-kdsource-|['"`]ph:/
+    const names = /i-lucide-|i-kdsource-|['"`]lucide:/
     const unscanned = new Set<string>()
     for (const file of sourceFiles(root)) {
       const rel = file.replace(`${root}/`, '')

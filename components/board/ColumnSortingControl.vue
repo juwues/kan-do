@@ -5,14 +5,14 @@
 @description The per-column sort menu: a round sort button in the column title row that sets the sort field and direction of one column.
 @usage
 - `<ColumnSortingControl :status="status" :sorting="sorting" :away="tasks.length < 2" @change="setSorting" />`
-- Rendered by `BoardColumn` into `BoardColumnHeader`'s `sort` slot, before the add button
+- Rendered by `BoardColumn` into `BoardColumnHeader`'s `sort` slot, left of the title (the add button hangs right of it)
 @avoid
 - Not a board-wide control: it sorts one column only; stacking and lanes live in `BoardViewPanel`
 - Not the add button beside it (`BoardColumnHeader`)
 @responsibility
 - A round icon button (#1266): the button theme's `data-round="md"`, neutral ghost `square`, the look of the header's add button (32 px, 44 px on a phone); it rests on the quiet icon buttons' grey (`text-muted`) and darkens to `text-default` on hover, press and while its menu is open (DESIGN.md "The One Grey for Quiet Icon Buttons Rule"), no call-site colour
 - Shown at rest, no hover reveal (#1266 D1); `away` (fewer than two cards) fades it out of sight, the tab order and the reader's tree with its place kept, so the add button after it never moves
-- One sort icon whatever the field (#1266 D2); the dot (UChip, primary, at the icon's corner, not inset, so it never covers the up arrow's head) shows while the column sorts otherwise than its own default (`isDefaultSorting`: Offen manual, Wartet longest wait, Erledigt first completed), and the accessible name, which is also the tooltip, says the active sort and, with the dot, that it is changed
+- The icon shows the active mode (#1336 D1): two arrows, one up and one down, for manual order, bars narrow to wide for an ascending sort and wide to narrow for a descending one, the arrow always down in the sorted modes; the dot (UChip, primary, at the icon's corner, not inset, so it never covers the up arrow's head) shows while the column sorts otherwise than its own default (`isDefaultSorting`: Offen manual, Wartet longest wait, Erledigt first completed), and the accessible name, which is also the tooltip, says the active sort and, with the dot, that it is changed
 - List the sort options for the column's status, mark the active one; emit `change` (field, direction)
 -->
 <template>
@@ -39,7 +39,7 @@
           :aria-label="label"
         >
           <UChip :show="changed" color="primary" size="md">
-            <UIcon name="i-ph-arrows-down-up" class="size-5" aria-hidden="true" />
+            <UIcon :name="icon" class="size-5" aria-hidden="true" />
           </UChip>
         </UButton>
       </UTooltip>
@@ -122,6 +122,12 @@ const currentLabel = computed(() => {
   const option = activeOption.value;
   if (!option) return t('board.sort.default');
   return option.hint && option.field !== 'manual' ? `${option.label}, ${option.hint}` : option.label;
+});
+
+/** The icon of the active mode (#1336): manual by hand (two arrows), ascending or descending by the order of values */
+const icon = computed(() => {
+  if (currentSort.value.field === 'manual') return 'i-lucide-arrow-up-down';
+  return currentSort.value.direction === 'asc' ? 'i-lucide-arrow-down-narrow-wide' : 'i-lucide-arrow-down-wide-narrow';
 });
 
 /** The column sorts otherwise than it starts: the dot */

@@ -141,7 +141,7 @@ export function useCompletionUndo() {
       id,
       title: t('task.completed'),
       description: title.length > TITLE_MAX_LENGTH ? `${title.substring(0, TITLE_MAX_LENGTH)}...` : title,
-      icon: 'i-ph-check-circle',
+      icon: 'i-lucide-circle-check',
       color: 'neutral',
       duration: TOAST_DURATION_MS,
       actions: [
@@ -170,7 +170,7 @@ export function useCompletionUndo() {
     toast.add({
       id,
       title: t('task.completedMany', { n: snapshots.length }, snapshots.length),
-      icon: 'i-ph-check-circle',
+      icon: 'i-lucide-circle-check',
       color: 'neutral',
       duration: TOAST_DURATION_MS,
       actions: [

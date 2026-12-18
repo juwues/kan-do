@@ -25,7 +25,7 @@
       </div>
       <div class="trash-entry__actions" @keydown.esc.stop="confirming && cancel()">
         <UButton
-          icon="i-ph-arrow-counter-clockwise"
+          icon="i-lucide-rotate-ccw"
           color="neutral"
           variant="soft"
           class="max-md:min-w-11 max-md:justify-center max-md:gap-0 max-md:px-0"

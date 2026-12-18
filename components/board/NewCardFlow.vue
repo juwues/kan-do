@@ -76,7 +76,7 @@
         :title="t('board.quickAdd.saveNowHint')"
         :aria-label="t('board.quickAdd.confirmTitle')"
       >
-        <UIcon name="i-ph-check-bold" class="size-4" aria-hidden="true" />
+        <UIcon name="i-lucide-check" class="size-4" aria-hidden="true" />
         <kbd class="ncf__key" :data-key="KEY_ENTER" aria-hidden="true" />
       </UButton>
     </form>
@@ -146,7 +146,7 @@
               :title="t('board.quickAdd.saveNowHint')"
               :aria-label="t('board.quickAdd.save')"
             >
-              <UIcon name="i-ph-check-bold" class="size-4" aria-hidden="true" />
+              <UIcon name="i-lucide-check" class="size-4" aria-hidden="true" />
               <kbd class="ncf__key" :data-key="KEY_ENTER" aria-hidden="true" />
             </UButton>
           </form>
@@ -222,7 +222,7 @@
                   :aria-label="t('board.quickAdd.allOptions')"
                   data-testid="new-card-more"
                 >
-                  <UIcon name="i-ph-dots-three-bold" class="size-4" aria-hidden="true" />
+                  <UIcon name="i-lucide-ellipsis" class="size-4" aria-hidden="true" />
                   <kbd class="ncf__key" :data-key="listKey" aria-hidden="true" />
                 </ChoiceChip>
                 <template #content>
@@ -237,7 +237,7 @@
                   data-testid="new-card-more"
                   @click="moreOpen = true"
                 >
-                  <UIcon name="i-ph-dots-three-bold" class="size-4" aria-hidden="true" />
+                  <UIcon name="i-lucide-ellipsis" class="size-4" aria-hidden="true" />
                 </ChoiceChip>
                 <UDrawer
                   v-model:open="moreOpen"

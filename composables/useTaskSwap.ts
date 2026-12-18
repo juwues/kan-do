@@ -79,7 +79,7 @@ export function useTaskSwap() {
       id,
       title: translate('board.swap.title'),
       description: translate('board.swap.description', { running: short(incoming.title), waiting: short(outgoing.title) }),
-      icon: 'i-ph-swap',
+      icon: 'i-lucide-arrow-left-right',
       color: 'neutral',
       duration: TOAST_DURATION_MS,
       actions: [

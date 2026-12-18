@@ -30,7 +30,7 @@ export function useIntroHintsSwitch() {
     toast.add({
       title: t('board.introHint.toast.title'),
       description: t('board.introHint.toast.description'),
-      icon: 'i-ph-check-circle',
+      icon: 'i-lucide-circle-check',
       color: 'neutral',
       duration: 6000,
     })

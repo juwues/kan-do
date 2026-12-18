@@ -48,14 +48,14 @@
         <SectionHeader id="reminders-access-heading" tag="h2">{{ t('settings.reminders.access') }}</SectionHeader>
         <div aria-live="polite">
           <p v-if="access === 'granted'" class="flex items-center gap-2 text-body text-default" data-testid="reminders-access-granted">
-            <UIcon name="i-ph-check-circle-fill" class="size-5 shrink-0 text-primary" aria-hidden="true" />
+            <UIcon name="i-lucide-circle-check" class="size-5 shrink-0 text-primary" aria-hidden="true" />
             {{ t('settings.reminders.accessGranted') }}
           </p>
           <UAlert
             v-else
             color="warning"
             variant="flat"
-            icon="i-ph-warning"
+            icon="i-lucide-triangle-alert"
             :title="t('onboarding.flow.reminders.access.deniedTitle')"
             :description="t('onboarding.flow.reminders.access.deniedText')"
             data-testid="reminders-access-denied"

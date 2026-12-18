@@ -29,20 +29,20 @@
         v-else-if="access === 'granted' && listsFailed"
         color="warning"
         variant="flat"
-        icon="i-ph-warning"
+        icon="i-lucide-triangle-alert"
         :title="t('onboarding.flow.reminders.access.listsFailedTitle')"
         :description="t('onboarding.flow.reminders.access.listsFailedText')"
         data-testid="reminders-lists-failed"
       />
       <p v-else-if="access === 'granted'" class="flex items-center gap-2 text-body text-highlighted" data-testid="reminders-granted">
-        <UIcon name="i-ph-check-circle-fill" class="size-5 shrink-0 text-primary" aria-hidden="true" />
+        <UIcon name="i-lucide-circle-check" class="size-5 shrink-0 text-primary" aria-hidden="true" />
         {{ t('onboarding.flow.reminders.access.granted', { n: listCount }, listCount) }}
       </p>
       <UAlert
         v-else-if="access === 'denied'"
         color="warning"
         variant="flat"
-        icon="i-ph-warning"
+        icon="i-lucide-triangle-alert"
         orientation="vertical"
         :title="t('onboarding.flow.reminders.access.deniedTitle')"
         :description="t('onboarding.flow.reminders.access.deniedText')"

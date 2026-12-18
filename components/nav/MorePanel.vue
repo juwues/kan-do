@@ -29,7 +29,7 @@
       <section :aria-labelledby="pageHeadingId">
         <SectionHeader :id="pageHeadingId" tag="h2" size="label" class="px-2 pt-2">{{ t('nav.groupPage') }}</SectionHeader>
         <UButton
-          icon="i-ph-sun-horizon"
+          icon="i-lucide-sunrise"
           color="neutral"
           variant="ghost"
           block
@@ -65,7 +65,7 @@
       <UButton
         v-if="!thirdItem?.to.startsWith('/settings')"
         to="/settings"
-        icon="i-ph-gear"
+        icon="i-lucide-settings"
         color="neutral"
         variant="ghost"
         block
@@ -81,7 +81,7 @@
       <UButton
         v-if="isDesktopApp"
         to="/settings/updates"
-        icon="i-ph-arrow-circle-up"
+        icon="i-lucide-circle-arrow-up"
         color="neutral"
         variant="ghost"
         block
@@ -95,7 +95,7 @@
         </span>
       </UButton>
       <UButton
-        icon="i-ph-chat-teardrop-text"
+        icon="i-lucide-message-square-text"
         color="neutral"
         variant="ghost"
         block
@@ -110,7 +110,7 @@
     <template v-if="!isPhone">
       <USeparator class="my-1" />
       <UButton
-        icon="i-ph-command"
+        icon="i-lucide-command"
         color="neutral"
         variant="ghost"
         block
@@ -139,7 +139,7 @@
           <UButton
             v-if="repairRouteOf(worstProblem.source)"
             :to="repairRouteOf(worstProblem.source)!"
-            icon="i-ph-wrench"
+            icon="i-lucide-wrench"
             color="neutral"
             variant="soft"
             block
@@ -150,7 +150,7 @@
           </UButton>
         </div>
         <UButton
-          icon="i-ph-arrow-clockwise"
+          icon="i-lucide-rotate-cw"
           color="neutral"
           variant="ghost"
           block
@@ -261,7 +261,7 @@ const hasSource = computed(() => boardStore.connectedIntegrations.length > 0)
 // Connected integrations that cannot sync, worst first (#319); the footer names the first one
 const worstProblem = computed(() => health.problemsOf(boardStore.connectedIntegrations)[0] ?? null)
 
-const PROBLEM_ICONS = { broken: 'i-ph-warning-circle', offline: 'i-ph-wifi-slash', degraded: 'i-ph-warning' } as const
+const PROBLEM_ICONS = { broken: 'i-lucide-circle-alert', offline: 'i-lucide-wifi-off', degraded: 'i-lucide-triangle-alert' } as const
 
 // One colour for every failing state, as on the ⋯ dot (#595); the 500 step is below 3:1 (WCAG 1.4.11): the icon takes the 700 step
 const problemTone = 'text-warning-700'

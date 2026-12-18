@@ -76,9 +76,9 @@ describe('AddTaskSlot surface (#466)', () => {
 
   it('renders the plus icon by default and the icon prop when given', () => {
     const plain = mount(AddTaskSlot, { props: { status: TaskStatus.Open, label: 'x' }, global: { stubs: { ...stubs, UIcon: { props: ['name'], template: '<i :data-icon="name" />' } } } })
-    expect(plain.find('[data-icon]').attributes('data-icon')).toBe('i-ph-plus')
-    const bolt = mount(AddTaskSlot, { props: { status: TaskStatus.Progress, label: 'x', icon: 'i-ph-lightning' }, global: { stubs: { ...stubs, UIcon: { props: ['name'], template: '<i :data-icon="name" />' } } } })
-    expect(bolt.find('[data-icon]').attributes('data-icon')).toBe('i-ph-lightning')
+    expect(plain.find('[data-icon]').attributes('data-icon')).toBe('i-lucide-plus')
+    const bolt = mount(AddTaskSlot, { props: { status: TaskStatus.Progress, label: 'x', icon: 'i-lucide-zap' }, global: { stubs: { ...stubs, UIcon: { props: ['name'], template: '<i :data-icon="name" />' } } } })
+    expect(bolt.find('[data-icon]').attributes('data-icon')).toBe('i-lucide-zap')
   })
 
   it('marks the slot as drafting so the Jetzt button is inert', () => {

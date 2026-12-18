@@ -36,7 +36,7 @@
           <LoadingLine v-if="row.checking" :announce="false">{{ t('settings.github.checking') }}</LoadingLine>
           <span v-else class="flex items-center gap-1 text-muted">
             <UIcon
-              :name="row.valid ? 'i-ph-check-circle' : 'i-ph-key'"
+              :name="row.valid ? 'i-lucide-circle-check' : 'i-lucide-key'"
               :class="row.valid ? 'text-success' : 'text-muted'"
               class="size-4"
               aria-hidden="true"
@@ -62,7 +62,7 @@
         v-if="row.rejected && entry === 'github-feedback'"
         color="error"
         variant="flat"
-        icon="i-ph-warning-circle"
+        icon="i-lucide-circle-alert"
         role="status"
         :description="t('settings.github.rejectedLine')"
         data-testid="github-feedback-rejected"
@@ -71,7 +71,7 @@
         v-if="problemText"
         :color="isOfflineProblem ? 'neutral' : 'error'"
         variant="flat"
-        :icon="isOfflineProblem ? 'i-ph-info' : 'i-ph-warning-circle'"
+        :icon="isOfflineProblem ? 'i-lucide-info' : 'i-lucide-circle-alert'"
         :role="isOfflineProblem ? 'status' : 'alert'"
         :description="problemText"
       />
@@ -92,7 +92,7 @@
           :color="row.upload === 'allowed' ? 'success' : 'warning'"
           variant="flat"
           class="w-auto"
-          :icon="row.upload === 'allowed' ? 'i-ph-check-circle' : 'i-ph-warning-circle'"
+          :icon="row.upload === 'allowed' ? 'i-lucide-circle-check' : 'i-lucide-circle-alert'"
           role="status"
           :description="probeText"
           data-testid="github-upload-probe-result"
@@ -115,7 +115,7 @@
           <span class="font-mono text-muted" aria-hidden="true">{{ masked }}</span>
           <span class="sr-only">{{ t('settings.github.savedAria', { last4: row.last4 ?? '' }) }}</span>
         </p>
-        <UAlert color="error" variant="flat" icon="i-ph-warning-circle" role="status" :description="t('settings.github.rejectedLine')" />
+        <UAlert color="error" variant="flat" icon="i-lucide-circle-alert" role="status" :description="t('settings.github.rejectedLine')" />
       </template>
       <form class="flex flex-wrap items-start gap-2 sm:flex-nowrap" @submit.prevent="onSave">
         <UFormField

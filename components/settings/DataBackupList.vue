@@ -45,7 +45,7 @@
       v-if="failureLine"
       color="warning"
       variant="flat"
-      icon="i-ph-warning"
+      icon="i-lucide-triangle-alert"
       role="status"
       :description="failureLine"
       data-testid="data-backup-error"
@@ -55,7 +55,7 @@
       {{ t('settings.data.backups.loading') }}
     </p>
     <div v-else-if="backupsLoad === 'error'" class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <UAlert color="error" variant="flat" icon="i-ph-x-circle" class="w-auto" :description="t('settings.data.backups.loadFailed')" />
+      <UAlert color="error" variant="flat" icon="i-lucide-circle-x" class="w-auto" :description="t('settings.data.backups.loadFailed')" />
       <UButton variant="ghost" color="neutral" @click="refreshBackups">{{ t('settings.data.backups.reload') }}</UButton>
     </div>
     <EmptyNote v-else-if="backups.length === 0" data-testid="data-backups-empty">

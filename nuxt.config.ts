@@ -158,8 +158,8 @@ export default defineNuxtConfig({
 
   // Icon configuration for reliable loading
   icon: {
-    // Pre-bundle Phosphor icons to avoid async loading issues
-    collections: ['ph'],
+    // Pre-bundle Lucide icons to avoid async loading issues (#1335; Phosphor before)
+    collections: ['lucide'],
     // Notion, Todoist and Reminders marks (#904): bundled SVGs (collection kdsource)
     customCollections: [{ prefix: 'kdsource', dir: './assets/icons/source' }],
     // Use SVG mode for more reliable rendering
@@ -180,17 +180,17 @@ export default defineNuxtConfig({
       },
       // Include commonly used icons
       icons: [
-        'ph:number-circle-one',
-        'ph:number-circle-two',
-        'ph:exclamation-mark',
-        'ph:seal-warning',
-        'ph:trash',
-        'ph:caret-down',
-        'ph:clock',
-        'ph:check-circle',
-        'ph:plus',
-        'ph:x',
-        'ph:desktop',
+        'lucide:signal-low',
+        'lucide:signal-medium',
+        'lucide:signal-high',
+        'lucide:badge-alert',
+        'lucide:trash',
+        'lucide:chevron-down',
+        'lucide:clock',
+        'lucide:circle-check',
+        'lucide:plus',
+        'lucide:x',
+        'lucide:monitor',
       ]
     }
   },

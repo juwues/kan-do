@@ -1382,12 +1382,12 @@ test.describe('task sheet frame and extra properties (#870)', () => {
     .filter((node) => node.scrollHeight > node.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(node).overflowY))
     .map((node) => node.dataset.testid ?? (node.getAttribute('role') === 'tabpanel' ? 'tab-panel' : node.tagName)))
 
-  test('one frame for every task and every tab: 720 x 388, whatever the task holds; nothing scrolls while a tab fits', async ({ page }) => {
+  test('one frame for every task and every tab: 720 x 432, whatever the task holds; nothing scrolls while a tab fits', async ({ page }) => {
     for (const id of ['frame-none', 'frame-four', 'frame-eleven', 'frame-long']) {
       await openSheet(page, '', id)
       const box = await sheetBox(page)
       expect(Math.round(box.width), `${id}: width`).toBe(720)
-      expect(Math.round(box.height), `${id}: height`).toBe(388)
+      expect(Math.round(box.height), `${id}: height`).toBe(432)
       // the long note's tab and the eleven extra properties scroll inside their pane; nothing else does
       expect((await scrolling(page)).filter((name) => name !== 'task-property-list' && !(id === 'frame-long' && name === 'tab-panel')), `${id}: the rest fits`).toEqual([])
       for (const tab of await page.getByRole('tab').all()) {

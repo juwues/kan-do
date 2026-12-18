@@ -24,7 +24,7 @@
     variant="flat"
     :orientation="isPhone ? 'vertical' : 'horizontal'"
     color="neutral"
-    icon="i-ph-sun-horizon"
+    icon="i-lucide-sunrise"
     :title="t('board.newDayNote.title')"
     :description="t('board.newDayNote.description')"
     :actions="actions"

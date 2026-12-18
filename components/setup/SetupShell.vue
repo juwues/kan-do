@@ -32,7 +32,7 @@
       data-testid="setup-done"
     >
       <span class="flex size-16 items-center justify-center rounded-full bg-inverted">
-        <UIcon name="i-ph-check-bold" class="size-8 text-inverted" aria-hidden="true" />
+        <UIcon name="i-lucide-check" class="size-8 text-inverted" aria-hidden="true" />
       </span>
       <SectionHeader tag="p" size="display">{{ doneTitle }}</SectionHeader>
       <p v-if="doneHint" class="text-body text-muted">{{ doneHint }}</p>
@@ -66,7 +66,7 @@
                   role="alert"
                   color="error"
                   variant="flat"
-                  icon="i-ph-warning"
+                  icon="i-lucide-triangle-alert"
                   :description="error"
                   :data-testid="errorTestId ?? 'setup-error'"
                 />

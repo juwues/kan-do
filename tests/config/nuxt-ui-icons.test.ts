@@ -3,8 +3,9 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-// Every icon key Nuxt UI uses by default points to Lucide, which is not installed: an unmapped key
-// would be fetched from api.iconify.design at runtime, which the desktop CSP blocks (ADR 012, #261).
+// Every icon key Nuxt UI uses by default is mapped in app.config.ts, so each meaning names a glyph of the bundled
+// Lucide set (#1335) and an icon outside the bundle is never fetched from api.iconify.design at runtime, which the
+// desktop CSP blocks (ADR 012, #261).
 // The default key list lives in a hashed `@nuxt/ui` dist chunk with no stable import, so it is pinned
 // here together with the version it was read from. Update both on every @nuxt/ui bump: diff the
 // `defaultIcons` object in node_modules/@nuxt/ui/dist/shared/ui.*.mjs against NUXT_UI_ICON_KEYS.
@@ -39,9 +40,9 @@ describe('app.config.ts ui.icons', () => {
     expect(NUXT_UI_ICON_KEYS.filter(key => !(key in icons))).toEqual([])
   })
 
-  it('maps each key to a Phosphor icon (i-ph-*) and nothing else', async () => {
+  it('maps each key to a Lucide icon (i-lucide-*) and nothing else', async () => {
     const icons = await mappedIcons()
-    const offenders = Object.entries(icons).filter(([, value]) => !/^i-ph-[a-z0-9-]+$/.test(value))
+    const offenders = Object.entries(icons).filter(([, value]) => !/^i-lucide-[a-z0-9-]+$/.test(value))
     expect(offenders).toEqual([])
   })
 })

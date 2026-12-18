@@ -32,7 +32,7 @@
         <!-- the name truncates, the marker stays: a long name must not push it out of the row, and the markers line up in one column -->
         <span v-if="item.noSample" class="flex w-full min-w-0 items-center gap-2">
           <span class="truncate">{{ item.label }}</span>
-          <UIcon name="i-ph-circle-dashed" class="ml-auto size-4 shrink-0 opacity-70" aria-hidden="true" data-kd-no-sample-marker />
+          <UIcon name="i-lucide-circle-dashed" class="ml-auto size-4 shrink-0 opacity-70" aria-hidden="true" data-kd-no-sample-marker />
           <span class="sr-only">, no live sample</span>
         </span>
         <template v-else>{{ item.label }}</template><span v-if="holds(item)" class="sr-only">, holds the current page</span>

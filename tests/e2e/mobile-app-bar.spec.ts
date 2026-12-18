@@ -355,11 +355,11 @@ test.describe('iOS app tab bar (#1326)', () => {
       // The icon sits in the upper half, the label under it
       expect(iconBox.y + iconBox.height / 2).toBeLessThan(placeBox.y + placeBox.height / 2);
     }
-    // Heute is selected: the fill weight, in the primary colour; Alle keeps the regular weight
+    // Heute is selected (aria-current, the primary colour); Lucide has one weight, so both keep their glyph (#1335 D1)
     const today = page.getByTestId('app-nav-place-board');
     await expect(today).toHaveAttribute('aria-current', 'page');
-    await expect(today.locator('.app-nav-place-icon')).toHaveAttribute('data-icon', 'i-ph-kanban-fill');
-    await expect(page.getByTestId('app-nav-place-all').locator('.app-nav-place-icon')).toHaveAttribute('data-icon', 'i-ph-list-checks');
+    await expect(today.locator('.app-nav-place-icon')).toHaveAttribute('data-icon', 'i-lucide-square-kanban');
+    await expect(page.getByTestId('app-nav-place-all').locator('.app-nav-place-icon')).toHaveAttribute('data-icon', 'i-lucide-list-checks');
     const [todayColor, primary] = await today.evaluate(el => {
       const probe = document.createElement('span');
       probe.style.color = 'var(--ui-primary)';
@@ -496,7 +496,7 @@ test.describe('iOS app tab bar (#1326)', () => {
     await page.goto('/tasks');
     const recap = page.getByTestId('app-nav-place-recap');
     await expect(recap).toHaveAttribute('aria-current', 'page');
-    await expect(recap.locator('.app-nav-place-icon')).toHaveAttribute('data-icon', 'i-ph-sun-horizon-fill');
+    await expect(recap.locator('.app-nav-place-icon')).toHaveAttribute('data-icon', 'i-lucide-sunrise');
     await expect(page.locator('[data-app-nav]')).not.toHaveAttribute('data-moving', 'true');
     for (const id of ['app-nav-place-recap', 'app-nav-place-statistics']) {
       await expectContrast(page, page.getByTestId(id));
@@ -509,7 +509,7 @@ test.describe('iOS app tab bar (#1326)', () => {
     await page.goto('/settings');
     const third = page.getByTestId('app-nav-place-more');
     await expect(third).toHaveAttribute('aria-current', 'page');
-    await expect(third.locator('.app-nav-place-icon')).toHaveAttribute('data-icon', 'i-ph-gear-fill');
+    await expect(third.locator('.app-nav-place-icon')).toHaveAttribute('data-icon', 'i-lucide-settings');
     await expect(page.locator('[data-app-nav]')).not.toHaveAttribute('data-moving', 'true');
     const targets = [...await places(page).all(), moreButton(page)];
     expect(targets).toHaveLength(5);

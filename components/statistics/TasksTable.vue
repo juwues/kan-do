@@ -198,7 +198,7 @@ const tableColumns = computed<TableColumn<TaskCompletionRecord>[]>(() => {
       cell: ({ row }) => {
         if (row.original.isUnplanned) {
           return h('div', { class: 'flex justify-center' }, [
-            h('span', { class: 'i-ph-warning w-5 h-5 text-warning' })
+            h('span', { class: 'i-lucide-triangle-alert w-5 h-5 text-warning' })
           ]);
         }
         return h('span', { class: 'text-muted flex justify-center' }, '—');

@@ -15,7 +15,7 @@
 <template>
   <div ref="root" class="relative w-full" @focusout="onFocusOut">
     <label class="flex min-h-(--field-h) items-center gap-2 rounded-md border border-default bg-default px-2 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-primary">
-      <UIcon name="i-ph-magnifying-glass" class="size-4 shrink-0 text-muted" />
+      <UIcon name="i-lucide-search" class="size-4 shrink-0 text-muted" />
       <span class="sr-only">Search components and tokens</span>
       <input
         ref="input"

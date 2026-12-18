@@ -135,56 +135,56 @@ export default defineAppConfig({
       lg: '0.75rem',
       xl: '1rem'
     },
-    // Nuxt UI defaults to Lucide, which is not installed: those icons would be fetched from
-    // api.iconify.design at runtime (blocked by the desktop CSP, ADR 012). Every Nuxt UI default key
-    // is mapped (tests/config/nuxt-ui-icons.test.ts guards it). Phosphor is the
-    // design system's set and is bundled into the client (nuxt.config.ts `icon.clientBundle`).
+    // Lucide is the design system's set (#1335) and is bundled into the client (nuxt.config.ts
+    // `icon.clientBundle`); an icon outside the bundle would be fetched from api.iconify.design at
+    // runtime (blocked by the desktop CSP, ADR 012). Every Nuxt UI default key is mapped here, so the
+    // glyph of each meaning is ours to choose (tests/config/nuxt-ui-icons.test.ts guards it).
     icons: {
-      arrowDown: 'i-ph-arrow-down',
-      arrowLeft: 'i-ph-arrow-left',
-      arrowRight: 'i-ph-arrow-right',
-      arrowUp: 'i-ph-arrow-up',
-      caution: 'i-ph-warning-circle',
-      check: 'i-ph-check',
-      chevronDoubleLeft: 'i-ph-caret-double-left',
-      chevronDoubleRight: 'i-ph-caret-double-right',
-      chevronDown: 'i-ph-caret-down',
-      chevronLeft: 'i-ph-caret-left',
-      chevronRight: 'i-ph-caret-right',
-      chevronUp: 'i-ph-caret-up',
+      arrowDown: 'i-lucide-arrow-down',
+      arrowLeft: 'i-lucide-arrow-left',
+      arrowRight: 'i-lucide-arrow-right',
+      arrowUp: 'i-lucide-arrow-up',
+      caution: 'i-lucide-circle-alert',
+      check: 'i-lucide-check',
+      chevronDoubleLeft: 'i-lucide-chevrons-left',
+      chevronDoubleRight: 'i-lucide-chevrons-right',
+      chevronDown: 'i-lucide-chevron-down',
+      chevronLeft: 'i-lucide-chevron-left',
+      chevronRight: 'i-lucide-chevron-right',
+      chevronUp: 'i-lucide-chevron-up',
       close: ICONS.close,
-      copy: 'i-ph-copy',
-      copyCheck: 'i-ph-check-square',
-      dark: 'i-ph-moon',
-      drag: 'i-ph-dots-six-vertical',
-      edit: 'i-ph-pencil-simple',
-      ellipsis: 'i-ph-dots-three',
-      error: 'i-ph-x-circle',
+      copy: 'i-lucide-copy',
+      copyCheck: 'i-lucide-square-check',
+      dark: 'i-lucide-moon',
+      drag: 'i-lucide-grip-vertical',
+      edit: 'i-lucide-pencil',
+      ellipsis: 'i-lucide-ellipsis',
+      error: 'i-lucide-circle-x',
       external: ICONS.external,
-      eye: 'i-ph-eye',
-      eyeOff: 'i-ph-eye-slash',
-      file: 'i-ph-file',
-      folder: 'i-ph-folder',
-      folderOpen: 'i-ph-folder-open',
-      hash: 'i-ph-hash',
-      info: 'i-ph-info',
-      light: 'i-ph-sun',
-      loading: 'i-ph-circle-notch',
-      menu: 'i-ph-list',
-      minus: 'i-ph-minus',
-      panelClose: 'i-ph-sidebar-simple',
-      panelOpen: 'i-ph-sidebar-simple',
-      plus: 'i-ph-plus',
-      reload: 'i-ph-arrow-counter-clockwise',
-      search: 'i-ph-magnifying-glass',
-      star: 'i-ph-star',
-      stop: 'i-ph-square',
-      success: 'i-ph-check-circle',
-      system: 'i-ph-monitor',
-      tip: 'i-ph-lightbulb',
+      eye: 'i-lucide-eye',
+      eyeOff: 'i-lucide-eye-off',
+      file: 'i-lucide-file',
+      folder: 'i-lucide-folder',
+      folderOpen: 'i-lucide-folder-open',
+      hash: 'i-lucide-hash',
+      info: 'i-lucide-info',
+      light: 'i-lucide-sun',
+      loading: 'i-lucide-loader-circle',
+      menu: 'i-lucide-list',
+      minus: 'i-lucide-minus',
+      panelClose: 'i-lucide-panel-left',
+      panelOpen: 'i-lucide-panel-left',
+      plus: 'i-lucide-plus',
+      reload: 'i-lucide-rotate-ccw',
+      search: 'i-lucide-search',
+      star: 'i-lucide-star',
+      stop: 'i-lucide-square',
+      success: 'i-lucide-circle-check',
+      system: 'i-lucide-monitor',
+      tip: 'i-lucide-lightbulb',
       trash: ICONS.delete,
-      upload: 'i-ph-upload-simple',
-      warning: 'i-ph-warning'
+      upload: 'i-lucide-upload',
+      warning: 'i-lucide-triangle-alert'
     },
     // Every overlay darkens the whole window by the shared scrim (`--overlay-scrim`), the task sheet included (#419).
     modal: {
@@ -642,8 +642,8 @@ export default defineAppConfig({
         }
       },
       compoundVariants: [
-        // ...and its underline is 2 px, so the strip reads as the page's navigation, not as a detail
-        { orientation: 'horizontal', variant: 'link', size: 'xl', class: { indicator: 'h-0.5' } },
+        // The underline of the active tab is 2 px at every size (#1341: 1 px was hard to read as "active"; the `xl` strip, the page's navigation, was 2 px already)
+        { orientation: 'horizontal', variant: 'link', class: { indicator: 'h-0.5' } },
         // A list that scrolls sideways (`overflow-x-auto`) clips at its padding box, so the 1px underline that sits in the border (`-bottom-px`) would vanish: draw it just above the border instead (#368)
         { orientation: 'horizontal', variant: 'link', class: { indicator: 'in-[.overflow-x-auto]:bottom-0' } },
         {

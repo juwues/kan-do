@@ -269,7 +269,7 @@ private final class GlassBarLayer: NSObject, WKScriptMessageHandler {
     root.addSubview(pill)
 
     more = RoundButton(symbol: "ellipsis") { [weak self] in self?.tap("app-nav-more") }
-    view = RoundButton(symbol: "slider.horizontal.3") { [weak self] in self?.tap("view-trigger") }
+    view = RoundButton(symbol: "line.3.horizontal.decrease") { [weak self] in self?.tap("view-trigger") }
     root.addSubview(more.glass)
     root.addSubview(view.glass)
 

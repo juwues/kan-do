@@ -75,3 +75,27 @@ describe('BoardColumnHeader add button (#248)', () => {
     expect(tip.attributes('data-open')).toBe('true')
   })
 })
+
+// #1336: the sort button hangs left of the title, the add button right of it
+describe('BoardColumnHeader button placement (#1336)', () => {
+  const renderWithSort = (props: Record<string, unknown> = {}) =>
+    mount(BoardColumnHeader, {
+      props: { title: 'Offen', status: TaskStatus.Open, taskCount: 0, ...props },
+      slots: { sort: '<button data-testid="sort-stub" />' },
+      global: { stubs: { UButton, UTooltip, UIcon: true } },
+    })
+
+  it('puts the sort slot in a row before the title and the add button in one after it', () => {
+    const w = renderWithSort({ showAdd: true })
+    const order = w.findAll('.column-header__title > *').map((el) => el.classes().find((c) => c.startsWith('column-header__')) ?? el.element.tagName.toLowerCase())
+    expect(order).toEqual(['h2', 'column-header__sort-row', 'column-header__add-row'])
+    expect(w.find('.column-header__sort-row [data-testid="sort-stub"]').exists()).toBe(true)
+    expect(w.find('.column-header__add-row [data-testid="add-task-header-button"]').exists()).toBe(true)
+  })
+
+  it('renders only the rows that have a button (Wartet and Erledigt: sort only)', () => {
+    const w = renderWithSort()
+    expect(w.find('.column-header__sort-row').exists()).toBe(true)
+    expect(w.find('.column-header__add-row').exists()).toBe(false)
+  })
+})

@@ -62,7 +62,7 @@ In-card question pattern (DESIGN.md "Behaviour"; this is its first user, extract
             :title="t('task.timeboxNudge.custom')"
             @click="startEdit"
           >
-            <UIcon name="i-ph-dots-three" class="size-4" />
+            <UIcon name="i-lucide-ellipsis" class="size-4" />
           </ChoiceChip>
         </div>
 
@@ -81,7 +81,7 @@ In-card question pattern (DESIGN.md "Behaviour"; this is its first user, extract
             <span class="nudge__unit" aria-hidden="true">{{ t('task.timeboxNudge.unit') }}</span>
           </label>
           <ChoiceChip type="submit" square :disabled="!validCustom" :aria-label="t('task.timeboxNudge.apply')">
-            <UIcon name="i-ph-check" class="size-4" />
+            <UIcon name="i-lucide-check" class="size-4" />
           </ChoiceChip>
         </form>
 

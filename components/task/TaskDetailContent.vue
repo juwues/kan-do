@@ -49,7 +49,7 @@
           :readonly="!canEditText"
           :required-message="t('task.form.titleRequired')"
           class="text-headline"
-          display-class="font-display max-md:min-h-11"
+          display-class="max-md:min-h-11"
           size="xl"
           :aria-describedby="isSmallerStep ? smallerHintId : undefined"
           @save="(val) => handleTitleSave(val as string)"
@@ -361,9 +361,9 @@ const { targets: moveTargets, move: moveToSource } = useTaskMoveTargets(() => (p
 const twoColumn = useOverlayIsDesktop();
 
 const priorityItems = computed(() => [
-  { label: getPriorityLabel(1), value: 1, icon: 'i-ph-flag' },
-  { label: getPriorityLabel(2), value: 2, icon: 'i-ph-flag' },
-  { label: getPriorityLabel(3), value: 3, icon: 'i-ph-exclamation-mark' },
+  { label: getPriorityLabel(1), value: 1, icon: 'i-lucide-flag' },
+  { label: getPriorityLabel(2), value: 2, icon: 'i-lucide-flag' },
+  { label: getPriorityLabel(3), value: 3, icon: 'i-lucide-signal-high' },
 ]);
 
 // Priority display computed properties

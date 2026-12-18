@@ -67,7 +67,7 @@ export default defineNuxtPlugin({
               items: [{
                 id: 'kando-next-notes-open',
                 label: translate('kandoNext.notes.open'),
-                icon: 'i-ph-sparkle',
+                icon: 'i-lucide-sparkle',
                 onSelect: () => {
                   closeCommandPalette()
                   // No modal on modal: the dialog opens once the palette has left the DOM
@@ -89,7 +89,7 @@ export default defineNuxtPlugin({
             id: `kando-next-scenario-${scenario.id}-load`,
             label: translate('kandoNext.scenarios.confirm'),
             description: translate('kandoNext.scenarios.confirmDescription'),
-            icon: 'i-ph-arrow-counter-clockwise',
+            icon: 'i-lucide-rotate-ccw',
             onSelect: () => load(scenario),
           }],
         })),

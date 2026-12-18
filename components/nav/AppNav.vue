@@ -110,7 +110,7 @@
                 :aria-current="thirdItem !== null ? 'page' : undefined"
                 data-testid="app-nav-place-more"
                 @click="navigate"
-              ><span class="app-nav-third-label"><UIcon v-if="ios" :name="thirdIcon(shownThird.labelKey, thirdItem !== null)" :data-icon="thirdIcon(shownThird.labelKey, thirdItem !== null)" class="app-nav-place-icon" aria-hidden="true" />{{ t(shownThird.labelKey) }}</span></a>
+              ><span class="app-nav-third-label"><UIcon v-if="ios" :name="thirdIcon(shownThird.labelKey)" :data-icon="thirdIcon(shownThird.labelKey)" class="app-nav-place-icon" aria-hidden="true" />{{ t(shownThird.labelKey) }}</span></a>
             </template>
           </NuxtLink>
         </div>
@@ -133,7 +133,7 @@
             @pointerleave="tipHeldBack = false"
           >
             <UChip :show="worstProblem !== null" size="lg" color="warning" inset>
-              <UIcon name="i-ph-dots-three-bold" class="app-nav-more-icon" aria-hidden="true" />
+              <UIcon name="i-lucide-ellipsis" class="app-nav-more-icon" aria-hidden="true" />
             </UChip>
           </button>
         </UTooltip>
@@ -207,21 +207,22 @@ const isPhone = useMediaQuery(BREAKPOINT_QUERIES.phone)
 /**
  * The iOS app (#1326) draws the bar as the stock tab bar: an icon over each label (app-nav.css, `data-platform="ios"`).
  * Only there is the icon in the DOM, so every other platform's bar, its ARIA tree and its baselines stay as they were.
- * The icons are the command palette's place icons; the selected place takes the fill weight, as iOS fills the selected
- * tab's symbol. Literal names, so the icon bundle's scan finds both weights.
+ * The icons are the command palette's place icons. Lucide has one outline weight (#1335 D1), so the selected place keeps
+ * its glyph and shows its state through `aria-current` and the tint; the native glass bar draws its own SF Symbols.
+ * Literal names, so the icon bundle's scan finds them.
  */
 const ios = isIOSApp()
 type IconPlace = 'recap' | 'all' | 'board' | 'statistics'
-const PLACE_ICONS: Record<IconPlace | ThirdItem['labelKey'], readonly [regular: string, selected: string]> = {
-  recap: ['i-ph-sun-horizon', 'i-ph-sun-horizon-fill'],
-  all: ['i-ph-list-checks', 'i-ph-list-checks-fill'],
-  board: ['i-ph-kanban', 'i-ph-kanban-fill'],
-  statistics: ['i-ph-chart-bar', 'i-ph-chart-bar-fill'],
-  'nav.settings': ['i-ph-gear', 'i-ph-gear-fill'],
-  'nav.trash': [ICONS.delete, 'i-ph-trash-fill'],
+const PLACE_ICONS: Record<IconPlace | ThirdItem['labelKey'], string> = {
+  recap: 'i-lucide-sunrise',
+  all: 'i-lucide-list-checks',
+  board: 'i-lucide-square-kanban',
+  statistics: 'i-lucide-chart-column',
+  'nav.settings': 'i-lucide-settings',
+  'nav.trash': ICONS.delete,
 }
-const placeIcon = (place: IconPlace) => PLACE_ICONS[place][selectedPlace.value === place ? 1 : 0]
-const thirdIcon = (labelKey: ThirdItem['labelKey'], selected: boolean) => PLACE_ICONS[labelKey][selected ? 1 : 0]
+const placeIcon = (place: IconPlace) => PLACE_ICONS[place]
+const thirdIcon = (labelKey: ThirdItem['labelKey']) => PLACE_ICONS[labelKey]
 
 // The ⋯ tooltip teaches the palette on every page: CommandPalette is mounted in app.vue next to the bar (#224)
 const tooltipKbds = ['meta', 'k']

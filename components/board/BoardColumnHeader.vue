@@ -22,7 +22,7 @@
   disabled, so the header never shifts. `addButtonEl()` lets the column return focus after a cancel. Same look as the
   stack header's close button (ghost UButton, `--fill-on-canvas` fill by CSS, 32px, 44px on touch); the glyph rests on the quiet icon
   buttons' grey (`text-muted`, the button theme's icon-only ghost rule, #1231) and darkens on hover
-- `sort` slot (#1266): the column's round sort button (`ColumnSortingControl`), in the same row before the add button, 4 px apart; with both the row needs 84 px (96 px on a phone) right of the title; where a narrow column has less (the 800 px window, "Für heute"), the title gives way to the left by just the missing room, so the pair keeps its 16 px gutter to the window edge (#968), and stays centred wherever the room is there (#1266 D4)
+- `sort` slot (#1266, #1336): the column's round sort button (`ColumnSortingControl`), hanging left of the title as the add button hangs right, with the same gap and on the same title line. Each side holds one button (`--row-room` 48 px), so the title never gives way; in every column, Wartet's lower title included (`--title-top`, the h2's margin-top, which both rows follow), the buttons are vertically centred on the title
 - `addAway` (#609): the button fades out for `--duration-base` (200 ms) and (`opacity-0`, the transition is the button's own) and is `inert` (out of the tab order, the pointer and the reader's tree), keeping its box, so the title never shifts and the fade back in is the same. "Alle Aufgaben" sets it while its empty note offers "Aufgabe erstellen"; none under reduced motion
 - `titleSuffix` (#660): Wartet's "?" while the column is empty. A zero-width inline-block after the word, so the title box and its centring never change when it comes or goes; the heading's `aria-label` keeps the name "Wartet?"
 -->
@@ -31,15 +31,9 @@
     :class="['column-header', { 'waiting-header': isWaiting, empty: isEmpty, '[--add-gap-floor:-0.25rem]': marker !== undefined }]"
     class="@container relative flex items-center justify-center"
   >
-    <!-- `--row-room`: what the button row needs right of the title, its buttons and their gutter to the column edge (one button
-         48 px). Sort and add together (#1266 D4): 84 px, 96 px on a phone; where a narrow column has less (the 800 px window,
-         "Für heute") the title gives way to the left by just the missing room, so the pair keeps its gutter (#968) -->
-    <div
-      class="column-header__title"
-      :class="showAdd && $slots.sort
-        ? 'translate-x-[min(0px,calc((100cqw-100%)/2-var(--row-room)-var(--add-gap-floor,0.25rem)))] [--row-room:5.25rem] max-md:[--row-room:6rem]'
-        : '[--row-room:3rem]'"
-    >
+    <!-- `--row-room`: what one button hanging beside the title needs, the button and its gutter to the column edge (48 px). The sort
+         button hangs left, the add button right (#1336), so each side needs one button only and the title never gives way -->
+    <div class="column-header__title [--row-room:3rem]">
       <h2
         class="font-display"
         :aria-label="titleSuffix ? title + titleSuffix : undefined"
@@ -49,13 +43,18 @@
         <!-- The title of the place just left, fading out over the new one (#375); never read: the heading has one name -->
         <span v-if="outgoingTitle !== null" ref="outgoingEl" class="column-header__outgoing" aria-hidden="true">{{ outgoingTitle }}</span>
       </h2>
-      <!-- The title row's buttons (#941, #1266): the sort button first, then the add button; they hang right of the title, out of the flow -->
+      <!-- The title row's buttons (#941, #1266, #1336): the sort button hangs left of the title, the add button right of it, both out of the flow -->
       <div
-        v-if="showAdd || $slots.sort"
-        class="column-header__add-row ml-[clamp(var(--add-gap-floor,0.25rem),calc((100cqw-100%)/2-var(--row-room)),0.75rem)] gap-1"
+        v-if="$slots.sort"
+        class="column-header__sort-row absolute top-(--title-top) right-full flex h-(--title-line) items-center mr-[clamp(var(--add-gap-floor,0.25rem),calc((100cqw-100%)/2-var(--row-room)),0.75rem)]"
       >
         <slot name="sort" />
-        <UTooltip v-if="showAdd" :open="tipOpen" :text="t('board.addTask')" :disabled="isPhone" @update:open="onTipOpen">
+      </div>
+      <div
+        v-if="showAdd"
+        class="column-header__add-row absolute top-(--title-top) left-full flex h-(--title-line) items-center ml-[clamp(var(--add-gap-floor,0.25rem),calc((100cqw-100%)/2-var(--row-room)),0.75rem)]"
+      >
+        <UTooltip :open="tipOpen" :text="t('board.addTask')" :disabled="isPhone" @update:open="onTipOpen">
           <UButton
             ref="addButton"
             class="column-header__add"
@@ -65,7 +64,7 @@
             color="neutral"
             variant="ghost"
             square
-            icon="i-ph-plus"
+            icon="i-lucide-plus"
             :data-testid="addTestId ?? 'add-task-header-button'"
             :aria-label="t('board.addTask')"
             :disabled="addDisabled"
@@ -243,7 +242,7 @@ const isWaiting = computed(() => props.status === TaskStatus.Waiting);
 
   h2 {
     z-index: 10;
-    margin-top: 1.75rem;
+    margin-top: var(--title-top);
     margin-bottom: 0;
     text-align: center;
     font-size: var(--text-display); /* display step; one size at every width (DESIGN.md ramp) */
@@ -277,23 +276,18 @@ const isWaiting = computed(() => props.status === TaskStatus.Waiting);
     pointer-events: none;
   }
 
-  .waiting-header h2 {
-    margin-top: 2.5rem;
+  .column-header {
+    --title-top: 1.75rem; /* the h2's margin-top; the button rows take their `top` from it, so they follow the title line (#1336) */
+    --title-line: calc(var(--text-display) * var(--lh-tight)); /* the h2's line box: a button centres on the title line */
+  }
+  .waiting-header {
+    --title-top: 2.5rem;
   }
 
   /* Add button (#248, beside the title #941). The title box is the positioning parent: the row hangs 0.75rem right of its
      last letter, out of the flow, so the title stays centred in the header whatever the button does. */
   .column-header__title {
     position: relative;
-  }
-
-  .column-header__add-row {
-    position: absolute;
-    left: 100%;
-    top: 1.75rem; /* the h2's margin-top */
-    display: flex;
-    align-items: center;
-    height: calc(var(--text-display) * var(--lh-tight)); /* the h2's line box: the button centres on the title line */
   }
 
   /* Round look, size and the phone 44 px floor: the button theme's `data-round="md"` (#602); only placement stays here */
@@ -308,7 +302,8 @@ const isWaiting = computed(() => props.status === TaskStatus.Waiting);
   }
 
   @media (--phone) {
-    .column-header__add-row {
+    .column-header__add-row,
+    .column-header__sort-row {
       /* Above the spacer row under the header (and a first lane label lifted into it, #1266), which would take the bottom
          3 px of the 44 px hit areas (#592) */
       z-index: 1;

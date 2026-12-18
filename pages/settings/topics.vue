@@ -62,7 +62,7 @@
               </ul>
               <EmptyState
                 v-else
-                icon="i-ph-tag-light"
+                icon="i-lucide-tag"
                 :subline="t(kind === 'topic' ? 'settings.topics.emptyTopicsHint' : 'settings.topics.emptyActivitiesHint')"
                 data-testid="topics-empty"
               >

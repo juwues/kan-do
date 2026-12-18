@@ -42,7 +42,7 @@ describe('DataStorageNotice cloud states (#289)', () => {
     await nextTick()
     const alert = wrapper.find('div')
     expect(alert.attributes('data-color')).toBe('neutral')
-    expect(alert.attributes('data-icon')).toBe('i-ph-cloud-slash')
+    expect(alert.attributes('data-icon')).toBe('i-lucide-cloud-off')
     expect(alert.attributes('data-title')).toBe('Noch nicht in iCloud hochgeladen. Lokal ist alles gespeichert.')
   })
 })

@@ -122,7 +122,7 @@ describe('buildCommandGroups', () => {
     const desktop = buildCommandGroups({ t, task: null, canMove: allow, actions: { ...actions(), openGithubSettings } })
     const item = items(desktop).find(i => (i as { id: string }).id === 'github-access')!
     expect(item.label).toBe('commandPalette.openGithubAccess')
-    expect(item.icon).toBe('i-ph-key')
+    expect(item.icon).toBe('i-lucide-key')
     ;(item as { onSelect: () => void }).onSelect()
     expect(openGithubSettings).toHaveBeenCalledOnce()
   })
@@ -142,7 +142,7 @@ describe('buildCommandGroups', () => {
     const desktop = buildCommandGroups({ t, task: null, canMove: allow, actions: { ...actions(), openDataFolder } })
     const item = items(desktop).find(i => (i as { id: string }).id === 'data-folder')!
     expect(item.label).toBe('commandPalette.openDataFolder')
-    expect(item.icon).toBe('i-ph-folder-open')
+    expect(item.icon).toBe('i-lucide-folder-open')
     ;(item as { onSelect: () => void }).onSelect()
     expect(openDataFolder).toHaveBeenCalledOnce()
   })
@@ -189,7 +189,7 @@ describe('buildCommandGroups', () => {
     const groups = buildCommandGroups({ t, task: null, canMove: allow, actions: a })
     const item = items(groups).find(i => (i as { id: string }).id === 'day-close')!
     expect(item.label).toBe('commandPalette.dayClose')
-    expect(item.icon).toBe('i-ph-sun-horizon')
+    expect(item.icon).toBe('i-lucide-sunrise')
     expect(item.kbds).toBeUndefined()
     ;(item.onSelect as () => void)()
     expect(a.openDayClose).toHaveBeenCalledOnce()
@@ -232,7 +232,7 @@ describe('buildCommandGroups', () => {
 
   describe('"Speicherort" group (#322)', () => {
     const notion: MoveTarget = { source: 'notion', name: 'Notion', menuName: 'Notion', targetPhrase: 'zu Notion', icon: 'i-kdsource-notion', hint: '2 Felder gehen verloren', disabled: false }
-    const local: MoveTarget = { source: 'local', name: 'Lokal', menuName: 'lokalem Speicher', targetPhrase: 'zum lokalen Speicher', icon: 'i-ph-desktop', hint: '', disabled: false }
+    const local: MoveTarget = { source: 'local', name: 'Lokal', menuName: 'lokalem Speicher', targetPhrase: 'zum lokalen Speicher', icon: 'i-lucide-monitor', hint: '', disabled: false }
 
     it('sits directly under the column moves, one flat row per target, hint as muted suffix', () => {
       const a = actions()

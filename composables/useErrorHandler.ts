@@ -107,7 +107,7 @@ export const useErrorHandler = () => {
           description: translate('errors.networkOffline'),
           color: 'warning',
           duration: 5000,
-          icon: 'i-ph-wifi-slash'
+          icon: 'i-lucide-wifi-off'
         })
       } else if (wasOffline && errorContext === 'task_create' && toast && typeof toast.add === 'function') {
         // The offline toast already showed earlier, but this submit still failed: say so
@@ -116,7 +116,7 @@ export const useErrorHandler = () => {
           description: translate('errors.taskCreateFailed'),
           color: 'error',
           duration: 5000,
-          icon: 'i-ph-warning'
+          icon: 'i-lucide-triangle-alert'
         })
       } else if (wasOffline && import.meta.dev) {
         console.log('[ErrorHandler] Already offline, suppressing duplicate toast')
@@ -151,7 +151,7 @@ export const useErrorHandler = () => {
         description: translate(messageKey),
         color: 'error',
         duration: 5000,
-        icon: 'i-ph-warning'
+        icon: 'i-lucide-triangle-alert'
       });
     }
   }
@@ -163,7 +163,7 @@ export const useErrorHandler = () => {
         description: message,
         color: 'success',
         duration: 3000,
-        icon: 'i-ph-check-circle'
+        icon: 'i-lucide-circle-check'
       });
     }
   }
@@ -175,7 +175,7 @@ export const useErrorHandler = () => {
         description: message,
         color: 'warning',
         duration: 4000,
-        icon: 'i-ph-warning'
+        icon: 'i-lucide-triangle-alert'
       });
     }
   }

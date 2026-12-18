@@ -76,7 +76,7 @@ function greet() {
 onMounted(() => requestAnimationFrame(greet))
 
 const props = defineProps<{
-  /** A Phosphor icon (`i-ph-*`); decorative. */
+  /** A Lucide icon (`i-lucide-*`); decorative. */
   icon: string
   /** The note's title, one short line. */
   title: string

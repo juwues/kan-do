@@ -83,7 +83,7 @@ describe('TopicPropertyPicker edit mode (#443)', () => {
     await open(w)
     await toggle(w).trigger('click')
     expect(toggle(w).text()).toBe('Fertig')
-    expect(toggle(w).attributes('data-icon')).toBe('i-ph-check')
+    expect(toggle(w).attributes('data-icon')).toBe('i-lucide-check')
     const rows = w.findAll('[data-picker-edit-row]')
     expect(rows.map((r) => r.text().replace(/\s+/g, ' '))).toEqual(['Home 1 Aufgabe bearbeiten', 'Wrk 2 Aufgaben bearbeiten'])
     expect(rows.every((r) => r.element.tagName === 'BUTTON')).toBe(true)

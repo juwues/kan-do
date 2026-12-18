@@ -48,7 +48,7 @@
       <span class="sr-only">{{ t('board.capacity.label') }}: </span>
       <span class="capacity-echo__text">
         <span class="capacity-echo__sentence">{{ sentence }}</span>
-        <UIcon name="i-ph-caret-down" class="capacity-echo__caret" aria-hidden="true" />
+        <UIcon name="i-lucide-chevron-down" class="capacity-echo__caret" aria-hidden="true" />
       </span>
     </UButton>
   </Transition>

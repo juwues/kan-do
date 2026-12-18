@@ -34,7 +34,7 @@
           data-testid="subtask-all-done"
         >
           <p :id="questionId" class="text-body text-highlighted">{{ t('task.subtasks.allDone') }}</p>
-          <UButton color="neutral" variant="soft" icon="i-ph-check" data-testid="subtask-complete" @click="emit('complete')">
+          <UButton color="neutral" variant="soft" icon="i-lucide-check" data-testid="subtask-complete" @click="emit('complete')">
             {{ t('task.contextMenu.markDone') }}
           </UButton>
         </div>
@@ -58,7 +58,7 @@
 
     <!-- The add row, the last row of the list: the plus sits where a row's checkbox is. At rest one quiet row that opens the field -->
     <div v-if="adding" ref="addRow" class="subtask-row subtask-row--add">
-      <span class="subtask-row__plus" aria-hidden="true"><UIcon name="i-ph-plus" class="size-4 text-muted" /></span>
+      <span class="subtask-row__plus" aria-hidden="true"><UIcon name="i-lucide-plus" class="size-4 text-muted" /></span>
       <UInput
         v-model="draft"
         variant="none"
@@ -84,7 +84,7 @@
       data-testid="subtask-add-open"
       @click="openAdd"
     >
-      <span class="subtask-row__plus shrink-0" aria-hidden="true"><UIcon name="i-ph-plus" class="size-4" /></span>
+      <span class="subtask-row__plus shrink-0" aria-hidden="true"><UIcon name="i-lucide-plus" class="size-4" /></span>
       <span class="subtask-add-cta__label truncate">{{ t('task.subtasks.add') }}</span>
     </UButton>
 
@@ -105,7 +105,7 @@
            spinner before it and push the label off the add row's axis) -->
       <template #leading>
         <span class="subtask-row__plus shrink-0" aria-hidden="true">
-          <UIcon :name="suggestPending ? appConfig.ui.icons.loading : 'i-ph-sparkle'" class="size-4" :class="{ 'animate-spin': suggestPending }" />
+          <UIcon :name="suggestPending ? appConfig.ui.icons.loading : 'i-lucide-sparkle'" class="size-4" :class="{ 'animate-spin': suggestPending }" />
         </span>
       </template>
       <span class="subtask-add-cta__label truncate">{{ t('task.subtasks.suggestShort') }}</span>

@@ -34,7 +34,7 @@ describe('sampleCode (#1205)', () => {
   })
 
   it('self-closes a tag without slot, and prints copy by key in the slot as an interpolation', () => {
-    expect(sampleCode('UButton', { props: { icon: 'i-ph-x', square: true, 'aria-label': { $t: 'common.close' } } })).toBe('<UButton icon="i-ph-x" square :aria-label="t(\'common.close\')" />')
+    expect(sampleCode('UButton', { props: { icon: 'i-lucide-x', square: true, 'aria-label': { $t: 'common.close' } } })).toBe('<UButton icon="i-lucide-x" square :aria-label="t(\'common.close\')" />')
     expect(sampleCode('UButton', { props: { disabled: true }, slot: { $t: 'common.save' } })).toBe('<UButton disabled>{{ t(\'common.save\') }}</UButton>')
     expect(sampleCode('EmptyNote', {})).toBe('<EmptyNote />')
   })
@@ -44,13 +44,13 @@ describe('sampleCode (#1205)', () => {
   })
 
   it('breaks a tag longer than the limit one attribute per line', () => {
-    const code = sampleCode('UButton', { props: { color: 'neutral', variant: 'ghost', square: true, icon: 'i-ph-arrow-left', 'aria-label': { $t: 'board.quickAdd.back' } } })
+    const code = sampleCode('UButton', { props: { color: 'neutral', variant: 'ghost', square: true, icon: 'i-lucide-arrow-left', 'aria-label': { $t: 'board.quickAdd.back' } } })
     expect(code).toBe([
       '<UButton',
       '  color="neutral"',
       '  variant="ghost"',
       '  square',
-      '  icon="i-ph-arrow-left"',
+      '  icon="i-lucide-arrow-left"',
       '  :aria-label="t(\'board.quickAdd.back\')"',
       '/>',
     ].join('\n'))
@@ -164,7 +164,7 @@ describe('matrixCode (#1205)', () => {
   })
 
   it('keeps each cell on one line, however long', () => {
-    const long = matrixCode('UButton', buildMatrix(themeAxes(theme, undefined, ['color', 'variant']), { icon: 'i-ph-arrow-counter-clockwise', trailingIcon: 'i-ph-caret-down' }), 'Speichern')
+    const long = matrixCode('UButton', buildMatrix(themeAxes(theme, undefined, ['color', 'variant']), { icon: 'i-lucide-rotate-ccw', trailingIcon: 'i-lucide-chevron-down' }), 'Speichern')
     expect(long.split('\n')).toHaveLength(4)
     expect(long.split('\n')[0]!.length).toBeGreaterThan(CODE_LINE_LIMIT)
   })

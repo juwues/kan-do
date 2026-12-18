@@ -94,10 +94,11 @@ test.describe('Add slot, desktop', () => {
       // Round: the theme's `rounded-full` computes to a huge radius (calc(infinity * 1px)), not a literal 9999px
       expect(await add.evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(9999);
       await expect(add).not.toHaveCSS('background-color', TRANSPARENT);
-      // The row hangs 12 px right of the headline's last letter (#941): the sort button first, the add button 4 px after it (#1266), on the centre of the title line
+      // The add button hangs 12 px right of the headline's last letter (#941), the sort button 12 px left of its first (#1336), both on the centre of the title line
       const sort = await box(offen(page).locator('[data-testid="column-sorting-control"] button'));
-      expect(Math.abs(sort.x - (title.x + title.width) - 12)).toBeLessThanOrEqual(1);
-      expect(Math.abs(button.x - (sort.x + sort.width) - 4)).toBeLessThanOrEqual(1);
+      expect(Math.abs(title.x - (sort.x + sort.width) - 12)).toBeLessThanOrEqual(1);
+      expect(Math.abs(button.x - (title.x + title.width) - 12)).toBeLessThanOrEqual(1);
+      expect(Math.abs(sort.y + sort.height / 2 - (title.y + title.height / 2))).toBeLessThanOrEqual(1);
       expect(Math.abs(button.y + button.height / 2 - (title.y + title.height / 2))).toBeLessThanOrEqual(1);
       // The title stays centred on the cards like the other columns' titles
       expect(Math.abs(title.x + title.width / 2 - (card.x + card.width / 2))).toBeLessThanOrEqual(1);
@@ -469,8 +470,8 @@ test.describe('Add slot, 390px', () => {
     expect(Math.round(button.height)).toBe(44);
     const title = await box(offen(page).locator('h2'));
     const sort = await box(offen(page).locator('[data-testid="column-sorting-control"] button'));
-    expect(Math.abs(sort.x - (title.x + title.width) - 12)).toBeLessThanOrEqual(1); // the row right beside the headline (#941): sort, then add (#1266)
-    expect(Math.abs(button.x - (sort.x + sort.width) - 4)).toBeLessThanOrEqual(1);
+    expect(Math.abs(title.x - (sort.x + sort.width) - 12)).toBeLessThanOrEqual(1); // sort left of the headline (#1336), add right of it (#941)
+    expect(Math.abs(button.x - (title.x + title.width) - 12)).toBeLessThanOrEqual(1);
     expect(Math.abs(title.x + title.width / 2 - (cardBefore.x + cardBefore.width / 2))).toBeLessThanOrEqual(1);
     // No hover on the phone layout: no tooltip even on focus (#264)
     await add.focus();

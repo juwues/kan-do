@@ -30,9 +30,9 @@ export default {
       props: {
         items: [
           [
-            { label: { $t: 'task.contextMenu.openDetails' }, icon: 'i-ph-info' },
-            { label: { $t: 'task.contextMenu.startNow' }, icon: 'i-ph-timer' },
-            { label: { $t: 'task.contextMenu.duplicate' }, icon: 'i-ph-plus' },
+            { label: { $t: 'task.contextMenu.openDetails' }, icon: 'i-lucide-info' },
+            { label: { $t: 'task.contextMenu.startNow' }, icon: 'i-lucide-timer' },
+            { label: { $t: 'task.contextMenu.duplicate' }, icon: 'i-lucide-plus' },
           ],
           [{ label: { $t: 'common.delete' }, color: 'error' }],
         ],

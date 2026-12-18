@@ -140,7 +140,7 @@
           <div class="flex w-full justify-center max-md:px-3">
             <span class="flex rounded-md bg-page max-md:w-full max-md:max-w-(--task-card-max-width)">
               <UButton
-                icon="i-ph-sun-horizon"
+                icon="i-lucide-sunrise"
                 color="neutral"
                 variant="soft"
                 class="max-md:w-full max-md:justify-center"
