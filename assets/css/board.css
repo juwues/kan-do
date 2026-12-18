@@ -196,9 +196,13 @@
       justify-content: center;
     }
 
-    .board-container {
-      /* Strip the page dots (BoardPageDots, kd#26) take above the column title */
+    /* Strip the page dots (BoardPageDots, kd#26) take above the column title; on :root, since the notices above the
+       board clear it too (pages/tasks.vue, #1367) */
+    :root {
       --page-dots-strip: 1.25rem;
+    }
+
+    .board-container {
       width: 100%;
       max-width: 100%;
       overflow: hidden;      /* clip the off-screen columns */

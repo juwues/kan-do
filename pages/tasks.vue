@@ -13,13 +13,13 @@
 <template>
   <main data-task-sheet-return :inert="recap.isOpen.value || dayClose.isOpen.value || undefined" :data-recap-cover="coverBoard || undefined">
     <h1 class="sr-only">{{ t('board.pageHeading') }}</h1>
-    <DataStorageNotice class="relative z-10 mx-auto mt-3 w-auto max-w-3xl" />
-    <!-- The new day's two notes: the notice that offers the fresh start on a day the user has not planned (#387), and
-         the question about time the timer counted after midnight (#356). They stack when both apply; the first one
-         shown takes the top margin (a phone: it starts below the page dots) -->
-    <div class="relative z-10 mx-3 flex max-w-3xl flex-col gap-2 md:mx-auto">
-      <NewDayNote class="first:mt-8 md:first:mt-3" />
-      <NewDayTimeNote class="first:mt-8 md:first:mt-3" />
+    <!-- The notices above the board, stacked: the data file's state, the notice that offers the fresh start on a day the
+         user has not planned (#387), and the question about time the timer counted after midnight (#356). On a phone the
+         stack starts below the status bar and the page dots (#1367, `.board-notices` below) -->
+    <div class="board-notices relative z-10 mx-3 flex max-w-3xl flex-col gap-2 md:mx-auto md:pt-3">
+      <DataStorageNotice />
+      <NewDayNote />
+      <NewDayTimeNote />
     </div>
 
     <Board />
@@ -309,3 +309,21 @@ watch(() => dayHasBegun(), (begun) => {
 // A warning still waiting would hold its fetch (and a manual refresh awaiting it) until the next one
 onBeforeUnmount(resetSyncValidation);
 </script>
+
+<style scoped>
+/* With no notice shown the stack takes no space (an unrendered notice leaves only a comment node) */
+.board-notices:empty {
+  display: none;
+}
+
+/* A phone (#1367): the page dots are fixed under the status bar (BoardPageDots, `--page-dots-strip`), so the stack
+   starts below the safe-area inset and the strip; the 0.75rem gap makes it 2rem from the top where the inset is 0 (web,
+   Android). The column pages below reserve the inset again for when the page is scrolled up (board.css): at rest the
+   board moves up by the inset under the stack's foot, so the gap to the column title is the same on every phone. */
+@media (--phone) {
+  .board-notices {
+    padding-top: calc(env(safe-area-inset-top, 0px) + var(--page-dots-strip) + 0.75rem);
+    margin-bottom: calc(-1 * env(safe-area-inset-top, 0px));
+  }
+}
+</style>
