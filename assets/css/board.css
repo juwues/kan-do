@@ -10,6 +10,21 @@
  */
 
 @layer components {
+  /* The notices above the board (pages/tasks.vue): 0.75rem below the desktop app bar. On a phone (#1367) the page dots
+     are fixed under the status bar (BoardPageDots, `--page-dots-strip`), so the stack starts below the safe-area inset
+     and the strip, 2rem from the top where the inset is 0 (web, Android). The column pages keep their own inset for the
+     page scrolled past the stack: pulling the board up by it would leave the stack's foot under the status bar at the
+     end of the scroll. `:not(:empty)`: with no notice shown (only comment nodes) the stack takes no space. */
+  .board-notices:not(:empty) {
+    padding-top: 0.75rem;
+  }
+
+  @media (--phone) {
+    .board-notices:not(:empty) {
+      padding-top: calc(env(safe-area-inset-top, 0px) + var(--page-dots-strip) + 0.75rem);
+    }
+  }
+
   /* ========================================
    * BOARD LAYOUT & GRID STRUCTURE
    * Location: components/board/Board.vue uses these styles

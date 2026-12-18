@@ -15,8 +15,8 @@
     <h1 class="sr-only">{{ t('board.pageHeading') }}</h1>
     <!-- The notices above the board, stacked: the data file's state, the notice that offers the fresh start on a day the
          user has not planned (#387), and the question about time the timer counted after midnight (#356). On a phone the
-         stack starts below the status bar and the page dots (#1367, `.board-notices` below) -->
-    <div class="board-notices relative z-10 mx-3 flex max-w-3xl flex-col gap-2 md:mx-auto md:pt-3">
+         stack starts below the status bar and the page dots (#1367, `.board-notices` in board.css) -->
+    <div class="board-notices relative z-10 mx-3 flex max-w-3xl flex-col gap-2 md:mx-auto">
       <DataStorageNotice />
       <NewDayNote />
       <NewDayTimeNote />
@@ -310,19 +310,3 @@ watch(() => dayHasBegun(), (begun) => {
 onBeforeUnmount(resetSyncValidation);
 </script>
 
-<style scoped>
-/* With no notice shown the stack takes no space (an unrendered notice leaves only a comment node) */
-.board-notices:empty {
-  display: none;
-}
-
-/* A phone (#1367): the page dots are fixed under the status bar (BoardPageDots, `--page-dots-strip`), so the stack
-   starts below the safe-area inset and the strip; the 0.75rem gap makes it 2rem from the top where the inset is 0 (web,
-   Android). The column pages below keep their own inset for the page scrolled past the stack (board.css): pulling the
-   board up by it would leave the stack's foot under the status bar at the end of the scroll. */
-@media (--phone) {
-  .board-notices {
-    padding-top: calc(env(safe-area-inset-top, 0px) + var(--page-dots-strip) + 0.75rem);
-  }
-}
-</style>
