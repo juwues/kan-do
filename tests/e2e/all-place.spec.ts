@@ -443,7 +443,7 @@ test.describe('The place "Alle" (#354), desktop', () => {
         const r = document.createRange(); r.selectNodeContents(el.firstChild!)
         const b = r.getBoundingClientRect(); return { left: b.left, right: b.right, mid: b.top + b.height / 2 }
       })
-      // The row's first button is the gap's measure: Offen's sort button stands before its add button (#1266)
+      // The row's first button is the gap's measure: the add button (Offen's sort button sits left of the title since #1336)
       const first = (await header.locator('.column-header__add-row button').first().boundingBox())!
       const box = (await header.getByTestId(button).boundingBox())!
       expect(first.x - range.right).toBeGreaterThan(8)
@@ -480,7 +480,7 @@ test.describe('The place "Alle" (#354), desktop', () => {
       const box = (await header.getByTestId(button).boundingBox())!
       const first = (await header.locator('.column-header__add-row button').first().boundingBox())!
       expect(box.x + box.width).toBeLessThanOrEqual(800 - 16)
-      // Sort and add together: the title gives way to the left rather than the pair touching it (#1266)
+      // The add button keeps a gap to the title's letters (#1266; sort moved left of the title in #1336)
       expect(first.x - letters).toBeGreaterThanOrEqual(4)
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(800)

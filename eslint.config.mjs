@@ -196,7 +196,7 @@ export default withNuxt([
   },
   {
     // Icon rule: Lucide only (`i-lucide-*` / `lucide:*`). Heroicons are banned (DESIGN.md, backlog C10).
-    // Other uninstalled collections (`i-lucide-*`) are caught by tests/config/icons-bundled.test.ts.
+    // Other uninstalled collections (e.g. `i-ph-*`) are caught by tests/config/icons-bundled.test.ts.
     // Task timers (#352): `task.timerId` is never passed to clearInterval; stopTaskTimer(id) is the only way.
     files: ['**/*.ts', '**/*.vue'],
     ignores: ['tests/**', 'eslint.config.mjs'],
