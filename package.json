@@ -2,7 +2,7 @@
   "name": "kan-do",
   "private": true,
   "type": "module",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "The focused today board — local, Todoist or Notion",
   "author": "Julius Wüstefeld",
   "license": "MIT",
