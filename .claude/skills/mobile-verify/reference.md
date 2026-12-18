@@ -47,7 +47,10 @@ relaunched with the proxy running. The proxy loses the page after an app reinsta
 
 `?seed=` is compiled out of a production iOS build (`__NOTION_STUB_ALLOWED__` is false): build with
 `NOTION_STUB_ENABLED=true npm run ios:build` for seeded shots. The app's data file wins over `?seed=`, and a shared simulator may
-hold stale app data: use a fresh `xcrun simctl create` simulator and delete it afterwards.
+hold stale app data: use a fresh `xcrun simctl create` simulator and delete it afterwards. Even then the first launch writes a
+non-empty `tasks-store` into the data file, so the seed is skipped and the app lands on `/welcome`: write the seeded stores
+(the `PERSISTED_KEYS` entries of the web `?seed=` run) into `kan-do-data.json` under `xcrun simctl get_app_container <udid>
+io.github.jaylouiz.kan-do data`/Documents (the envelope shape of `scripts/sandbox-data.mjs`), then relaunch.
 
 ## Android setup
 
