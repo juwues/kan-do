@@ -60,8 +60,8 @@ describe('ColumnSortingControl', () => {
   })
 
   it.each([
-    [TaskStatus.Open, undefined, 'i-lucide-grip-vertical'],
-    [TaskStatus.Open, { field: 'manual', direction: 'asc' }, 'i-lucide-grip-vertical'],
+    [TaskStatus.Open, undefined, 'i-lucide-arrow-up-down'],
+    [TaskStatus.Open, { field: 'manual', direction: 'asc' }, 'i-lucide-arrow-up-down'],
     [TaskStatus.Open, { field: 'priority', direction: 'desc' }, 'i-lucide-arrow-down-wide-narrow'],
     [TaskStatus.Open, { field: 'dateCreated', direction: 'desc' }, 'i-lucide-arrow-down-wide-narrow'],
     [TaskStatus.Open, { field: 'dateCreated', direction: 'asc' }, 'i-lucide-arrow-down-narrow-wide'],
