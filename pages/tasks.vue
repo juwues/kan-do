@@ -309,4 +309,3 @@ watch(() => dayHasBegun(), (begun) => {
 // A warning still waiting would hold its fetch (and a manual refresh awaiting it) until the next one
 onBeforeUnmount(resetSyncValidation);
 </script>
-
