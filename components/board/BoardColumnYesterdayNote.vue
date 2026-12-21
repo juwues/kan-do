@@ -2,7 +2,7 @@
 @component BoardColumnYesterdayNote
 @kind component
 @category display
-@description One-line "Gestern erledigt" note on a soft done-green surface at the top of "Erledigt", for tasks finished before today that the user has not yet acknowledged.
+@description Compact "Gestern erledigt" note on a soft done-green surface at the top of "Erledigt", for tasks finished before today that the user has not yet acknowledged.
 @usage
 - `<BoardColumnYesterdayNote :tasks="yesterdayTasks" @acknowledge="acknowledge" />`
 - Rendered by `BoardColumn` above today's done list while tasks finished before today are not acknowledged
@@ -10,7 +10,7 @@
 - Only above the "Erledigt" list
 - Not for an alert or an error (use a `UAlert` or the sync popover)
 @responsibility
-- Show an honest day label (yesterday / weekday / recently) and the count on one line; the label button opens the titles in place (aria-expanded, local view state, never persisted)
+- Show an honest day label (yesterday / weekday / recently) and the count in one strip; a label too long for the line wraps to two lines inside the strip's height instead of being cut (#1372); where even one word does not fit (a desktop column near 768 px) it stays unreadable, and the count and "Gesehen" stay visible; the label button opens the titles in place (aria-expanded, local view state, never persisted)
 - Opened: at most five titles as quiet rows (time spent on the right, hidden at zero) that open the task sheet, then "+ n weitere"
 - Offer exactly one action ("Gesehen", the notice's action button, same shape as the deleted gap's "Rückgängig") on the line; the parent archives all tasks of the note; day closing archives them too (#292)
 - Keep today's wins on top: the strip is a `BoardColumnNotice` (`tone="done"`, #293), `--task-note-height` collapsed (48px on desktop, 56px at 390px so both controls reach 44px with air around them), card width, centred
@@ -49,7 +49,7 @@
               class="yesterday-note__tick"
               aria-hidden="true"
             />
-            <span class="min-w-0 truncate">{{ headline }}</span>
+            <span class="yesterday-note__label min-w-0 line-clamp-2 text-ellipsis text-left" data-testid="yesterday-label">{{ headline }}</span>
             <span class="shrink-0 text-muted tabular-nums" data-testid="yesterday-count">{{ tasks.length }}</span>
             <DisclosureCaret :open="open" />
           </UButton>
@@ -191,11 +191,12 @@ function openTask(taskId: string) {
 .yesterday-note__toggle {
   /* the heading's width plus the 0.25rem its negative margin starts outside it */
   max-width: calc(100% + 0.25rem);
-  height: 2rem; /* 32 px like the notice's action (#1099), not the theme's 36 px */
+  min-height: 2rem; /* 32 px like the notice's action (#1099); a two-line label grows it inside the strip's 48 px */
+  height: auto; /* not the theme's 36 px */
   /* the hover wash reaches 0.25rem past the text; the negative margin keeps the text on the note's left edge */
   margin-inline-start: -0.25rem;
   padding: 0 0.25rem;
-  gap: 0.375rem;
+  gap: 0.25rem; /* 4 px, not 6: "Donnerstag" then fits its box at 1280 px (#1372) */
   font-size: var(--text-sm);
   font-weight: 400;
   line-height: var(--lh-snug);
@@ -242,7 +243,6 @@ function openTask(taskId: string) {
 @media (--phone) {
   .yesterday-note__title {
     min-height: 2.75rem;
-    align-items: center;
   }
 }
 
