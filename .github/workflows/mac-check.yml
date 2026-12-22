@@ -140,9 +140,11 @@ jobs:
         if: env.MODE == 'check'
         run: env -u CI npm run test:e2e -- tests/e2e/visual-regression.spec.ts --workers=2 --retries=1
 
+      # Without VR_EXACT, unlike a recording on the maintainer's Mac: this runner's macOS renders up to 25 px differently
+      # per shot, and an exact run would rewrite 52 unchanged baselines (measured on PR 1376). The default budget keeps them.
       - name: Record the baselines
         if: env.MODE == 'baselines'
-        run: VR_EXACT=1 env -u CI npm run test:e2e -- tests/e2e/visual-regression.spec.ts --workers=2 --update-snapshots
+        run: env -u CI npm run test:e2e -- tests/e2e/visual-regression.spec.ts --workers=2 --update-snapshots
       - name: Collect the changed baselines
         if: env.MODE == 'baselines'
         run: |
