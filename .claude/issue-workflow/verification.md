@@ -29,3 +29,14 @@ The profile section holds the gate command, the E2E command, the gate tier comma
 - performance changes: `npm run perf:audit -- --base http://localhost:<port> [--seed-file <scratchpad file>]` against a served production build, before and after, both tables in the PR (usage in the header of `scripts/perf-audit.mjs`; never in `test:e2e` or the gate). Compare counts (requests, kB, frames, restyled elements): timings move by up to a third on a busy machine.
 - spacing or size changes: `grep -rn 'toBe(\|toBeCloseTo(' tests/e2e` for hard-coded pixel boxes
 - Rust changes: `.claude/rules/persistence.md` (`cargo test --lib`)
+
+## macOS check from a machine without a Mac (Linux VM)
+
+`uname` says `Linux`: the real app and the visual baselines cannot be proven locally. `.github/workflows/mac-check.yml` does it on a GitHub Mac, started by a label on the PR (its header lists what runs).
+
+- **When:** the diff touches `src-tauri/**` (not `gen/android/**` or `gen/apple/**` alone), or a rule above asks for `visual-regression.spec.ts`. Sprint PRs against `next` leave the baselines to the hardening PR; their Rust changes still get the check. On a Mac the local commands stay the way.
+- **Start:** once the PR head is final, `gh pr edit <pr> --add-label mac-check`. A push does not start it again: after a new head remove the label, then set it in a second call.
+- **Wait for it:** it replaces a local proof, so `WF_NO_WAIT_CI` does not apply. Run `gh run watch <run id> --exit-status` in the background (about 15 min). Logs and screenshot: `gh run download <run id> -n mac-app`; failed shots: `-n mac-visual-diffs` (kept 7 days, gone after a rerun: download first).
+- **Baselines:** never record or commit one from Linux (that includes `wf_regen`). For an intended visual change set `mac-baselines`, download the artifact `mac-baselines`, look at every PNG against the old one, commit only those the change explains, then set `mac-check` on the new head.
+- **"not acquired by Runner":** GitHub had no free Mac, nothing was tested. Set the label anew once; if it happens again, report that job as not run. Never report it as passed or as a code failure.
+- **PR body:** `macOS check: <run URL>, head <sha>: <result per job>`, plus a short `Manual on the Mac:` list of what the check does not operate and the change touches (menu bar, global shortcuts, notifications, permission dialogs, Keychain, updater, signing). It proves nothing about iOS or Android (skill `mobile-verify`).
