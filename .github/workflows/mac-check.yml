@@ -71,13 +71,14 @@ jobs:
             ~/.cargo/bin/cargo install tauri-cli --version "$TAURI_CLI_VERSION" --locked --force
           fi
 
-      # Without updater artifacts, which would need the signing key
+      # Without updater artifacts, which would need the signing key. Own identifier: a debug build with the production one
+      # reads the legacy data folder (ADR 019), so the seeded board below would not be found.
       - name: Build the app (debug, ad-hoc signed)
         id: build
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           ~/.cargo/bin/cargo tauri build --debug --bundles app \
-            --config '{"bundle":{"createUpdaterArtifacts":false}}' 2>&1 | tee "$RUNNER_TEMP/out/build.log"
+            --config '{"identifier":"io.github.jaylouiz.kan-do.mac-check","bundle":{"createUpdaterArtifacts":false}}' 2>&1 | tee "$RUNNER_TEMP/out/build.log"
 
       - name: Rust tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -94,7 +95,7 @@ jobs:
         continue-on-error: true
         run: |
           home="$(mktemp -d)"
-          node scripts/sandbox-data.mjs "$home/Library/Application Support/io.github.jaylouiz.kan-do"
+          node scripts/sandbox-data.mjs "$home/Library/Application Support/io.github.jaylouiz.kan-do.mac-check"
           bin="$(ls src-tauri/target/debug/bundle/macos/kan-do.app/Contents/MacOS/* | head -1)"
           HOME="$home" "$bin" > "$RUNNER_TEMP/out/app.log" 2>&1 &
           pid=$!
