@@ -1,0 +1,171 @@
+name: macOS check
+
+# macOS checks for agents that work in a Linux VM and have no Mac of their own. Started by a label on a PR, or by hand:
+#
+#   mac-check      builds the real app, runs `cargo test` and the sandboxed desktop smoke run, compares the visual baselines
+#   mac-baselines  re-records the visual baselines and uploads the changed PNGs (the agent commits them, a human looks)
+#
+# A new push does not start it again: remove the label and set it once more.
+#
+# Security: `pull_request` (never `pull_request_target`), a read-only token, no secrets, no environment. Nothing here
+# signs, notarizes or releases: the app is ad-hoc signed and stays on the runner. Only people with triage rights can set a label.
+# Agents have no right to change files in .github/workflows. Third-party actions are pinned by commit SHA.
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What to run on the chosen branch
+        type: choice
+        options: [check, baselines]
+        default: check
+
+permissions:
+  contents: read
+
+# The label is part of the group: an unrelated label must not cancel a running check.
+concurrency:
+  group: mac-check-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name || inputs.mode }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # with pipefail
+
+env:
+  # Keep in step with TAURI_CLI_VERSION in release.yml
+  TAURI_CLI_VERSION: 2.12.4
+
+jobs:
+  app:
+    name: Desktop app
+    if: inputs.mode == 'check' || github.event.label.name == 'mac-check'
+    runs-on: macos-26 # fixed, not macos-latest: Xcode 26 has the FoundationModels SDK that build.rs looks for
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      # Own cache key: nothing built here may end up in a release build. A run on `main` fills the cache for every PR.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cargo/bin/cargo-tauri
+          key: mac-check-${{ runner.os }}-${{ runner.arch }}-tauri-cli-${{ env.TAURI_CLI_VERSION }}
+      - name: Install the Tauri CLI
+        run: |
+          # scripts/tauri-dev-check.mjs calls exactly this path
+          [ -x ~/.cargo/bin/cargo ] || { echo "::error::No cargo in ~/.cargo/bin on this runner image"; exit 1; }
+          if [ "$(~/.cargo/bin/cargo tauri --version 2>/dev/null | awk '{print $2}')" != "$TAURI_CLI_VERSION" ]; then
+            ~/.cargo/bin/cargo install tauri-cli --version "$TAURI_CLI_VERSION" --locked --force
+          fi
+
+      # Without updater artifacts, which would need the signing key
+      - name: Build the app (debug, ad-hoc signed)
+        id: build
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          ~/.cargo/bin/cargo tauri build --debug --bundles app \
+            --config '{"bundle":{"createUpdaterArtifacts":false}}' 2>&1 | tee "$RUNNER_TEMP/out/build.log"
+
+      - name: Rust tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: src-tauri
+        run: ~/.cargo/bin/cargo test --lib --locked 2>&1 | tee "$RUNNER_TEMP/out/cargo-test.log"
+
+      - name: Desktop smoke run (sandboxed tauri dev)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npm run desktop:check -- --port 3101 --build-minutes 25 2>&1 | tee "$RUNNER_TEMP/out/desktop-check.log"
+
+      # A picture for a human or an agent to look at; it proves nothing by itself, so it never fails the job.
+      - name: Screenshot of the built app
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          home="$(mktemp -d)"
+          node scripts/sandbox-data.mjs "$home/Library/Application Support/io.github.jaylouiz.kan-do"
+          bin="$(ls src-tauri/target/debug/bundle/macos/kan-do.app/Contents/MacOS/* | head -1)"
+          HOME="$home" "$bin" > "$RUNNER_TEMP/out/app.log" 2>&1 &
+          pid=$!
+          sleep 20
+          screencapture -x "$RUNNER_TEMP/out/app.png"
+          kill -0 "$pid" || { echo "::warning::The app was no longer running after 20 s"; exit 1; }
+          kill "$pid"
+
+      - name: Collect the smoke run's full output
+        if: always()
+        run: cp "${TMPDIR:-/tmp}"/kando-desktop-check-*/output.log "$RUNNER_TEMP/out/desktop-check-full.log" 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mac-app
+          path: ${{ runner.temp }}/out
+          if-no-files-found: ignore
+          retention-days: 7
+
+  visual:
+    name: Visual baselines
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'mac-check' || github.event.label.name == 'mac-baselines'
+    runs-on: macos-26 # fixed: another macOS version may render fonts differently
+    timeout-minutes: 45
+    env:
+      MODE: ${{ (inputs.mode == 'baselines' || github.event.label.name == 'mac-baselines') && 'baselines' || 'check' }}
+      PORT: '3101'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium
+
+      # `env -u CI`: the spec skips itself when CI is set, because the other CI runners are Linux.
+      - name: Compare with the committed baselines
+        if: env.MODE == 'check'
+        run: env -u CI npm run test:e2e -- tests/e2e/visual-regression.spec.ts --workers=2 --retries=1
+
+      - name: Record the baselines
+        if: env.MODE == 'baselines'
+        run: VR_EXACT=1 env -u CI npm run test:e2e -- tests/e2e/visual-regression.spec.ts --workers=2 --update-snapshots
+      - name: Collect the changed baselines
+        if: env.MODE == 'baselines'
+        run: |
+          # Repo-relative paths, so the artifact can be unpacked over a checkout
+          git ls-files --modified --others --exclude-standard -- tests/e2e/snapshots/visual-regression.spec.ts > "$RUNNER_TEMP/changed.txt"
+          mkdir -p "$RUNNER_TEMP/baselines"
+          if [ -s "$RUNNER_TEMP/changed.txt" ]; then
+            tar -cf - -T "$RUNNER_TEMP/changed.txt" | tar -xf - -C "$RUNNER_TEMP/baselines"
+          fi
+          { echo "### Changed baselines: $(wc -l < "$RUNNER_TEMP/changed.txt" | tr -d ' ')"; sed 's/^/- /' "$RUNNER_TEMP/changed.txt"; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.MODE == 'baselines'
+        with:
+          name: mac-baselines
+          path: ${{ runner.temp }}/baselines
+          if-no-files-found: ignore
+          retention-days: 7
+      # A second run must reproduce the fresh shots, else a flaky one was recorded
+      - name: Prove that the new baselines are stable
+        if: env.MODE == 'baselines'
+        run: env -u CI npm run test:e2e -- tests/e2e/visual-regression.spec.ts --workers=2
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: mac-visual-diffs
+          path: |
+            tests/e2e/test-results
+            tests/e2e/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
