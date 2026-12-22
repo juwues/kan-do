@@ -61,8 +61,12 @@ jobs:
           key: mac-check-${{ runner.os }}-${{ runner.arch }}-tauri-cli-${{ env.TAURI_CLI_VERSION }}
       - name: Install the Tauri CLI
         run: |
-          # scripts/tauri-dev-check.mjs calls exactly this path
-          [ -x ~/.cargo/bin/cargo ] || { echo "::error::No cargo in ~/.cargo/bin on this runner image"; exit 1; }
+          # The image has Rust from Homebrew, outside ~/.cargo/bin, but scripts/tauri-dev-check.mjs calls exactly that path
+          if [ ! -x ~/.cargo/bin/cargo ]; then
+            mkdir -p ~/.cargo/bin
+            ln -sf "$(command -v cargo || echo "$(brew --prefix rustup)/bin/cargo")" ~/.cargo/bin/cargo
+          fi
+          ~/.cargo/bin/cargo --version
           if [ "$(~/.cargo/bin/cargo tauri --version 2>/dev/null | awk '{print $2}')" != "$TAURI_CLI_VERSION" ]; then
             ~/.cargo/bin/cargo install tauri-cli --version "$TAURI_CLI_VERSION" --locked --force
           fi
