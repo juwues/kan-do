@@ -1,0 +1,125 @@
+name: iOS check
+
+# iOS simulator check for agents that work in a Linux VM and have no Mac of their own. Started by the label `ios-check`
+# on a PR, or by hand. It builds the simulator app, starts it with a small sample board on an iPhone and an iPad simulator,
+# prints the native scroll tables (`## iOS native proof` of the PR body) and takes one screenshot per device.
+#
+# A new push does not start it again: remove the label and set it once more.
+# Not covered: touch gestures (idb), real devices, iCloud, signed builds, Android.
+#
+# Security: as in mac-check.yml. `pull_request` (never `pull_request_target`), a read-only token, no secrets, no environment.
+# A simulator build needs no signing. Third-party actions are pinned by commit SHA.
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The label is part of the group: an unrelated label must not cancel a running check.
+concurrency:
+  group: ios-check-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name || 'manual' }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # with pipefail
+
+env:
+  # Keep in step with TAURI_CLI_VERSION in release.yml
+  TAURI_CLI_VERSION: 2.12.4
+  # Keep in step with scripts/ios-env.sh and src-tauri/gen/apple/project.yml
+  RUSTUP_TOOLCHAIN: '1.94'
+  # The runner has little disk: no debug info, no incremental cache
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_INCREMENTAL: '0'
+
+jobs:
+  simulator:
+    name: iOS simulator
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ios-check'
+    runs-on: xcode-27 # iOS 27 simulators, among them the two that scripts/ios-scrollviews.sh prefers
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Rust toolchain and xcodegen
+        run: |
+          mkdir -p "$RUNNER_TEMP/out" ~/.cargo/bin
+          # The image has rustup from Homebrew, whose cargo and rustc are not in ~/.cargo/bin
+          rustup_bin="$(brew --prefix rustup)/bin"
+          for tool in cargo rustc; do
+            [ -x ~/.cargo/bin/$tool ] || ln -sf "$rustup_bin/$tool" ~/.cargo/bin/$tool
+          done
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$rustup_bin/rustup" toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-apple-ios-sim
+          ~/.cargo/bin/cargo --version
+          command -v xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          xcodebuild -version
+          df -h / | tee "$RUNNER_TEMP/out/disk.txt"
+
+      # The same key as in mac-check.yml, so both share one build of the CLI. Never used for a release build.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cargo/bin/cargo-tauri
+          key: mac-check-${{ runner.os }}-${{ runner.arch }}-tauri-cli-${{ env.TAURI_CLI_VERSION }}
+      - name: Install the Tauri CLI
+        run: |
+          if [ "$(cargo tauri --version 2>/dev/null | awk '{print $2}')" != "$TAURI_CLI_VERSION" ]; then
+            cargo install tauri-cli --version "$TAURI_CLI_VERSION" --locked --force
+          fi
+
+      - name: Build the simulator app
+        run: npm run ios:build -- --no-install 2>&1 | tee "$RUNNER_TEMP/out/build.log"
+
+      # A fresh app shows the welcome page, so both devices get the sample board of the desktop sandbox first.
+      - name: Prepare an iPhone and an iPad simulator
+        run: |
+          df -h / | tee -a "$RUNNER_TEMP/out/disk.txt"
+          sudo DevToolsSecurity -enable # lets lldb attach without a password dialog
+          seed="$(mktemp -d)/data"
+          node scripts/sandbox-data.mjs "$seed"
+          xcrun simctl list devices available > "$RUNNER_TEMP/out/simulators.txt"
+          prepare() { # $1 class, $2 preferred name, $3 variable
+            local udid data
+            udid="$(awk -v class="$1" -v prefer="$2" -f scripts/ios-pick-simulator.awk "$RUNNER_TEMP/out/simulators.txt" | cut -f1)"
+            [ -n "$udid" ] || { echo "::error::No $1 simulator on this runner"; return 1; }
+            xcrun simctl boot "$udid"
+            xcrun simctl bootstatus "$udid" -b
+            xcrun simctl install "$udid" src-tauri/gen/apple/build/arm64-sim/kan-do.app
+            data="$(xcrun simctl get_app_container "$udid" io.github.jaylouiz.kando data)/Documents"
+            mkdir -p "$data"
+            cp "$seed/kan-do-data.json" "$data/" # not data-location.json, it names a folder on the runner
+            echo "$3=$udid" >> "$GITHUB_ENV"
+          }
+          prepare iPhone 'iPhone 17' IPHONE
+          prepare iPad 'iPad Pro 11-inch (M5)' IPAD
+
+      - name: Native scroll tables
+        run: |
+          npm run --silent ios:scrollviews -- --iphone "$IPHONE" --ipad "$IPAD" --save "$RUNNER_TEMP/out/ios-scrollviews.txt"
+          { echo '### iOS native proof'; echo '```'; cat "$RUNNER_TEMP/out/ios-scrollviews.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      # Also after a failed table: the picture often says why
+      - name: Screenshots
+        if: ${{ !cancelled() && env.IPHONE != '' }}
+        run: |
+          xcrun simctl io "$IPHONE" screenshot "$RUNNER_TEMP/out/iphone.png"
+          [ -z "${IPAD:-}" ] || xcrun simctl io "$IPAD" screenshot "$RUNNER_TEMP/out/ipad.png"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ios-check
+          path: ${{ runner.temp }}/out
+          if-no-files-found: ignore
+          retention-days: 7
