@@ -68,6 +68,27 @@ test.describe('Yesterday note', () => {
     expect(c!.x + c!.width).toBeLessThanOrEqual(t!.x + t!.width)
   })
 
+  test('at 1280 px every day label is readable in full, the note stays 48 px high (#1372)', async ({ page, context }) => {
+    await seedLocalBoard(context, board(2, 9))
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/tasks')
+    const label = note(page).getByTestId('yesterday-label')
+    await expect(label).toHaveText('Zuletzt erledigt')
+    await page.evaluate(() => document.fonts.ready)
+    // The longest label per language is swapped in: the weekday and the locale depend on the run date and the settings
+    for (const text of ['Zuletzt erledigt', 'Gestern erledigt', 'Donnerstag erledigt', 'Done on Wednesday']) {
+      const fit = await label.evaluate((el, value) => {
+        el.textContent = value
+        return {
+          clippedX: el.scrollWidth - el.clientWidth,
+          clippedY: el.scrollHeight - el.clientHeight,
+          noteHeight: el.closest('.yesterday-note__surface')!.getBoundingClientRect().height,
+        }
+      }, text)
+      expect(fit, text).toEqual({ clippedX: 0, clippedY: 0, noteHeight: 48 })
+    }
+  })
+
   test('renders as one collapsed line on a Done-Teal surface: label, count, one action, no titles', async ({ page, context }) => {
     await seedLocalBoard(context, board(5))
     await page.goto('/tasks')
