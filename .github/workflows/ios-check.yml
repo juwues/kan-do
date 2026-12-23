@@ -39,7 +39,9 @@ jobs:
   simulator:
     name: iOS simulator
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ios-check'
-    runs-on: xcode-27 # iOS 27 simulators, among them the two that scripts/ios-scrollviews.sh prefers
+    # iOS 26 simulators, among them the two that scripts/ios-scrollviews.sh prefers. `xcode-27` has iOS 27, but got no
+    # runner in two of two tries (2026-12-22 and 23): switch back when it does.
+    runs-on: macos-26
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
