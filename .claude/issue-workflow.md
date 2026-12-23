@@ -98,8 +98,8 @@ Full text: .claude/issue-workflow/verification.md (read when: Build step 5, Spec
 - E2E: `PORT=<free port> npm run test:e2e -- tests/e2e/<name>.spec.ts`, always the production build, never `nuxt dev`. The PR body's `E2E-specs: a b c` line (basenames) names every spec the gate selects (the selection check refuses less), and the merge gate runs them anyway: run only the specs at risk and name them on a separate `Ran locally:` line
 - gate tier before READY: `gh pr view <pr> --json files,body,baseRefName,headRefOid | node scripts/e2e-gate.mjs`, run what its `tier` says (tiers: `.claude/rules/e2e-gate.md`)
 - repeat-run command: `PORT=<free> npx playwright test -c tests/e2e/playwright.config.ts <file> --repeat-each=<n> --retries=0 --workers=4` (`--workers=1` for timing), on a production build: 10 runs for a new timing test, 30 as the flake proof, result in the PR body
-- fast checks (seconds; Build runs them early and again before the PR): `npm run i18n:check`, `npm run design:detect`, `npx vitest run tests/config` (UI classes or components; `--changed` misses the ratchet tests)
-- in the partial, by kind of change: regression tests, build config, visual baselines, flakes, terms, DnD, motion, performance, spacing, Rust
+- fast checks (seconds; early and again before the PR): `npm run i18n:check`, `npm run design:detect`, `npx vitest run tests/config` (UI classes or components; `--changed` misses the ratchet tests)
+- partial: no Mac (PR label `mac-check`); by kind of change: regression tests, build config, visual baselines, flakes, terms, DnD, motion, performance, spacing, Rust
 
 ## Evals
 

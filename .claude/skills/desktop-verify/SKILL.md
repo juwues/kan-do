@@ -8,6 +8,9 @@ description: Check kan-do desktop (Tauri) behaviour as an agent - render the des
 Agents never run `tauri dev` with the real identity `io.github.jaylouiz.kan-do`: it touches the user's data folder and
 Keychain (`.claude/hooks/guard-commands.sh` blocks it). Pick the lightest step that answers the question.
 
+On Linux (no Mac): steps 1 and 2 work; instead of step 3 use the PR label `mac-check`
+(`.claude/issue-workflow/verification.md`, "macOS check from a machine without a Mac").
+
 ## 1. Desktop-only pages (no Tauri)
 
 `/settings/data` and `/settings/github` render through `installTauriStub` at desktop and 390px. The spec is
