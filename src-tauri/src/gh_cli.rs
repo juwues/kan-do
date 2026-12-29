@@ -179,6 +179,8 @@ mod tests {
     fn production_paths_are_the_homebrew_ones_and_the_marker_sits_in_the_config_dir() {
         let cli = GhCli::production(Path::new("/cfg"));
         assert_eq!(cli.marker, Path::new("/cfg/developer-feedback"));
-        assert_eq!(cli.candidates, vec![PathBuf::from("/opt/homebrew/bin/gh"), PathBuf::from("/usr/local/bin/gh")]);
+        // The sandboxed Mac App Store build starts no other program, so it knows no path (ADR 025)
+        let homebrew = vec![PathBuf::from("/opt/homebrew/bin/gh"), PathBuf::from("/usr/local/bin/gh")];
+        assert_eq!(cli.candidates, if crate::APP_STORE { Vec::new() } else { homebrew });
     }
 }
