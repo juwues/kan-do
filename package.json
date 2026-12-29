@@ -63,7 +63,7 @@
     "copy:concepts": "node scripts/copy-concepts.mjs",
     "tauri": "~/.cargo/bin/cargo tauri",
     "tauri:dev": "~/.cargo/bin/cargo tauri dev --config src-tauri/tauri.dev.conf.json",
-    "desktop:check": "node scripts/tauri-dev-check.mjs",
+    "desktop:check": "node scripts/app-store-probe.mjs",
     "tauri:build": "~/.cargo/bin/cargo tauri build",
     "tauri:bundle": "~/.cargo/bin/cargo tauri bundle",
     "android:build": "bash scripts/android-build.sh",
