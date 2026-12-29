@@ -17,6 +17,10 @@ Rules for Claude Code on the web (`CLAUDE_CODE_REMOTE=true`). A SessionStart hoo
 - `guard-commands.sh` does not run: keep to its list (`.claude/rules/hooks.md` "Guard hook", the script's header).
 - Path-scoped rules may not load by themselves: read the matching `.claude/rules/*.md` before editing (list: CLAUDE.md "Subsystem rules").
 
+## Friction ledger in a project thread
+
+Log with `ledger.sh add` as usual: `--thread` points it at `/mnt/project-files/agent-ledgers`, one file per thread. Do not run `ledger.sh due`, `close` or `/aw-retro` at the end: the scheduled weekly retro does it for all threads (`.claude/issue-workflow/retro.md`). Only when the user asks for a retro, run it, on your own ledger (`ledger.sh path`).
+
 ## Differences from local
 
 - `/aw-coordinate` runs in subagent mode (no Orca), one session, 4 cores: at most 2 workers.
