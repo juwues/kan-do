@@ -131,7 +131,7 @@ The issue body is the single current spec; comments hold the history. `inbox` is
 
 ## Cloud sessions
 
-Claude Code on the web gets its rules (no personal skills or plugins, REST instead of `gh issue` / `gh pr`, the gated merge call) from `.claude/cloud.md`, printed into the session by `.claude/hooks/cloud-setup.sh`.
+Rules: `.claude/cloud.md`. A plain cloud session gets them printed by a hook. A thread of a claude.ai project runs no repository hook: its first step is `bash .claude/hooks/cloud-setup.sh --thread` (dependencies, browser, `/aw-` skills, `gh` over REST, checks before push).
 
 ## Error Handling
 
