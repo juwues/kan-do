@@ -4,6 +4,8 @@ One command publishes a release from your Mac, and the installed app finds it on
 
 > **One rule:** no agent ever generates, reads, copies or stores the updater signing key or its password, the Developer ID certificate (`.p12`) or the notarization credentials, and no agent triggers the release workflow or runs a **stable** release (#413 follow-up: the user's decision of 2026-11-17). An agent may run `npm run release <version> -- --dry-run` and, for a pre-release, `npm run release <version> -- --stage alpha|beta` (named explicitly; the guard hook refuses a missing or `stable` stage). Everything else of this document, and every secret, is yours.
 
+The Mac App Store version is a separate build: [docs/app-store.md](app-store.md).
+
 ## One-time setup (you)
 
 1. **Signing key.** Generate it with a password:

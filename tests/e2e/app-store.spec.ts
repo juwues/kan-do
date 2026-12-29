@@ -49,6 +49,8 @@ test.describe('Mac App Store build: settings', () => {
     await shoot(page, 'settings-local')
     await page.getByTestId('data-folder-icloud').click()
     await expect(page.getByTestId('data-folder-path')).toContainText('iCloud Drive / Kan-do')
+    await expect(page.getByText('In iCloud gespeichert')).toBeVisible()
+    await expect(page.getByText('Todoist')).toHaveCount(0)
     await expect(page.getByTestId('data-folder-icloud')).toHaveCount(0)
     await expect(page.getByTestId('data-folder-change')).toBeFocused()
     expect(await moves(page)).toEqual([{ folder: ICLOUD, mode: 'move' }])

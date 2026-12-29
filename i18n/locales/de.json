@@ -1560,7 +1560,8 @@
       "syncedNow": "Synchronisiert gerade eben",
       "syncedMinutes": "Synchronisiert vor {n} Min.",
       "syncedHours": "Synchronisiert vor {n} Std.",
-      "syncedDays": "Synchronisiert vor {n} T."
+      "syncedDays": "Synchronisiert vor {n} T.",
+      "localICloud": "In iCloud gespeichert"
     }
   },
   "sync": {
