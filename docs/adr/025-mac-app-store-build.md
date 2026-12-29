@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-29, requested by the maintainer). The bundle id is the maintainer's to confirm before the App Store Connect record exists; after that it cannot change.
+Accepted (2026-12-29, requested by the maintainer, who also chose the bundle id). The id cannot change once the App Store Connect record exists.
 
 ## Context
 
