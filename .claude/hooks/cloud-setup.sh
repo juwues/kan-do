@@ -72,5 +72,11 @@ else
 fi
 [ ! -f "$workflow/install.sh" ] || bash "$workflow/install.sh" --yes --global-rules >/dev/null 2>&1 || log "agent-workflow install failed"
 
-[ "$mode" != --thread ] || git config core.hooksPath .githooks
+if [ "$mode" = --thread ]; then
+  git config core.hooksPath .githooks
+  # Every thread has its own clone: the friction ledgers go to the project's shared folder, where the weekly retro reads
+  # them (.claude/issue-workflow/retro.md "Weekly retro in the cloud").
+  if [ -d /mnt/project-files/ ]; then git config agent-workflow.ledgerDir /mnt/project-files/agent-ledgers
+  else log "no /mnt/project-files: friction notes stay in this clone and the weekly retro will not see them"; fi
+fi
 exit 0
