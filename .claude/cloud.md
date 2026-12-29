@@ -22,4 +22,6 @@ Rules for Claude Code on the web (`CLAUDE_CODE_REMOTE=true`). A SessionStart hoo
 - `/aw-coordinate` runs in subagent mode (no Orca), one session, 4 cores: at most 2 workers.
 - Impeccable: `npm run design:detect` and the rendered scan work. `/impeccable critique` (the gate of a UI PR) needs the plugin on the claude.ai account; without it, write that into `## Design review`.
 - Nuxt UI: without the MCP server, read `.nuxt/ui/<component>.ts`.
-- Local only: Tauri (`tauri:*`, `desktop-verify`), iOS/Android (`mobile-verify`), `notion-sandbox` and `todoist-sandbox` (tokens in the Keychain), Orca, the FigCraft canvas, `visual-regression.spec.ts` (skips itself; `npm run release` runs it), stable releases.
+- Mac app and visual baselines: the PR label `mac-check` runs them on a GitHub Mac (`.github/workflows/mac-check.yml`).
+- CI artifacts and logs come from `*.blob.core.windows.net`; while the environment does not allow it, the E2E gate selects without the coverage record.
+- Local only: Tauri (`tauri:*`), iOS/Android (`mobile-verify`), `notion-sandbox` and `todoist-sandbox` (tokens in the Keychain), Orca, the FigCraft canvas, stable releases.
