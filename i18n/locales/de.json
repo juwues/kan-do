@@ -1398,11 +1398,19 @@
           "newer-schema": "Die Daten stammen aus einer neueren App-Version. Aktualisiere die App, bevor du sie zurücksetzt.",
           "unavailable": "Der Datenordner ist nicht erreichbar. Zurücksetzen ist erst möglich, wenn er wieder da ist."
         }
+      },
+      "icloud": {
+        "use": "In iCloud speichern",
+        "place": "iCloud Drive / Kan-do",
+        "done": "Deine Daten liegen jetzt in iCloud. Die bisherige Datei bleibt als Kopie auf diesem Mac.",
+        "off": "iCloud ist für Kan-do gerade nicht verfügbar. Melde dich in den Systemeinstellungen bei iCloud an und schalte iCloud Drive für Kan-do ein.",
+        "downloading": "Deine Daten werden aus iCloud geladen. Versuche es gleich noch einmal.",
+        "failed": "Deine Daten konnten nicht in iCloud gespeichert werden. Versuche es erneut."
       }
     },
     "updates": {
       "pageTitle": "Updates",
-      "pageDescription": "Welche Version läuft, ob Updates funktionieren und wo das Protokoll liegt.",
+      "pageDescription": "Welche Version läuft, was neu ist und wo das Protokoll liegt.",
       "link": "Version & Updates",
       "whatsNew": "Was ist neu",
       "versionHeading": "Version",
@@ -1437,7 +1445,8 @@
       "auto": {
         "label": "Automatisch nach Updates suchen",
         "help": "Fragt beim Start GitHub nach der neuesten Version. GitHub sieht dabei deine IP-Adresse."
-      }
+      },
+      "store": "Neue Versionen kommen über den App Store."
     },
     "subpages": {
       "data": {
@@ -1447,7 +1456,8 @@
       },
       "updates": {
         "label": "Updates",
-        "description": "Auf neue Version prüfen, Neuigkeiten ansehen"
+        "description": "Auf neue Version prüfen, Neuigkeiten ansehen",
+        "descriptionStore": "Version und Neuigkeiten ansehen"
       },
       "github": {
         "label": "GitHub-Zugriff",
@@ -1584,7 +1594,9 @@
       "intro": "Du kannst Aufgaben lokal auf diesem Gerät speichern und optional Apps wie Notion oder Todoist verbinden.",
       "introWeb": "Aufgaben werden nur lokal in deinem Browser gespeichert. Du kannst Aufgaben exportieren und importieren.",
       "appDownload": "Mac-App herunterladen",
-      "start": "Jetzt starten"
+      "start": "Jetzt starten",
+      "icloud": "Board aus iCloud öffnen",
+      "introStore": "Du kannst Aufgaben lokal auf diesem Mac oder in iCloud speichern und optional Apps wie Notion oder Apple Erinnerungen verbinden."
     },
     "flow": {
       "backToChoice": "Zurück zur Auswahl",
@@ -1604,7 +1616,9 @@
         "confirmRemindersNotion": "Weiter mit Apple Erinnerungen und Notion",
         "notionHint": "Eine beliebige Aufgabendatenbank",
         "remindersHint": "Aufgaben aus deinen Listen",
-        "todoistSoon": "Bald verfügbar"
+        "todoistSoon": "Bald verfügbar",
+        "icloudLegend": "Du nutzt mehrere Macs?",
+        "icloudHint": "Dein Board ist auf all deinen Macs gleich"
       },
       "samples": {
         "label": "Mit Beispielaufgaben starten",

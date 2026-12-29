@@ -10,6 +10,7 @@
 - "Automatisch nach Updates suchen" (#746, `settingsStore.autoUpdateCheck`, default on): a switch row under the version, with the line that GitHub sees the IP address; off stops the launch check (`plugins/updater.client.ts`), the button above still checks by hand. `SettingSwitchRow`, aligned with the Fokus switch row on /settings
 - Explain every outcome in one calm sentence (rejected, offline, no release, rate limit, not configured, error); updates need no token (public releases), so the page has no token section (#843)
 - Link to /settings/github under the status only when the optional token is rejected; reveal the log folder in the Finder
+- Mac App Store build (`isAppStoreApp`, ADR 025): the store updates the app, so one sentence says so in place of the check, its result and the switch
 - Same sub-page pattern as /settings/data and /settings/github: one flat column, no cards; web redirects to /tasks
 -->
 <template>
@@ -26,6 +27,7 @@
           </p>
           <div class="flex items-center gap-3">
             <UButton
+              v-if="!isStore"
               variant="soft"
               color="neutral"
               :loading="state.checking"
@@ -42,7 +44,7 @@
         </div>
         <div class="space-y-1" role="status" aria-live="polite">
           <p v-if="statusLine" class="text-sm" :class="statusClass" data-testid="updates-status">{{ statusLine }}</p>
-          <p class="text-sm text-muted" data-testid="updates-last-checked">{{ lastCheckedLine }}</p>
+          <p v-if="!isStore" class="text-sm text-muted" data-testid="updates-last-checked">{{ lastCheckedLine }}</p>
         </div>
         <!-- #843: no token section; only a rejected token (a technical matter) points to the GitHub access page -->
         <UButton
@@ -66,6 +68,7 @@
         </UButton>
         <!-- #746: the launch check sends the IP address to GitHub; off = only the button above asks -->
         <SettingSwitchRow
+          v-if="!isStore"
           id="updates-auto"
           class="border-t border-default pt-4"
           :label="t('settings.updates.auto.label')"
@@ -101,6 +104,7 @@ import { useAppUpdater } from '~/composables/useAppUpdater';
 import { useWhatsNew } from '~/composables/useWhatsNew';
 import { useLocaleFormat } from '~/composables/useLocaleFormat';
 import { useSettingsStore } from '~/store/settings';
+import { isAppStoreApp } from '~/utils/appStore';
 import SettingSwitchRow from '~/components/settings/SettingSwitchRow.vue';
 import type { UpdateErrorReason, UpdateStatus } from '~/types/updater';
 
@@ -121,6 +125,7 @@ const whatsNew = useWhatsNew();
 const settingsStore = useSettingsStore();
 const { state, update } = updater;
 
+const isStore = isAppStoreApp();
 const logPath = ref('');
 
 /** Camel-case key segment per status, under `settings.updates.status.*`. */
@@ -150,6 +155,7 @@ const retryable = computed(() => status.value === 'offline' || status.value === 
 const offersGithubLink = computed(() => status.value === 'rejected');
 
 const statusLine = computed(() => {
+  if (isStore) return t('settings.updates.store');
   if (state.checking) return t('settings.updates.checking');
   const result = state.result;
   if (!result) return null;

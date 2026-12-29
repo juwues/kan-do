@@ -22,9 +22,11 @@ pub struct GhCli {
 }
 
 impl GhCli {
-    /// The production source: the marker in `config_dir`, the Homebrew paths, [`TIMEOUT`].
+    /// The production source: the marker in `config_dir`, the Homebrew paths, [`TIMEOUT`]. No path at all in the Mac App
+    /// Store build: a sandboxed app starts no other program (ADR 025).
     pub fn production(config_dir: &Path) -> Self {
-        Self::with(config_dir.join(MARKER_FILE), CANDIDATES.iter().map(PathBuf::from).collect(), TIMEOUT)
+        let candidates = if crate::APP_STORE { Vec::new() } else { CANDIDATES.iter().map(PathBuf::from).collect() };
+        Self::with(config_dir.join(MARKER_FILE), candidates, TIMEOUT)
     }
 
     pub fn with(marker: PathBuf, candidates: Vec<PathBuf>, timeout: Duration) -> Self {

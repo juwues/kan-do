@@ -1621,7 +1621,8 @@ describe('app shell and archive mappings (#493)', () => {
   // feedback: its 390px case (#1177) asserts the element picker's hint bar, a fixed overlay of its own, not the app shell
   // eink: its 390px case (#1268) asserts the drawer's outline under html[data-eink], not the app shell
   // native-menu: its 390 test reads the iOS app's computed overscroll of the column pages (#1270), no shell geometry
-  const NO_PHONE_ASSERTIONS = new Set(['desktop-pages-shots', 'ui-shell', 'ui-catalog', 'reminders-setup', 'feedback', 'eink', 'native-menu'])
+  // app-store: 390 only names the size of its opt-in screenshots (APP_STORE_SHOTS_DIR)
+  const NO_PHONE_ASSERTIONS = new Set(['app-store', 'desktop-pages-shots', 'ui-shell', 'ui-catalog', 'reminders-setup', 'feedback', 'eink', 'native-menu'])
   const phoneSpecs = existingSpecs.filter(name => /\b390\b/.test(e2eSources[`tests/e2e/${name}.spec.ts`] ?? '') && !NO_PHONE_ASSERTIONS.has(name))
   const dndSpecs = config.map.find(rule => rule.paths.includes('composables/useBoardDndKit.ts'))?.specs ?? []
   /** The failure names the fix (kd#215): `.claude/rules/e2e.md` loads only once a file under tests/e2e is read, which is after a new spec was written. */

@@ -5,6 +5,8 @@
 //! The real modules (`updater`, `menu`, `overlay`) are `cfg(desktop)`; names and argument shapes match them, so
 //! `generate_handler!` lists one set of commands for every target. The stubs take no arguments: the frontend's extra
 //! ones are ignored.
+//!
+//! The Mac App Store build (no `direct` feature) uses the `updater` stand-in too: the store updates it (ADR 025).
 
 pub mod updater {
   use serde_json::{json, Value};
@@ -27,6 +29,7 @@ pub mod updater {
   }
 }
 
+#[cfg(mobile)]
 pub mod menu {
   #[tauri::command]
   pub fn menu_install() -> Result<(), String> {
@@ -34,6 +37,7 @@ pub mod menu {
   }
 }
 
+#[cfg(mobile)]
 pub mod overlay {
   use serde_json::Value;
 

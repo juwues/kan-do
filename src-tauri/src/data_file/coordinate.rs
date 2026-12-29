@@ -7,21 +7,22 @@
 //! [`write`]. The temp file, the fsync, the deadline check and the rename of an atomic write all run inside one write
 //! accessor on the target, so a write abandoned after its deadline still never lands.
 //!
-//! On at runtime on iOS only ([`coordinates_on`], D2 of #1362): the Mac keeps its plain calls. The native call also builds
+//! On at runtime on iOS and in the Mac App Store build ([`coordinates_on`], D2 of #1362, ADR 025): the direct Mac build keeps its plain calls. The native call also builds
 //! on macOS so the unit tests below run a real coordinator.
 
 use std::io;
 use std::path::Path;
 
-/// Whether reads and writes are coordinated on `os` (`std::env::consts::OS`).
-pub(crate) fn coordinates_on(os: &str) -> bool {
-    os == "ios"
+/// Whether reads and writes are coordinated on `os` (`std::env::consts::OS`): on iOS, and in the Mac App Store build, whose
+/// iCloud folder is the app's own container (`app_store`, ADR 025).
+pub(crate) fn coordinates_on(os: &str, app_store: bool) -> bool {
+    os == "ios" || app_store
 }
 
 /// Runs a read of `path` inside a coordinated read (iOS); elsewhere runs it directly.
 pub(crate) fn read<T>(path: &Path, op: impl FnOnce() -> io::Result<T>) -> io::Result<T> {
     #[cfg(any(target_os = "macos", target_os = "ios"))]
-    if coordinates_on(std::env::consts::OS) {
+    if coordinates_on(std::env::consts::OS, crate::APP_STORE) {
         return native::coordinate(path, native::Access::Read, op);
     }
     let _ = path;
@@ -31,7 +32,7 @@ pub(crate) fn read<T>(path: &Path, op: impl FnOnce() -> io::Result<T>) -> io::Re
 /// Runs a write that replaces `path` inside a coordinated write (iOS); elsewhere runs it directly.
 pub(crate) fn write<T>(path: &Path, op: impl FnOnce() -> io::Result<T>) -> io::Result<T> {
     #[cfg(any(target_os = "macos", target_os = "ios"))]
-    if coordinates_on(std::env::consts::OS) {
+    if coordinates_on(std::env::consts::OS, crate::APP_STORE) {
         return native::coordinate(path, native::Access::Write, op);
     }
     let _ = path;
@@ -164,16 +165,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn coordination_is_on_for_ios_only() {
-        assert!(coordinates_on("ios"));
+    fn coordination_is_on_for_ios_and_the_app_store_build_only() {
+        assert!(coordinates_on("ios", false));
+        assert!(coordinates_on("macos", true));
         for os in ["macos", "android", "linux", "windows"] {
-            assert!(!coordinates_on(os), "{os}");
+            assert!(!coordinates_on(os, false), "{os}");
         }
     }
 
     #[test]
     fn off_ios_the_seams_call_through() {
-        if coordinates_on(std::env::consts::OS) {
+        if coordinates_on(std::env::consts::OS, crate::APP_STORE) {
             return;
         }
         assert_eq!(read(Path::new("/nowhere"), || Ok(1)).unwrap(), 1);

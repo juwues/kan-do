@@ -446,6 +446,11 @@ pub fn run(app: &tauri::AppHandle) -> Dirs {
     let default_folder = app.path().document_dir().expect("documents dir");
     #[cfg(not(target_os = "ios"))]
     let default_folder = app.path().app_data_dir().expect("app data dir");
+    // The Mac App Store build starts empty in its sandbox container (ADR 025): it cannot see the legacy folder, and it must
+    // not ask for the Keychain items of the directly distributed app.
+    if crate::APP_STORE {
+        return Dirs { config_dir, default_folder };
+    }
     let identifier = app.config().identifier.clone();
     run_gated(cfg!(debug_assertions), &identifier, &config_dir, &default_folder, native_backends)
 }

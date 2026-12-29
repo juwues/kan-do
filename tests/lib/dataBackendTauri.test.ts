@@ -103,3 +103,18 @@ describe('createTauriBackend pickFolder on iOS (#1338)', () => {
     }
   })
 })
+
+describe('createTauriBackend in the Mac App Store build (ADR 025)', () => {
+  const g = globalThis as unknown as { window?: Record<string, unknown> }
+
+  it('picks a folder through Rust, which keeps the security-scoped bookmark', async () => {
+    g.window = { __TAURI_INTERNALS__: {}, __KANDO_PLATFORM__: 'macos', __KANDO_APP_STORE__: true }
+    try {
+      invoke.mockImplementation(async (command: string) => (command === 'data_pick_folder' ? '/Users/x/Sync' : null))
+      expect(await createTauriBackend().pickFolder('/data')).toBe('/Users/x/Sync')
+      expect(invoke.mock.calls.map(([command]) => command)).toEqual(['data_pick_folder'])
+    } finally {
+      delete g.window
+    }
+  })
+})

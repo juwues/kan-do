@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!--
+  Entitlements of the Mac App Store build (ADR 025). `scripts/app-store.mjs` replaces TEAM_ID and BUNDLE_ID and signs with
+  the result; the committed file is never used as it is. Every key and its reason:
+  - app-sandbox: required by the store (guideline 2.4.5 i).
+  - network.client: Notion, Todoist and the feedback relay.
+  - files.user-selected.read-write: the data folder the user picks, export and import.
+  - files.bookmarks.app-scope: keeps the access to that folder over a restart (src-tauri/src/mac_folder.rs).
+  - personal-information.calendars: covers EventKit, Reminders included (ADR 022).
+  - icloud-services, icloud-container-identifiers, ubiquity-container-identifiers: the app's own folder in iCloud Drive.
+  - application-identifier, team-identifier: must match the embedded provisioning profile.
+-->
+<dict>
+  <key>com.apple.security.app-sandbox</key>
+  <true/>
+  <key>com.apple.security.network.client</key>
+  <true/>
+  <key>com.apple.security.files.user-selected.read-write</key>
+  <true/>
+  <key>com.apple.security.files.bookmarks.app-scope</key>
+  <true/>
+  <key>com.apple.security.personal-information.calendars</key>
+  <true/>
+  <!-- restricted: only valid with the provisioning profile; `--local` signs without this part -->
+  <key>com.apple.application-identifier</key>
+  <string>TEAM_ID.BUNDLE_ID</string>
+  <key>com.apple.developer.team-identifier</key>
+  <string>TEAM_ID</string>
+  <key>com.apple.developer.icloud-services</key>
+  <array>
+    <string>CloudDocuments</string>
+  </array>
+  <key>com.apple.developer.icloud-container-identifiers</key>
+  <array>
+    <string>iCloud.io.github.jaylouiz.kando</string>
+  </array>
+  <key>com.apple.developer.ubiquity-container-identifiers</key>
+  <array>
+    <string>iCloud.io.github.jaylouiz.kando</string>
+  </array>
+  <!-- /restricted -->
+</dict>
+</plist>

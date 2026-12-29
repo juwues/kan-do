@@ -41,6 +41,7 @@ import { useAppUpdater } from '~/composables/useAppUpdater'
 import { useFeedback } from '~/composables/useFeedback'
 import { useWhatsNew } from '~/composables/useWhatsNew'
 import { isTauri } from '~/utils/isTauri'
+import { isAppStoreApp } from '~/utils/appStore'
 import { paletteExtensionGroups } from '~/lib/paletteExtensions'
 import { openOnBoard } from '~/lib/nativeMenu'
 import { useAppReset } from '~/composables/useAppReset'
@@ -344,10 +345,13 @@ function moduleCommandPalette(): CommandPalette {
     sendFeedback: run(() => { afterLeave = onBoardAfterLeave(() => feedback.open()) }, { navigates: true }),
     ...(isTauri()
       ? {
-          openGithubSettings: run(() => { void navigateTo('/settings/github') }, { navigates: true }),
+          // The Mac App Store build has neither tokens for GitHub nor an updater of its own (ADR 025)
+          ...(isAppStoreApp() ? {} : {
+            openGithubSettings: run(() => { void navigateTo('/settings/github') }, { navigates: true }),
+            // The check (and the dialog or page it leads to) starts only after the palette has left.
+            checkForUpdates: run(() => { afterLeave = () => { void appUpdater.checkManually() } }, { navigates: true }),
+          }),
           openDataFolder: run(() => { void navigateTo('/settings?tab=sources') }, { navigates: true }),
-          // The check (and the dialog or page it leads to) starts only after the palette has left.
-          checkForUpdates: run(() => { afterLeave = () => { void appUpdater.checkManually() } }, { navigates: true }),
           openUpdates: run(() => { void navigateTo('/settings/updates') }, { navigates: true }),
           openWhatsNew: run(() => { afterLeave = () => { void whatsNew.openReopen() } }, { navigates: true }),
         }

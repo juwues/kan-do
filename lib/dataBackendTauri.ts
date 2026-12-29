@@ -12,9 +12,11 @@ import type {
   DataStatusPayload,
   DataStores,
   FolderInfo,
+  ICloudFolder,
   LocationMode,
 } from '~/types/dataFile'
 import { androidStorageBridge, pickAndroidFolder } from '~/lib/androidStorage'
+import { isAppStoreApp } from '~/utils/appStore'
 import { isIOSApp } from '~/utils/mobileApp'
 
 export class DataError extends Error {
@@ -94,11 +96,13 @@ export function createTauriBackend(): DataBackend {
       const bridge = androidStorageBridge()
       if (bridge) return pickAndroidFolder(bridge, defaultPath)
       // iOS: the dialog plugin has no folder mode there; Rust opens the Files picker and keeps the folder's bookmark (#1338)
-      if (isIOSApp()) return (await call<string | null>('data_pick_folder')) ?? null
+      // The Mac App Store build: a picked folder needs a security-scoped bookmark too (ADR 025)
+      if (isIOSApp() || isAppStoreApp()) return (await call<string | null>('data_pick_folder')) ?? null
       const { open } = await import('@tauri-apps/plugin-dialog')
       const picked = await open({ directory: true, multiple: false, ...(defaultPath ? { defaultPath } : {}) })
       return typeof picked === 'string' ? picked : null
     },
+    icloudFolder: () => call<ICloudFolder>('data_icloud_folder'),
     pickSavePath: async (defaultName) => {
       const { save } = await import('@tauri-apps/plugin-dialog')
       return (await save({ defaultPath: defaultName, filters: [{ name: 'JSON', extensions: ['json'] }] })) ?? null

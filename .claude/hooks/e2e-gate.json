@@ -756,6 +756,24 @@
       ]
     },
     {
+      "area": "Mac App Store build (ADR 025): the build flag, the iCloud folder in the first run and in the settings",
+      "paths": [
+        "utils/appStore.ts",
+        "composables/useICloudStart.ts",
+        "composables/useDataFolder.ts",
+        "components/setup/ICloudBoardOffer.vue",
+        "components/setup/LocalSetupFlow.vue",
+        "components/settings/LocalStorageDetails.vue",
+        "lib/dataBackendTauri.ts",
+        "middleware/desktop-only.ts",
+        "pages/settings/updates.vue",
+        "pages/welcome.vue"
+      ],
+      "specs": [
+        "app-store"
+      ]
+    },
+    {
       "area": "settings index and the sources list",
       "paths": [
         "pages/settings/index.vue",

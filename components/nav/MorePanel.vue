@@ -14,7 +14,7 @@
 - Groups, set apart by hairlines (#431): "Auf dieser Seite" (Tag abschließen; "Karten stapeln" moved to the view panel, #1131) -> "Seiten" (Papierkorb (n), Einstellungen, App-Update, each with a trailing arrow; then "Feedback senden", no arrow: it opens a dialog, #759) -> Befehle (desktop, a group of its own, no heading: the row names itself, #748) -> sync footer. One heading level, no heading inside a group (DESIGN.md Behaviour, "One heading level in a menu"); each heading names its `section`
 - "Auf dieser Seite" exists only while the board is the current place; its "Tag abschließen" is disabled while the new-day recap is open (the two never stand together, #480); "Seiten" and the sync footer on every page
 - The page the pill shows as its third segment (#583: Einstellungen on /settings*, Papierkorb on /trash*) is not listed here; the row returns when the page leaves the pill. App-Update stays on /settings/updates (a different page). The panel closes on every route change, so a row never appears or disappears while it is open, and the rows are frozen (`open` false) while it fades out, so it keeps its shape (#595)
-- App-Update only in the desktop app (`isTauri()`, absent in the web build, never disabled)
+- App-Update only in the desktop app (`isTauri()`, absent in the web and the Mac App Store build, never disabled)
 - Sync footer: absent while no source is connected (#763: a local-only board has nothing to sync); a failing source shows its worst problem (title, hint, "Verbindung reparieren") above "Jetzt synchronisieren" + last sync; silent while every source is healthy
 - While a sync runs (manual or background) the row's second line reads "Wird synchronisiert…" (spinner from the button's `loading`), so the accessible name carries the state, and a sibling `role="status"` announces it (#647)
 - Desktop only, on every page with the bar (#224): "Befehle" with the palette shortcut hint opens the command palette (no hint in the Android app, which has no keyboard; U7 of kd#17: the hint was tooltip-only; the palette has no phone entry), always the last row before the sync footer (#748). AppNav closes the panel and returns focus to ⋯ first, like `dayClose`
@@ -187,6 +187,7 @@ import { useIntegrationHealthStore } from '~/store/integrationHealth'
 import { integrationLabel, repairRouteOf } from '~/lib/taskSources'
 import type { SourceProblem } from '~/lib/integrationHealth'
 import { isTauri } from '~/utils/isTauri'
+import { isAppStoreApp } from '~/utils/appStore'
 import { isAndroidApp, isMobileApp } from '~/utils/mobileApp'
 import { BREAKPOINT_QUERIES } from '~/lib/breakpoints';
 import { sourceCompound } from '~/utils/sourceCompound'
@@ -230,8 +231,8 @@ const { count: trashCount } = useTrash()
 
 /** No ⌘K hint in the Android app (the Boox has no keyboard); an iPad keeps it, a hardware keyboard reaches the palette */
 const isAndroid = isAndroidApp()
-/** App-Update exists only in the desktop app (same predicate as middleware/desktop-only.ts); the Android and iOS builds have no updater */
-const isDesktopApp = isTauri() && !isMobileApp()
+/** App-Update exists only in the desktop app (same predicate as middleware/desktop-only.ts); the Android, iOS and Mac App Store builds have no updater */
+const isDesktopApp = isTauri() && !isMobileApp() && !isAppStoreApp()
 
 /** Phone layout has no keyboard: the palette row is desktop only (same query as AppNav) */
 const isPhone = useMediaQuery(BREAKPOINT_QUERIES.phone)

@@ -40,7 +40,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>NSRemindersFullAccessUsageString</key>
+	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Kan-do reads your Reminders, shows today&apos;s on the board and sets the date when you plan something for today.</string>
 	<key>NSRemindersUsageDescription</key>
 	<string>Kan-do reads your Reminders, shows today&apos;s on the board and sets the date when you plan something for today.</string>

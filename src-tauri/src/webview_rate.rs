@@ -14,15 +14,18 @@
 //! feature back on (`KANDO_PERF_WEBKIT=fps-capped`) for an A/B baseline.
 
 /// The WebKit feature key that caps rendering updates near 60 fps.
+#[cfg_attr(all(target_os = "macos", not(feature = "direct")), allow(dead_code))]
 pub const FPS_FEATURE: &str = "PreferPageRenderingUpdatesNear60FPSEnabled";
 
 /// Position of `name` among WebKit's feature keys, in the order `+[WKPreferences _features]` lists them.
+#[cfg_attr(all(target_os = "macos", not(feature = "direct")), allow(dead_code))]
 pub fn feature_index<S: AsRef<str>>(keys: &[S], name: &str) -> Option<usize> {
   keys.iter().position(|key| key.as_ref() == name)
 }
 
-/// Switches the 60 fps preference off on the main window. No effect off macOS.
-#[cfg(target_os = "macos")]
+/// Switches the 60 fps preference off on the main window. No effect off macOS, and not in the Mac App Store build: App
+/// Review allows public APIs only (guideline 2.5.1, ADR 025), so that build renders at WebKit's 60 Hz.
+#[cfg(all(target_os = "macos", feature = "direct"))]
 pub fn lift_60fps_cap<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
   use tauri::Manager;
   let Some(window) = app.get_webview_window("main") else {
@@ -39,10 +42,11 @@ pub fn lift_60fps_cap<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
   }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(all(target_os = "macos", feature = "direct")))]
 pub fn lift_60fps_cap<R: tauri::Runtime>(_app: &tauri::AppHandle<R>) {}
 
 /// What a lookup or switch of the feature found. `Missing` leaves the preference untouched.
+#[cfg_attr(all(target_os = "macos", not(feature = "direct")), allow(dead_code))]
 #[derive(Debug, PartialEq, Eq)]
 pub enum Outcome {
   /// The feature's value before and after (equal when only read).
@@ -51,6 +55,7 @@ pub enum Outcome {
   Missing(String),
 }
 
+#[cfg_attr(all(target_os = "macos", not(feature = "direct")), allow(dead_code))]
 impl Outcome {
   pub fn log(&self, prefix: &str) {
     match self {
@@ -60,7 +65,7 @@ impl Outcome {
   }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", feature = "direct"))]
 pub(crate) mod native {
   use super::{feature_index, Outcome, FPS_FEATURE};
   use objc2::rc::Retained;

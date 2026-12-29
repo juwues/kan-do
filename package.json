@@ -71,6 +71,7 @@
     "ios:build": "bash scripts/ios-build.sh",
     "ios:scrollviews": "bash scripts/ios-scrollviews.sh",
     "icons:mobile": "node scripts/mobile-icons.mjs",
+    "app-store": "node scripts/app-store.mjs",
     "next:install": "node scripts/next-install.mjs",
     "devices:deploy": "node scripts/devices-deploy.mjs",
     "touch": "node scripts/touch.mjs",

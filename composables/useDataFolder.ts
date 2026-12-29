@@ -5,6 +5,7 @@
  * @responsibility
  * - Exposes the reactive status of `kan-do-data.json` (`dataState`) for the settings page and the notice
  * - `chooseFolder` opens the native picker and inspects the pick; `applyFolder` switches the folder
+ * - `lookUpICloud` finds the app's own iCloud folder (Mac App Store build, ADR 025) and says what it holds; `applyFolder` moves there
  * - `startFresh` ("Hier neu beginnen") recreates a missing file from the in-memory data
  * - `flushNow` is the explicit flush the updater (#225) calls before it replaces the app;
  *   `backupNow('pre-update')` is the backup it takes right after
@@ -65,6 +66,12 @@ export interface FolderChoice {
   folder: string
   info: FolderInfo
 }
+
+/** The app's own iCloud folder: not available, still downloading what another device put there, or ready to switch to. */
+export type ICloudLookup =
+  | { kind: 'off' }
+  | { kind: 'downloading' }
+  | { kind: 'found', choice: FolderChoice }
 
 function backend() {
   const active = getDataBackend()
@@ -153,6 +160,19 @@ function moduleDataFolder() {
     const folder = await active.pickFolder(dataState.folder || undefined)
     if (!folder) return null
     return { folder, info: await inspectFolder(folder) }
+  }
+
+  /** One look at the app's own iCloud folder; changes nothing. */
+  async function lookUpICloud(): Promise<ICloudLookup> {
+    const { folder } = await backend().icloudFolder()
+    if (!folder) return { kind: 'off' }
+    try {
+      return { kind: 'found', choice: { folder, info: await inspectFolder(folder) } }
+    } catch (error) {
+      // The file is there but not on this Mac yet; Rust has asked iCloud for it
+      if (toDataError(error).kind === 'unavailable') return { kind: 'downloading' }
+      throw error
+    }
   }
 
   /** Switches the folder. `use` swaps the data underneath the stores, so the window reloads. */
@@ -279,6 +299,7 @@ function moduleDataFolder() {
     ...views,
     dismissCloudNotice,
     chooseFolder,
+    lookUpICloud,
     applyFolder,
     startFresh,
     revealInFinder,

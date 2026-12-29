@@ -4,7 +4,8 @@
 //! (`gen/apple/Sources/app/KandoFolderAccess.swift`), compiled into the app binary, not into this crate (the same reason
 //! and the same Objective-C runtime lookup as `ios_glass.rs`). This module is the Rust side: `data_file.rs` stores the
 //! bookmark in `data-location.json` and resolves it here before the first read, so the folder's access is open before
-//! any plain file call touches it. Off iOS every call answers "unsupported" and nothing is ever stored.
+//! any plain file call touches it. The Mac App Store build has the same need and its own calls (`mac_folder.rs`, ADR 025). In
+//! every other build each call answers "unsupported" and nothing is ever stored.
 
 use std::path::{Path, PathBuf};
 
@@ -116,7 +117,8 @@ mod native {
     }
 }
 
-/// Resolves a stored bookmark and opens the folder's access (iOS); elsewhere unsupported.
+/// Resolves a stored bookmark and opens the folder's access (iOS and the sandboxed Mac App Store build, `mac_folder.rs`);
+/// elsewhere unsupported.
 pub fn resolve_bookmark(bookmark: &[u8]) -> Result<Resolved, String> {
     #[cfg(target_os = "ios")]
     {
@@ -124,21 +126,21 @@ pub fn resolve_bookmark(bookmark: &[u8]) -> Result<Resolved, String> {
     }
     #[cfg(not(target_os = "ios"))]
     {
-        let _ = bookmark;
-        Err("folder bookmarks exist on iOS only".into())
+        crate::mac_folder::resolve(bookmark)
     }
 }
 
-/// Asks iCloud to download an offloaded file (iOS); elsewhere nothing.
+/// Asks iCloud to download an offloaded file (iOS, Mac App Store build); elsewhere nothing.
 pub fn request_download(file: &Path) {
     #[cfg(target_os = "ios")]
     native::request_download(file);
     #[cfg(not(target_os = "ios"))]
-    let _ = file;
+    crate::mac_folder::request_download(file);
 }
 
-/// Opens the Files folder picker (iOS). `Ok(None)` when cancelled; elsewhere unsupported (the desktop picks through
-/// tauri-plugin-dialog, Android through its own bridge).
+/// Opens the Files folder picker (iOS) or, in the Mac App Store build, the open panel plus its security-scoped bookmark.
+/// `Ok(None)` when cancelled; elsewhere unsupported (the direct desktop build picks through tauri-plugin-dialog in the web
+/// view, Android through its own bridge).
 pub async fn pick_folder<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Result<Option<Picked>, String> {
     #[cfg(target_os = "ios")]
     {
@@ -146,8 +148,7 @@ pub async fn pick_folder<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Result
     }
     #[cfg(not(target_os = "ios"))]
     {
-        let _ = app;
-        Err("the folder picker of this command exists on iOS only".into())
+        crate::mac_folder::pick(app).await
     }
 }
 
@@ -166,8 +167,8 @@ mod tests {
     }
 
     #[test]
-    fn off_ios_nothing_resolves() {
-        if cfg!(target_os = "ios") {
+    fn a_build_without_a_sandbox_resolves_nothing() {
+        if cfg!(target_os = "ios") || crate::APP_STORE {
             return;
         }
         assert!(resolve_bookmark(b"bookmark").is_err());

@@ -157,6 +157,16 @@ export type DataErrorKind =
 /** What the file holds, by store key. Values are the parsed JSON of each persisted store. */
 export type DataStores = Record<string, unknown>
 
+/** The app's own iCloud folder (`data_icloud_folder`, ADR 025). */
+export interface ICloudFolder {
+  /** False in every build but the Mac App Store one. */
+  supported: boolean
+  /** Null while the Mac is not signed in to iCloud or iCloud Drive is off for Kan-do. */
+  folder: string | null
+  /** Another device already put the data file there. */
+  hasData: boolean
+}
+
 /**
  * The seam between the synchronous storage adapter and the Rust data file. The Tauri implementation
  * lives in `lib/dataBackendTauri.ts`; tests use an in-memory fake (`tests/helpers/fakeDataBackend.ts`).
@@ -190,6 +200,8 @@ export interface DataBackend {
   importApply: (contents: string) => Promise<DataStatusPayload>
   /** Native folder picker; null when cancelled. */
   pickFolder: (defaultPath?: string) => Promise<string | null>
+  /** The app's own iCloud folder; may take a few seconds on a Mac that opens it for the first time. */
+  icloudFolder: () => Promise<ICloudFolder>
   /** Native save dialog; null when cancelled. */
   pickSavePath: (defaultName: string) => Promise<string | null>
   /** Native open dialog for a JSON file; null when cancelled. */

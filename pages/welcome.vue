@@ -8,6 +8,7 @@
 - Startansicht: Wortmarke „kan-do“ mit Subline (`Subline`) als Seitenkopf über dem Bogen, direkt auf dem Foto, linksbündig mit dem Inhalt des Bogens (gleiche Innenabstände; im Notion-Setup folgt der Kopf dem breiteren Bogen, beide teilen einen Spaltenrahmen); der Bogen hat die kleinere Überschrift (22 px), die Einleitung, einen zweiten Absatz „Du bist erst einmal nur neugierig? …“, „Jetzt starten“ (die einzige gefüllte Schaltfläche, The One Lamp Rule) und „Beispiel anzeigen“ (soft) ab 640 px nebeneinander, darunter gestapelt (#437)
 - In der Web-App (#742) entfällt Schritt 2 (keine App ist verbindbar): „Loslegen“ startet das Board lokal. „Loslegen“ öffnet sonst Schritt 2 (LocalSetupFlow, kein Dialog, #43): Erinnerungen (in der Web-Version deaktiviert „(nur in der Mac-App)“) und Notion als Checkboxen, Todoist deaktiviert „(kommt später)“; ohne Haken endet er mit Lokal als einziger Verbindung und Standard, mit Haken startet er das Erinnerungen-Setup (RemindersSetupFlow, drei Schritte Zugriff, Listen, Heute, #552) und/oder das Notion-Setup auf dieser Seite (Schienen-Führung, Schritte des WizardController). Erinnerungen allein endet mit Lokal als Standard und Erinnerungen verbunden (nie Standard); sind beide gesetzt, läuft Erinnerungen zuerst (Verbinden-Knopf „Weiter zu Notion“, Erinnerungen ist dann schon verbunden), dann Notion, und das Board öffnet gemischt mit Notion als Standard. Zurück aus einem Setup führt zu Schritt 2, die Haken bleiben
 - Nur in der Web-App (#737): unter den Schaltflächen ein leiser Textlink „Mac-App herunterladen“ (`ExternalLink`, 44 px Ziel am Telefon) zur Release-Seite (`lib/appDownload.ts`); in der Desktop-App nicht sichtbar, in den Setup-Schritten ebenfalls nicht
+- Nur im Mac-App-Store-Build (ADR 025): liegt in iCloud schon ein Board, bietet die Startansicht darunter „Board aus iCloud öffnen“ an (`ICloudBoardOffer`); die App lädt dann mit diesem Board neu
 - „Beispiel anzeigen“ öffnet einen eigenen Schritt 2: er sagt, dass ein Zurücksetzen unter Einstellungen › Daten & Speicher Beispiele und Statistik entfernt; „Board ansehen“ endet wie das lokale Setup
 - Der Weg zum Board ist ein Vorhang (#463): die ganze Seite (Foto, Wortmarke, Bogen) gleitet 1,3 s nach oben und blendet dabei aus, mit weichem unterem Rand (Maske), über dem schon fertigen Board (`.welcome-root`, transitions.css): das Board liegt in seinem Endlayout darunter, nichts springt danach; die fliegende Wortmarke lässt die Überschrift des Bogens kurz ausblenden (`data-brand-flying`); reduzierte Bewegung: sofort
 - Startansicht und Setup tauschen als ein Block (eine Transition, Höhe per WAAPI, Breite per CSS); der Tausch gleitet seitwärts (vor: alt nach links hinaus, neu von rechts herein; zurück gespiegelt, 260 ms, #236); reduzierte Bewegung: sofort
@@ -63,6 +64,7 @@
               v-if="flow === 'local'"
               v-model:notion="wantNotion"
               v-model:reminders="wantReminders"
+              v-model:icloud="wantICloud"
               @back="leaveFlow"
               @connect-reminders="openFlow('reminders')"
               @connect-notion="openFlow('notion')"
@@ -88,7 +90,7 @@
         <SectionHeader tag="h1" class="text-balance">
           {{ t('onboarding.page.title') }}
         </SectionHeader>
-        <p class="mt-3 text-body text-default">{{ t(isNotionAvailable() ? 'onboarding.page.intro' : 'onboarding.page.introWeb') }}</p>
+        <p class="mt-3 text-body text-default">{{ t(introKey) }}</p>
         <p class="mt-3 text-body text-default">{{ t('onboarding.page.curious') }}</p>
         <!-- One filled action: the sheet's only solid green (The One Lamp Rule); the trial is a quiet second way in (#294) -->
         <div class="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -99,6 +101,8 @@
             {{ t('onboarding.page.samples') }}
           </UButton>
         </div>
+        <!-- Mac App Store build (ADR 025). Last in the group, so it moves no button when the answer from iCloud arrives -->
+        <ICloudBoardOffer v-if="isStore" class="mt-3" />
         <!-- Web only (#737): the desktop app is the main product; a web visitor gets one quiet link to its releases -->
         <ExternalLink v-if="showAppLink" :href="APP_DOWNLOAD_URL" standalone class="mt-4 inline-block text-sm" data-testid="welcome-app-download">{{ t('onboarding.page.appDownload') }}</ExternalLink>
         <p class="mt-6 text-xs text-muted" data-testid="welcome-version">
@@ -120,12 +124,14 @@
 <script setup lang="ts">
 import SectionHeader from '~/components/ui/SectionHeader.vue'
 import Subline from '~/components/ui/Subline.vue'
+import { isAppStoreApp } from '~/utils/appStore'
 import { isNotionAvailable } from '~/utils/publicCloud'
 import { flyBrandToBar } from '~/utils/brandFlight'
 import { MOTION } from '~/lib/motionTokens'
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LocalSetupFlow from '~/components/setup/LocalSetupFlow.vue';
+import ICloudBoardOffer from '~/components/setup/ICloudBoardOffer.vue';
 import SamplesSetupFlow from '~/components/setup/SamplesSetupFlow.vue';
 import NotionSetupFlow from '~/components/setup/NotionSetupFlow.vue';
 import RemindersSetupFlow from '~/components/setup/RemindersSetupFlow.vue';
@@ -144,6 +150,9 @@ import { useSettingsStore } from '~/store/settings';
 definePageMeta({ appNav: false, layout: false, middleware: 'welcome-guard' })
 
 const { t } = useI18n();
+// The store build promises only what it has: iCloud, and no Todoist yet (ADR 025)
+const isStore = isAppStoreApp();
+const introKey = isStore ? 'onboarding.page.introStore' : isNotionAvailable() ? 'onboarding.page.intro' : 'onboarding.page.introWeb';
 const { fetchTasks } = useIntegrationManager();
 const { beginLocalDefault, beginNotionAsDefault } = useFirstRunSources();
 const { handleError } = useErrorHandler();
@@ -169,6 +178,8 @@ const lastFlow = ref<FlowKey>('local');
 const wantNotion = ref(false);
 /** Step 2's Erinnerungen checkbox (#552), kept the same way */
 const wantReminders = ref(false);
+/** Step 2's iCloud checkbox (Mac App Store build, ADR 025), kept the same way */
+const wantICloud = ref(false);
 /** Which way the step swap slides: forward into a flow, back out of it (#236) */
 const direction = ref<'fwd' | 'back'>('fwd');
 const body = ref<HTMLElement | null>(null);

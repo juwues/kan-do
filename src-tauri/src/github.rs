@@ -33,6 +33,7 @@ pub struct GithubResponse {
     /// `x-ratelimit-remaining` of the answer. Rust-side only (the updater tells a rate limit from a
     /// refusal with it, #225); never sent to JS.
     #[serde(skip)]
+    #[cfg_attr(all(target_os = "macos", not(feature = "direct")), allow(dead_code))]
     pub rate_limit_remaining: Option<u64>,
 }
 
@@ -249,6 +250,7 @@ async fn read_response(
 /// An unauthenticated `GET` against the pinned repository: the updater's path when no token is stored
 /// (the repository is public, so `releases/latest` needs none). Same path pinning, timeout, no-redirect
 /// policy and body cap as [`execute_with`]; a 401 is just a status here, there is no token to reject.
+#[cfg_attr(all(target_os = "macos", not(feature = "direct")), allow(dead_code))]
 pub async fn get_public(base: &str, path: &str) -> Result<GithubResponse, SecretError> {
     validate_path(path)?;
     let client = reqwest::Client::builder()

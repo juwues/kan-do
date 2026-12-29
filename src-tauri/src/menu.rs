@@ -120,7 +120,11 @@ fn build<R: Runtime>(app: &AppHandle<R>, l: &MenuLabels) -> tauri::Result<tauri:
   let hide_others = P::hide_others(app, Some(&l.hide_others))?;
   let show_all = P::show_all(app, Some(&l.show_all))?;
   let quit = P::quit(app, Some(&l.quit))?;
-  let mut app_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![&about, &check_updates];
+  let mut app_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![&about];
+  // The App Store updates its own apps: no "Nach Updates suchen" there (ADR 025)
+  if !crate::APP_STORE {
+    app_items.push(&check_updates);
+  }
   if let Some(reload_test_data) = &reload_test_data {
     app_items.push(reload_test_data);
   }

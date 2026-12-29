@@ -15,7 +15,7 @@
 //!
 //! Every step logs what it found and did (`perf_probe:` lines in the sandbox log), including a selector WebKit lacks.
 
-#[cfg(all(target_os = "macos", debug_assertions))]
+#[cfg(all(target_os = "macos", debug_assertions, feature = "direct"))]
 pub fn apply<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
   use tauri::Manager;
   let Some(value) = std::env::var_os("KANDO_PERF_WEBKIT") else { return };
@@ -33,10 +33,10 @@ pub fn apply<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
   }
 }
 
-#[cfg(not(all(target_os = "macos", debug_assertions)))]
+#[cfg(not(all(target_os = "macos", debug_assertions, feature = "direct")))]
 pub fn apply<R: tauri::Runtime>(_app: &tauri::AppHandle<R>) {}
 
-#[cfg(all(target_os = "macos", debug_assertions))]
+#[cfg(all(target_os = "macos", debug_assertions, feature = "direct"))]
 mod native {
   use objc2::runtime::{AnyObject, Bool, Sel};
   use objc2::{msg_send, sel};

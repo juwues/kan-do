@@ -8,10 +8,10 @@
   language. These plain strings are the English text and the fallback; the German text comes through
   resources/de.lproj/InfoPlist.strings (bundle.macOS.files in tauri.conf.json), which macOS reads when
   CFBundleLocalizations lists `de`. The text promises exactly what slice 4 writes: the due date, nothing else.
-  NSRemindersFullAccessUsageString is read on macOS 14 and later, NSRemindersUsageDescription on older systems.
+  NSRemindersFullAccessUsageDescription is read on macOS 14 and later, NSRemindersUsageDescription on older systems.
 -->
 <dict>
-  <key>NSRemindersFullAccessUsageString</key>
+  <key>NSRemindersFullAccessUsageDescription</key>
   <string>Kan-do reads your Reminders, shows today's on the board and sets the date when you plan something for today.</string>
   <key>NSRemindersUsageDescription</key>
   <string>Kan-do reads your Reminders, shows today's on the board and sets the date when you plan something for today.</string>
