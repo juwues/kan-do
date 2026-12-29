@@ -449,10 +449,20 @@ pub fn run(app: &tauri::AppHandle) -> Dirs {
     // The Mac App Store build starts empty in its sandbox container (ADR 025): it cannot see the legacy folder, and it must
     // not ask for the Keychain items of the directly distributed app.
     if crate::APP_STORE {
-        return Dirs { config_dir, default_folder };
+        return first_run_dirs(config_dir, default_folder);
     }
     let identifier = app.config().identifier.clone();
     run_gated(cfg!(debug_assertions), &identifier, &config_dir, &default_folder, native_backends)
+}
+
+/// The directories of a build without the migration, with the default folder in place. A fresh sandbox container has no
+/// folder for the app yet, and `DataFile::load` reads a folder that is gone as `folder-unavailable`, not as a first run.
+/// In the direct build the migration marker creates it. A failure is only logged: the load then reports the folder.
+fn first_run_dirs(config_dir: PathBuf, default_folder: PathBuf) -> Dirs {
+    if let Err(error) = fs::create_dir_all(&default_folder) {
+        log::warn!("data folder not created: {}", error.kind());
+    }
+    Dirs { config_dir, default_folder }
 }
 
 /// Whether the release's Keychain step is over: all four entries resolved (`done`) or given up after
