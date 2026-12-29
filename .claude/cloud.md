@@ -1,5 +1,25 @@
 # Cloud sessions
 
-Printed into every cloud session by `.claude/hooks/cloud-setup.sh`; not loaded locally.
+Rules for Claude Code on the web (`CLAUDE_CODE_REMOTE=true`). A SessionStart hook prints them in a plain cloud session. **A thread of a claude.ai project runs none of this repository's hooks** and loads no `.mcp.json`: there, run `bash .claude/hooks/cloud-setup.sh --thread` first (once per thread, about 1 min; it prints this file).
 
-Claude Code on the web (`CLAUDE_CODE_REMOTE=true`) attaches only this repo: no personal skills (`/aw-build` etc.) and no plugins (superpowers, Impeccable skills; `npm run design:detect` works). `.claude/hooks/cloud-setup.sh` installs dependencies, Chromium (needs `cdn.playwright.dev` and `playwright.download.prss.microsoft.com` in the environment's allowed domains) and `playwright-cli`; the Stop hook gates as locally. The GitHub proxy rejects `gh issue` and `gh pr` (GraphQL) for any token: read and comment through the built-in GitHub tools, write through `gh api repos/{owner}/{repo}/...` (REST), open the PR with the session's Create PR. `gh issue comment --attach` does not exist there, so screenshots stay in the session. Merge with `gh api -X PUT repos/juwues/kan-do/pulls/<n>/merge -f merge_method=merge`: the pre-merge E2E hook gates it like `gh pr merge` locally (same tier and specs from `scripts/e2e-gate.mjs`); the built-in GitHub tools' merge and GitHub's merge button skip the gate. Local only: Tauri (`tauri:*`, `desktop-verify`), `notion-sandbox`, Orca, the FigCraft canvas, `visual-regression.spec.ts` (skips itself; `npm run release` runs it).
+`cloud-setup.sh` installs Node 24, the dependencies, a browser for Playwright, `playwright-cli`, and agent-workflow under `~/.claude` (`/aw-…`). No superpowers (owner decision 2026-12-29).
+
+## GitHub
+
+- The proxy rejects GraphQL. `gh issue`, `gh pr`, `gh label` and `gh repo view` work through `scripts/cloud/gh-rest.mjs`; an option or field it does not know fails with a message: use `gh api repos/{owner}/{repo}/...` then.
+- Not available: `--attach` (screenshots stay in the session) and `gh api graphql`, so `issue-status.sh` cannot set an issue's status: say so in the report.
+- Merge only with `gh pr merge <n> --merge` (it runs the E2E gate, then merges; up to 40 min, so in the background). The built-in GitHub tools, a plain `gh api -X PUT .../merge` in a thread and GitHub's merge button skip the gate.
+
+## Checks in a project thread
+
+- Stop hook: replaced by `.githooks/pre-push`, which runs `npm run verify` (about 5 min: push in the background). Never `--no-verify`.
+- Per-edit lint: run `npx eslint <file>` yourself.
+- `guard-commands.sh` does not run: keep to its list (`.claude/rules/hooks.md` "Guard hook", the script's header).
+- Path-scoped rules may not load by themselves: read the matching `.claude/rules/*.md` before editing (list: CLAUDE.md "Subsystem rules").
+
+## Differences from local
+
+- `/aw-coordinate` runs in subagent mode (no Orca), one session, 4 cores: at most 2 workers.
+- Impeccable: `npm run design:detect` and the rendered scan work. `/impeccable critique` (the gate of a UI PR) needs the plugin on the claude.ai account; without it, write that into `## Design review`.
+- Nuxt UI: without the MCP server, read `.nuxt/ui/<component>.ts`.
+- Local only: Tauri (`tauri:*`, `desktop-verify`), iOS/Android (`mobile-verify`), `notion-sandbox` and `todoist-sandbox` (tokens in the Keychain), Orca, the FigCraft canvas, `visual-regression.spec.ts` (skips itself; `npm run release` runs it), stable releases.
