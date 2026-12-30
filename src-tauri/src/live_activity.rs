@@ -45,6 +45,9 @@ pub struct Content {
     pub time_box_seconds: Option<i64>,
     pub running: bool,
     pub warning: bool,
+    /// The timebox has run out. macOS does not redraw the activity at its `staleDate`, so the first push after the end must
+    /// differ from the one before it (`looks_like`): it is the update that makes the clock count up.
+    pub over: bool,
 }
 
 /// The share of the timebox above which the time turns to the warning colour (`getTimeboxRingColor`).
@@ -73,6 +76,7 @@ impl Content {
             time_box_seconds: time_box,
             running: snapshot.running,
             warning: time_box.is_some_and(|seconds| spent.saturating_mul(100) > seconds * WARNING_PERCENT),
+            over: time_box.is_some_and(|seconds| spent >= seconds),
         }
     }
 
@@ -92,6 +96,7 @@ impl Content {
             && self.time_box_seconds == next.time_box_seconds
             && self.running == next.running
             && self.warning == next.warning
+            && self.over == next.over
     }
 }
 
@@ -223,6 +228,16 @@ mod tests {
         assert!(!now.looks_like(&Content::of(&Snapshot { running: false, ..snapshot() })));
         assert!(!now.looks_like(&Content::of(&Snapshot { title: "U".into(), ..snapshot() })));
         assert!(!now.looks_like(&Content::of(&Snapshot { time_box_seconds: Some(3000), ..snapshot() })));
+    }
+
+    #[test]
+    fn the_end_of_the_timebox_is_one_update() {
+        let at = |spent_seconds: u64| Content::of(&Snapshot { spent_seconds, at: 1_763_300_000_000 + (spent_seconds - 600) * 1000, ..snapshot() });
+        let (before, end, after) = (at(1499), at(1500), at(1510));
+        assert_eq!((before.over, end.over), (false, true));
+        assert!(before.warning && end.warning);
+        assert!(!before.looks_like(&end));
+        assert!(end.looks_like(&after));
     }
 
     #[test]

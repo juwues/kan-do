@@ -36,7 +36,7 @@ private final class Presenter: @unchecked Sendable {
   func show(_ state: NowAttributes.ContentState, changed: Bool) -> Bool {
     lock.lock()
     defer { lock.unlock() }
-    // At the end of the timebox the system redraws the activity as stale, which is when it starts to count up
+    // The system may redraw the activity as stale at the end of the timebox; macOS 27.3 does not, so `over` says it too
     let content = ActivityContent(state: state, staleDate: state.running ? state.end : nil)
     if let activity = current {
       switch activity.activityState {

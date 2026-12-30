@@ -24,11 +24,11 @@ private struct Copy {
 private typealias NowContext = ActivityViewContext<NowAttributes>
 
 private extension ActivityViewContext where Attributes == NowAttributes {
-  /// The timebox has run out: said by the app, or reached since its last update (`staleDate`).
+  /// The timebox has run out: said by the app (macOS 27.3 does not redraw at the `staleDate` by itself), or reached since.
   var isOver: Bool {
     guard let box = state.timeBoxSeconds else { return false }
     if !state.running { return state.spentSeconds > box }
-    return isStale || (state.end ?? .distantFuture) <= .now
+    return state.over || isStale || (state.end ?? .distantFuture) <= .now
   }
   var tint: Color { isOver || state.warning ? .nowWarning : .nowPrimary }
 }

@@ -24,6 +24,8 @@ struct NowAttributes: ActivityAttributes {
     var running: Bool
     /// More than 80 % of the timebox is spent (the app's warning colour).
     var warning: Bool
+    /// The timebox has run out.
+    var over: Bool
 
     var start: Date { Date(timeIntervalSince1970: Double(startMs) / 1000) }
     var end: Date? { endMs.map { Date(timeIntervalSince1970: Double($0) / 1000) } }
