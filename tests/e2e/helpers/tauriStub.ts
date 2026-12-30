@@ -110,6 +110,8 @@ export interface DataStubOptions {
   envelope?: unknown
   /** What the native picker answers; null cancels. */
   pick?: string | null
+  /** The app's own iCloud folder (Mac App Store build, ADR 025); null (default) is iCloud switched off. */
+  icloudFolder?: string | null
   /** Other folders the picker can return. */
   folders?: Record<string, DataStubFolder>
   backups?: BackupStub[]
@@ -145,6 +147,7 @@ export interface DataStubState {
   writtenAt: string | null
   error: string | null
   pick: string | null
+  icloudFolder: string | null
   folders: Record<string, DataStubFolder>
   /** Mirrors Rust: bumped by `data_load` and a `use` switch; `data_set` must carry the current one. */
   generation: number
@@ -254,6 +257,8 @@ export interface TauriStubOptions {
   reminders?: RemindersStubOptions
   data?: DataStubOptions
   update?: UpdateStubOptions
+  /** The Mac App Store build (ADR 025): no self-updater, no GitHub page, an iCloud folder of its own. */
+  appStore?: boolean
   /** Keychain content at start, by account name. */
   entries?: Record<string, string>
   githubMode?: GithubMode
@@ -293,6 +298,7 @@ export async function installTauriStub(context: BrowserContext, options: TauriSt
   // The empty status comes from the app's factory; the init script cannot import it, so it is passed in.
   await context.addInitScript(({ opts, emptyStatus }) => {
     const STORAGE_KEY = '__tauriStub'
+    if (opts.appStore) (window as unknown as Record<string, unknown>).__KANDO_APP_STORE__ = true
     const saved = sessionStorage.getItem(STORAGE_KEY)
     const state: TauriStubState = saved
       ? JSON.parse(saved)
@@ -338,6 +344,7 @@ export async function installTauriStub(context: BrowserContext, options: TauriSt
             writtenAt: opts.data?.envelope !== undefined ? '2026-01-01T10:00:00.000Z' : null,
             error: null,
             pick: opts.data?.pick ?? null,
+            icloudFolder: opts.data?.icloudFolder ?? null,
             folders: opts.data?.folders ?? {},
             generation: 0,
             appliedSeq: {},
@@ -628,8 +635,12 @@ export async function installTauriStub(context: BrowserContext, options: TauriSt
         return options.directory ? data.pick : data.openTarget
       }
       if (cmd === 'plugin:dialog|save') return data.saveTarget
-      // iOS's Files folder picker (#1338): answers like the desktop picker
+      // iOS's Files folder picker (#1338) and the Mac App Store build's panel (ADR 025): answer like the desktop picker
       if (cmd === 'data_pick_folder') return data.pick
+      if (cmd === 'data_icloud_folder') {
+        const folder = opts.appStore ? data.icloudFolder : null
+        return { supported: !!opts.appStore, folder, hasData: !!folder && data.folders[folder]?.envelope !== undefined }
+      }
       if (cmd === 'data_load') {
         data.generation += 1
         data.appliedSeq = {}

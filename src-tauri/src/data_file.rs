@@ -316,7 +316,8 @@ pub struct FolderInfo {
 struct Location {
     folder: String,
     device_id: String,
-    /// iOS only (#1338): the security-scoped bookmark of a folder picked outside the app container, base64. Absent in
+    /// iOS (#1338) and the Mac App Store build (ADR 025, or its iCloud marker `mac_folder::ICLOUD_BOOKMARK`): the
+    /// security-scoped bookmark of a folder picked outside the app container, base64. Absent in
     /// every older pointer file and on every other platform; read tolerantly (an undecodable value counts as absent).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     bookmark: Option<String>,
@@ -1287,7 +1288,7 @@ fn bookmark_for(picked: Option<&Picked>, folder: &Path, default_folder: &Path) -
 /// the error line. A missing data file must never read as "missing" then, or "Neu anlegen" would write an empty board
 /// over it once the download lands (#1338).
 pub(crate) fn offloaded(file: &Path) -> Option<String> {
-    if !(cfg!(test) || guards_placeholders_on(std::env::consts::OS)) {
+    if !(cfg!(test) || guards_placeholders_on(std::env::consts::OS, crate::APP_STORE)) {
         return None;
     }
     ios_folder::cloud_placeholder(file)?;
@@ -1295,10 +1296,10 @@ pub(crate) fn offloaded(file: &Path) -> Option<String> {
     Some("the data file is in iCloud and not downloaded yet".into())
 }
 
-/// The placeholder guard runs on iOS only: there the download is requested, while on the Mac nothing would download the
-/// file and the folder would stay unavailable for good (the Mac app keeps its behaviour, #1338).
-fn guards_placeholders_on(os: &str) -> bool {
-    os == "ios"
+/// The placeholder guard runs where the download is requested: on iOS and in the Mac App Store build (`app_store`, ADR 025).
+/// In the direct Mac build nothing would download the file and the folder would stay unavailable for good (#1338).
+fn guards_placeholders_on(os: &str, app_store: bool) -> bool {
+    os == "ios" || app_store
 }
 
 /// The error line of a folder whose bookmark does not resolve.
@@ -1404,7 +1405,7 @@ fn read_state(path: &Path, timeout: Duration) -> FileState {
             // A coordinated read waits for iCloud to download an evicted file; one that runs past the deadline asks for
             // the download again, so "Erneut versuchen" finds it there (a dataless file has no placeholder, #1362); so does
             // one refused because an earlier coordination of the file is still stuck (`coordinate`, `run_timed` maps it).
-            if matches!(failure, IoFailure::TimedOut) && guards_placeholders_on(std::env::consts::OS) {
+            if matches!(failure, IoFailure::TimedOut) && guards_placeholders_on(std::env::consts::OS, crate::APP_STORE) {
                 ios_folder::request_download(path);
             }
             FileState::Unavailable(failure.message())
@@ -2402,8 +2403,9 @@ pub async fn data_inspect_folder(window: tauri::Window, app: AppHandle, folder: 
     blocking(app, move |data| data.inspect_folder(Path::new(&folder))).await
 }
 
-/// iOS (#1338): opens the Files folder picker; the folder's path, or `None` when cancelled. The bookmark stays in Rust
-/// for the `data_set_location` that follows. Other platforms pick through the dialog plugin or Android's bridge.
+/// iOS (#1338) and the Mac App Store build (ADR 025): opens the folder picker; the folder's path, or `None` when cancelled.
+/// The bookmark stays in Rust for the `data_set_location` that follows. Other builds pick through the dialog plugin or
+/// Android's bridge.
 #[tauri::command]
 pub async fn data_pick_folder(window: tauri::Window, app: AppHandle) -> Result<Option<String>, DataError> {
     ensure_main_window(&window)?;
@@ -2413,6 +2415,37 @@ pub async fn data_pick_folder(window: tauri::Window, app: AppHandle) -> Result<O
         app.state::<DataFile>().remember_pick(picked);
         folder
     }))
+}
+
+/// "In iCloud speichern" (ADR 025): the app's own iCloud folder, ready for `data_inspect_folder` and `data_set_location`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ICloudFolder {
+    /// This build has an iCloud folder of its own (the Mac App Store build).
+    pub supported: bool,
+    /// Its path; `None` while the Mac is not signed in to iCloud or iCloud Drive is off for Kan-do.
+    pub folder: Option<String>,
+    /// The data file already lies there: another device of the user put it there.
+    pub has_data: bool,
+}
+
+#[tauri::command]
+pub async fn data_icloud_folder(window: tauri::Window, app: AppHandle) -> Result<ICloudFolder, DataError> {
+    ensure_main_window(&window)?;
+    if !crate::APP_STORE {
+        return Ok(ICloudFolder { supported: false, folder: None, has_data: false });
+    }
+    // The lookup may block (Apple: never on the main thread), and a fresh Mac needs a moment to learn what iCloud holds.
+    blocking(app, |data| {
+        let Some(picked) = crate::mac_folder::icloud_folder() else {
+            return Ok(ICloudFolder { supported: true, folder: None, has_data: false });
+        };
+        let has_data = crate::mac_folder::wait_for_data_file(&picked.folder.join(FILE_NAME));
+        let folder = picked.folder.to_string_lossy().into_owned();
+        data.remember_pick(picked);
+        Ok(ICloudFolder { supported: true, folder: Some(folder), has_data })
+    })
+    .await
 }
 
 #[tauri::command]

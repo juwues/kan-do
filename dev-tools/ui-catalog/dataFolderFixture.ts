@@ -60,6 +60,7 @@ export function createDataFolderFixture(fixture: DataFolderFixture = {}): DataFo
     ...dataFolderViews(state, backups, dismissed),
     dismissCloudNotice: () => { dismissed.value = true },
     chooseFolder: resolved(null),
+    lookUpICloud: resolved({ kind: 'off' as const }),
     applyFolder: resolved(undefined),
     startFresh: resolved(undefined),
     revealInFinder: resolved(undefined),

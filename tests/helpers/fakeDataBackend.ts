@@ -14,6 +14,7 @@ import type {
   DataStatusPayload,
   DataStores,
   FolderInfo,
+  ICloudFolder,
   LocationMode,
 } from '~/types/dataFile'
 import { DataError } from '~/lib/dataBackendTauri'
@@ -46,6 +47,8 @@ export interface FakeDataBackend extends DataBackend {
   sets: Record<string, unknown>
   initStores: DataStores | null
   picked: string | null
+  /** What `icloudFolder` answers; default: a build without one. */
+  icloud: ICloudFolder
   /** Answers of the native dialogs; null cancels. */
   savePath: string | null
   openPath: string | null
@@ -76,6 +79,7 @@ export function createFakeDataBackend(options: FakeOptions = {}): FakeDataBacken
     sets: {},
     initStores: null,
     picked: null,
+    icloud: { supported: false, folder: null, hasData: false },
     savePath: null,
     openPath: null,
     importText: '',
@@ -188,6 +192,10 @@ export function createFakeDataBackend(options: FakeOptions = {}): FakeDataBacken
     async pickFolder() {
       fake.calls.push('pickFolder')
       return fake.picked
+    },
+    async icloudFolder() {
+      fake.calls.push('icloudFolder')
+      return fake.icloud
     },
     async onStatus(listener) {
       listeners.add(listener)

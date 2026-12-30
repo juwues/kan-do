@@ -590,3 +590,17 @@ fn no_token_value_reaches_a_state_file_or_a_debug_string() {
         assert!(!debug.contains(&token(entry)));
     }
 }
+
+/// The Mac App Store build's very first start: the sandbox container holds no folder for the app yet.
+#[test]
+fn a_build_without_the_migration_starts_as_a_first_run_in_an_empty_container() {
+    let t = Support::new();
+    assert!(!t.new.exists());
+    let dirs = first_run_dirs(t.new.clone(), t.new.clone());
+    let data = DataFile::new(dirs.config_dir, dirs.default_folder, "9.9.9".into(), Timing::default(), Box::new(|_| {}));
+    let loaded = data.load();
+    assert!(loaded.needs_init, "a missing folder would read as unavailable: {:?}", loaded.state);
+    data.init(serde_json::Map::new()).unwrap();
+    data.flush().unwrap();
+    assert!(t.new.join(FILE_NAME).exists());
+}

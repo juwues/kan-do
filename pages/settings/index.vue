@@ -241,6 +241,7 @@ import type { AppLocale } from '~/utils/localeResolution'
 import { usePlatformShortcut } from '~/composables/usePlatformShortcut'
 import { useSourceList, type MoreSourceRow } from '~/composables/useSourceList'
 import { isTauri } from '~/utils/isTauri'
+import { isAppStoreApp } from '~/utils/appStore'
 import { useDataFolder } from '~/composables/useDataFolder'
 import ListRow from '~/components/ui/ListRow.vue'
 import LegalLinks from '~/components/legal/LegalLinks.vue'
@@ -327,8 +328,8 @@ const manageLinks = computed(() => [
   { to: '/settings/data', icon: 'i-lucide-database', label: t('settings.subpages.data.label'), description: t(isDesktop ? 'settings.subpages.data.descriptionDesktop' : 'settings.subpages.data.descriptionWeb') },
   ...(hasDesktopWindow
     ? [
-        { to: '/settings/updates', icon: 'i-lucide-circle-arrow-up', label: t('settings.subpages.updates.label'), description: t('settings.subpages.updates.description') },
-        { to: '/settings/github', icon: 'i-lucide-key', label: t('settings.subpages.github.label'), description: t('settings.subpages.github.description') },
+        { to: '/settings/updates', icon: 'i-lucide-circle-arrow-up', label: t('settings.subpages.updates.label'), description: t(isAppStoreApp() ? 'settings.subpages.updates.descriptionStore' : 'settings.subpages.updates.description') },
+        ...(isAppStoreApp() ? [] : [{ to: '/settings/github', icon: 'i-lucide-key', label: t('settings.subpages.github.label'), description: t('settings.subpages.github.description') }]),
       ]
     : []),
 ])

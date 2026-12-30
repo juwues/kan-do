@@ -1398,11 +1398,19 @@
           "newer-schema": "The data comes from a newer app version. Update the app before you reset it.",
           "unavailable": "The data folder isn't reachable. Resetting is only possible once it's back."
         }
+      },
+      "icloud": {
+        "use": "Save in iCloud",
+        "place": "iCloud Drive / Kan-do",
+        "done": "Your data is now in iCloud. The previous file stays on this Mac as a copy.",
+        "off": "iCloud isn't available for Kan-do right now. Sign in to iCloud in System Settings and turn on iCloud Drive for Kan-do.",
+        "downloading": "Your data is downloading from iCloud. Try again in a moment.",
+        "failed": "Your data couldn't be saved in iCloud. Try again."
       }
     },
     "updates": {
       "pageTitle": "Updates",
-      "pageDescription": "Which version runs, whether updates work, and where the log lives.",
+      "pageDescription": "Which version is running, what's new, and where the log is.",
       "link": "Version & updates",
       "whatsNew": "What's new",
       "versionHeading": "Version",
@@ -1437,7 +1445,8 @@
       "auto": {
         "label": "Check for updates automatically",
         "help": "Asks GitHub for the latest version at start-up. GitHub sees your IP address."
-      }
+      },
+      "store": "New versions arrive through the App Store."
     },
     "subpages": {
       "data": {
@@ -1447,7 +1456,8 @@
       },
       "updates": {
         "label": "Updates",
-        "description": "Check for a new version, see what's new"
+        "description": "Check for a new version, see what's new",
+        "descriptionStore": "See the version and what's new"
       },
       "github": {
         "label": "GitHub access",
@@ -1550,7 +1560,8 @@
       "syncedNow": "Synced just now",
       "syncedMinutes": "Synced {n} min ago",
       "syncedHours": "Synced {n} h ago",
-      "syncedDays": "Synced {n} d ago"
+      "syncedDays": "Synced {n} d ago",
+      "localICloud": "Stored in iCloud"
     }
   },
   "sync": {
@@ -1584,7 +1595,9 @@
       "intro": "You can save tasks locally on this device and, if you like, connect apps such as Notion or Todoist.",
       "introWeb": "Tasks are stored only locally in your browser. You can export and import tasks.",
       "appDownload": "Download the Mac app",
-      "start": "Get started"
+      "start": "Get started",
+      "icloud": "Open board from iCloud",
+      "introStore": "Keep tasks on this Mac or in iCloud, and connect apps such as Notion or Apple Reminders if you like."
     },
     "flow": {
       "backToChoice": "Back to the choice",
@@ -1604,7 +1617,9 @@
         "confirmRemindersNotion": "Continue with Apple Reminders and Notion",
         "notionHint": "Any task database",
         "remindersHint": "Tasks from your lists",
-        "todoistSoon": "Coming soon"
+        "todoistSoon": "Coming soon",
+        "icloudLegend": "Using more than one Mac?",
+        "icloudHint": "Your board is the same on all your Macs"
       },
       "samples": {
         "label": "Start with sample tasks",

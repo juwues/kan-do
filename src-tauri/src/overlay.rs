@@ -26,7 +26,9 @@ use std::thread;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "direct")]
 use tauri::utils::config::WindowEffectsConfig;
+#[cfg(feature = "direct")]
 use tauri::window::{Effect as WindowEffect, EffectState as WindowEffectState};
 use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, Runtime, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
@@ -206,6 +208,7 @@ fn work_areas<R: Runtime>(app: &AppHandle<R>) -> (Vec<Rect>, usize) {
 /// the user's Liquid Glass and Reduce Transparency settings), the HUD vibrancy material before that (Tauri falls back
 /// when the first effect is unsupported). `Active`: the pill is never the key window, and a vibrancy that follows the
 /// window's active state would draw it flat.
+#[cfg(feature = "direct")]
 fn glass() -> WindowEffectsConfig {
     WindowEffectsConfig {
         effects: vec![WindowEffect::LiquidGlassRegular, WindowEffect::HudWindow],
@@ -224,8 +227,8 @@ fn glass() -> WindowEffectsConfig {
 /// it keeps the mask alone. Runs on the main thread, before the window is first shown. No effect off macOS.
 #[cfg(target_os = "macos")]
 fn make_non_activating<R: Runtime>(window: &WebviewWindow<R>) {
-    use objc2::runtime::NSObjectProtocol;
-    use objc2::{msg_send, sel};
+    #[cfg(feature = "direct")]
+    use objc2::{msg_send, runtime::NSObjectProtocol, sel};
     use objc2_app_kit::{NSWindow, NSWindowStyleMask};
 
     let target = window.clone();
@@ -237,6 +240,8 @@ fn make_non_activating<R: Runtime>(window: &WebviewWindow<R>) {
         // SAFETY: `ns_window` is the live NSWindow of this window, and this closure runs on the main thread
         let ns_window: &NSWindow = unsafe { &*(ptr as *const NSWindow) };
         ns_window.setStyleMask(ns_window.styleMask() | NSWindowStyleMask::NonactivatingPanel);
+        // Private selector: not in the Mac App Store build (guideline 2.5.1, ADR 025), where the mask alone has to do.
+        #[cfg(feature = "direct")]
         if ns_window.respondsToSelector(sel!(_setPreventsActivation:)) {
             // SAFETY: the selector takes one BOOL and returns nothing
             unsafe { let _: () = msg_send![ns_window, _setPreventsActivation: true]; }
@@ -270,6 +275,13 @@ fn round_corners<R: Runtime>(window: &WebviewWindow<R>) {
         // object below is checked for null and for the selector before it is messaged.
         unsafe {
             let ns_window = &*(ptr as *const AnyObject);
+            #[cfg(not(feature = "direct"))]
+            {
+                // Built opaque (`create_window`): clear corners around the mask, through public AppKit calls only.
+                let clear = objc2_app_kit::NSColor::clearColor();
+                let _: () = msg_send![ns_window, setOpaque: false];
+                let _: () = msg_send![ns_window, setBackgroundColor: &*clear];
+            }
             let content: *mut AnyObject = msg_send![ns_window, contentView];
             if content.is_null() {
                 log::warn!("overlay: corner mask skipped (no content view)");
@@ -353,15 +365,18 @@ fn show_behind_everything<R: Runtime>(window: &WebviewWindow<R>) {
 fn show_behind_everything<R: Runtime>(_window: &WebviewWindow<R>) {}
 
 fn create_window<R: Runtime>(app: &AppHandle<R>) -> Option<WebviewWindow<R>> {
-    let window = WebviewWindowBuilder::new(app, OVERLAY_LABEL, WebviewUrl::App("overlay".into()))
+    let builder = WebviewWindowBuilder::new(app, OVERLAY_LABEL, WebviewUrl::App("overlay".into()));
+    // Glass needs a transparent web view, which wry gets from a private WebKit key. The Mac App Store build (ADR 025) keeps
+    // the web view opaque: the same pill on the system's plain light or dark canvas (`color-scheme` of the page).
+    #[cfg(feature = "direct")]
+    let builder = builder.transparent(true).effects(glass());
+    let window = builder
         .title("kan-do")
         .inner_size(WINDOW_WIDTH, WINDOW_HEIGHT)
         .resizable(false)
         .maximizable(false)
         .minimizable(false)
         .decorations(false)
-        .transparent(true)
-        .effects(glass())
         .shadow(true)
         .always_on_top(true)
         .visible_on_all_workspaces(true)

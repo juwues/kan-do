@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!--
+  Added to ../Info.plist in the Mac App Store build only (`bundle.macOS.infoPlist`, ADR 025).
+  - ITSAppUsesNonExemptEncryption: the app uses HTTPS through system and standard libraries only, so App Store Connect
+    does not ask the export question for every upload.
+  - NSUbiquitousContainers: shows the app's iCloud folder as "Kan-do" in iCloud Drive, so the direct Mac app, the iPhone and
+    the iPad can pick the same folder. iCloud reads this once per CFBundleVersion: change it only with a new build number.
+-->
+<dict>
+  <key>ITSAppUsesNonExemptEncryption</key>
+  <false/>
+  <key>NSUbiquitousContainers</key>
+  <dict>
+    <key>iCloud.io.github.jaylouiz.kando</key>
+    <dict>
+      <key>NSUbiquitousContainerIsDocumentScopePublic</key>
+      <true/>
+      <key>NSUbiquitousContainerName</key>
+      <string>Kan-do</string>
+      <key>NSUbiquitousContainerSupportedFolderLevels</key>
+      <string>Any</string>
+    </dict>
+  </dict>
+</dict>
+</plist>

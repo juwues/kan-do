@@ -226,9 +226,10 @@ fn an_offloaded_icloud_file_is_unavailable_not_missing() {
 #[test]
 fn the_icloud_placeholder_guard_is_ios_only() {
     // The Mac has nothing that downloads a placeholder: there the guard would keep the folder unavailable for good.
-    assert!(guards_placeholders_on("ios"));
-    assert!(!guards_placeholders_on("macos"));
-    assert!(!guards_placeholders_on("android"));
+    assert!(guards_placeholders_on("ios", false));
+    assert!(guards_placeholders_on("macos", true), "the Mac App Store build asks for the download");
+    assert!(!guards_placeholders_on("macos", false));
+    assert!(!guards_placeholders_on("android", false));
 }
 
 #[test]

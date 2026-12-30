@@ -8,6 +8,7 @@
  * - A stored integration this build cannot sync (Notion on the public web instance, #742) is a connected row with the note
  *   "Nur in der Desktop-App verfügbar…" and "Trennen" as its only action; the stored config is left as it is
  * - `more`: the unconnected Notion (connectable; "nur in der Mac-App" (Notion on the web app) there), Todoist (not yet available) and Apple Reminders (connectable on a Mac that supports it, else "nur in der Mac-App", #552)
+ * - Mac App Store build (ADR 025): no "soon" row, and Lokal says "In iCloud gespeichert" while the data lives there
  * - Status per integration: warning "Verbindung prüfen" when broken or degraded, the last-sync line when
  *   healthy or merely offline, neutral "Wird geprüft…" before a first successful sync
  */
@@ -17,6 +18,8 @@ import { useBoardStore } from '~/store/board'
 import { useIntegrationHealthStore } from '~/store/integrationHealth'
 import { integrationLabel, sourceCanBeDefault } from '~/lib/taskSources'
 import { useRemindersSupported } from '~/composables/useRemindersSupported'
+import { dataState } from '~/lib/dataStorage'
+import { isAppStoreApp, isKandoICloudFolder } from '~/utils/appStore'
 import { isSourceAvailable } from '~/utils/publicCloud'
 import { INTEGRATION_SOURCE_IDS, type IntegrationSourceId, type SourceId } from '~/types/taskSource'
 
@@ -119,7 +122,7 @@ export function useSourceList(): {
         return {
           ...base,
           name: t('source.name.local'),
-          statusText: t('sources.status.local'),
+          statusText: t(isKandoICloudFolder(dataState.folder) ? 'sources.status.localICloud' : 'sources.status.local'),
           statusTone: 'muted',
           canRepair: false,
           repairNeedsCredentials: false,
@@ -165,7 +168,9 @@ export function useSourceList(): {
         state: id === 'reminders'
           ? (remindersSupported.value ? 'connectable' : 'macOnly')
           : !isSourceAvailable(id) ? 'cloudUnavailable' : CONNECTABLE.includes(id) ? 'connectable' : 'soon',
-      })),
+      }))
+      // App Review refuses a feature that is announced only (ADR 025)
+      .filter((row) => row.state !== 'soon' || !isAppStoreApp()),
   )
 
   return { connected, more }

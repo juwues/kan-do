@@ -61,7 +61,7 @@ describe('tauri.conf.json bundle.macOS', () => {
 describe('Reminders usage strings (#550, ADR 022)', () => {
   const infoPlist = read('src-tauri/Info.plist').replace(/<!--[\s\S]*?-->/g, '')
   const german = read('src-tauri/resources/de.lproj/InfoPlist.strings')
-  const KEYS = ['NSRemindersFullAccessUsageString', 'NSRemindersUsageDescription']
+  const KEYS = ['NSRemindersFullAccessUsageDescription', 'NSRemindersUsageDescription']
 
   it('holds the English text under the macOS 14 key and the legacy key, and lists both languages', () => {
     for (const key of KEYS) expect(infoPlist).toMatch(new RegExp(`<key>${key}</key>\\s*<string>Kan-do reads your Reminders[^<]+</string>`))

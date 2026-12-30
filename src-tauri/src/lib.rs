@@ -15,29 +15,36 @@ mod ios_folder;
 mod ios_glass;
 mod ios_scroll;
 mod logging;
+mod mac_folder;
 // The desktop-only modules (menu bar, floating Now window, self-updater, window state, relaunch helper) are replaced by
 // stand-in commands on Android and iOS (docs/features/android-boox-spike.md).
 #[cfg(desktop)]
 mod menu;
-#[cfg(mobile)]
+#[cfg(any(mobile, not(feature = "direct")))]
 mod mobile;
 #[cfg(desktop)]
 mod overlay;
 mod perf_probe;
-#[cfg(desktop)]
+#[cfg(all(desktop, feature = "direct"))]
 mod relaunch;
 mod reminders;
 mod secrets;
-#[cfg(desktop)]
+#[cfg(all(desktop, feature = "direct"))]
 mod updater;
 mod webview_rate;
 #[cfg(desktop)]
 mod window_state;
 #[cfg(mobile)]
 use mobile::{menu, overlay, updater};
+// The Mac App Store build has no self-updater (guideline 2.4.5 vii, ADR 025): the same "nothing to do" answers.
+#[cfg(all(desktop, not(feature = "direct")))]
+use mobile::updater;
 
 use std::ffi::OsStr;
 use tauri::{Manager, RunEvent, WindowEvent};
+
+/// The Mac App Store build (ADR 025): sandboxed, updated by the App Store, public APIs only.
+pub(crate) const APP_STORE: bool = cfg!(all(target_os = "macos", not(feature = "direct")));
 
 /// Agent sandbox runs (docs/testing/tauri-dev-sandbox.md, #623) set `KANDO_SANDBOX_BACKGROUND`. Empty and `0` count as
 /// unset, so `KANDO_SANDBOX_BACKGROUND=0` is a way to turn it off. The value is only read by debug builds.
@@ -58,10 +65,15 @@ pub(crate) fn sandbox_pill_capture() -> bool {
 
 /// Tells the webview which build it runs in (`window.__KANDO_PLATFORM__`, read by `utils/mobileApp.ts`) before any page
 /// script: `macos`, `android` or `ios`. The user agent cannot: WKWebView on an iPad asks for desktop pages and says
-/// "Macintosh" (docs/features/ios-spike.md). No commands, so no capability.
+/// "Macintosh" (docs/features/ios-spike.md). `window.__KANDO_APP_STORE__` is set in the Mac App Store build only
+/// (`utils/appStore.ts`). No commands, so no capability.
 fn platform_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
   tauri::plugin::Builder::new("kando-platform")
-    .js_init_script(format!("window.__KANDO_PLATFORM__ = {:?};", std::env::consts::OS))
+    .js_init_script(format!(
+      "window.__KANDO_PLATFORM__ = {:?};{}",
+      std::env::consts::OS,
+      if APP_STORE { "window.__KANDO_APP_STORE__ = true;" } else { "" }
+    ))
     .build()
 }
 
@@ -90,8 +102,9 @@ pub fn run() {
     }
   });
 
-  // Registered first: a second launch hands over to the running instance and exits (#222).
-  #[cfg(desktop)]
+  // Registered first: a second launch hands over to the running instance and exits (#222). Not in the App Store build: the
+  // plugin's socket lives in /tmp, which the sandbox denies, and macOS itself starts an app of /Applications only once.
+  #[cfg(all(desktop, feature = "direct"))]
   let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
     // A second sandbox run that reaches this callback (same identifier, same socket) must not show or focus the window
     // of the first one; the recipe gives each run its own identifier, this is the second line of defence (#623).
@@ -106,15 +119,17 @@ pub fn run() {
   }));
 
   // Driven from Rust only: the capabilities carry no `updater:*` permission, so JS cannot call the plugin (#225).
-  #[cfg(desktop)]
+  #[cfg(all(desktop, feature = "direct"))]
   let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
 
   // Size, position and screen mode of the main window between launches (#393); desktop only like the updater.
   #[cfg(desktop)]
   let builder = builder.plugin(window_state::plugin());
 
+  #[cfg(all(desktop, feature = "direct"))]
+  let builder = builder.manage(updater::UpdaterState::default());
   #[cfg(desktop)]
-  let builder = builder.manage(updater::UpdaterState::default()).manage(overlay::OverlayState::default());
+  let builder = builder.manage(overlay::OverlayState::default());
 
   #[cfg(desktop)]
   let builder = builder.on_menu_event(menu::on_menu_event);
@@ -148,6 +163,7 @@ pub fn run() {
       data_file::data_inspect_folder,
       data_file::data_set_location,
       data_file::data_pick_folder,
+      data_file::data_icloud_folder,
       data_file::data_reveal,
       updater::update_check,
       updater::update_install,

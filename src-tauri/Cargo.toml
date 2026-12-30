@@ -14,6 +14,13 @@ rust-version = "1.94"
 name = "app_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+# `direct` is every build but the Mac App Store one (ADR 025): the self-updater, the single-instance socket, the web
+# inspector, our private WebKit/AppKit calls and the `gh` lookup. The store build is `--no-default-features`
+# (`scripts/app-store.mjs`): there these are not compiled at all.
+[features]
+default = ["direct"]
+direct = ["dep:tauri-plugin-updater", "dep:tauri-plugin-single-instance", "tauri/devtools"]
+
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }
 # `build.rs` reads the "Unterteilen" prompt file and generates its Swift (#1104); both already in the lockfile.
@@ -27,7 +34,7 @@ serde_json = { version = "1.0", features = ["preserve_order", "float_roundtrip"]
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
 # `macos-private-api`: the floating Now window is transparent (#383, ADR 020); the build refuses it without `macOSPrivateApi` in tauri.conf.json
-tauri = { version = "2.13", features = ["devtools", "macos-private-api"] }
+tauri = { version = "2.13", features = ["macos-private-api"] }
 tauri-plugin-log = "2"
 tauri-plugin-http = "2.10"
 tauri-plugin-opener = "2"
@@ -60,7 +67,7 @@ apple-native-keyring-store = { version = "1", features = ["keychain"] }
 # file (#271); `NSFileCoordinator` builds here only so its unit tests run on the Mac (#1362, on at runtime on iOS only). Same versions as the tree already holds
 # through Tauri/wry, so no new package enters the lockfile.
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSArray", "NSData", "NSDictionary", "NSError", "NSFileCoordinator", "NSString", "NSURL", "NSValue", "NSDate", "NSTimeZone", "NSPredicate", "NSCalendar"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSArray", "NSData", "NSDictionary", "NSError", "NSFileCoordinator", "NSFileManager", "NSString", "NSURL", "NSValue", "NSDate", "NSTimeZone", "NSPredicate", "NSCalendar"] }
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSResponder", "NSWindow", "NSColor", "NSColorSpace"] }
 objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "WKWebView", "WKSnapshotConfiguration", "block2"] }
 block2 = "0.6"
@@ -70,8 +77,8 @@ objc2-event-kit = { version = "0.3", default-features = false, features = ["std"
 # A second launch focuses the running window instead of starting another instance (#222).
 # The self-updater (#225) is desktop-only too; JS gets no `updater:*` permission, Rust drives it.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
-tauri-plugin-single-instance = "2"
-tauri-plugin-updater = "2"
+tauri-plugin-single-instance = { version = "2", optional = true }
+tauri-plugin-updater = { version = "2", optional = true }
 # The main window opens where and how the user left it (#393); Rust-only, JS gets no `window-state:*` permission.
 tauri-plugin-window-state = "2"
 
