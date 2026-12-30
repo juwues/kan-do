@@ -610,6 +610,8 @@ export async function installTauriStub(context: BrowserContext, options: TauriSt
       // Floating focus timer (#383): `overlay_sync` and `overlay_action` answer nothing, their arguments stay in `calls`;
       // `overlay_ready` answers the snapshot a test put on `window.__overlaySnapshot` (what Rust holds for the pill).
       if (cmd === 'overlay_sync' || cmd === 'overlay_action') return null
+      // No Live Activity unless a test says so (ADR 026)
+      if (cmd === 'live_activity_status') return (window as unknown as { __liveActivityStatus?: string }).__liveActivityStatus ?? 'unsupported'
       if (cmd === 'overlay_ready') return (window as unknown as { __overlaySnapshot?: unknown }).__overlaySnapshot ?? null
       if (cmd === 'update_check') {
         const check = state.update.check ?? { status: 'up-to-date' }

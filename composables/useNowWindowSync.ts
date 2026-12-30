@@ -4,7 +4,9 @@
  * task to Rust (`overlay_sync`), and carries out what the pill asks for (`overlay://action`).
  * @responsibility
  * - Desktop only: a no-op on the web
- * - One push per change of what the pill shows (setting, task, title, timebox, stored time, running, locale), never per
+ * - The same snapshot feeds the macOS Live Activity (ADR 026): Rust shows it there or in the pill, and its buttons send the
+ *   same actions
+ * - One push per change of what the pill shows (settings, task, title, timebox, stored time, running, locale), never per
  *   second: the stored time changes at the 10 s checkpoint (#286), and the snapshot carries the live seconds of that
  *   moment, so the pill counts on by the wall clock in between (`lib/nowWindow.ts`)
  * - Pause (#405) is a move of the Jetzt task to the top of Wartet (`moveTaskToStatus(…, { pause: true })`: the board's
@@ -56,6 +58,7 @@ export function useNowWindowSync(): void {
     const task = shown.value
     return [
       settings.floatingNowEnabled,
+      settings.floatingNowStyle,
       task?.id,
       task?.title,
       task?.timeBoxSeconds,
@@ -84,7 +87,7 @@ export function useNowWindowSync(): void {
     try {
       const { invoke } = await import('@tauri-apps/api/core')
       const enabled = settings.floatingNowEnabled
-      await invoke('overlay_sync', { enabled, snapshot: enabled ? snapshot() : null })
+      await invoke('overlay_sync', { enabled, style: settings.floatingNowStyle, snapshot: enabled ? snapshot() : null })
     } catch (error) {
       // The pill is a convenience: a failed push leaves it as it was
       if (import.meta.dev) console.warn('[now-window] sync failed:', error)

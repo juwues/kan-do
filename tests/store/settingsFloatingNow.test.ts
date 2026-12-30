@@ -68,3 +68,28 @@ describe('settings-store floatingNowEnabled (#383)', () => {
     expect(hydrate(undefined, backing).store.floatingNowEnabled).toBe(true)
   })
 })
+
+describe('settings-store floatingNowStyle (ADR 026)', () => {
+  it('is the Live Activity when nothing is stored, also for an install that had the pill on or off', async () => {
+    for (const stored of [undefined, { floatingNowEnabled: true }, { floatingNowEnabled: false }]) {
+      const { store, writes } = hydrate(stored)
+      await nextTick()
+      expect(store.floatingNowStyle).toBe('live-activity')
+      expect(writes).toEqual([])
+    }
+  })
+
+  it.each([['an unknown name', 'island'], ['null', null], ['a number', 1], ['an array', ['window']]])('reads %s as the default without writing', async (_name, bad) => {
+    const { store, writes } = hydrate({ floatingNowStyle: bad })
+    await nextTick()
+    expect(store.floatingNowStyle).toBe('live-activity')
+    expect(writes).toEqual([])
+  })
+
+  it('persists the window and survives a reload', async () => {
+    const { store, backing } = hydrate(undefined)
+    store.setFloatingNowStyle('window')
+    await vi.waitFor(() => expect(JSON.parse(backing['settings-store'] ?? '{}').floatingNowStyle).toBe('window'))
+    expect(hydrate(undefined, backing).store.floatingNowStyle).toBe('window')
+  })
+})

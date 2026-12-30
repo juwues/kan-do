@@ -1,13 +1,20 @@
 {
   "productName": "Kan-do",
   "identifier": "io.github.jaylouiz.kando",
+  "build": {
+    "beforeBundleCommand": ""
+  },
   "bundle": {
     "createUpdaterArtifacts": false,
     "targets": ["app"],
     "category": "Productivity",
     "copyright": "© 2026 Julius Wüstefeld",
     "macOS": {
-      "infoPlist": "app-store/Info.plist"
+      "infoPlist": "app-store/Info.plist",
+      "files": {
+        "PlugIns": null,
+        "Resources/Metadata.appintents": null
+      }
     }
   },
   "plugins": {

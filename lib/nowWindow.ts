@@ -17,6 +17,27 @@ export const OVERLAY_ACTION_EVENT = 'overlay://action'
 export const OVERLAY_ACTIONS = ['open', 'toggle-pause', 'done'] as const
 export type OverlayAction = (typeof OVERLAY_ACTIONS)[number]
 
+/**
+ * How the Jetzt task is shown outside the app (ADR 026; `Style` in `overlay.rs`): the system's Live Activity, for which the
+ * pill window stands in where there is none, or always the pill window.
+ */
+export const FLOATING_NOW_STYLES = ['live-activity', 'window'] as const
+export type FloatingNowStyle = (typeof FLOATING_NOW_STYLES)[number]
+
+/** What `live_activity_status` answers (`Status` in `live_activity.rs`); `disabled`: switched off in the system settings. */
+export type LiveActivityStatus = 'available' | 'disabled' | 'unsupported'
+
+/** Whether this Mac can show a Live Activity. A failed call reads as `unsupported`: the pill window is always there. */
+export async function readLiveActivityStatus(): Promise<LiveActivityStatus> {
+  try {
+    const { invoke } = await import('@tauri-apps/api/core')
+    const status = await invoke('live_activity_status')
+    return status === 'available' || status === 'disabled' ? status : 'unsupported'
+  } catch {
+    return 'unsupported'
+  }
+}
+
 /** The Jetzt task as the pill shows it: `spentSeconds` was true at `at` (epoch ms); `running` is false while paused. */
 export interface NowSnapshot {
   taskId: string

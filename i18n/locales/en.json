@@ -1487,7 +1487,13 @@
     },
     "floatingNow": {
       "label": "Floating focus timer",
-      "help": "Shows your task in “Now” together with a timer in its own small window that's always visible."
+      "help": "Shows your task in “Now” together with a timer in its own small window that's always visible.",
+      "styleLabel": "Focus timer on your Mac",
+      "styleHelp": "Shows your task in “Now” with a timer, even while you work in other apps. The Live Activity appears at the top of the screen, in the Dynamic Island or in the menu bar.",
+      "styleHelpDisabled": "Live Activities are turned off for Kan-do in System Settings. Until you turn them on there, you'll see the floating window.",
+      "liveActivity": "Live Activity",
+      "window": "Floating window",
+      "off": "Off"
     },
     "reminders": {
       "pageTitle": "Apple Reminders settings",

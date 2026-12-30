@@ -6,6 +6,9 @@
 //! `overlay://state` and reports clicks as `overlay_action`. The pill never reads or writes the data file
 //! (`data_file::ensure_main_window` refuses it), so it can never become a second writer (ADR 011).
 //!
+//! With the style `live-activity` (ADR 026) the task goes to the system first (`live_activity::show`); the pill is then the
+//! fallback for a Mac that cannot show one, and never on screen beside it.
+//!
 //! The pill shows iff the setting is on, a task is shown and the pill webview has reported ready (`should_show`),
 //! whichever window has the focus: pressing the pill activates kan-do, and a pill that hid then would vanish under the
 //! pointer and could never be moved (#436). The window is created hidden once the first snapshot with a task arrives,
@@ -52,6 +55,18 @@ const CORNER_RADIUS: f64 = 21.0;
 const DEFAULT_MARGIN: i32 = 16;
 const POSITION_FILE: &str = "overlay-window.json";
 const SAVE_DEBOUNCE: Duration = Duration::from_millis(400);
+/// How long closing waits for the system to take the Live Activity away.
+const LIVE_END_WAIT_MS: i32 = 500;
+
+/// How the task is shown outside kan-do. Mirrors `FLOATING_NOW_STYLES` in `lib/nowWindow.ts`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Style {
+    /// The system's Live Activity where there is one, else the pill.
+    LiveActivity,
+    #[default]
+    Window,
+}
 
 /// The Jetzt task as the pill shows it. `spent_seconds` was true at `at` (epoch ms); `running` is false while paused.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -69,6 +84,7 @@ pub struct Snapshot {
 #[derive(Default)]
 struct Inner {
     enabled: bool,
+    style: Style,
     snapshot: Option<Snapshot>,
     /// The pill webview has mounted and asked for its state.
     ready: bool,
@@ -401,14 +417,23 @@ fn create_window<R: Runtime>(app: &AppHandle<R>) -> Option<WebviewWindow<R>> {
 }
 
 /// Brings the window in line with the state: created when wanted, destroyed when the setting is off, shown once a task
-/// is shown and the pill is ready (whichever window has the focus), told the snapshot.
+/// is shown and the pill is ready (whichever window has the focus), told the snapshot. While a Live Activity shows the task
+/// there is no pill window at all.
 fn apply<R: Runtime>(app: &AppHandle<R>) {
-    let (wanted, snapshot, ready) = {
+    let (wanted, style, snapshot, ready) = {
         let state = app.state::<OverlayState>();
         let inner = state.lock();
-        (inner.wanted(), inner.snapshot.clone(), inner.ready)
+        (inner.wanted(), inner.style, inner.snapshot.clone(), inner.ready)
     };
-    if !wanted {
+    // A sandbox run puts nothing on the user's screen (#623), so it never starts one
+    let live = wanted
+        && style == Style::LiveActivity
+        && !crate::sandbox_background()
+        && snapshot.as_ref().is_some_and(crate::live_activity::show);
+    if !live {
+        crate::live_activity::end(0);
+    }
+    if !wanted || live {
         destroy(app);
         return;
     }
@@ -449,6 +474,8 @@ fn apply<R: Runtime>(app: &AppHandle<R>) {
 /// The main window is closing: destroys the pill and keeps it from being recreated by the events that follow.
 pub fn close<R: Runtime>(app: &AppHandle<R>) {
     app.state::<OverlayState>().lock().begin_close();
+    // The process ends right after this: an activity left behind would stay with a clock nobody stops
+    crate::live_activity::end(LIVE_END_WAIT_MS);
     destroy(app);
 }
 
@@ -516,17 +543,36 @@ pub async fn overlay_sync(
     app: AppHandle,
     state: State<'_, OverlayState>,
     enabled: bool,
+    style: Style,
     snapshot: Option<Snapshot>,
 ) -> Result<(), String> {
     from_window(&window, crate::data_file::DATA_WINDOW_LABEL)?;
     {
         let mut inner = state.lock();
         inner.enabled = enabled;
+        inner.style = style;
         inner.snapshot = snapshot;
         log::info!("overlay: sync (enabled {enabled}, task {})", inner.snapshot.is_some());
     }
     apply(&app);
     Ok(())
+}
+
+/// Whether this Mac can show the task as a Live Activity (the settings offer the choice only then).
+#[tauri::command]
+pub async fn live_activity_status(window: tauri::Window) -> Result<crate::live_activity::Status, String> {
+    from_window(&window, crate::data_file::DATA_WINDOW_LABEL)?;
+    Ok(crate::live_activity::status())
+}
+
+/// The Live Activity's buttons do what the pill's do.
+pub fn listen_to_live_activity<R: Runtime>(app: &AppHandle<R>) {
+    let app = app.clone();
+    crate::live_activity::on_action(Box::new(move |kind, task_id| {
+        if is_overlay_action(kind) {
+            let _ = app.emit_to("main", ACTION_EVENT, serde_json::json!({ "kind": kind, "taskId": task_id }));
+        }
+    }));
 }
 
 /// Pill to Rust: the webview has mounted. Answers the current snapshot and shows the window if it is due.
@@ -600,6 +646,13 @@ mod tests {
         assert!(!should_show(false, true, true));
         assert!(!should_show(true, false, true));
         assert!(!should_show(true, true, false));
+    }
+
+    #[test]
+    fn the_style_reads_the_names_of_the_web_side() {
+        assert_eq!(serde_json::from_str::<Style>("\"live-activity\"").unwrap(), Style::LiveActivity);
+        assert_eq!(serde_json::from_str::<Style>("\"window\"").unwrap(), Style::Window);
+        assert!(serde_json::from_str::<Style>("\"LiveActivity\"").is_err());
     }
 
     #[test]

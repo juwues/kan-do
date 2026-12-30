@@ -345,7 +345,7 @@ test.describe('the pill window (/overlay)', () => {
 const JETZT: SeedTask = { id: 'jetzt-1', title: 'Release notes schreiben', status: 1, priority: 2, timeSpentSeconds: 120, timeBoxSeconds: 1500, custom: {} }
 const BOARD = [...SEED_TASKS.filter(t => t.status !== 1), JETZT]
 
-type Sync = { enabled: boolean; snapshot: Snap | null }
+type Sync = { enabled: boolean; style: string; snapshot: Snap | null }
 const syncs = async (page: Page): Promise<Sync[]> => (await calls(page, 'overlay_sync')) as unknown as Sync[]
 
 test.describe('the main window side', () => {
@@ -475,9 +475,43 @@ test.describe('the main window side', () => {
     await expect(page.getByText('Schwebender Fokus-Timer')).toBeVisible()
     await expect(toggle).toBeChecked()
     await toggle.click()
-    await expect.poll(async () => (await syncs(page)).at(-1)).toEqual({ enabled: false, snapshot: null })
+    await expect.poll(async () => (await syncs(page)).at(-1)).toEqual({ enabled: false, style: 'live-activity', snapshot: null })
     await toggle.click()
     await expect.poll(async () => (await syncs(page)).at(-1)?.snapshot?.taskId).toBe('jetzt-1')
+  })
+})
+
+test.describe('on a Mac with Live Activities (ADR 026)', () => {
+  test.beforeEach(async ({ context }) => {
+    await context.addInitScript(() => { (window as unknown as { __liveActivityStatus: string }).__liveActivityStatus = 'available' })
+  })
+  test('one list offers the Live Activity (default), the window and off, and each choice reaches Rust', async ({ context, page }) => {
+    await seedLocalBoard(context, BOARD)
+    await installTauriStub(context, {})
+    await page.goto('/tasks')
+    await expect.poll(async () => (await syncs(page)).at(-1)).toMatchObject({ enabled: true, style: 'live-activity', snapshot: { taskId: 'jetzt-1' } })
+    await openSettings(page)
+    await expect(page.getByTestId('floating-now-switch')).toHaveCount(0)
+    const select = page.getByTestId('floating-now-style-select')
+    await expect(select).toContainText('Live-Aktivität')
+    const pick = async (name: string) => { await select.click(); await page.getByRole('option', { name }).click() }
+    await pick('Schwebendes Fenster')
+    await expect.poll(async () => (await syncs(page)).at(-1)).toMatchObject({ enabled: true, style: 'window', snapshot: { taskId: 'jetzt-1' } })
+    await pick('Aus')
+    await expect.poll(async () => (await syncs(page)).at(-1)).toEqual({ enabled: false, style: 'window', snapshot: null })
+    await pick('Live-Aktivität')
+    await expect.poll(async () => (await syncs(page)).at(-1)).toMatchObject({ enabled: true, style: 'live-activity', snapshot: { taskId: 'jetzt-1' } })
+  })
+  test('switched off in the system settings, the row says so only while the Live Activity is chosen', async ({ context, page }) => {
+    await seedLocalBoard(context, BOARD)
+    await installTauriStub(context, {})
+    await context.addInitScript(() => { (window as unknown as { __liveActivityStatus: string }).__liveActivityStatus = 'disabled' })
+    await page.goto('/settings')
+    const help = page.locator('#floating-now-style-help')
+    await expect(help).toContainText('in den Systemeinstellungen ausgeschaltet')
+    await page.getByTestId('floating-now-style-select').click()
+    await page.getByRole('option', { name: 'Aus' }).click()
+    await expect(help).toContainText('Zeigt deine Aufgabe')
   })
 })
 
