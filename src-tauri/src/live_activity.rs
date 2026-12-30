@@ -50,6 +50,7 @@ pub struct Content {
 /// The share of the timebox above which the time turns to the warning colour (`getTimeboxRingColor`).
 const WARNING_PERCENT: i64 = 80;
 /// Snapshots carry whole seconds, so the start they imply wobbles; below this it is the same clock.
+#[cfg_attr(not(kd_live_activity), allow(dead_code))]
 const CLOCK_TOLERANCE_MS: i64 = 1500;
 
 fn whole(value: u64) -> i64 {
@@ -77,6 +78,7 @@ impl Content {
 
     /// Whether `next` would look the same: the system counts a running clock by itself, so the 10 s checkpoint is no
     /// update (macOS limits how often an app may send one).
+    #[cfg_attr(not(kd_live_activity), allow(dead_code))]
     pub fn looks_like(&self, next: &Self) -> bool {
         let same_clock = if self.running {
             (self.start_ms - next.start_ms).abs() < CLOCK_TOLERANCE_MS
