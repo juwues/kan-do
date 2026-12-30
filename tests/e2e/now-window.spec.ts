@@ -502,6 +502,17 @@ test.describe('on a Mac with Live Activities (ADR 026)', () => {
     await pick('Live-Aktivität')
     await expect.poll(async () => (await syncs(page)).at(-1)).toMatchObject({ enabled: true, style: 'live-activity', snapshot: { taskId: 'jetzt-1' } })
   })
+  test('switched off in the system settings, the row says so only while the Live Activity is chosen', async ({ context, page }) => {
+    await seedLocalBoard(context, BOARD)
+    await installTauriStub(context, {})
+    await context.addInitScript(() => { (window as unknown as { __liveActivityStatus: string }).__liveActivityStatus = 'disabled' })
+    await page.goto('/settings')
+    const help = page.locator('#floating-now-style-help')
+    await expect(help).toContainText('in den Systemeinstellungen ausgeschaltet')
+    await page.getByTestId('floating-now-style-select').click()
+    await page.getByRole('option', { name: 'Aus' }).click()
+    await expect(help).toContainText('Zeigt deine Aufgabe')
+  })
 })
 
 test('the setting row is not there on the web', async ({ context, page }) => {

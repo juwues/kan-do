@@ -77,7 +77,7 @@
               id="floating-now-style"
               class="border-t border-default py-6"
               :label="t('settings.floatingNow.styleLabel')"
-              :help="t(liveActivity === 'disabled' ? 'settings.floatingNow.styleHelpDisabled' : 'settings.floatingNow.styleHelp')"
+              :help="t(liveActivity === 'disabled' && floatingNowChoice === 'live-activity' ? 'settings.floatingNow.styleHelpDisabled' : 'settings.floatingNow.styleHelp')"
               :items="floatingNowItems"
               :model-value="floatingNowChoice"
               @update:model-value="onFloatingNowChoice"
