@@ -19,6 +19,8 @@ mod mac_folder;
 // The desktop-only modules (menu bar, floating Now window, self-updater, window state, relaunch helper) are replaced by
 // stand-in commands on Android and iOS (docs/features/android-boox-spike.md).
 #[cfg(desktop)]
+mod live_activity;
+#[cfg(desktop)]
 mod menu;
 #[cfg(any(mobile, not(feature = "direct")))]
 mod mobile;
@@ -172,6 +174,7 @@ pub fn run() {
       overlay::overlay_sync,
       overlay::overlay_ready,
       overlay::overlay_action,
+      overlay::live_activity_status,
       logging::log_location,
       logging::log_reveal,
       logging::log_tail,
@@ -234,6 +237,8 @@ pub fn run() {
       app.manage(secrets::Secrets::native(&keychain_service).with_gh_cli(gh_cli));
       app.manage(data_file::DataFile::for_app(app.handle(), dirs));
       app.state::<data_file::DataFile>().start_watcher();
+      #[cfg(desktop)]
+      overlay::listen_to_live_activity(app.handle());
       // 120 Hz on a ProMotion display: lift WebKit's 60 fps preference on the main window (#1136, private API, falls
       // back to 60 Hz). Before the probe, so its explicit `fps-capped` A/B value wins in a profiling run.
       webview_rate::lift_60fps_cap(app.handle());
@@ -251,7 +256,12 @@ pub fn run() {
   app.run(|handle, event| match event {
     // Cmd+Q and the last window closing both pass here; Exit is the final word.
     RunEvent::ExitRequested { .. } => handle.state::<data_file::DataFile>().flush_on_exit(false),
-    RunEvent::Exit => handle.state::<data_file::DataFile>().flush_on_exit(true),
+    RunEvent::Exit => {
+      handle.state::<data_file::DataFile>().flush_on_exit(true);
+      // Cmd+Q closes no window first: the Live Activity goes here too (ADR 026)
+      #[cfg(desktop)]
+      overlay::close(handle);
+    }
     _ => {}
   });
 }

@@ -773,6 +773,16 @@
     "note": "Earlier form: \"Schwebendes Jetzt-Fenster\" / \"Floating Now window\". The setting's label and the feature's name in prose; code, the route `/overlay` and ADR 020 keep \"overlay\". Not \"Fokus\": the board's dusk overlay (settings.focus, \"Jetzt-Karte im Fokus\") is a different feature. The window's buttons are \"Pausieren\" / \"Fortsetzen\" (EN Pause / Resume), \"Als erledigt markieren\" and \"Kan-do öffnen\" (the pill's aria-labels; the pill shows icons only)."
   },
   {
+    "id": "live-activity",
+    "concept": "Apple's Live Activity on the Mac (macOS 27.3): the Jetzt task and its time in the Dynamic Island or the menu bar, instead of the floating window (ADR 026)",
+    "de": "Live-Aktivität",
+    "en": "Live Activity",
+    "avoidDe": [],
+    "avoidEn": [],
+    "status": "proposed",
+    "note": "Apple's own name in both languages, capitalised in English as Apple does. The setting that chooses between it and the window is \"Fokus-Timer auf dem Mac\" / \"Focus timer on your Mac\"; its other choice is \"Schwebendes Fenster\" / \"Floating window\"."
+  },
+  {
     "id": "notion-setup-preparation",
     "concept": "The first step of the Notion setup on the welcome page: what to have at hand before entering the token (#441)",
     "de": "Vorbereitung",

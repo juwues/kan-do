@@ -23,25 +23,30 @@
     </div>
     <USelect
       :id="`${id}-select`"
-      v-model="value"
-      :items="items"
+      :model-value="value"
+      :items="options"
       :aria-describedby="`${id}-help`"
       class="w-full sm:w-48"
       :data-testid="`${id}-select`"
+      @update:model-value="value = $event as T"
     />
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string | number">
+import { computed } from 'vue'
+
 defineOptions({ name: 'SettingSelectRow' })
 
 interface Props {
   id: string
   label: string
   help: string
-  items: Array<{ label: string, value: number }>
+  items: Array<{ label: string, value: T }>
 }
 
-defineProps<Props>()
-const value = defineModel<number>({ required: true })
+const props = defineProps<Props>()
+/** `USelect` cannot infer its value key from a generic item */
+const options = computed<Array<{ label: string, value: string | number }>>(() => props.items)
+const value = defineModel<T>({ required: true })
 </script>

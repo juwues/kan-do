@@ -7,7 +7,8 @@
     "frontendDist": "../.output/public",
     "devUrl": "http://localhost:3000",
     "beforeDevCommand": "npm run dev",
-    "beforeBuildCommand": "npm run generate"
+    "beforeBuildCommand": "npm run generate",
+    "beforeBundleCommand": "node scripts/live-activity.mjs"
   },
   "app": {
     "macOSPrivateApi": true,
@@ -65,7 +66,9 @@
       "hardenedRuntime": true,
       "entitlements": "entitlements.plist",
       "files": {
-        "Resources/de.lproj/InfoPlist.strings": "resources/de.lproj/InfoPlist.strings"
+        "Resources/de.lproj/InfoPlist.strings": "resources/de.lproj/InfoPlist.strings",
+        "PlugIns": "target/live-activity/PlugIns",
+        "Resources/Metadata.appintents": "target/live-activity/Metadata.appintents"
       }
     },
     "icon": [

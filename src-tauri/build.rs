@@ -9,6 +9,7 @@ mod ai_prompt;
 fn main() {
   let prompt_swift = subtask_split_prompt();
   apple_intelligence(&prompt_swift);
+  live_activity();
   tauri_build::build()
 }
 
@@ -111,6 +112,68 @@ fn apple_intelligence(prompt_swift: &Path) {
   println!("cargo:rustc-link-arg=-Wl,-weak_framework,FoundationModels");
   println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
   println!("cargo:rustc-cfg=kd_foundation_models");
+}
+
+/// The focus timer's Live Activity (ADR 026): compiles the app's side (`live-activity/Bridge.swift`) into a static library,
+/// only on macOS and only when the active SDK is 27.3 or newer (Xcode 27.3). Without it `src/live_activity.rs` builds its
+/// stub, which answers "unsupported", and the app shows its own pill window. The frameworks are weak-linked. The extension
+/// that draws the activity is a separate bundle: `scripts/live-activity.mjs`, run before every bundling.
+fn live_activity() {
+  println!("cargo::rustc-check-cfg=cfg(kd_live_activity)");
+  println!("cargo:rerun-if-changed=live-activity/Bridge.swift");
+  println!("cargo:rerun-if-changed=live-activity/Shared.swift");
+  println!("cargo:rerun-if-env-changed=KANDO_NO_LIVE_ACTIVITY");
+  println!("cargo:rerun-if-env-changed=DEVELOPER_DIR");
+  if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") || std::env::var_os("KANDO_NO_LIVE_ACTIVITY").is_some() {
+    return;
+  }
+  let sdk = xcrun(&["--sdk", "macosx", "--show-sdk-path"]);
+  let version = xcrun(&["--sdk", "macosx", "--show-sdk-version"]).unwrap_or_default();
+  let (Some(sdk), Some(swiftc), true) = (sdk, xcrun(&["--find", "swiftc"]), at_least(&version, (27, 3))) else {
+    println!("cargo:warning=Live Activity skipped: the macOS SDK is {version}, 27.3 or newer (Xcode 27.3) needed");
+    return;
+  };
+
+  let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+  let library = out_dir.join("libkando_live_activity.a");
+  let arch = match std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
+    Ok("x86_64") => "x86_64",
+    _ => "arm64",
+  };
+  let mut swift = Command::new(&swiftc);
+  swift.args(["-emit-library", "-static", "-parse-as-library", "-O", "-wmo", "-swift-version", "5", "-module-name", "KandoLiveActivity"]);
+  swift.args(["-target", &format!("{arch}-apple-macos12.0"), "-sdk", &sdk]);
+  for framework in LIVE_ACTIVITY_FRAMEWORKS {
+    swift.args(["-Xfrontend", "-disable-autolink-framework", "-Xfrontend", framework]);
+    println!("cargo:rustc-link-arg=-Wl,-weak_framework,{framework}");
+  }
+  let status = swift
+    .args(["live-activity/Shared.swift", "live-activity/Bridge.swift", "-o"])
+    .arg(&library)
+    .status()
+    .expect("run swiftc");
+  if !status.success() {
+    panic!("swiftc failed to build live-activity/Bridge.swift");
+  }
+
+  let toolchain_lib = Path::new(&swiftc).parent().and_then(Path::parent).map(|usr| usr.join("lib/swift/macosx"));
+  println!("cargo:rustc-link-search=native={}", out_dir.display());
+  println!("cargo:rustc-link-lib=static=kando_live_activity");
+  println!("cargo:rustc-link-search=native=/usr/lib/swift");
+  if let Some(dir) = toolchain_lib {
+    println!("cargo:rustc-link-search=native={}", dir.display());
+  }
+  println!("cargo:rustc-link-search=framework={sdk}/System/Library/Frameworks");
+  println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
+  println!("cargo:rustc-cfg=kd_live_activity");
+}
+
+const LIVE_ACTIVITY_FRAMEWORKS: [&str; 2] = ["ActivityKit", "AppIntents"];
+
+/// Whether an SDK version like `27.3` or `27.3.1` is `wanted` or newer.
+fn at_least(version: &str, wanted: (u32, u32)) -> bool {
+  let mut parts = version.trim().split('.').map(|part| part.parse::<u32>().unwrap_or(0));
+  (parts.next().unwrap_or(0), parts.next().unwrap_or(0)) >= wanted
 }
 
 /// Whether a Swift interface of the SDK's `FoundationModels` contains `declaration`.

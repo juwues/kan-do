@@ -1,6 +1,7 @@
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { ref } from 'vue'
 import { sanitizeWorkingMinutes } from '~/lib/dayCapacity'
+import { FLOATING_NOW_STYLES, type FloatingNowStyle } from '~/lib/nowWindow'
 import { DEFAULT_UI_SCALE, isUiScale, sanitizeUiScale, type UiScale } from '~/lib/uiScale'
 import { freshIntroHints, INTRO_WELCOME_HINT, needsShownDay, sanitizeIntroHints, type IntroHintsRecord } from '~/lib/introHints'
 
@@ -14,6 +15,10 @@ import { freshIntroHints, INTRO_WELCOME_HINT, needsShownDay, sanitizeIntroHints,
  * `floatingNowEnabled` (#383): the floating Now window shows the Jetzt task over other apps (desktop only, default on).
  * Additive like `focusEnabled`: nothing stored means `true`, a stored non-boolean reads as `true` in memory (no write).
  * The window's position is not here: it is machine-local and Rust keeps it (ADR 020).
+ *
+ * `floatingNowStyle` (ADR 026): how that task is shown, as a macOS Live Activity (default) or always as the floating window. A Mac
+ * without Live Activities shows the window for either value and keeps the stored one: the data file may be opened on
+ * another Mac that has them. Additive: nothing stored or an unknown value reads as `live-activity` (no write).
  *
  * `autoUpdateCheck` (#746): the desktop app asks GitHub for the latest release about ten seconds after launch (default on).
  * Off: no automatic request at all (GitHub would see the IP address); "Nach Updates suchen" on /settings/updates still
@@ -57,6 +62,12 @@ export const useSettingsStore = defineStore('settings', () => {
 
   function setFloatingNowEnabled(value: boolean) {
     floatingNowEnabled.value = value
+  }
+
+  const floatingNowStyle = ref<FloatingNowStyle>('live-activity')
+
+  function setFloatingNowStyle(value: FloatingNowStyle) {
+    floatingNowStyle.value = value
   }
 
   const autoUpdateCheck = ref(true)
@@ -170,6 +181,8 @@ export const useSettingsStore = defineStore('settings', () => {
     setFocusEnabled,
     floatingNowEnabled,
     setFloatingNowEnabled,
+    floatingNowStyle,
+    setFloatingNowStyle,
     autoUpdateCheck,
     setAutoUpdateCheck,
     workingHoursMinutes,
@@ -182,10 +195,11 @@ export const useSettingsStore = defineStore('settings', () => {
 }, {
   persist: {
     key: 'settings-store',
-    pick: ['focusEnabled', 'floatingNowEnabled', 'autoUpdateCheck', 'workingHoursMinutes', 'introHints', 'uiScale', 'jetztUsed', 'showSourceOnCard'],
-    afterHydrate: (ctx: { store: { workingHoursMinutes: unknown; floatingNowEnabled: unknown; autoUpdateCheck: unknown; introHints: unknown; uiScale: unknown; jetztUsed: unknown; showSourceOnCard: unknown } }) => {
+    pick: ['focusEnabled', 'floatingNowEnabled', 'floatingNowStyle', 'autoUpdateCheck', 'workingHoursMinutes', 'introHints', 'uiScale', 'jetztUsed', 'showSourceOnCard'],
+    afterHydrate: (ctx: { store: { workingHoursMinutes: unknown; floatingNowEnabled: unknown; floatingNowStyle: unknown; autoUpdateCheck: unknown; introHints: unknown; uiScale: unknown; jetztUsed: unknown; showSourceOnCard: unknown } }) => {
       ctx.store.workingHoursMinutes = sanitizeWorkingMinutes(ctx.store.workingHoursMinutes)
       if (typeof ctx.store.floatingNowEnabled !== 'boolean') ctx.store.floatingNowEnabled = true
+      if (!(FLOATING_NOW_STYLES as readonly unknown[]).includes(ctx.store.floatingNowStyle)) ctx.store.floatingNowStyle = 'live-activity'
       if (typeof ctx.store.autoUpdateCheck !== 'boolean') ctx.store.autoUpdateCheck = true
       ctx.store.introHints = sanitizeIntroHints(ctx.store.introHints)
       ctx.store.uiScale = sanitizeUiScale(ctx.store.uiScale)

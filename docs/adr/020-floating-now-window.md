@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (#383; decisions D1 to D8 in the issue body). The ADR number was taken as the next free one on `main` and may be renumbered at merge.
+Accepted (#383; decisions D1 to D8 in the issue body). The ADR number was taken as the next free one on `main` and may be renumbered at merge. Since ADR 026 the pill is the fallback of the macOS Live Activity, or the user's choice.
 
 ## Context
 

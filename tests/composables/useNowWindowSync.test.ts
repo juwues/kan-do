@@ -82,6 +82,16 @@ describe('useNowWindowSync (#383)', () => {
     expect(handlers).toEqual([])
   })
 
+  it('sends the style with every push, and a changed style at once (ADR 026)', async () => {
+    tasks.setTasks([makeTask('a', { status: TaskStatus.Progress })])
+    await mountSync()
+    expect(syncs().at(-1)).toMatchObject({ style: 'live-activity' })
+    settings.setFloatingNowStyle('window')
+    await flushPromises()
+    expect(syncs()).toHaveLength(2)
+    expect(syncs().at(-1)).toMatchObject({ enabled: true, style: 'window', snapshot: { taskId: 'a' } })
+  })
+
   it('publishes the Jetzt task once mounted, with its timer state', async () => {
     tasks.setTasks([makeTask('a', { status: TaskStatus.Progress, timeSpentSeconds: 40 }), makeTask('b')])
     useTaskTimerDriver().start()
@@ -108,7 +118,7 @@ describe('useNowWindowSync (#383)', () => {
     useTaskTimerDriver().start()
     settings.setFloatingNowEnabled(false)
     await mountSync()
-    expect(syncs().at(-1)).toEqual({ enabled: false, snapshot: null })
+    expect(syncs().at(-1)).toEqual({ enabled: false, style: 'live-activity', snapshot: null })
     settings.setFloatingNowEnabled(true)
     await nextTick(); await flushPromises()
     expect(syncs().at(-1)).toMatchObject({ enabled: true, snapshot: { taskId: 'a' } })
@@ -226,10 +236,10 @@ describe('useNowWindowSync (#383)', () => {
     await nextTick(); await flushPromises()
     settings.setFloatingNowEnabled(false)
     await nextTick(); await flushPromises()
-    expect(syncs().at(-1)).toEqual({ enabled: false, snapshot: null })
+    expect(syncs().at(-1)).toEqual({ enabled: false, style: 'live-activity', snapshot: null })
     settings.setFloatingNowEnabled(true)
     await nextTick(); await flushPromises()
-    expect(syncs().at(-1)).toEqual({ enabled: true, snapshot: null })
+    expect(syncs().at(-1)).toEqual({ enabled: true, style: 'live-activity', snapshot: null })
   })
 
   it('a Jetzt task whose timer is stopped (day close) is still resumed by the pill, not moved', async () => {

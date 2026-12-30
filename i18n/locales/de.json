@@ -1487,7 +1487,13 @@
     },
     "floatingNow": {
       "label": "Schwebender Fokus-Timer",
-      "help": "Zeigt deine Aufgabe in „Jetzt“ zusammen mit einem Timer als eigenes kleines Fenster, das immer sichtbar ist."
+      "help": "Zeigt deine Aufgabe in „Jetzt“ zusammen mit einem Timer als eigenes kleines Fenster, das immer sichtbar ist.",
+      "styleLabel": "Fokus-Timer auf dem Mac",
+      "styleHelp": "Zeigt deine Aufgabe in „Jetzt“ mit einem Timer, auch während du in anderen Apps arbeitest. Die Live-Aktivität erscheint oben am Bildschirm in der Dynamic Island oder in der Menüleiste.",
+      "styleHelpDisabled": "Live-Aktivitäten sind für Kan-do in den Systemeinstellungen ausgeschaltet. Bis du sie dort einschaltest, siehst du das schwebende Fenster.",
+      "liveActivity": "Live-Aktivität",
+      "window": "Schwebendes Fenster",
+      "off": "Aus"
     },
     "reminders": {
       "pageTitle": "Apple-Erinnerungen-Einstellungen",

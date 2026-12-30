@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!-- Of KandoLiveActivity.appex (ADR 026). `scripts/live-activity.mjs` fills in BUNDLE_ID, SHORT_VERSION and BUILD_VERSION. -->
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en</string>
+  <key>CFBundleDisplayName</key>
+  <string>Kan-do</string>
+  <key>CFBundleExecutable</key>
+  <string>KandoLiveActivity</string>
+  <key>CFBundleIdentifier</key>
+  <string>BUNDLE_ID.live-activity</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleName</key>
+  <string>KandoLiveActivity</string>
+  <key>CFBundlePackageType</key>
+  <string>XPC!</string>
+  <key>CFBundleShortVersionString</key>
+  <string>SHORT_VERSION</string>
+  <key>CFBundleSupportedPlatforms</key>
+  <array>
+    <string>MacOSX</string>
+  </array>
+  <key>CFBundleVersion</key>
+  <string>BUILD_VERSION</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>27.3</string>
+  <key>NSExtension</key>
+  <dict>
+    <key>NSExtensionPointIdentifier</key>
+    <string>com.apple.widgetkit-extension</string>
+  </dict>
+</dict>
+</plist>

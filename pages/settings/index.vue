@@ -7,7 +7,7 @@
 @responsibility
 - Board and System sheets carry a `SectionHeader` h2 ("Fokus und Arbeitszeit", "System"), like the Speicherorte sheet (#596); the tab strip keeps its normal padded tabs, so the first tab label sits 16 px inside the sheet edge by design (#596 item 10)
 - "Fokus": one switch row, "Jetzt-Karte im Fokus" (`settingsStore.focusEnabled`); takes effect on the board at once; on phone the 36×20 switch has a 44 px hit area (an invisible `::after`, kd#27)
-- "Schwebender Fokus-Timer" (#383): a switch row below "Fokus", desktop only (`settingsStore.floatingNowEnabled`, default on); the main window pushes the setting to Rust at once, which hides or destroys the window
+- "Schwebender Fokus-Timer" (#383): a switch row below "Fokus", desktop only (`settingsStore.floatingNowEnabled`, default on); the main window pushes the setting to Rust at once, which hides or destroys the window. On a Mac with Live Activities (ADR 026) a select takes its place: Live-Aktivität (default), Schwebendes Fenster, Aus (`floatingNowStyle` and `floatingNowEnabled`)
 - Speicherorte is one sheet (#333: one concern): "Deine Speicherorte" (h2), the lead, the connected rows, then a separator and "Eine App verbinden" a level below (h3, the `sub` role); separator and heading drop out when nothing is left to connect
 - List Lokal (always; on desktop its row carries `LocalStorageDetails`: data folder, last saved, storage problems and their actions, #438) and the connected integrations as hairline rows; the default carries the "Standard" badge; a row's name and actions share one line at every width (`SourceRow`: the "…" menu)
 - "Als Standard festlegen" changes the default at once (`boardStore.setDefaultSource`)
@@ -71,8 +71,19 @@
                 @update:model-value="settingsStore.setFocusEnabled"
               />
             </div>
+            <!-- On a Mac with Live Activities (ADR 026) one list holds both ways to show the task, and off -->
+            <SettingSelectRow
+              v-if="liveActivity === 'available' || liveActivity === 'disabled'"
+              id="floating-now-style"
+              class="border-t border-default py-6"
+              :label="t('settings.floatingNow.styleLabel')"
+              :help="t(liveActivity === 'disabled' ? 'settings.floatingNow.styleHelpDisabled' : 'settings.floatingNow.styleHelp')"
+              :items="floatingNowItems"
+              :model-value="floatingNowChoice"
+              @update:model-value="onFloatingNowChoice"
+            />
             <!-- The floating Now window (#383): a desktop-only window, so the row is not there on the web -->
-            <div v-if="hasDesktopWindow" class="flex items-center gap-4 border-t border-default py-6" data-testid="floating-now-setting">
+            <div v-if="liveActivity === 'unsupported'" class="flex items-center gap-4 border-t border-default py-6" data-testid="floating-now-setting">
               <div class="min-w-0 flex-1">
                 <label id="floating-now-label" class="block text-default" for="floating-now-switch">{{ t('settings.floatingNow.label') }}</label>
                 <p id="floating-now-help" class="text-body text-muted">{{ t('settings.floatingNow.help') }}</p>
@@ -235,6 +246,7 @@ import SettingSwitchRow from '~/components/settings/SettingSwitchRow.vue'
 import { einkActive, setEink } from '~/utils/eink'
 import { isAndroidApp, isMobileApp } from '~/utils/mobileApp'
 import { WORKING_MINUTES } from '~/lib/dayCapacity'
+import { readLiveActivityStatus, type FloatingNowStyle, type LiveActivityStatus } from '~/lib/nowWindow'
 import { DEFAULT_UI_SCALE, UI_SCALE_STEPS } from '~/lib/uiScale'
 import { formatPercent } from '~/utils/localeFormat'
 import type { AppLocale } from '~/utils/localeResolution'
@@ -295,6 +307,23 @@ const tabItems = computed(() =>
 )
 const onTabChange = (value: string | number) => {
   void router.replace({ query: { ...route.query, tab: String(value) } })
+}
+
+// The task outside the app: `null` until Rust has answered (no row that changes its shape), and for good on the web
+const liveActivity = ref<LiveActivityStatus | null>(null)
+onMounted(async () => {
+  if (hasDesktopWindow) liveActivity.value = await readLiveActivityStatus()
+})
+type FloatingNowChoice = FloatingNowStyle | 'off'
+const floatingNowItems = computed<Array<{ label: string; value: FloatingNowChoice }>>(() => [
+  { label: t('settings.floatingNow.liveActivity'), value: 'live-activity' },
+  { label: t('settings.floatingNow.window'), value: 'window' },
+  { label: t('settings.floatingNow.off'), value: 'off' },
+])
+const floatingNowChoice = computed<FloatingNowChoice>(() => (settingsStore.floatingNowEnabled ? settingsStore.floatingNowStyle : 'off'))
+const onFloatingNowChoice = (choice: FloatingNowChoice) => {
+  if (choice !== 'off') settingsStore.setFloatingNowStyle(choice)
+  settingsStore.setFloatingNowEnabled(choice !== 'off')
 }
 
 // Working hours (#306): "Automatisch" is 0 in the control (a select item needs a value) and null in the store

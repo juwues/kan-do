@@ -55,4 +55,9 @@ pub mod overlay {
   pub async fn overlay_action() -> Result<(), String> {
     Ok(())
   }
+
+  #[tauri::command]
+  pub async fn live_activity_status() -> Result<&'static str, String> {
+    Ok("unsupported")
+  }
 }

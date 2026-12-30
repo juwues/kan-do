@@ -15,6 +15,9 @@
   <string>Kan-do reads your Reminders, shows today's on the board and sets the date when you plan something for today.</string>
   <key>NSRemindersUsageDescription</key>
   <string>Kan-do reads your Reminders, shows today's on the board and sets the date when you plan something for today.</string>
+  <!-- The focus timer as a Live Activity (ADR 026); without the key ActivityKit refuses to start one -->
+  <key>NSSupportsLiveActivities</key>
+  <true/>
   <key>CFBundleLocalizations</key>
   <array>
     <string>en</string>
