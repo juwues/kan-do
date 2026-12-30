@@ -24,6 +24,8 @@ private final class Presenter: @unchecked Sendable {
   private var current: Activity<NowAttributes>?
   private var shownTask = ""
   private var queue: Task<Void, Never>?
+  /// Waits for the end of the timebox.
+  private var overtime: Task<Void, Never>?
 
   private func enqueue(_ work: @escaping @Sendable () async -> Void) {
     let before = queue
@@ -36,7 +38,7 @@ private final class Presenter: @unchecked Sendable {
   func show(_ state: NowAttributes.ContentState, changed: Bool) -> Bool {
     lock.lock()
     defer { lock.unlock() }
-    // The system may redraw the activity as stale at the end of the timebox; macOS 27.3 does not, so `over` says it too
+    // The system may redraw the activity as stale at the end of the timebox; macOS 27.3 does not, see `updateAtEnd`
     let content = ActivityContent(state: state, staleDate: state.running ? state.end : nil)
     if let activity = current {
       switch activity.activityState {
@@ -48,13 +50,18 @@ private final class Presenter: @unchecked Sendable {
         current = nil
       default:
         shownTask = state.taskId
-        if changed { enqueue { await activity.update(content) } }
+        if changed {
+          enqueue { await activity.update(content) }
+          updateAtEnd(activity, state)
+        }
         return true
       }
     }
     endAll()
     do {
-      current = try Activity.request(attributes: NowAttributes(), content: content, pushType: nil)
+      let activity = try Activity.request(attributes: NowAttributes(), content: content, pushType: nil)
+      current = activity
+      updateAtEnd(activity, state)
       shownTask = state.taskId
       return true
     } catch {
@@ -63,9 +70,30 @@ private final class Presenter: @unchecked Sendable {
     }
   }
 
+  /// At the end of the timebox the activity is told that it is over. Not left to the main window: macOS suspends its web
+  /// view after some minutes in the background, and no push comes from it then. Called with the lock held.
+  private func updateAtEnd(_ activity: Activity<NowAttributes>, _ state: NowAttributes.ContentState) {
+    overtime?.cancel()
+    overtime = nil
+    guard state.running, !state.over, let end = state.end else { return }
+    overtime = Task.detached { [self] in
+      try? await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow)))
+      lock.withLock {
+        // Cancelled under the same lock: a newer state always wins
+        guard !Task.isCancelled else { return }
+        var over = state
+        over.over = true
+        let content = ActivityContent(state: over, staleDate: end)
+        enqueue { await activity.update(content) }
+      }
+    }
+  }
+
   func end() -> Task<Void, Never>? {
     lock.lock()
     defer { lock.unlock() }
+    overtime?.cancel()
+    overtime = nil
     current = nil
     shownTask = ""
     endAll()

@@ -45,8 +45,8 @@ pub struct Content {
     pub time_box_seconds: Option<i64>,
     pub running: bool,
     pub warning: bool,
-    /// The timebox has run out. macOS does not redraw the activity at its `staleDate`, so the first push after the end must
-    /// differ from the one before it (`looks_like`): it is the update that makes the clock count up.
+    /// The timebox has run out: the clock counts up. macOS does not redraw the activity at its `staleDate`, so the bridge
+    /// sets it by itself at the end (`updateAtEnd`); later pushes say it too.
     pub over: bool,
 }
 
