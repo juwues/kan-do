@@ -26,6 +26,6 @@ Log with `ledger.sh add` as usual: `--thread` points it at `/mnt/project-files/a
 - `/aw-coordinate` runs in subagent mode (no Orca), one session, 4 cores: at most 2 workers.
 - Impeccable: `npm run design:detect` and the rendered scan work. `/impeccable critique` (the gate of a UI PR) needs the plugin on the claude.ai account; without it, write that into `## Design review`.
 - Nuxt UI: without the MCP server, read `.nuxt/ui/<component>.ts`.
-- Mac app and visual baselines: the PR label `mac-check` runs them on a GitHub Mac (`.github/workflows/mac-check.yml`).
+- Mac app and visual baselines: the PR label `mac-check` runs them on a GitHub Mac (`.github/workflows/mac-check.yml`). `store-check` builds the store versions of the Mac and iOS app, unsigned (`app-store.yml`).
 - CI artifacts and logs come from `*.blob.core.windows.net`; while the environment does not allow it, the E2E gate selects without the coverage record.
 - Local only: Tauri (`tauri:*`), iOS/Android (`mobile-verify`), `notion-sandbox` and `todoist-sandbox` (tokens in the Keychain), Orca, the FigCraft canvas, stable releases.

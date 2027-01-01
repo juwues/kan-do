@@ -57,7 +57,7 @@ describe('ci.yml triggers', () => {
 })
 
 describe('third-party actions', () => {
-  it.each(['.github/workflows/ci.yml', '.github/workflows/release.yml'])('%s pins every action by commit SHA with the version as a comment', (file) => {
+  it.each(['.github/workflows/ci.yml', '.github/workflows/release.yml', '.github/workflows/app-store.yml'])('%s pins every action by commit SHA with the version as a comment', (file) => {
     const uses = read(file).split('\n').filter(line => /^\s*-?\s*uses:/.test(line))
     expect(uses.length).toBeGreaterThan(0)
     for (const line of uses) expect(line).toMatch(/uses: [\w.-]+\/[\w.-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/)

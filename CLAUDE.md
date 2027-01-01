@@ -140,7 +140,7 @@ Use `useErrorHandler()` — `handleError(message, context)` for every error the 
 ## Key Reference Docs
 
 - `docs/release.md` + `docs/adr/009-release-pipeline-and-updater.md` + `docs/adr/013-signing-notarization-and-ci-release.md`: releases; `/prepare-release` prepares version and notes; an alpha or beta release the agent publishes itself (`npm run release <v> -- --stage alpha|beta`), a stable one is handed to the user. Agents never touch the updater signing key, the Developer ID certificate or notarization credentials.
-- `docs/app-store.md` + `docs/adr/025-mac-app-store-build.md`: the Mac App Store build (`npm run app-store`; Cargo without the default feature `direct`, `isAppStoreApp()`). Agents run only `--dry-run` and `--local`
+- `docs/app-store.md` + `docs/adr/025-mac-app-store-build.md`: the Mac App Store build (`npm run app-store`; Cargo without the default feature `direct`, `isAppStoreApp()`) and the store builds of both apps on GitHub (`docs/adr/027-store-builds-on-github.md`). Agents run only `--dry-run` and `--local`
 - `docs/acceptance-criteria.md` — UAC for validation
 - `docs/application-purpose.md` — product vision and non-goals
 - `docs/adr/` — architectural decisions

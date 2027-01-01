@@ -11,6 +11,7 @@ paths:
 What a PR runs and the local gate: root `CLAUDE.md` "CI".
 
 - `.github/workflows/ci.yml`: the E2E run (`plan` + `e2e`) uses 8 shards in Playwright's image. To turn PR E2E back on, drop the `if` on the `plan` job (`scripts/ci-e2e-plan.mjs` still selects the gate's specs). Docs-only changes skip; read-only, no secrets; actions pinned by SHA.
+- `.github/workflows/app-store.yml` (ADR 027): store builds of the Mac and iOS app, by hand from `main`; the key sits in the environment `app-store`, in a job that runs no npm or cargo code: keep it so. PR label `store-check` = the unsigned builds.
 - `git config core.hooksPath .githooks` (the maintainer's checkout) checks every push (`npm run verify`; a sprint branch the lighter sprint set; `.githooks/pre-push`, `tests/config/pre-push-hook.test.ts`).
 
 ## Cloudflare (the public instance, ADR 021)

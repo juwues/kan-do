@@ -1,15 +1,15 @@
-# Kan-do in the Mac App Store
+# Kan-do in the App Store (Mac, iPhone, iPad)
 
-How the store version is built and submitted. Why it is built this way: [ADR 025](adr/025-mac-app-store-build.md).
+How the store versions are built and submitted: [from GitHub](#from-github) (both apps, no certificate on your side) or [on your Mac](#on-your-mac-instead) (Mac app only). Why it is built this way: [ADR 025](adr/025-mac-app-store-build.md), [ADR 027](adr/027-store-builds-on-github.md).
 
-> Certificates, profiles and the upload are the maintainer's. An agent may run `npm run app-store -- --dry-run` and `npm run app-store -- --local`, never a signed build.
+> Certificates, profiles and the upload are the maintainer's. An agent may run `npm run app-store -- --dry-run` and `npm run app-store -- --local`, never a signed build, and may set the label `store-check` on a PR (builds both apps unsigned). It never approves a run of the environment `app-store`.
 
 | Fixed value | |
 |---|---|
 | Bundle ID | `io.github.jaylouiz.kando` (in `src-tauri/app-store/tauri.conf.json`; cannot change once the App Store Connect record exists) |
 | iCloud container | `iCloud.io.github.jaylouiz.kando` (can never be renamed or deleted) |
 | Category | Productivity |
-| Runs on | Apple silicon, macOS 12 or later |
+| Runs on | Mac: Apple silicon, macOS 12 or later. iPhone and iPad: iOS 15 or later |
 
 ## Try the sandboxed app first
 
@@ -24,25 +24,51 @@ No certificate needed. Check: a custom data folder survives a restart, Notion an
 
 1. **App ID.** [developer.apple.com → Identifiers](https://developer.apple.com/account/resources/identifiers/list) → `+` → App IDs → App. Description "Kan-do", explicit Bundle ID `io.github.jaylouiz.kando`. If the ID is already listed, open it instead. If Apple says it is not available, a free personal team may hold it: stop there and choose another ID, in the config file above.
 2. **iCloud container.** Same page, `+` → iCloud Containers → `iCloud.io.github.jaylouiz.kando`. Then open the App ID, tick **iCloud** (with CloudKit support), press *Edit* and assign the container. Save.
-3. **Two certificates.** Xcode → Settings → Accounts → your team → *Manage Certificates* → `+` → **Apple Distribution**, then `+` → **Mac Installer Distribution**. Check with `security find-identity -v`: one "Apple Distribution: …" and one "3rd Party Mac Developer Installer: …". The Developer ID certificate of the DMG does not work here.
-4. **Provisioning profile.** [Profiles](https://developer.apple.com/account/resources/profiles/list) → `+` → Distribution → **Mac App Store Connect** → the App ID → the Apple Distribution certificate. Download it and keep it outside the repository.
-5. **App record.** [App Store Connect → Apps](https://appstoreconnect.apple.com/apps) → `+` → New App: macOS, name "Kan-do" (if taken: "Kan-do: Tagesboard"), primary language German, the Bundle ID, SKU `kan-do-mac`.
-6. **EU trader status** (Digital Services Act): App Store Connect asks once under *Business*. Without an answer the app is not offered in the EU. As a trader your address, phone number and email are shown on the store page. Whether you count as one is yours to decide; a free app without income is usually declared as non-trader.
-7. **Transporter**: install it from the Mac App Store.
+3. **App record.** [App Store Connect → Apps](https://appstoreconnect.apple.com/apps) → `+` → New App: tick macOS and iOS, name "Kan-do" (if taken: "Kan-do: Tagesboard"), primary language German, the Bundle ID, SKU `kan-do`. One record holds both apps.
+4. **EU trader status** (Digital Services Act): App Store Connect asks once under *Business*. Without an answer the app is not offered in the EU. As a trader your address, phone number and email are shown on the store page. Whether you count as one is yours to decide; a free app without income is usually declared as non-trader.
 
-## Every version
+## From GitHub
+
+**Once:**
+
+1. **API key.** [App Store Connect → Users and Access → Integrations → App Store Connect API](https://appstoreconnect.apple.com/access/integrations/api) → Team Keys → `+`, role **Admin** (a smaller role cannot sign without a certificate of its own). Apple offers the `.p8` file for download once. The key of another app of the same team works too, if you still have its file.
+2. **Environment.** [Repository → Settings → Environments](https://github.com/juwues/kan-do/settings/environments) → New environment `app-store`. Tick *Required reviewers* and add yourself; under *Deployment branches and tags* choose *Selected branches* and add `main`. Do this before step 3: without it every workflow of every branch could read the key.
+3. **Four environment secrets** in it (not repository secrets):
+
+| Secret | Content |
+|---|---|
+| `ASC_KEY` | the whole content of the `.p8` file |
+| `ASC_KEY_ID` | the key's ID, from the same page |
+| `ASC_ISSUER_ID` | the Issuer ID above the list of keys |
+| `APPLE_TEAM_ID` | the team ID, [Membership details](https://developer.apple.com/account#MembershipDetailsCard) |
+
+**Every version:** [Actions → App Store](https://github.com/juwues/kan-do/actions/workflows/app-store.yml) → *Run workflow* on `main`. It takes the newest commit with a green CI, builds both apps (about half an hour, plus the wait for a free Mac), then asks for your approval (*Review deployments*) and uploads. For the very first run untick *Upload*: it then only signs, which proves key, App ID and iCloud container. If no `xcode-27` machine turns up, choose `macos-26`.
+
+After processing (Apple sends a mail) the build is in TestFlight. Submitting it for review is yours, in App Store Connect. A version number that is already in the store needs a higher one first (`src-tauri/tauri.conf.json`, raised by a release).
+
+When it fails: *Cloud signing permission error* means the key is not Admin. *No profiles* or a missing iCloud entitlement means step 1 or 2 of the one-time setup. After a failure in *Sign and upload* alone, *Re-run failed jobs* does not build again (the archive is kept for three days).
+
+## iCloud check (TestFlight)
+
+1. Mac 1: *Einstellungen → Speicherorte → In iCloud speichern*. "Kan-do" appears in iCloud Drive in the Finder.
+2. Mac 2 (or a second user account with the same Apple Account): the welcome page offers "Board aus iCloud öffnen".
+3. Change a task on one Mac, wait, look at the other. Switch iCloud Drive off once: the app must say so and keep the edits.
+4. iPhone or iPad: *Ordner ändern…* → iCloud Drive → "Kan-do".
+
+## On your Mac instead
+
+The Mac app without GitHub. Beyond the one-time setup above it needs:
+
+1. **Two certificates.** Xcode → Settings → Accounts → your team → *Manage Certificates* → `+` → **Apple Distribution**, then `+` → **Mac Installer Distribution**. Check with `security find-identity -v`: one "Apple Distribution: …" and one "3rd Party Mac Developer Installer: …". The Developer ID certificate of the DMG does not work here.
+2. **Provisioning profile.** [Profiles](https://developer.apple.com/account/resources/profiles/list) → `+` → Distribution → **Mac App Store Connect** → the App ID → the Apple Distribution certificate. Download it and keep it outside the repository.
+3. **Transporter**, from the Mac App Store.
 
 ```bash
 npm run app-store -- --dry-run --profile ~/path/to/Kando.provisionprofile
 npm run app-store -- --profile ~/path/to/Kando.provisionprofile
 ```
 
-The script checks certificates and profile, builds, checks the finished app (entitlements, no private APIs, no quarantine flag) and names the `.pkg`. Drag it into Transporter and press *Deliver*. After processing, test it through **TestFlight** before you submit it. The iCloud check needs this build:
-
-1. Mac 1: *Einstellungen → Speicherorte → In iCloud speichern*. "Kan-do" appears in iCloud Drive in the Finder.
-2. Mac 2 (or a second user account with the same Apple Account): the welcome page offers "Board aus iCloud öffnen".
-3. Change a task on one Mac, wait, look at the other. Switch iCloud Drive off once: the app must say so and keep the edits.
-4. iPhone or iPad: *Ordner ändern…* → iCloud Drive → "Kan-do".
+The script checks certificates and profile, builds, checks the finished app (entitlements, no private APIs, no quarantine flag) and names the `.pkg`. Drag it into Transporter and press *Deliver*.
 
 The version comes from `src-tauri/tauri.conf.json`; the build number is the time, so a second upload of one version works.
 
@@ -100,9 +126,9 @@ URLs: support `https://github.com/juwues/kan-do/issues`, privacy policy from `li
 
 ### Questions App Store Connect asks
 
-- **App privacy.** The board, iCloud, Notion and Apple Reminders are not "collected": the developer never receives them. The feedback form is different, it sends the text, and a screenshot if the user adds one, to the developer: declare *Customer Support* and *Other User Content*, purpose *App Functionality*, not linked to identity, not used for tracking. Compare this with the privacy page before you confirm.
+- **App privacy.** The board, iCloud, Notion and Apple Reminders are not "collected": the developer never receives them. The feedback form is different, it sends the text, and a screenshot if the user adds one, to the developer: declare *Customer Support* and *Other User Content*, purpose *App Functionality*, not linked to identity, not used for tracking. Compare this with the privacy page before you confirm. The iOS app says the same in `src-tauri/gen/apple/PrivacyInfo.xcprivacy`: change both together.
 - **Age rating.** Every question "None" or "No"; the result is the lowest age.
-- **Export compliance.** Already answered in the app (`ITSAppUsesNonExemptEncryption` is false: HTTPS only).
+- **Export compliance.** Already answered in both apps (`ITSAppUsesNonExemptEncryption` is false: HTTPS only).
 - **Content rights.** The app shows no third-party content; Notion is reached with the user's own token.
 - **Price.** Yours to choose. A paid app needs the Paid Apps agreement, tax and bank details first.
 
