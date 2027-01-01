@@ -9,5 +9,8 @@
 	<true/>
 	<key>CFBundleDisplayName</key>
 	<string>Kan-do</string>
+	<!-- HTTPS through system and standard libraries only: App Store Connect does not ask for every build -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>

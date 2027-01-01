@@ -55,5 +55,5 @@ The procedures moved to the agent skill `.claude/skills/mobile-verify/` (`SKILL.
 
 - **On the device:** the real-touch checks above (drag between pages, long-press card menu), the keyboard over the sheet, export/import, rotation on an iPad.
 - **Sync with the Mac:** the folder picker is there (#1338, decision 2): pick the iCloud Drive or Syncthing app folder the Mac uses; ADR 011's conflict safety covers two writers. Coordinated access and the upload line since #1362; still open: the app's own iCloud container needs the paid program.
-- **Distribution:** TestFlight or ad hoc needs the paid program; agents never hold the certificates.
+- **Distribution:** TestFlight and the App Store through GitHub since ADR 027 (docs/app-store.md); agents never hold the key.
 - **Token store on iOS:** the Keychain exists on iOS, so Todoist/Notion could work there (the `apple-native-keyring-store` crate is gated to macOS today).

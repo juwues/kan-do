@@ -81,3 +81,6 @@ impeccable-report.json
 
 # E2E coverage parts and records (#1241, tests/e2e/helpers/test.ts)
 tests/e2e/coverage-parts/
+
+# The store build of .github/workflows/app-store.yml
+/store-archive/
