@@ -27,3 +27,6 @@ a126da2842f922b3b5336d5107b757b616321922:docs/copy/terms.lock.json:generic-api-k
 
 # Fake token in the Todoist sandbox unit test, first commit of #1027 (later commits use a low-entropy fake); not a credential.
 a947b47d0af0098f91473a897f07aad451be7277:tests/scripts/todoist-sandbox.test.ts:generic-api-key:18
+
+# Fake key in the store build unit test (#1384): the marker lines of a .pem around "abc"; not a credential.
+009a898af7c69bb9a9c043cb9a0d747398c76494:tests/scripts/app-store-github.test.ts:private-key:13
