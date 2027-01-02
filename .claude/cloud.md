@@ -7,7 +7,7 @@ Rules for Claude Code on the web (`CLAUDE_CODE_REMOTE=true`). A SessionStart hoo
 ## GitHub
 
 - The proxy rejects GraphQL. `gh issue`, `gh pr`, `gh label` and `gh repo view` work through `scripts/cloud/gh-rest.mjs`; an option or field it does not know fails with a message: use `gh api repos/{owner}/{repo}/...` then.
-- Not available: `--attach` (screenshots stay in the session) and `gh api graphql`, so `issue-status.sh` cannot set an issue's status: say so in the report.
+- Not available: `--attach` (post screenshots in the thread, the Look's at the first good render) and `gh api graphql`, so `issue-status.sh` cannot set an issue's status: say so in the report.
 - Merge only with `gh pr merge <n> --merge` (it runs the E2E gate, then merges; up to 40 min, so in the background). The built-in GitHub tools, a plain `gh api -X PUT .../merge` in a thread and GitHub's merge button skip the gate.
 
 ## Checks in a project thread
