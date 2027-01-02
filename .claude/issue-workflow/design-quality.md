@@ -5,7 +5,7 @@
 
 Impeccable plugin (`/impeccable <verb>`). Mode for app surfaces: Operate.
 - brief: `/impeccable shape <goal>`; interview when interactive, asserted from the issue, PRODUCT.md and DESIGN.md when a worker.
-- current-state review: `/impeccable critique <target>` and `/impeccable audit <target>`.
+- current-state review: `/impeccable critique <target>` and `/impeccable audit <target>`; on the options of a Design round `critique` alone.
 - variant lenses: `distill` (simpler), `onboard` (first run, empty states), `adapt` (390px behaviour); copy is not a lens, it has its own step (section "Copy"). Use them as thinking lenses while drafting; do not run them on code in Design.
 - element look: `/impeccable generate <n> <action> <element>` or `/impeccable live` on a running dev server. Element-level look only (a header, a card), never structure or flow; it writes styled variants into source, it is no wireframe tool.
 - build: before creating a UI element, search the kit first: `npm run ui:find -- <user-task words>` (manifest), then `/ui` (Pattern check, `.claude/rules/ui-patterns.md`). Then `/impeccable <outcome and target, plus what to keep>` with the spec's brief and ACs; refinement verbs only where the spec calls for them: `layout`, `typeset`, `clarify`, `adapt`, `harden`, `animate`, `colorize`. Run `/impeccable hooks status` first; if off, tell the user (`/impeccable hooks on`).
